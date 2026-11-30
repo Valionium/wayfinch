@@ -87,6 +87,9 @@ jobs:
       - run: npm run build
       # A part that ran no test at all fails: an empty shard once went green.
       - run: |
+          # Firefox requires a home owned by the container user. Keep Git's scoped checkout trust.
+          export GIT_CONFIG_GLOBAL="$HOME/.gitconfig"
+          export HOME=/root
           part="${{ matrix.part }}"
           if [ "$part" = budgets ]; then npx playwright test --project=app-budgets --reporter=list,json
           elif [ "${part#phone }" != "$part" ]; then
