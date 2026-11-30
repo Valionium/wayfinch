@@ -73,7 +73,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # legacySite() reads the page as it was live from this tag; a shallow checkout doesn't have it.
-      - run: git fetch --depth=1 origin +refs/tags/load-check-zip-2026-10-30:refs/tags/load-check-zip-2026-10-30
+      - run: |
+          # The job container sees the runner's mounted checkout under a different owner.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git fetch --depth=1 origin +refs/tags/load-check-zip-2026-10-30:refs/tags/load-check-zip-2026-10-30
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
