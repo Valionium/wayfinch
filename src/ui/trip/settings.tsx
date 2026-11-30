@@ -13,7 +13,7 @@ import { RemoveTrip } from './remove.tsx';
 import { lineKey, suggestedNights } from './model.ts';
 // The day stops' loader is the route summary's own: one copy in the lazy part. The summary's chunk comes with this one (on Trip it is
 // loaded already; You's screens, which import from this file, load it with it).
-import { stopsCode } from './summary.tsx';
+import { stopsCode } from '../../data/trip-stops-code.ts';
 import type { TripServices, TripSnapshot } from './services.ts';
 
 type Save = (field: keyof Settings, value: unknown) => Promise<boolean>;
@@ -123,7 +123,7 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
   useEffect(() => { if (focusDate > answered) { answered = focusDate; dateField.current?.focus(); } }, [focusDate]);
   // The stops' code a change of nights plans its days with comes as Trip details opens, so the taps after a change do not wait for it
   // on a slow link (review of PR 175, m-1).
-  useEffect(() => { if (part === 'when') void Promise.allSettled([services.heights?.(), stopsCode()]); }, []);
+  useEffect(() => { if (part === 'when') void stopsCode().catch(() => undefined); }, []);
 
   const save: Save = async (field, value) => {
     const result = await services.writeSettings({ [field]: value });

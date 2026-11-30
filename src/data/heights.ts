@@ -14,6 +14,7 @@ import { PS } from '../core/wording/en-prepare-steps.ts';
 import type { PreparedStore } from '../store/prepared.ts';
 import type { Retry } from './openmeteo.ts';
 import type { PrepareDeps } from './prepare.ts';
+import { stopsCode } from './trip-stops-code.ts';
 
 /** Heights asked for no closer than this along the route; those between are interpolated (section 5). */
 const HEIGHT_STEP_KM = 0.2;
@@ -36,8 +37,6 @@ export const toldRetry = (deps: PrepareDeps, zone: string, after: string): Retry
   onWait: (until) => deps.onNotice?.(until === null ? after : PS.appPrepWait(formatHm(until, zone))),
 });
 const deviceZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-/** The stops' own chunk, one loader for Prepare's settle and a change of nights, pace or flat speed. */
-const stopsCode = () => import('./day-stops.ts');
 
 /** The route's points as raw points, section breaks kept: a break shows as no distance between two different places. */
 function rawOf(route: Route, ele: (i: number) => number | null): RawPoint[] {
@@ -134,9 +133,3 @@ export async function settleDayStops(now: Date, store: Pick<PreparedStore, 'read
   if (!settled || settled.route.id !== trip.route.id) throw new RouteGoneError();
   return settled;
 }
-
-/**
- * After a change of nights, pace or flat speed: the days planned again by the stops' own settle, in the caller's turn (review of
- * PR 101, M5), so they are written once, already ending at the stops. Beside Prepare's settle, so the first screen names no other chunk.
- */
-export const replan = async (now: () => Date): Promise<unknown> => (await stopsCode()).settleInTurn(now(), undefined, { announce: false });

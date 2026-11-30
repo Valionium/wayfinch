@@ -33,9 +33,8 @@ import type { FetchLike, GridPoint, Retry } from './openmeteo.ts';
 import { withoutUnknownHolidays } from './overpass.ts';
 import { WEATHER_MODE } from './weather-mode.ts';
 
-/** Prepare's own chunk (heights.ts), one loader for every part that needs it: Prepare, a change of nights, pace or flat speed
- * (services.ts), and Trip details, which asks for it as it opens (review of PR 175, m-1). */
-export const heightsCode = () => import('./heights.ts');
+/** Prepare's own chunk (heights.ts), one loader for each step that needs it. */
+const heightsCode = () => import('./heights.ts');
 const holidaysCode = () => import('../core/hours/holidays.ts');
 
 export type StepName = 'heights' | 'places' | 'hours' | 'weather' | 'baseline' | 'save';

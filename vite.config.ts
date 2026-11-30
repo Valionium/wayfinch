@@ -10,6 +10,17 @@ export default defineConfig({
   plugins: [{
     name: 'wf-render-blocking-entry',
     transformIndexHtml: { order: 'post', handler: (html: string) => html.replace(/<script type="module"( crossorigin)? src="\/assets\//, (m) => m.replace('<script type="module"', '<script type="module" blocking="render"')) },
+  }, {
+    name: 'wf-trip-stops-retry-url',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, { bundle }) {
+        if (!bundle) return [];
+        const stops = Object.values(bundle).find((file) => file.type === 'chunk' && file.facadeModuleId?.endsWith('/src/data/day-stops.ts'));
+        if (!stops) throw new Error('The Trip stops chunk is missing from the app build.');
+        return [{ tag: 'meta', attrs: { name: 'wf-trip-stops', content: `/${stops.fileName}` } }];
+      },
+    },
   }],
   base: '/',
   publicDir: false,

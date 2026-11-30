@@ -27,6 +27,51 @@ test('[TRIP-GPX-IOS] smoke: Trip’s GPX picker names no file types (iOS greys o
   await expect(page.locator('[data-summary]')).toContainText('Heilbronn loop');
 });
 
+test.describe('Trip retries when a required script is unavailable', () => {
+  // Leave the script uncached, as it can be in a tab open across a release.
+  test.use({ serviceWorkers: 'block' });
+
+  test('[TRIP-REPLAN-LOAD] smoke: changing nights offline updates the trip days when the same tab reconnects', async ({ page, context }) => {
+    app = await loadApp(page);
+    await preparedTrip(page, 'heidelberg-strasbourg');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const days = page.locator('[data-summary] .trip-days > *');
+    await expect(days).toHaveCount(1);
+
+    const scripts = /\/assets\/day-stops-[^/?]+\.js(?:\?.*)?$/;
+    let blocked = true;
+    let blockedRequests = 0;
+    await page.route(scripts, (route) => {
+      if (!blocked) return route.continue();
+      blockedRequests += 1;
+      return route.abort('internetdisconnected');
+    });
+    await page.locator('[data-trip-details]').getByRole('button', { name: 'Trip details', exact: true }).click();
+    const nights = page.locator('#trip-nights');
+    await expect(nights).toBeVisible();
+    await goOffline(page);
+    await nights.fill('1');
+    await nights.blur();
+
+    const problem = page.locator('#trip-nights-problem');
+    await expect(problem).toHaveText('The days update when Wayfinch can load again.');
+    await expect(nights).toHaveValue('1');
+    await expect(days).toHaveCount(1);
+    expect(blockedRequests).toBeGreaterThan(0);
+
+    blocked = false;
+    await context.setOffline(false);
+    await expect(days).toHaveCount(2, { timeout: 15_000 });
+    await expect(problem).toHaveCount(0);
+    await expect(nights).toHaveValue('1');
+
+    await nights.fill('2');
+    await nights.blur();
+    await expect(days).toHaveCount(3);
+    await expect(problem).toHaveCount(0);
+  });
+});
+
 test('[SW-MOVED-RETURN] smoke: Open the Bag planner on the moved card, then Back: the card is gone, also when the browser brings the page back from its cache', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/' });
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('loadcheck:setups', '[]'); });
