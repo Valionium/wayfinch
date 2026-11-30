@@ -9,7 +9,8 @@ import type { XmlDocLike } from '../../core/route/gpx.ts';
 import { buildScreen } from '../../core/screen/screen.ts';
 import type { Route, Trip } from '../../core/types.ts';
 import { shortIsoDay, W } from '../../core/wording/en.ts';
-import { heightsCode, prepareTrip } from '../../data/prepare.ts';
+import { prepareTrip } from '../../data/prepare.ts';
+import { stopsCode } from '../../data/trip-stops-code.ts';
 import type { StepName, StepReport } from '../../data/prepare.ts';
 import { fetchBaseline, fetchElevation, fetchForecast, fetchModelRuns } from '../../data/openmeteo.ts';
 import { WEATHER_MODE } from '../../data/weather-mode.ts';
@@ -92,7 +93,6 @@ export type TripServices = {
   /** Contract 2: the trip to the bag planner, which then opens. Absent where there is no bag planner to open. */
   handOff?: () => Promise<HandoffOutcome>;
   /** Starts loading Prepare's chunk, which a change of nights, pace or flat speed plans its days through (review of PR 175, m-1). */
-  heights?: () => Promise<unknown>;
 };
 
 export const HEIGHTS_FLAG = 'copilot:heights-lookup';
@@ -253,9 +253,8 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
         try {
           // After pace, speed or nights change, the days (and the forecast grid made with them) are made again, so Trip and Ahead
           // agree: by the day stops' own settle, in this turn, so they are written once, already planned around the rider's stops and
-          // ending at the places (review of PR 101, M5). With no places saved that is the stage model's own plan. From Prepare's own
-          // chunk (heights.ts), loaded only for a trip.
-          if (await readTrip()) await (await heightsCode()).replan(now);
+          // ending at the places (review of PR 101, M5). With no places saved that is the stage model's own plan.
+          if (await readTrip()) await (await stopsCode()).settleInTurn(now(), undefined, { announce: false });
         } catch {
           // The setting is kept; only the days are behind. Said on its own, not as a refusal of the setting.
           note = W.appTripReplanFailed;
@@ -325,7 +324,6 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
       return handOffTrip(trip, settings, deps);
     }),
 
-    heights: heightsCode,
     stops: () => stopsRead().then((m) => m.readStops(now())),
     dayBeds: () => stopsRead().then((m) => m.readDayBeds(now())),
 

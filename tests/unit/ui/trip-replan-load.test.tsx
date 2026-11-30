@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // Trip M5's two small points (review of PR 175, m-1 and m-2): a change of nights plans its days with the stops' code, a chunk of its
-// own (src/data/heights.ts and src/data/day-stops.ts). On a first visit on a slow link the taps after the change waited for that code;
+// own (src/data/day-stops.ts). On a first visit on a slow link the taps after the change waited for that code;
 // when it could not load, the nights were kept and the days stayed as they were, until the rider changed the nights again.
-// Here the two chunks load as a slow link or a lost connection would let them: late, or not at all. On the real store (fake IndexedDB).
+// Here the chunk loads as a slow link or a lost connection would let it: late, or not at all. On the real store (fake IndexedDB).
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { render } from 'preact';
@@ -29,9 +29,9 @@ import { fixtureGpx } from '../../fixtures/gpx.ts';
 import { placeAt } from '../../fixtures/places.ts';
 
 /**
- * How the stops' two chunks load: when each was first asked for, and a link that is slow (`slowMs` from that first ask) or gone
+ * How the stops' chunk loads: when it was first asked for, and a link that is slow (`slowMs` from that first ask) or gone
  * (`fail`). A chunk loads once per page: asked for with `fail`, its import is refused; once loaded, every use of it is refused
- * instead, which is what the code that asks for it sees of a chunk that cannot load. The slow test comes first, while neither is loaded.
+ * instead, which is what the code that asks for it sees of a chunk that cannot load. The slow test comes first, before it is loaded.
  */
 const code = vi.hoisted(() => ({ asked: [] as string[], slowMs: 0, fail: false }));
 const gone = (name: string) => new TypeError(`Failed to fetch dynamically imported module: ${name}.js`);
@@ -40,11 +40,6 @@ async function loading(name: string): Promise<void> {
   if (code.slowMs > 0) await new Promise((r) => setTimeout(r, code.slowMs));
   if (code.fail) throw gone(name);
 }
-vi.mock('../../../src/data/heights.ts', async (original) => {
-  await loading('heights');
-  const m = await original<typeof import('../../../src/data/heights.ts')>();
-  return { ...m, replan: (now: () => Date) => (code.fail ? Promise.reject(gone('heights')) : m.replan(now)) };
-});
 vi.mock('../../../src/data/day-stops.ts', async (original) => {
   await loading('day-stops');
   const m = await original<typeof import('../../../src/data/day-stops.ts')>();
@@ -128,7 +123,7 @@ describe('The stops\' code for a change of nights (review of PR 175, m-1 and m-2
     expect(code.asked).toEqual([]);
     const details = await openDetails();
     // asked for as Trip details opens, before any change
-    await until(() => code.asked.includes('heights') && code.asked.includes('day-stops'), 'the stops\' code asked for');
+    await until(() => code.asked.includes('day-stops'), 'the stops\' code asked for');
     // the rider reads and types meanwhile, and the code arrives
     await settle(2100);
     const before = await days();

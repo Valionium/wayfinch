@@ -56,10 +56,13 @@ jobs:
   # cut off at their limit with no failing test), and the budgets alone, so nothing else runs on the machine while they are timed.
   # The two phone projects (processor slowed to a quarter) have four parts of their own with one worker, so no second test shares
   # the machine (the owner's choice of 15 November 2026: a slowed page that shared it sometimes stopped answering for a minute);
-  # every other project runs in two parts with two workers. The job limit is 15 so a slow browser install cannot cut a part off.
+  # every other project runs in two parts with two workers.
   # The check a merge needs stays `browser`, which waits for every part in this matrix.
   browser-shard:
     runs-on: ubuntu-latest
+    # Playwright ships the browsers and matching system libraries together. Match @playwright/test in package.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -70,51 +73,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # legacySite() reads the page as it was live from this tag; a shallow checkout doesn't have it.
-      - run: git fetch --depth=1 origin +refs/tags/load-check-zip-2026-10-30:refs/tags/load-check-zip-2026-10-30
+      - run: |
+          # The job container sees the runner's mounted checkout under a different owner.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git fetch --depth=1 origin +refs/tags/load-check-zip-2026-10-30:refs/tags/load-check-zip-2026-10-30
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Playwright's browsers and its system libraries, each cached by the installed Playwright version (a miss costs one download).
-      # Why: `install --with-deps` ran apt on every job, and when Azure's Ubuntu mirror was slow that took 6-10 minutes before any test.
-      - id: pw
-        run: |
-          echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
-          echo "image=${ImageVersion:-none}" >> "$GITHUB_OUTPUT"
-      - id: pw-browsers
-        uses: actions/cache/restore@v5
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-firefox
-      - if: steps.pw-browsers.outputs.cache-hit != 'true'
-        run: npx playwright install chromium firefox
-      - if: steps.pw-browsers.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ steps.pw-browsers.outputs.cache-primary-key }}
-      - id: pw-debs
-        uses: actions/cache/restore@v5
-        with:
-          path: ~/pw-debs
-          key: playwright-debs-${{ steps.pw.outputs.image }}-${{ steps.pw.outputs.version }}-chromium-firefox
-      - name: System libraries for the browsers
-        run: |
-          if [ "${{ steps.pw-debs.outputs.cache-hit }}" = true ] && sudo dpkg -i ~/pw-debs/*.deb; then
-            echo "Installed from the cached packages."
-          else
-            npx playwright install-deps chromium firefox
-            mkdir -p ~/pw-debs && cp /var/cache/apt/archives/*.deb ~/pw-debs/ || true
-          fi
-      - if: steps.pw-debs.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
-        with:
-          path: ~/pw-debs
-          key: ${{ steps.pw-debs.outputs.cache-primary-key }}
+      # The matching image already contains these binaries, so this normally returns without a download.
+      - run: npx playwright install chromium firefox
       - run: npm run build
       # A part that ran no test at all fails: an empty shard once went green.
       - run: |
+          # Firefox requires a home owned by the container user. Keep Git's scoped checkout trust.
+          export GIT_CONFIG_GLOBAL="$HOME/.gitconfig"
+          export HOME=/root
           part="${{ matrix.part }}"
           if [ "$part" = budgets ]; then npx playwright test --project=app-budgets --reporter=list,json
           elif [ "${part#phone }" != "$part" ]; then

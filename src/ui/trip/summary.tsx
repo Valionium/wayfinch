@@ -8,6 +8,7 @@ import { dayStopOf } from '../../core/route/day-stops.ts';
 import type { Route, Trip, TripStops } from '../../core/types.ts';
 import type { StopChange } from '../../data/day-stops.ts';
 import { zonesOfRoute } from '../../data/prepare.ts';
+import { stopsCode } from '../../data/trip-stops-code.ts';
 import { announceHere } from '../../store/changed.ts';
 import { preparedStore } from '../../store/prepared.ts';
 import { readWeatherState } from '../../store/weather.ts';
@@ -156,12 +157,6 @@ const focusChange = (day: number): void => {
   setTimeout(() => (document.querySelector(`[data-stop-change="${day}"]`) as HTMLButtonElement | null)?.focus(), 0);
 };
 
-/**
- * Settling the stops and the places to pick, from their own chunk (TRIP-DAY-STOPS). The route summary is itself a chunk, so the
- * first screen carries none of it. Trip details (settings.tsx) loads it through this one loader too: one copy of it and its list of
- * files in the lazy part, not two (bytes for TRIP-LOCAL-ZONE's lookup below).
- */
-export const stopsCode = () => import('../../data/day-stops.ts');
 const settleStops = (change?: StopChange): Promise<TripStops | null> => stopsCode().then((m) => m.settleStops(new Date(), change));
 const stopChoices = (day: number): Promise<BedChoice[]> => stopsCode().then((m) => m.stopChoices(new Date(), day));
 
