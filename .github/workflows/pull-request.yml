@@ -82,6 +82,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # The matching image already contains these binaries, so this normally returns without a download.
+      - run: npx playwright install chromium firefox
       - run: npm run build
       # A part that ran no test at all fails: an empty shard once went green.
       - run: |
