@@ -7,34 +7,33 @@ permissions: {}
 
 jobs:
   head:
-    name: HEAD (${{ matrix.extract }})
+    name: Paired HEAD (runner ${{ matrix.runner }})
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     strategy:
       fail-fast: false
       matrix:
-        extract: [austria, switzerland, luxembourg, poland]
-    env:
-      EXTRACT: ${{ matrix.extract }}
+        runner: [1, 2, 3, 4]
     steps:
-      - name: Compare normal and IPv4 connections
+      - name: Compare Austria and Switzerland
         shell: bash
         run: |
-          host=download.geofabrik.de
-          url="https://$host/europe/${EXTRACT}-latest.osm.pbf"
-          echo "DNS addresses for $host:"
-          { timeout 5s getent ahosts "$host" || true; } | awk '{print $1}' | sort -u
+          echo '### Austria and Switzerland on the same runner' >> "$GITHUB_STEP_SUMMARY"
+          echo '| Extract | Attempt | HTTP | curl exit | Remote IP | TCP (s) | TLS (s) |' >> "$GITHUB_STEP_SUMMARY"
+          echo '| --- | --- | --- | --- | --- | --- | --- |' >> "$GITHUB_STEP_SUMMARY"
           probe() {
-            local label=$1
-            shift
-            local code=0
-            curl "$@" --head --location --silent --show-error --output /dev/null \
+            local country=$1 attempt=$2 exit_code=0 result
+            result=$(curl --head --location --silent --show-error --output /dev/null \
               --connect-timeout 5 --max-time 10 \
               --user-agent 'wayfinch-place-packs (github.com/Valionium/wayfinch)' \
-              --write-out "$label %{http_code} remote=%{remote_ip} dns=%{time_namelookup}s tcp=%{time_connect}s tls=%{time_appconnect}s url=%{url_effective}\n" \
-              "$url" || code=$?
-            echo "$label curl_exit=$code"
+              --write-out '%{http_code}|%{remote_ip}|%{time_connect}|%{time_appconnect}' \
+              "https://download.geofabrik.de/europe/$country-latest.osm.pbf") || exit_code=$?
+            local status remote tcp tls
+            IFS='|' read -r status remote tcp tls <<< "$result"
+            echo "| $country | $attempt | $status | $exit_code | ${remote:--} | $tcp | $tls |" \
+              | tee -a "$GITHUB_STEP_SUMMARY"
           }
-          probe normal
-          probe ipv4 --ipv4
-          probe normal-again
+          probe austria 1
+          probe switzerland 1
+          probe switzerland 2
+          probe austria 2
