@@ -11,8 +11,11 @@ export type CurlLimits = {
   retryDelaySeconds: number;
 };
 
-// Largest file (Germany, France) normally takes 10 to 15 minutes. Worst case 3 attempts of 30 minutes plus the delays is 91 minutes.
+// The default allows three 30-minute attempts and two 30-second delays.
 export const CURL_LIMITS: CurlLimits = { connectSeconds: 30, stallSeconds: 60, stallBytesPerSecond: 100_000, attemptSeconds: 1800, retries: 2, retryDelaySeconds: 30 };
+
+// France took longer than the default budget on the hosted runner.
+export const FRANCE_CURL_LIMITS: CurlLimits = { ...CURL_LIMITS, attemptSeconds: 2700 };
 
 /** --retry-all-errors is what makes curl try again after a timeout (exit code 28). */
 export function curlArgs(userAgent: string, limits: CurlLimits = CURL_LIMITS): string[] {
@@ -32,7 +35,7 @@ export const SMALL_LIMITS: CurlLimits = { ...CURL_LIMITS, attemptSeconds: 120 };
 /**
  * The big download. Each attempt continues the partial file (`-C -`) instead of starting again: on 2 Nov the France file
  * (5.1 GB) reached 4.3 to 4.7 GB in each of three 30-minute attempts and every one of them was thrown away. A stalled or
- * slow attempt still ends with an error at its limit, and the attempts together keep the old worst case. Curl's own retry is
+ * slow attempt still ends with an error at its limit. Curl's own retry is
  * off here, because the loop below decides whether to continue or to start from nothing.
  * Exit 33 (the server does not do ranges) and 36 (bad resume offset) delete the partial file and start again.
  */
