@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 
 const yaml = readFileSync('.github/workflows/place-packs.yml', 'utf8');
+const countryJob = yaml.slice(yaml.indexOf('\n  country:'), yaml.indexOf('\n  publish:\n    needs: merge'));
 
 test('[PIPE-WF-01] workflow rules', () => {
   expect(yaml).not.toMatch(/^\s*pull_request/m);
@@ -17,8 +18,8 @@ test('[PIPE-WF-01] the workflow runs weekly or by hand, and reads the repository
   expect(yaml).toMatch(/permissions:\s*\n\s+contents: read/);
 });
 
-test('[PIPE-WF-01] the country job has the limits of the plan', () => {
-  expect(yaml).toMatch(/timeout-minutes: 120/);
+test('[PIPE-WF-01] the country job allows 180 minutes for France and 120 for other countries', () => {
+  expect(countryJob).toContain("timeout-minutes: ${{ matrix.cc == 'FR' && 180 || 120 }}");
   expect(yaml).toMatch(/--max-old-space-size=12000/);
   expect(yaml).toMatch(/retention-days: 7/);
   expect(yaml).toMatch(/osmium --version/);
@@ -104,10 +105,7 @@ test('[PIPE-WF-01] the test-only force_fail input names a country and stops that
 });
 
 test('[PIPE-WF-01] the country step has its own limit below the job limit, so a hang is a failure with a reason, not a cancel', () => {
-  const m = yaml.match(/- run: node --max-old-space-size=12000 pipeline\/country\.ts[^\n]*\n\s+timeout-minutes: (\d+)/);
-  expect(m).not.toBeNull();
-  expect(Number(m![1])).toBeLessThan(120);
-  expect(Number(m![1])).toBeGreaterThanOrEqual(60);
+  expect(countryJob).toMatch(/- run: node --max-old-space-size=12000 pipeline\/country\.ts[^\n]*\n\s+timeout-minutes: \$\{\{ matrix\.cc == 'FR' && 165 \|\| 100 \}\}/);
 });
 
 test('[PIPE-WF-01] a scheduled run has no inputs, so the country list falls back to all ten', () => {

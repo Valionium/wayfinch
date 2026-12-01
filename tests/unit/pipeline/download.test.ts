@@ -5,7 +5,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test } from 'vitest';
-import { CURL_LIMITS, curlArgs, downloadResumable } from '../../../pipeline/download.ts';
+import { CURL_LIMITS, FRANCE_CURL_LIMITS, curlArgs, downloadResumable } from '../../../pipeline/download.ts';
 
 const hasCurl = spawnSync('curl', ['--version']).status === 0;
 
@@ -98,6 +98,10 @@ test.skipIf(!hasCurl)('[PIPE-DL-02] a server that keeps failing ends in an error
 
 test('[PIPE-DL-02] the resume attempts together stay within the same worst case as before', () => {
   expect((CURL_LIMITS.retries + 1) * (CURL_LIMITS.attemptSeconds + CURL_LIMITS.retryDelaySeconds)).toBeLessThanOrEqual(100 * 60);
+});
+
+test('[PIPE-DL-02] France gets 45 minutes per attempt with the same retry and stall limits', () => {
+  expect(FRANCE_CURL_LIMITS).toEqual({ ...CURL_LIMITS, attemptSeconds: 45 * 60 });
 });
 
 test.skipIf(!hasCurl)('[PIPE-DL-02] a partial file that is already complete is left as it is', async () => {
