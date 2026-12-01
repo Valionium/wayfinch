@@ -1,39 +1,42 @@
-name: Geofabrik connectivity probe
+name: France map build diagnostic
 on:
   push:
     branches: [probe/geofabrik-connectivity]
+    paths: [.github/workflows/probe-geofabrik-connectivity.yml]
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
-  head:
-    name: Paired HEAD (runner ${{ matrix.runner }})
+  france:
+    name: Build France without publishing
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [1, 2, 3, 4]
+    timeout-minutes: 180
     steps:
-      - name: Compare Austria and Switzerland
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y osmium-tool
+      - run: osmium --version
+      - run: df -h /
+      - name: Set the diagnostic download limit
         shell: bash
         run: |
-          echo '### Austria and Switzerland on the same runner' >> "$GITHUB_STEP_SUMMARY"
-          echo '| Extract | Attempt | HTTP | curl exit | Remote IP | TCP (s) | TLS (s) |' >> "$GITHUB_STEP_SUMMARY"
-          echo '| --- | --- | --- | --- | --- | --- | --- |' >> "$GITHUB_STEP_SUMMARY"
-          probe() {
-            local country=$1 attempt=$2 exit_code=0 result
-            result=$(curl --head --location --silent --show-error --output /dev/null \
-              --connect-timeout 5 --max-time 10 \
-              --user-agent 'wayfinch-place-packs (github.com/Valionium/wayfinch)' \
-              --write-out '%{http_code}|%{remote_ip}|%{time_connect}|%{time_appconnect}' \
-              "https://download.geofabrik.de/europe/$country-latest.osm.pbf") || exit_code=$?
-            local status remote tcp tls
-            IFS='|' read -r status remote tcp tls <<< "$result"
-            echo "| $country | $attempt | $status | $exit_code | ${remote:--} | $tcp | $tls |" \
-              | tee -a "$GITHUB_STEP_SUMMARY"
-          }
-          probe austria 1
-          probe switzerland 1
-          probe switzerland 2
-          probe austria 2
+          node --input-type=module <<'JS'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const path = 'pipeline/download.ts';
+          const source = readFileSync(path, 'utf8');
+          const oldLimit = 'attemptSeconds: 1800, retries: 2';
+          if (source.split(oldLimit).length !== 2) throw new Error('Expected exactly one 30-minute download limit');
+          writeFileSync(path, source.replace(oldLimit, 'attemptSeconds: 2700, retries: 2'));
+          JS
+      - name: Download, verify and build France
+        timeout-minutes: 165
+        run: node --max-old-space-size=12000 pipeline/country.ts FR --built-on "$(date -u +%F)"
+      - run: df -h /
+        if: ${{ !cancelled() }}
