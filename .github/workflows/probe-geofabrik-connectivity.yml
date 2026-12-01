@@ -1,0 +1,40 @@
+name: Geofabrik connectivity probe
+on:
+  push:
+    branches: [probe/geofabrik-connectivity]
+
+permissions: {}
+
+jobs:
+  head:
+    name: HEAD (${{ matrix.extract }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    strategy:
+      fail-fast: false
+      matrix:
+        extract: [austria, switzerland, luxembourg, poland]
+    env:
+      EXTRACT: ${{ matrix.extract }}
+    steps:
+      - name: Compare normal and IPv4 connections
+        shell: bash
+        run: |
+          host=download.geofabrik.de
+          url="https://$host/europe/${EXTRACT}-latest.osm.pbf"
+          echo "DNS addresses for $host:"
+          { timeout 5s getent ahosts "$host" || true; } | awk '{print $1}' | sort -u
+          probe() {
+            local label=$1
+            shift
+            local code=0
+            curl "$@" --head --location --silent --show-error --output /dev/null \
+              --connect-timeout 5 --max-time 10 \
+              --user-agent 'wayfinch-place-packs (github.com/Valionium/wayfinch)' \
+              --write-out "$label %{http_code} remote=%{remote_ip} dns=%{time_namelookup}s tcp=%{time_connect}s tls=%{time_appconnect}s url=%{url_effective}\n" \
+              "$url" || code=$?
+            echo "$label curl_exit=$code"
+          }
+          probe normal
+          probe ipv4 --ipv4
+          probe normal-again
