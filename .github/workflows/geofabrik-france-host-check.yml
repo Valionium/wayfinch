@@ -44,5 +44,6 @@ jobs:
             echo '| --- | --- | --- | --- | --- | --- |'
             probe 'Primary legacy path' 'https://download.geofabrik.de/europe/france-latest.osm.pbf'
             probe 'Primary canonical path' 'https://download.geofabrik.de/europe/france/france-latest.osm.pbf'
+            probe 'Dated France file over HTTPS' 'https://download.geofabrik.de/europe/france/france-261201.osm.pbf'
             probe 'Historical alternate host' 'https://download-ext2.geofabrik.de/europe/france-latest.osm.pbf'
           } | tee -a "$GITHUB_STEP_SUMMARY"
