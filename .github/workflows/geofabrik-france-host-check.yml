@@ -1,0 +1,48 @@
+name: Geofabrik France host check
+on:
+  push:
+    branches: [probe/geofabrik-france-hosts]
+
+permissions: {}
+
+jobs:
+  probe:
+    name: France endpoints (runner ${{ matrix.runner }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [1, 2, 3]
+    steps:
+      - name: Check France and its checksum
+        shell: bash
+        run: |
+          options=(--location --proto-redir =https --silent --show-error --connect-timeout 4 --max-time 10
+                   --user-agent 'wayfinch-place-packs (github.com/Valionium/wayfinch)')
+          probe() {
+            local label=$1 url=$2 status effective remote head_exit=0 digest='-' range='-' result
+            result=$(curl "${options[@]}" --head --output /dev/null \
+              --write-out '%{http_code}|%{url_effective}|%{remote_ip}' "$url") || head_exit=$?
+            IFS='|' read -r status effective remote <<< "$result"
+            if [[ "$head_exit" == 0 && "$status" == 200 && "$effective" =~ ^https://download(-ext2)?\.geofabrik\.de/europe/france(/france[^/]*|-latest)\.osm\.pbf$ ]]; then
+              local checksum
+              if checksum=$(curl "${options[@]}" --fail --max-filesize 1024 "$effective.md5"); then
+                digest=$(awk 'NR == 1 {print $1}' <<< "$checksum")
+                [[ "$digest" =~ ^[0-9a-f]{32}$ ]] || digest='invalid'
+              fi
+              local range_exit=0
+              range=$(curl "${options[@]}" --range 0-0 --max-filesize 1 --output /dev/null \
+                --write-out '%{http_code}' "$effective") || range_exit=$?
+              range="$range / $range_exit"
+            fi
+            printf '| %s | %s / %s | %s | %s | %s | %s |\n' \
+              "$label" "$status" "$head_exit" "${remote:--}" "$effective" "$digest" "$range"
+          }
+          {
+            echo '| Endpoint | HEAD HTTP / curl | Remote IP | Final URL | MD5 | One-byte GET HTTP / curl |'
+            echo '| --- | --- | --- | --- | --- | --- |'
+            probe 'Primary legacy path' 'https://download.geofabrik.de/europe/france-latest.osm.pbf'
+            probe 'Primary canonical path' 'https://download.geofabrik.de/europe/france/france-latest.osm.pbf'
+            probe 'Historical alternate host' 'https://download-ext2.geofabrik.de/europe/france-latest.osm.pbf'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
