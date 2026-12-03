@@ -9,13 +9,14 @@ export type CurlLimits = {
   attemptSeconds: number;         // upper limit of one attempt, however slowly it goes on
   retries: number;                // further attempts after the first one
   retryDelaySeconds: number;
+  finalResumeSeconds?: number;    // one additional attempt after a timeout with bytes to resume
 };
 
 // The default allows three 30-minute attempts and two 30-second delays.
 export const CURL_LIMITS: CurlLimits = { connectSeconds: 30, stallSeconds: 60, stallBytesPerSecond: 100_000, attemptSeconds: 1800, retries: 2, retryDelaySeconds: 30 };
 
 // France took longer than the default budget on the hosted runner.
-export const FRANCE_CURL_LIMITS: CurlLimits = { ...CURL_LIMITS, attemptSeconds: 2700 };
+export const FRANCE_CURL_LIMITS: CurlLimits = { ...CURL_LIMITS, attemptSeconds: 2700, finalResumeSeconds: 600 };
 
 /** --retry-all-errors is what makes curl try again after a timeout (exit code 28). */
 export function curlArgs(userAgent: string, limits: CurlLimits = CURL_LIMITS): string[] {
@@ -40,15 +41,24 @@ export const SMALL_LIMITS: CurlLimits = { ...CURL_LIMITS, attemptSeconds: 120 };
  * Exit 33 (the server does not do ranges) and 36 (bad resume offset) delete the partial file and start again.
  */
 export async function downloadResumable(url: string, dest: string, userAgent: string, limits: CurlLimits = CURL_LIMITS): Promise<void> {
-  const attempts = limits.retries + 1;
-  const args = [...curlArgs(userAgent, { ...limits, retries: 0 }), '-C', '-', '-o', dest, url];
+  const normalAttempts = limits.retries + 1;
+  let attempts = normalAttempts;
+  let attemptSeconds = limits.attemptSeconds;
   let last = '';
   for (let attempt = 1; attempt <= attempts; attempt++) {
+    const args = [...curlArgs(userAgent, { ...limits, retries: 0, attemptSeconds }), '-C', '-', '-o', dest, url];
     const { code, stderr } = await runCurl(args);
     if (code === 0) return;
     last = stderr.trim().split('\n').pop() ?? `curl exit ${code}`;
     if (code === 33 || code === 36) rmSync(dest, { force: true });
-    console.error(`download attempt ${attempt} of ${attempts} failed (exit ${code}${existsSync(dest) ? `, ${statSync(dest).size} bytes kept` : ''}): ${last}`);
+    const keptBytes = existsSync(dest) ? statSync(dest).size : null;
+    const saved = keptBytes === null ? '' : `, ${keptBytes} bytes kept`;
+    console.error(`download attempt ${attempt} of ${attempts} failed (exit ${code}${saved}): ${last}`);
+    if (attempt === normalAttempts && code === 28 && (keptBytes ?? 0) > 0 && limits.finalResumeSeconds !== undefined) {
+      attempts++;
+      attemptSeconds = limits.finalResumeSeconds;
+      console.log(`resuming once more for up to ${attemptSeconds} s`);
+    }
     if (attempt < attempts) await new Promise((r) => setTimeout(r, limits.retryDelaySeconds * 1000));
   }
   throw new Error(`download failed after ${attempts} attempts: ${last}`);

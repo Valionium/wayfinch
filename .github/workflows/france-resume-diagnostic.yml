@@ -1,0 +1,26 @@
+name: France resume diagnostic
+on:
+  push:
+    branches: [probe/france-final-resume]
+
+permissions:
+  contents: read
+
+jobs:
+  france:
+    name: Build France without publishing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y osmium-tool
+      - name: Download, verify and build France
+        timeout-minutes: 165
+        run: node --max-old-space-size=12000 pipeline/country.ts FR --built-on "$(date -u +%F)"

@@ -44,8 +44,8 @@ test.skipIf(!hasCurl)('[PIPE-DL-01] a server that sends the headers and then goe
 }, 40_000);
 
 // A local server for the resume tests. `plan[i]` says what request number i does: 'ok' sends everything, 'cut' sends the first
-// half and drops the connection, 'ignore-range' answers a range request with the whole file and status 200.
-async function resumeServer(body: Buffer, plan: ('ok' | 'cut' | 'ignore-range')[]): Promise<{ url: string; ranges: (string | undefined)[]; close: () => void }> {
+// half and drops the connection, 'stall' leaves the connection open, and 'ignore-range' sends the whole file with status 200.
+async function resumeServer(body: Buffer, plan: ('ok' | 'cut' | 'stall' | 'ignore-range')[]): Promise<{ url: string; ranges: (string | undefined)[]; close: () => void }> {
   const ranges: (string | undefined)[] = [];
   const server = createServer((req, res) => {
     const i = ranges.length;
@@ -58,6 +58,7 @@ async function resumeServer(body: Buffer, plan: ('ok' | 'cut' | 'ignore-range')[
     if (start > 0) res.writeHead(206, { 'content-length': String(part.length), 'content-range': `bytes ${start}-${body.length - 1}/${body.length}` });
     else res.writeHead(200, { 'content-length': String(part.length), 'accept-ranges': 'bytes' });
     if (mode === 'cut') { res.write(part.subarray(0, Math.floor(part.length / 2)), () => res.socket?.destroy()); return; }
+    if (mode === 'stall') { res.write(part.subarray(0, Math.floor(part.length / 2))); return; }
     res.end(part);
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -100,9 +101,26 @@ test('[PIPE-DL-02] the resume attempts together stay within the same worst case 
   expect((CURL_LIMITS.retries + 1) * (CURL_LIMITS.attemptSeconds + CURL_LIMITS.retryDelaySeconds)).toBeLessThanOrEqual(100 * 60);
 });
 
-test('[PIPE-DL-02] France gets 45 minutes per attempt with the same retry and stall limits', () => {
-  expect(FRANCE_CURL_LIMITS).toEqual({ ...CURL_LIMITS, attemptSeconds: 45 * 60 });
+test('[PIPE-DL-02] France gets the same stall protection and an extra 10-minute resume window', () => {
+  expect(FRANCE_CURL_LIMITS).toEqual({ ...CURL_LIMITS, attemptSeconds: 45 * 60, finalResumeSeconds: 10 * 60 });
 });
+
+test.skipIf(!hasCurl)('[PIPE-DL-02] the extra attempt resumes only after a timeout with saved bytes', async () => {
+  const limits = { ...fast, retries: 0, attemptSeconds: 1, finalResumeSeconds: 5 };
+  const stalled = await resumeServer(sample, ['stall', 'ok']);
+  const cut = await resumeServer(sample, ['cut', 'ok']);
+  const dest = path.join(tmp(), 'in.pbf');
+  try {
+    await downloadResumable(stalled.url, dest, 'agent', limits);
+    expect(stalled.ranges).toEqual([undefined, `bytes=${sample.length / 2}-`]);
+    expect(readFileSync(dest).equals(sample)).toBe(true);
+    await expect(downloadResumable(cut.url, path.join(tmp(), 'in.pbf'), 'agent', limits)).rejects.toThrow(/after 1 attempts/);
+    expect(cut.ranges).toEqual([undefined]);
+  } finally {
+    stalled.close();
+    cut.close();
+  }
+}, 15_000);
 
 test.skipIf(!hasCurl)('[PIPE-DL-02] a partial file that is already complete is left as it is', async () => {
   const s = await resumeServer(sample, ['ok']);
