@@ -24,6 +24,12 @@ The Actions tab shows "disabled" for Place packs. Open Actions â†’ Place packs â
 
 One new row in `pipeline/config.ts`, with its sentinel places. Then run the workflow by hand for that country.
 
+## Importing a locally built France pack
+
+After a local France build passes the source checksum and boundary checks, compute the SHA-256 of `country-FR.json.gz`. Upload that file to the `pack-state` release as `country-FR-staged-<sha256>.json.gz`.
+
+Run **Place packs** from `main` with `countries` set to `FR` and `france_sha256` set to the lowercase hash. With `publish` unchecked, the workflow verifies the hash and merges the file with the last-good country outputs without writing pack state. It requires the France extract to be newer than the last good source and to pass the normal merge checks. Review the build summary before running again with **Publish** checked.
+
 ## Commands
 
 | Command | Does |

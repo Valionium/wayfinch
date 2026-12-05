@@ -203,6 +203,15 @@ async function main(): Promise<number> {
     }
   }
   const inputs = chooseCountryInputs(fresh, lastGood, SETTINGS.countDropLimit);
+  if (process.argv.includes('--require-fresh-france')) {
+    const france = inputs.get('FR');
+    const latest = lastGood.get('FR')?.sourceDate;
+    if (france?.status !== 'fresh' || france.output?.cc !== 'FR' ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(france.output.sourceDate) || (latest && france.output.sourceDate <= latest)) {
+      console.error('The staged file must provide a fresh France extract newer than the last good source.');
+      return 1;
+    }
+  }
   mkdirSync(outDir, { recursive: true });
   const { manifest, problems, warnings, dir } = await mergeBuild(inputs, { buildId, builtAt, maxPerTile: SETTINGS.maxPlacesPerTile, drinkPlaces: SETTINGS.drinkPlaces, outDir: path.join(outDir, buildId) });
   const text = summary(manifest, inputs) + (process.argv.includes('--size-report') ? await sizeSection(inputs, builtAt) : '');
@@ -210,7 +219,9 @@ async function main(): Promise<number> {
   if (process.env['GITHUB_STEP_SUMMARY']) appendFileSync(process.env['GITHUB_STEP_SUMMARY'], text);
   if (warnings.length > 0) console.error(`merge warnings:\n  ${warnings.join('\n  ')}`);
   if (problems.length > 0) { console.error(`merge problems:\n  ${problems.join('\n  ')}`); return 1; }
-  if (useState) for (const [cc, input] of inputs) if (input.status === 'fresh') await replaceLastGood(cc, files.get(cc)!);
+  if (useState && !process.argv.includes('--read-only-state')) {
+    for (const [cc, input] of inputs) if (input.status === 'fresh') await replaceLastGood(cc, files.get(cc)!);
+  }
   console.log(`build written to ${dir}`);
   return 0;
 }
