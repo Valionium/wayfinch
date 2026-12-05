@@ -16,6 +16,7 @@ import { closeDb, openDb } from '../../../src/store/db.ts';
 import { savePrepared } from '../../../src/store/prepared.ts';
 import { readLocalSettings } from '../../../src/store/settings-local.ts';
 import { readTrip, saveTrip } from '../../../src/store/trip.ts';
+import { inTurn } from '../../../src/store/turn.ts';
 import { refreshBikeSource } from '../../../src/ui/bike/live.ts';
 import { installOffer } from '../../../src/ui/install.ts';
 import { browserTripServices } from '../../../src/ui/trip/services.ts';
@@ -64,7 +65,10 @@ beforeEach(() => {
   installOffer.value = null;
   Object.assign(code, { asked: [], slowMs: 0, fail: false });
 });
-afterEach(() => { act(() => render(null, host)); });
+afterEach(async () => {
+  act(() => render(null, host));
+  await inTurn(async () => undefined);
+});
 
 const settle = async (ms = 0) => { await act(async () => { await new Promise((r) => setTimeout(r, ms)); }); };
 async function until(check: () => boolean, what: string, ms = 8000): Promise<void> {
@@ -246,8 +250,7 @@ describe('Review of PR 181: the sentence only where the days are planned again',
     expect((await readTrip())!.flatKph).toBe(18);
   }, 20_000);
 
-  test('[TRIP-STOPS-KEEP] [TRIP-REPLAN-LOAD] a flat speed in You whose code cannot load names no new stops beside its sentence (m-3)', async () => {
-    await loadRiderKg();
+  async function withPickedStops(): Promise<void> {
     const route = { ...flatRoute(270), id: 'route-flat270', hash: 'f'.repeat(64) };
     const stages = [...planStages(route, { flatKph: 25, pace: 'sporting', nights: 2 })];
     const own = (km: number) => ({ placeId: `campsite-${km}`, km, name: `Camping ${km}`, town: null, by: 'rider' as const });
@@ -259,6 +262,35 @@ describe('Review of PR 181: the sentence only where the days are planned again',
       await db.put('places', placeAt('campsite', at.lat, at.lon, { id: `campsite-${km}`, name: `Camping ${km}` }));
       await db.add('matches', { placeId: `campsite-${km}`, km, offRouteM: 0 });
     }
+  }
+
+  test.each([
+    { field: 'trip-nights', status: 'data-nights-stops', change: (details: HTMLElement) => typeNights(details, 1) },
+    { field: 'trip-kph', status: 'data-plan-stops', change: (details: HTMLElement) => typeKph(details, 40) },
+  ])('[TRIP-STOPS-KEEP] [TRIP-REPLAN-LOAD] after reconnecting, Trip names the stops kept and dropped beside $field', async ({ field, status, change }) => {
+    await withPickedStops();
+    code.fail = true;
+    await show();
+    const details = await openDetails();
+    const stopsLine = () => details.querySelector(`[${status}]`)!.textContent;
+    await change(details);
+    await until(() => problemOf(details, field) === ONE_LINE, 'the waiting message');
+    expect(stopsLine()).toBe('');
+    expect(await days()).toBe(3);
+
+    code.fail = false;
+    await online();
+    await until(() => problemOf(details, field) === '', 'the waiting message to clear');
+    expect(await days()).toBe(2);
+    const kept = (await readTrip())!.stops!.days[0];
+    expect(kept?.by).toBe('rider');
+    const dropped = kept?.name === 'Camping 177' ? 'Camping 92 (was night 1)' : 'Camping 177 (was night 2)';
+    expect(stopsLine()).toContain(`keeping yours: ${kept?.name} (night 1). Not kept: ${dropped}.`);
+  }, 20_000);
+
+  test('[TRIP-STOPS-KEEP] [TRIP-REPLAN-LOAD] a flat speed in You whose code cannot load names no new stops beside its sentence (m-3)', async () => {
+    await loadRiderKg();
+    await withPickedStops();
     code.fail = true;
     act(() => render(null, host));
     await act(async () => { render(<YouScreen services={{ ...browserYouServices(() => NOW, () => undefined), save: () => undefined }} />, host); });
