@@ -16,8 +16,6 @@ import { lineKey, suggestedNights } from './model.ts';
 import { stopsCode } from '../../data/trip-stops-code.ts';
 import type { TripServices, TripSnapshot } from './services.ts';
 
-type Save = (field: keyof Settings, value: unknown) => Promise<boolean>;
-
 /** Settles the day stops now and gives the stops as they are then (Trip's summary's own settle, from its chunk). */
 export type Settle = () => Promise<TripStops | null>;
 const settleNow: Settle = () => stopsCode().then((m) => m.settleStops(new Date()));
@@ -115,19 +113,25 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
   const [fresh, setFresh] = useFollowing(settings.keepFresh);
   const dateField = useRef<HTMLInputElement>(null);
   const [stopsSaid, setStopsSaid] = useState('');
-  // A change the last save could not plan the days for (its note says so): then nothing is said about new stops (review of PR 175, m-2).
-  const noted = useRef(false);
-  // Once the days have followed, the line that said they would goes (review of PR 181, m-1).
+  const [pending, setPending] = useState<{ trip: Trip; nights: number; days: string; field: keyof Settings; value: unknown }>();
   const days = JSON.stringify(trip?.route.stages);
-  useEffect(() => setProblems((p) => (Object.values(p).includes(W.appTripDaysLater) ? {} : p)), [days]);
+  // Use the stops saved before the change to name what went, and the recovered plan for its day lengths.
+  useEffect(() => {
+    setProblems((p) => (Object.values(p).includes(W.appTripDaysLater) ? {} : p));
+  }, [days]);
+  useEffect(() => {
+    if (!pending || !trip || days === pending.days || settings[pending.field] !== pending.value
+      || trip.route.stages.length !== pending.nights + 1) return;
+    setPending(undefined);
+    void stopsLine(pending.trip, pending.nights, async () => trip.stops ?? null).then(setStopsSaid);
+  }, [days, pending, settings, trip]);
   useEffect(() => { if (focusDate > answered) { answered = focusDate; dateField.current?.focus(); } }, [focusDate]);
   // The stops' code a change of nights plans its days with comes as Trip details opens, so the taps after a change do not wait for it
   // on a slow link (review of PR 175, m-1).
   useEffect(() => { if (part === 'when') void stopsCode().catch(() => undefined); }, []);
 
-  const save: Save = async (field, value) => {
+  const save = async (field: keyof Settings, value: unknown, nights?: number | null): Promise<boolean> => {
     const result = await services.writeSettings({ [field]: value });
-    noted.current = !!result.note;
     // Days whose code could not load are said to update by themselves only where Your route plans them again: a prepared trip's on
     // each open and back online, and nights set apart from the days; elsewhere main's sentence asks for the change again (review of
     // PR 181, I-1).
@@ -139,6 +143,11 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
     // The caller puts a refused value back at once, as the refusal shows: not only once the trip has been read again (on a busy
     // phone that took long enough for the refused value to linger beside its message).
     void reload();
+    if (nights !== undefined) {
+      const before = result.ok && trip && nights !== null ? trip : null;
+      setPending(before && nights !== null && note === W.appTripDaysLater ? { trip: before, nights, days, field, value } : undefined);
+      setStopsSaid(before && nights !== null && !note ? await stopsLine(before, nights, settle) : '');
+    }
     return result.ok;
   };
   const setDate = async (date: string | null): Promise<void> => {
@@ -149,24 +158,13 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
   const problem = (f: string): string | null => problems[f] || null;
   // Other nights are planned around the rider's own stops (TRIP-DAY-STOPS, TRIP-STOPS-KEEP): said once, here, when the trip had
   // stops (review of PR 101, M4).
-  const saveNights = async (v: number | null): Promise<boolean> => {
+  const savePlan = (field: 'nights' | 'pace' | 'flatKph', value: number | string | null): Promise<boolean> => {
     const was = trip ? settings.nights ?? suggestedNights(trip) : null;
-    const ok = await save('nights', v);
-    const now = trip ? v ?? suggestedNights(trip) : null;
-    setStopsSaid(ok && !noted.current && trip && now !== null && now !== was ? await stopsLine(trip, now, settle) : '');
-    return ok;
+    const next = trip ? field === 'nights' ? (value as number | null) ?? suggestedNights(trip)
+      : settings.nights ?? suggestedNights({ ...trip, [field]: value }) : null;
+    return save(field, value, next === was ? null : next);
   };
-  // With the nights left to the suggestion, a pace or flat speed that changes it plans the nights again around the own stops too: said
-  // the same way, beside those fields (review of the Trip PRs, M9), through the same line with the new pace or speed (review of PRs
-  // 160 and 163, I-1).
-  const savePlan = async (field: 'pace' | 'flatKph', v: unknown): Promise<boolean> => {
-    const was = trip ? settings.nights ?? suggestedNights(trip) : null;
-    const ok = await save(field, v);
-    const next = ok && !noted.current && trip && settings.nights === null ? ({ ...trip, [field]: v } as Trip) : null;
-    const now = next ? suggestedNights(next) : null;
-    setStopsSaid(next && now !== null && now !== was ? await stopsLine(next, now, settle) : '');
-    return ok;
-  };
+  const saveNights = (value: number | null) => savePlan('nights', value);
 
   if (part === 'when') {
     return (
