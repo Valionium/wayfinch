@@ -82,10 +82,10 @@ test('[APP-SWITCH-ON] with the switch on, / is the app shell, the bag planner st
   expect(html + readdirSync(join(on, 'assets')).filter((f) => f.endsWith('.css')).map((f) => text(on, `assets/${f}`)).join('')).not.toMatch(/https?:\/\//);
 });
 
-test('[APP-SWITCH-ON] /offline-worker.js precaches every emitted file, under the address the host serves', () => {
+test('[APP-SWITCH-ON] /offline-worker.js precaches the app files, under the address the host serves', () => {
   const list = buildJson(on).files;
   const worker = text(on, 'offline-worker.js');
-  const emitted = files(on).filter((f) => !['offline-worker.js', '_headers', 'build.json'].includes(f));
+  const emitted = files(on).filter((f) => !['offline-worker.js', '_headers', 'build.json', '.well-known/assetlinks.json'].includes(f));
   expect(emitted.length).toBeGreaterThan(8);
   for (const file of emitted) {
     const address = `/${file}`.replace(/\/index\.html$/, '/');
@@ -96,6 +96,17 @@ test('[APP-SWITCH-ON] /offline-worker.js precaches every emitted file, under the
   expect(list['/tools/bags/']).toBeDefined();
   expect(list['/manifest.webmanifest']).toBeDefined();
 });
+
+test('[SW-PRECACHE-ALL] Android website verification is included in deploy checks and excluded from the offline cache', async () => {
+  const path = '/.well-known/assetlinks.json';
+  const body = '[]';
+  const out = join(tmpRoot, 'asset-links');
+  const { precache } = await buildDist({ out, launch: true, extraFiles: { [path.slice(1)]: body } });
+  expect(text(out, path.slice(1))).toBe(body);
+  expect(buildJson(out).files[path]).toBe(sha256(body));
+  expect(precache[path]).toBeUndefined();
+  expect(text(out, '_headers')).toContain(`${path}\n  Content-Type: application/json\n  Cache-Control: no-cache\n`);
+}, 60_000);
 
 test('[APP-NO-HOOK] a production build\'s JavaScript contains no __wf', () => {
   const scripts = files(on).filter((f) => f.endsWith('.js') && !f.startsWith('tools/'));

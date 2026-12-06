@@ -51,6 +51,27 @@ test('[SW-FIRST-TAKEOVER] no earlier worker: active and controlling after one lo
   expect(await cacheNames(page)).toEqual([`wayfinch-precache-${site.build}`]);
 });
 
+test('[SW-PRECACHE-ALL] Android website verification goes directly to the host as JSON', async ({ page }) => {
+  const path = '/.well-known/assetlinks.json';
+  const site = await buildSite({ launch: true, extraFiles: { [path.slice(1)]: '[]' } });
+  await start(site.dir, page);
+  await registerAndControl(page);
+  expect(await isControlled(page)).toBe(true);
+  expect(server.count('GET', path)).toBe(0);
+
+  const [request] = await Promise.all([
+    page.waitForResponse((response) => new URL(response.url()).pathname === path),
+    page.evaluate((url) => fetch(url, { cache: 'no-store' }).then((response) => response.json()), path),
+  ]);
+  expect(request.fromServiceWorker()).toBe(false);
+  const response = await page.goto(`${server.origin}${path}`, { waitUntil: 'domcontentloaded' });
+  expect(response?.request().redirectedFrom()).toBeNull();
+  expect(response?.fromServiceWorker()).toBe(false);
+  expect(response?.ok()).toBe(true);
+  expect(response?.headers()['content-type']).toBe('application/json');
+  expect(await response?.json()).toEqual([]);
+});
+
 test('[SW-LATER-WAITS] a second build waits with a tab open, no reload happens, and LOADCHECK_ACTIVATE applies it', async ({ page }) => {
   const one = await buildSite();
   const two = await buildSite({ extraFiles: { 'assets/changed.txt': 'a changed file' } });

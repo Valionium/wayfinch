@@ -21,7 +21,7 @@ const FETCH_TIMEOUT_MS = 60_000;
 // Pages allowed to send messages: the two apps, under either spelling of their address.
 const MESSAGE_PAGES = new Set(['/', '/index.html', '/tools/bags/', '/tools/bags/index.html']);
 const CANONICAL = new Map([['/index.html', '/'], ['/tools/bags/index.html', '/tools/bags/']]);
-const NEVER_A_PAGE = new Set(['/offline-worker.js', '/build.json']);
+const NETWORK_ONLY = new Set(['/offline-worker.js', '/build.json', '/.well-known/assetlinks.json']);
 
 /** Kept in the COMPLETE entry, so it survives the browser stopping this worker between its events. */
 interface Stamp {
@@ -192,7 +192,7 @@ async function answerForOldTab(request: Request, path: string): Promise<Response
 function cachedPathFor(url: URL, isNavigation: boolean): string | null {
   const path = CANONICAL.get(url.pathname) ?? url.pathname;
   if (LISTED.has(path)) return path;
-  if (!isNavigation || NEVER_A_PAGE.has(url.pathname)) return null;
+  if (!isNavigation) return null;
   // A page load falls back to the app, except under /tools/bags/, which has its own page once it is listed.
   if (path === '/tools/bags' || path.startsWith('/tools/bags/')) return LISTED.has('/tools/bags/') ? '/tools/bags/' : null;
   return '/';
@@ -205,11 +205,11 @@ sw.addEventListener('activate', (event) => event.waitUntil(activate()));
 sw.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== sw.location.origin) return;
+  if (request.method !== 'GET' || url.origin !== sw.location.origin || NETWORK_ONLY.has(url.pathname)) return;
   const isNavigation = request.mode === 'navigate';
   const path = cachedPathFor(url, isNavigation);
   if (path !== null) event.respondWith(answerFromCache(path));
-  else if (!isNavigation && !NEVER_A_PAGE.has(url.pathname) && url.pathname !== COMPLETE) event.respondWith(answerForOldTab(request, url.pathname));
+  else if (!isNavigation && url.pathname !== COMPLETE) event.respondWith(answerForOldTab(request, url.pathname));
 });
 
 // Rule: old pages keep working (§9.5 step 4). Answers from an installing or waiting worker too.
