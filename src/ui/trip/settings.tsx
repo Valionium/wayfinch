@@ -115,10 +115,14 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
   const [stopsSaid, setStopsSaid] = useState('');
   const [pending, setPending] = useState<{ trip: Trip; nights: number; days: string; field: keyof Settings; value: unknown }>();
   const days = JSON.stringify(trip?.route.stages);
-  // Use the stops saved before the change to name what went, and the recovered plan for its day lengths.
   useEffect(() => {
-    setProblems((p) => (Object.values(p).includes(W.appTripDaysLater) ? {} : p));
+    setProblems((current) => {
+      const entries = Object.entries(current);
+      const remaining = entries.filter(([, message]) => message !== W.appTripDaysLater);
+      return remaining.length === entries.length ? current : Object.fromEntries(remaining);
+    });
   }, [days]);
+  // Use the stops saved before the change to name what went, and the recovered plan for its day lengths.
   useEffect(() => {
     if (!pending || !trip || days === pending.days || settings[pending.field] !== pending.value
       || trip.route.stages.length !== pending.nights + 1) return;
