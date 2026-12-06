@@ -197,9 +197,9 @@ describe('The stops\' code for a change of nights (review of PR 175, m-1 and m-2
 describe('Review of PR 181: the sentence only where the days are planned again', () => {
   const MAIN_LINE = 'The setting was kept, but the days could not be updated. Change it again to try once more.';
   const problemOf = (details: HTMLElement, id: string) => details.querySelector(`#${id}-problem`)?.textContent ?? '';
-  async function typeKph(details: HTMLElement, kph: number): Promise<void> {
-    const f = details.querySelector<HTMLInputElement>('#trip-kph')!;
-    await act(async () => { f.value = String(kph); f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); });
+  async function typeNumber(details: HTMLElement, id: string, value: number): Promise<void> {
+    const f = details.querySelector<HTMLInputElement>(`#${id}`)!;
+    await act(async () => { f.value = String(value); f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); });
   }
   const online = async () => { await act(async () => { window.dispatchEvent(new Event('online')); }); await settle(200); };
 
@@ -226,12 +226,12 @@ describe('Review of PR 181: the sentence only where the days are planned again',
     await typeNights(details, before - 1);
     await until(() => readLocalSettings().settings.nights === before - 1, 'the nights set');
     code.fail = true;
-    await typeKph(details, 18);
+    await typeNumber(details, 'trip-kph', 18);
     await until(() => problemOf(details, 'trip-kph') !== '', 'the line beside the flat speed');
     expect(problemOf(details, 'trip-kph')).toBe(MAIN_LINE);
   }, 20_000);
 
-  test('[TRIP-REPLAN-LOAD] on a trip Prepare this route has run for, a flat speed whose code cannot load says the days update when Wayfinch can load again; back online they do, and the line goes (m-1)', async () => {
+  test('[TRIP-REPLAN-LOAD] on a prepared trip, reconnecting clears the flat-speed replan notice and keeps an unrelated field error', async () => {
     await withRoute();
     const trip = (await readTrip())!;
     await savePrepared(trip.route.id, { at: NOW, steps: [], build: { id: 'b', builtAt: '2026-10-28', countries: {} }, forecastFetchedAt: null, baselineYears: null });
@@ -239,15 +239,20 @@ describe('Review of PR 181: the sentence only where the days are planned again',
     const was = JSON.stringify((await readTrip())!.route.stages);
     code.fail = true;
     const details = await openDetails();
-    await typeKph(details, 18);
+    await typeNumber(details, 'trip-kph', 18);
     await until(() => problemOf(details, 'trip-kph') !== '', 'the line beside the flat speed');
     expect(problemOf(details, 'trip-kph')).toBe(ONE_LINE);
     expect(JSON.stringify((await readTrip())!.route.stages)).toBe(was);
+    await typeNumber(details, 'trip-camp', 6);
+    await until(() => problemOf(details, 'trip-camp') === W.appStoreCampWaterRange, 'the camp-water range error');
+    expect(problemOf(details, 'trip-kph')).toBe(ONE_LINE);
     code.fail = false;
     await online();
     await until(() => problemOf(details, 'trip-kph') === '', 'the line gone once the days follow');
     expect(JSON.stringify((await readTrip())!.route.stages)).not.toBe(was);
     expect((await readTrip())!.flatKph).toBe(18);
+    expect(problemOf(details, 'trip-camp')).toBe(W.appStoreCampWaterRange);
+    expect(details.querySelector<HTMLInputElement>('#trip-camp')!.value).toBe(String(trip.campWaterL));
   }, 20_000);
 
   async function withPickedStops(): Promise<void> {
@@ -266,7 +271,7 @@ describe('Review of PR 181: the sentence only where the days are planned again',
 
   test.each([
     { field: 'trip-nights', status: 'data-nights-stops', change: (details: HTMLElement) => typeNights(details, 1) },
-    { field: 'trip-kph', status: 'data-plan-stops', change: (details: HTMLElement) => typeKph(details, 40) },
+    { field: 'trip-kph', status: 'data-plan-stops', change: (details: HTMLElement) => typeNumber(details, 'trip-kph', 40) },
   ])('[TRIP-STOPS-KEEP] [TRIP-REPLAN-LOAD] after reconnecting, Trip names the stops kept and dropped beside $field', async ({ field, status, change }) => {
     await withPickedStops();
     code.fail = true;
