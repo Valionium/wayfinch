@@ -439,6 +439,38 @@ describe('finding 13: nothing is left over for a first route', () => {
     expect((await importAll(JSON.parse(JSON.stringify(unstampedSettings)))).ok).toBe(true);
     expect((await readSettings()).nights).toBeNull();
   });
+
+  test.each([false, true])('[ST-EXPORT] saved trip days supply the nights when settings are empty (same route already saved: %s)', async (sameRoute) => {
+    const saved = trip();
+    await saveTrip(saved);
+    const file = await exportAll();
+    expect(file.settings).toMatchObject({ updatedAt: null, nights: null });
+    expect(saved.route.stages).toHaveLength(3);
+
+    freshStore();
+    if (sameRoute) await saveTrip(trip({ departureDate: null }));
+    await writeSettings({ nights: 1, theme: 'dark', units: 'imperial' });
+    expect((await importAll(file)).ok).toBe(true);
+    expect((await readTrip())?.route.stages).toEqual(saved.route.stages);
+    expect(await readSettings()).toMatchObject({ nights: 2, theme: 'dark', units: 'imperial' });
+  });
+
+  test('[ST-EXPORT] a refused write of the imported nights leaves the existing trip and settings in place', async () => {
+    await saveTrip(trip());
+    const file = await exportAll();
+    await readTrip();
+    await saveTrip(trip({ departureDate: null }));
+    await writeSettings({ nights: 1 });
+    const set = localStorage.setItem.bind(localStorage);
+    vi.spyOn(localStorage, 'setItem').mockImplementation((key, value) => {
+      if (key === 'copilot:settings') throw new Error('Storage full');
+      set(key, value);
+    });
+
+    expect((await importAll(file)).ok).toBe(false);
+    expect((await readTrip())?.departureDate).toBeNull();
+    expect((await readSettings()).nights).toBe(1);
+  });
 });
 
 test('[ST-PLAN-TOMORROW] finding 14: a choice the browser refused says so', () => {

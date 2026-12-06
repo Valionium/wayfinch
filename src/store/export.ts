@@ -14,7 +14,7 @@ import type { Tx } from './db.ts';
 import { DEFAULT_PROFILE, PROFILE_META, usableProfile } from './profile.ts';
 import { DEFAULT_SETTINGS, settingProblem, tripProblem, usableTrip } from './rules.ts';
 import type { Settings } from './rules.ts';
-import { readLocalSettings, SETTINGS_KEY } from './settings-local.ts';
+import { readLocalSettings, SETTINGS_KEY, writeLocalSettings } from './settings-local.ts';
 import { clearRouteData, forgetPlanTomorrow, forgetRouteChoices, readStamp, ROUTE_TX, sameLine, stampKey } from './trip.ts';
 
 export const TYRES_META = 'tyres';
@@ -175,8 +175,8 @@ async function importing(file: unknown): Promise<ImportResult> {
   const trip = f.trip ? tripOf(tripFields as Trip) : null;
 
   // Settings go first: this is the step the browser can refuse outright, and it can be put back.
-  const settingsBefore = localStorage.getItem(SETTINGS_KEY);
-  const settingsStamp = f.settings.updatedAt;
+  let settingsBefore = localStorage.getItem(SETTINGS_KEY);
+  let settingsStamp = f.settings.updatedAt;
   const bringSettings = settingsStamp !== null || JSON.stringify(settingsOf(f.settings)) !== JSON.stringify(settingsOf(DEFAULT_SETTINGS));
   const bringProfile = f.profile.updatedAt !== null || JSON.stringify(profileOf(usableProfile(f.profile))) !== JSON.stringify(profileOf(DEFAULT_PROFILE));
   const rides = (f.calibration.rides as unknown[]).filter(rideReads) as JsonRide[];
@@ -222,12 +222,25 @@ async function importing(file: unknown): Promise<ImportResult> {
         await meta.put({ byBike: f.tyres.byBike }, TYRES_META);
         await putStamp(tx, TYRES_META, f.tyres.updatedAt);
       }
+      // Replacing a different trip already clears its old nights. Otherwise an explicit count on this device
+      // can replan the imported days as soon as Trip opens, even though the backup supplied no settings to apply.
+      if (trip && !bringSettings && !(routeChanged && hadTrip)) {
+        const localNights = readLocalSettings().settings.nights;
+        const importedNights = trip.route.stages.length - 1;
+        if (localNights !== null && localNights !== importedNights && settingProblem('nights', importedNights) === null) {
+          settingsBefore = localStorage.getItem(SETTINGS_KEY);
+          settingsStamp = writeLocalSettings({ nights: importedNights });
+          if (settingsStamp === null) throw new Error(W.appStoreNotKept);
+        }
+      }
     });
   } catch {
-    try {
-      if (settingsBefore === null) localStorage.removeItem(SETTINGS_KEY);
-      else localStorage.setItem(SETTINGS_KEY, settingsBefore);
-    } catch { /* it was just written, so this is not expected */ }
+    if (bringSettings || (settingsStamp !== null && readLocalSettings().stamp === settingsStamp)) {
+      try {
+        if (settingsBefore === null) localStorage.removeItem(SETTINGS_KEY);
+        else localStorage.setItem(SETTINGS_KEY, settingsBefore);
+      } catch { /* it was just written, so this is not expected */ }
+    }
     return { ok: false, reason: W.appStoreNotKept, routeChanged: false, ridesLeftOut: 0 };
   }
 
@@ -235,7 +248,7 @@ async function importing(file: unknown): Promise<ImportResult> {
     noteCopy('trip', tripStamp as string | null);
     noteCopy('trip-settings', tripStamp as string | null);
   }
-  if (bringSettings) noteCopy('settings', settingsStamp);
+  if (bringSettings || settingsStamp !== null) noteCopy('settings', settingsStamp);
   if (bringProfile) noteCopy('profile', f.profile.updatedAt);
   if (bringRides) noteCopy('calibration', f.calibration.updatedAt);
   if (bringTyres) noteCopy('tyres', f.tyres.updatedAt);
