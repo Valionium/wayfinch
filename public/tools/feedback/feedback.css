@@ -1,0 +1,17 @@
+.page-feedback-form { max-width: 32rem; }
+.page-feedback-form label { display: block; margin-bottom: .35rem; }
+.page-feedback-form textarea {
+  box-sizing: border-box;
+  font: inherit;
+  max-width: 100%;
+  resize: vertical;
+  width: 100%;
+}
+.page-feedback-form button {
+  cursor: pointer;
+  font: inherit;
+  min-height: 44px;
+  margin-top: .75rem;
+  padding: .35rem .85rem;
+}
+.page-feedback-form [role='status'] { min-height: 1.5em; }

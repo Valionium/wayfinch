@@ -247,7 +247,15 @@ describe('the legal pages on a phone: only markup and style changed', () => {
   for (const [name, hash] of Object.entries(TEXT_HASH)) {
     test(`[LEGAL-PHONE-TEXT] the ${name} page's text is the same, character for character`, () => {
       // The bar's words are the one top bar's of every tool (owner's list of 7 Nov 2026, items 8 and 9); every other character as it was; the font credit changed from Barlow to Source Sans 3 (owner's choice, 9 Nov 2026).
-      const text = textOfFile(`public/legal/${name}/index.html`).replace(/\s+/g, ' ').trim();
+      const doc = docOf(read(`public/legal/${name}/index.html`));
+      // The new feedback interface has its own check. The original legal wording keeps its existing hash.
+      const feedback = doc.querySelectorAll('a[data-page-feedback]');
+      expect([...feedback].map((button) => button.textContent)).toEqual(['Feedback']);
+      feedback.forEach((button) => button.remove());
+      const disclosure = doc.querySelectorAll('tr[data-feedback-disclosure]');
+      expect(disclosure.length).toBe(name === 'privacy' ? 2 : 0);
+      disclosure.forEach((row) => row.remove());
+      const text = (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim();
       expect(text.startsWith(`${TL.toolsBack} `)).toBe(true);
       // The line that said an AI drafted the text came off all three pages (the owner's ruling of 14 Nov 2026, sweep 59; LEGAL-NO-AI-LINE):
       // it stood right after the bar's words, and is put back there below, so the hash is still the one of 6 Nov.

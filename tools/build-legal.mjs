@@ -97,6 +97,7 @@ const page = (block) => `<!doctype html>
 <p lang="en">Imprint. German law asks for this text in German. It is the same text as in the bag planner, taken from it when this site is built.</p>
 <nav class="lg-nav" aria-label="Legal pages"><a href="/legal/privacy/">Privacy notice</a> <a href="/legal/licences/">Licences and data</a></nav>
 <section data-imprint>${block}</section>
+<a data-page-feedback href="/tools/feedback/?from=%2Flegal%2Fimprint%2F">Feedback</a>
 </main>
 </body>
 </html>
