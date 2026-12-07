@@ -221,7 +221,8 @@ test('[WIDE-FOCUS] the focus always shows and is never under the bottom bar; the
   const bar = await box(page.locator('nav.tabs'));
   for (let i = 0; i < 40; i += 1) {
     await page.keyboard.press('Tab');
-    const state = await page.evaluate(() => {
+    const state = await page.evaluate(async () => {
+      await new Promise(requestAnimationFrame);
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body) return null;
       const r = el.getBoundingClientRect();
@@ -232,6 +233,16 @@ test('[WIDE-FOCUS] the focus always shows and is never under the bottom bar; the
     expect(state.outline).toBe(true);
     if (!state.nav) expect(state.bottom).toBeLessThanOrEqual(bar.y + 1);
   }
+  // Firefox may scroll again after focusin, leaving the focused Weather button just beneath the bar.
+  const weather = page.locator('[data-card="weather"] .ah-toggle');
+  await weather.evaluate((button: HTMLButtonElement) => {
+    button.focus({ preventScroll: true });
+    const bottom = document.querySelector('nav.tabs')!.getBoundingClientRect().top;
+    window.scrollBy(0, button.getBoundingClientRect().bottom - bottom - 12);
+  });
+  await expect(weather).toBeFocused();
+  await expect.poll(async () => { const r = await box(weather); return r.y + r.height; }).toBeLessThanOrEqual(bar.y + 1);
+
   // Keyboard only at 1280: Set position by hand (folded at every width since the owner's ruling of 14 Nov 2026), the kilometre, then
   // Use this position.
   await page.setViewportSize({ width: 1280, height: 720 });

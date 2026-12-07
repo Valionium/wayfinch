@@ -22,8 +22,13 @@ export function installFocusClear(target: Window, doc: Document): () => void {
     const el = e.target as HTMLElement | null;
     const bar = doc.querySelector('nav.tabs');
     if (!el || !bar || bar.contains(el) || typeof el.getBoundingClientRect !== 'function') return;
-    const covered = el.getBoundingClientRect().bottom - bar.getBoundingClientRect().top;
-    if (covered > 0) target.scrollBy(0, covered + 8);
+    const clear = (): void => {
+      const covered = el.getBoundingClientRect().bottom - bar.getBoundingClientRect().top;
+      if (covered > 0) target.scrollBy(0, covered + 8);
+    };
+    clear();
+    // Firefox can finish the browser's own focus scroll after focusin has returned.
+    target.requestAnimationFrame?.(() => { if (doc.activeElement === el) clear(); });
   };
   doc.addEventListener('focusin', onFocus);
   return () => doc.removeEventListener('focusin', onFocus);
