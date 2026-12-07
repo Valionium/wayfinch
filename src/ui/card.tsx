@@ -37,6 +37,11 @@ export function Notice({ children }: { children: ComponentChildren }) {
   return <p class="notice" role="status">{children}</p>;
 }
 
+/** A short visual copy of an inline outcome. The inline message stays available and announces it once. */
+export function ActionNotice({ text, error }: { text: string; error?: boolean }) {
+  return <span key={text} class="action-notice" aria-hidden="true" data-notice={text} data-error={error || undefined} />;
+}
+
 export type DegradedKind = 'noRoute' | 'storageBlocked' | 'noSignalNoTrip';
 const DEGRADED_TEXT: Record<DegradedKind, string> = {
   noRoute: W.appNoRoute,

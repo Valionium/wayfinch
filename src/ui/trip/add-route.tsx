@@ -8,6 +8,7 @@ import { TR } from '../../core/wording/en-trip.ts';
 import { TF } from '../../core/wording/en-trip-fields.ts';
 import type { FoundPlace } from '../../data/routing.ts';
 import { sameLine } from '../../store/trip.ts';
+import { ActionNotice } from '../card.tsx';
 import { lazy } from '../lazy.tsx';
 import { lineKey } from './model.ts';
 import { routeFromGpx } from './read-gpx.ts';
@@ -112,8 +113,8 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
           </label>
           <p class="muted">{TR.appTripGpxHint}</p>
           {busy ? <p role="status">{TF.appTripReading}</p> : null}
-          {error ? <p class="notice" role="alert">{error}</p> : null}
-          {said ? <p role="status">{said}</p> : null}
+          {error ? <p class="notice" role="alert">{error}<ActionNotice text={error} error /></p> : null}
+          {said ? <p role="status">{said}<ActionNotice text={said} /></p> : null}
           {pending && old ? (
             <div class="notice" role="alertdialog" aria-labelledby="trip-replace-title" data-replace>
               <h3 id="trip-replace-title" tabIndex={-1} ref={asking}>{TR.appTripReplaceTitle}</h3>

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { W } from '../../core/wording/en.ts';
 import { TR } from '../../core/wording/en-trip.ts';
 import type { StepName, StepReport } from '../../data/prepare.ts';
+import { ActionNotice } from '../card.tsx';
 import { runningSignal } from './run-state.ts';
 
 export const STEP_ORDER: StepName[] = ['heights', 'places', 'hours', 'weather', 'baseline', 'save'];
@@ -76,7 +77,9 @@ export function usePrepareRun(prepare: Prepare, after: () => Promise<void>): Run
 
 /** "Working…", "Step 2 of 6: Map data and places — 3 of 14", the bar and the notice; or why it could not be saved. */
 export function RunProgress({ run }: { run: Run }) {
-  const { progress, notice, failure } = run;
+  const { progress, notice, failure, reports } = run;
+  const saveFailed = reports?.some((step) => !step.ok && step.step === 'save');
+  const outcome = failure ?? (saveFailed ? W.appPrepSaveFailed : reports?.some((step) => !step.ok) ? TR.appTripPartial : null);
   return (
     <div role="status" aria-live="polite">
       {progress ? (
@@ -87,7 +90,10 @@ export function RunProgress({ run }: { run: Run }) {
           {notice ? <p class="notice">{notice}</p> : null}
         </>
       ) : null}
-      {failure ? <p class="notice">{failure}</p> : null}
+      {!progress && outcome ? <>
+        <p class={failure ? 'notice' : 'visually-hidden'}>{outcome}</p>
+        <ActionNotice text={outcome} error={!!failure || !!saveFailed} />
+      </> : null}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 // read writes nothing; delete names what goes and asks first.
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Y } from '../../core/wording/en-you.ts';
-import { Card } from '../card.tsx';
+import { ActionNotice, Card } from '../card.tsx';
 import { bagDeleteHref } from './services.ts';
 import type { ImportPreview, YouServices } from './services.ts';
 
@@ -21,6 +21,7 @@ function ExportImport({ services, reload }: { services: YouServices; reload: () 
 
   const doExport = async (): Promise<void> => {
     setDone(null);
+    setProblem(null);
     try {
       const file = await services.exportFile();
       services.save(file.name, file.text);
@@ -95,16 +96,16 @@ function ExportImport({ services, reload }: { services: YouServices; reload: () 
             </>
           ) : (
             <>
-              <p class="field-problem" role="alert">{preview.reason}</p>
+              <p class="field-problem" role="alert">{preview.reason}<ActionNotice text={preview.reason} error /></p>
               <button type="button" class="btn" onClick={cancel}>{Y.youImportCancel}</button>
             </>
           )}
         </div>
       ) : null}
-      {problem ? <p class="field-problem" role="alert">{problem}</p> : null}
+      {problem ? <p class="field-problem" role="alert">{problem}<ActionNotice text={problem} error /></p> : null}
       {done ? (
         <div role="status" data-imported>
-          <p>{done.text}</p>
+          <p>{done.text}{!problem && <ActionNotice text={done.text} />}</p>
           {done.newRoute ? <p>{Y.youImportNewRoute} <a href="#/trip">{Y.youImportOpenTrip}</a></p> : null}
         </div>
       ) : null}
