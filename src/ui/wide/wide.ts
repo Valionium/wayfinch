@@ -17,18 +17,17 @@ query?.addEventListener?.('change', (e) => { railSignal.value = e.matches; });
  * the bar. So when the bar covers it, scroll by what covers it. The rail covers nothing: it has a column of its own.
  */
 export function installFocusClear(target: Window, doc: Document): () => void {
-  const onFocus = (e: FocusEvent): void => {
+  const onFocus = (): void => {
     if (target.innerWidth < 600 || target.innerWidth >= RAIL_MIN_PX) return;
-    const el = e.target as HTMLElement | null;
+    const el = doc.activeElement;
     const bar = doc.querySelector('nav.tabs');
-    if (!el || !bar || bar.contains(el) || typeof el.getBoundingClientRect !== 'function') return;
-    const clear = (): void => {
+    if (!el || !bar || bar.contains(el)) return;
+    // Firefox can finish the browser's own focus scroll after focusin has returned.
+    target.requestAnimationFrame?.(() => {
+      if (doc.activeElement !== el) return;
       const covered = el.getBoundingClientRect().bottom - bar.getBoundingClientRect().top;
       if (covered > 0) target.scrollBy(0, covered + 8);
-    };
-    clear();
-    // Firefox can finish the browser's own focus scroll after focusin has returned.
-    target.requestAnimationFrame?.(() => { if (doc.activeElement === el) clear(); });
+    });
   };
   doc.addEventListener('focusin', onFocus);
   return () => doc.removeEventListener('focusin', onFocus);
