@@ -8,7 +8,7 @@ let app: LoadedApp | undefined;
 test.afterEach(async () => { await app?.close(); app = undefined; });
 test.afterAll(() => removeBuilds());
 
-test('[FEEDBACK-PAGE] feedback sends only on Send and keeps the originally opened public screen', async ({ page }) => {
+test('[FB-PAGE] feedback sends only on Send and keeps the originally opened public screen', async ({ page }) => {
   const requests: unknown[] = [];
   app = await loadApp(page, { launch: true, path: '/#/tools/tyre?bike=personal-bike-id' });
   await page.context().route(endpoint, async (route) => {
@@ -34,7 +34,7 @@ test('[FEEDBACK-PAGE] feedback sends only on Send and keeps the originally opene
   await expect(page).toHaveURL(url);
 });
 
-test('[FEEDBACK-PAGE] tools, legal pages and Bag planner steps have shareable feedback links', async ({ page }) => {
+test('[FB-PAGE] tools, legal pages and Bag planner steps have shareable feedback links', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/#/tools?finder' });
   const origin = app.origin;
   const reports: { pageUrl?: string }[] = [];
