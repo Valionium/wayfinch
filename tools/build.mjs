@@ -19,6 +19,7 @@ const ROOT_COPY = join(ROOT, 'releases', 'load-check-root.html');
 const WORKER_SOURCE = join(ROOT, 'src', 'offline-worker.ts');
 const PUBLIC = join(ROOT, 'public');
 const EMERGENCY_WORKER = join(ROOT, 'tools', 'emergency-worker.js');
+const ASSET_LINKS_PATH = '/.well-known/assetlinks.json';
 
 export const MAX_PRECACHED_BYTES = 2_097_152; // 2 MiB, §9.1
 
@@ -38,13 +39,14 @@ function listFiles(dir) {
     .sort();
 }
 
-function headersFile(launch) {
+function headersFile(launch, hasAssetLinks) {
   const noCache = ['/offline-worker.js', '/', '/build.json'];
   if (launch) noCache.push('/tools/bags/', '/manifest.webmanifest', '/tools/bags/bike.js', '/tools/bags/bike-photo.js', '/tools/bags/advisor.js', '/tools/bags/weightmap.js', '/tools/bags/colours.js', '/tools/bags/font.css');
   const immutable = ['/assets/*', '/vendor/leaflet-1.9.4/*'];
   return [
     ...noCache.map((path) => `${path}\n  Cache-Control: no-cache\n`),
     ...immutable.map((path) => `${path}\n  Cache-Control: public, max-age=31536000, immutable\n`),
+    hasAssetLinks ? `${ASSET_LINKS_PATH}\n  Content-Type: application/json\n  Cache-Control: no-cache\n` : '',
     '/*\n  Referrer-Policy: strict-origin-when-cross-origin\n',
   ].join('');
 }
@@ -195,25 +197,26 @@ export async function buildDist({ out = join(ROOT, 'dist'), launch, emergency = 
     writeFileSync(join(target, path), bytes);
   }
 
-  // The precache list comes first: the worker's own hash isn't in its own list.
-  const precache = {};
+  // Hash all release files for deploy checks. Android verifies its association against the host directly.
+  const files = {};
   for (const file of listFiles(target)) {
     const size = statSync(join(target, file)).size;
     if (size > MAX_PRECACHED_BYTES) throw new Error(`${file} is ${size} bytes, over the 2 MiB precache limit (${MAX_PRECACHED_BYTES}).`);
-    precache[canonicalPath(file)] = sha256(readFileSync(join(target, file)));
+    files[canonicalPath(file)] = sha256(readFileSync(join(target, file)));
   }
-  const list = sorted(precache);
+  const list = sorted(files);
   const buildId = sha256(JSON.stringify(list)).slice(0, 12);
+  const { [ASSET_LINKS_PATH]: assetLinks, ...precache } = list;
 
-  const worker = emergency ? readFileSync(EMERGENCY_WORKER) : await compileWorker(buildId, list);
+  const worker = emergency ? readFileSync(EMERGENCY_WORKER) : await compileWorker(buildId, precache);
   writeFileSync(join(target, 'offline-worker.js'), worker);
-  writeFileSync(join(target, '_headers'), headersFile(launchOn));
+  writeFileSync(join(target, '_headers'), headersFile(launchOn, Boolean(assetLinks)));
   writeFileSync(join(target, 'build.json'), `${JSON.stringify({
     v: 1,
     configHash: sha256(readFileSync(join(ROOT, 'wrangler.jsonc'))),
     files: sorted({ ...list, '/offline-worker.js': sha256(worker) }),
   }, null, 2)}\n`);
-  return { out: target, build: buildId, precache: list };
+  return { out: target, build: buildId, precache };
 }
 
 async function main(args) {

@@ -47,7 +47,7 @@ function buildOf(files: Record<string, string>, configHash = 'cfg'): BuildJson {
   return { v: 1, configHash, files: Object.fromEntries(Object.entries(files).map(([p, body]) => [p, sha256(body)])) };
 }
 
-interface StubAnswer { status?: number; body?: string; redirected?: boolean; throws?: string }
+interface StubAnswer { status?: number; body?: string; contentType?: string; redirected?: boolean; throws?: string }
 interface Call { url: string; init: RequestInit | undefined }
 
 /** A stub fetch that answers from a table and records every call. A missing path answers 404. */
@@ -62,6 +62,7 @@ function stubFetch(answer: (path: string) => StubAnswer | undefined): { fetch: F
       status,
       ok: status >= 200 && status < 300,
       redirected: a.redirected ?? false,
+      headers: new Headers(a.contentType ? { 'Content-Type': a.contentType } : undefined),
       arrayBuffer: async () => new TextEncoder().encode(a.body ?? '').buffer as ArrayBuffer,
     };
   };
@@ -105,6 +106,20 @@ describe('compareBuild', () => {
 });
 
 describe('checkLive', () => {
+  test.each([
+    { contentType: 'application/json; charset=utf-8', redirected: false, problem: null },
+    { contentType: 'text/html', redirected: false, problem: 'must be served as application/json' },
+    { contentType: 'application/json', redirected: true, problem: 'was redirected' },
+  ])('[DEP-MISMATCH] Android website verification requires direct JSON ($contentType, redirect: $redirected)', async ({ contentType, redirected, problem }) => {
+    const path = '/.well-known/assetlinks.json';
+    const body = '[]';
+    const build = buildOf({ [path]: body });
+    const { fetch } = stubFetch((url) => url === path ? { body, contentType, redirected } : { body: JSON.stringify(build) });
+    const result = await checkLive(build, ORIGIN, { fetch, ...fakeClock(), deadlineMs: 0 });
+    expect(result.ok).toBe(problem === null);
+    if (problem) expect(result.problems).toContain(`${path} ${problem}`);
+  });
+
   test('[DEP-LATE] the last file matches only after 4 min: ok', async () => {
     const clock = fakeClock();
     const { fetch } = stubFetch((path) => {

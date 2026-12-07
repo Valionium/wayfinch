@@ -86,6 +86,9 @@ async function look(origin, path, fetchFn) {
     const response = await fetchFn(addressOf(origin, path), browserRequest());
     if (response.redirected) return { problem: `${path} was redirected` };
     if (!response.ok) return { status: response.status, problem: `${path} answered ${response.status}` };
+    if (path === '/.well-known/assetlinks.json' && !/^application\/json(?:\s*;|$)/i.test(response.headers?.get('content-type') ?? '')) {
+      return { problem: `${path} must be served as application/json` };
+    }
     return { bytes: Buffer.from(await response.arrayBuffer()) };
   } catch (error) {
     return { problem: `${path} did not load (${error.message})` };
