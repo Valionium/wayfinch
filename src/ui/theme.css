@@ -134,6 +134,26 @@ button, a { font: inherit; }
 .badge-unknown { color: var(--muted); }
 
 .notice { border-left: 4px solid var(--amber); padding: 8px 12px; background: var(--panel); margin: 0 0 12px; }
+.action-notice {
+  position: fixed;
+  inset: max(12px, env(safe-area-inset-top)) 12px auto;
+  z-index: 20;
+  width: min(28rem, calc(100% - 24px));
+  margin-inline: auto;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--muted);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 25%);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: action-notice-visibility 8s step-end forwards;
+}
+.action-notice[data-error] { border-inline-start-color: var(--red); }
+.action-notice::before { content: attr(data-notice); }
+@keyframes action-notice-visibility { to { visibility: hidden; } }
 
 .btn {
   min-height: 44px;
