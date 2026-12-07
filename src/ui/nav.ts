@@ -31,3 +31,9 @@ if (typeof window !== 'undefined') {
     screenSignal.value = screenFromHash(location.hash, defaultScreen(false));
   });
 }
+
+/** Feedback carries a public route. Personal bike links are reduced to the screen name. */
+export function feedbackLink(name: ScreenName, hash = ''): string {
+  const subpage = /^#\/tools\?(learn|finder)(?:=[a-z]+)?$/.exec(hash)?.[1];
+  return '/tools/feedback/?from=/%23/' + name + (subpage ? '?' + subpage : '');
+}

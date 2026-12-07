@@ -1,0 +1,64 @@
+import { expect, test } from '@playwright/test';
+import type { LoadedApp } from './helpers.ts';
+import { loadApp, removeBuilds } from './helpers.ts';
+
+const cors = { 'access-control-allow-origin': '*' };
+const endpoint = 'https://formspree.io/f/**';
+let app: LoadedApp | undefined;
+test.afterEach(async () => { await app?.close(); app = undefined; });
+test.afterAll(() => removeBuilds());
+
+test('[FB-PAGE] feedback sends only on Send and keeps the originally opened public screen', async ({ page }) => {
+  const requests: unknown[] = [];
+  app = await loadApp(page, { launch: true, path: '/#/tools/tyre?bike=personal-bike-id' });
+  await page.context().route(endpoint, async (route) => {
+    requests.push(route.request().postDataJSON());
+    await route.fulfill({ status: requests.length === 1 ? 503 : 200, headers: cors, json: {} });
+  });
+
+  await page.getByRole('link', { name: 'Feedback', exact: true }).click();
+  const url = app.origin + '/#/tools/tyre';
+  await expect(page.getByRole('link', { name: 'Page you opened feedback from' })).toHaveAttribute('href', url);
+  await page.getByLabel('Your message').fill('A general comment');
+  await page.evaluate(() => { history.replaceState(null, '', '?from=/#/trip'); });
+  expect(requests).toEqual([]);
+
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Could not send');
+  await expect(page.getByLabel('Your message')).toHaveValue('A general comment');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Sent — thank you.');
+  const report = { _subject: 'Wayfinch — feedback', kind: 'feedback', message: 'A general comment', pageUrl: url };
+  expect(requests).toEqual([report, report]);
+  await page.getByRole('link', { name: 'Back to Wayfinch' }).click();
+  await expect(page).toHaveURL(url);
+});
+
+test('[FB-PAGE] tools, legal pages and Bag planner steps have shareable feedback links', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/#/tools?finder' });
+  const origin = app.origin;
+  const reports: { pageUrl?: string }[] = [];
+  await page.context().route(endpoint, async (route) => {
+    reports.push(route.request().postDataJSON());
+    await route.fulfill({ headers: cors, json: {} });
+  });
+  const source = page.getByRole('link', { name: 'Page you opened feedback from' });
+  for (const path of ['/#/tools?finder', '/#/tools?learn', '/legal/privacy/', '/legal/imprint/', '/legal/licences/', '/tools/bags/#gear-advisor']) {
+    await page.goto(origin + path);
+    await page.getByRole('link', { name: 'Feedback', exact: true }).click();
+    await expect(source).toHaveAttribute('href', origin + path);
+  }
+
+  await page.goto(origin + '/tools/bags/#gear-advisor');
+  await expect(page.getByRole('link', { name: 'Feedback', exact: true })).toBeVisible();
+  await page.goto(origin + '/tools/bags/#feedback-step=kit');
+  const step = page.locator('#s3');
+  await expect(step).toBeVisible();
+  await page.reload();
+  await expect(step).toBeVisible();
+  await step.getByRole('button', { name: 'Feedback on this step' }).click();
+  await step.getByRole('textbox', { name: /anything confusing/i }).fill('What does comfortable mean?');
+  await step.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(step.getByText('Sent — thank you.')).toBeVisible();
+  expect(reports.at(-1)?.pageUrl).toBe(origin + '/tools/bags/#feedback-step=kit');
+});

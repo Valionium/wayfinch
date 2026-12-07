@@ -2325,6 +2325,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   </main>
   </div>
   <section id="advisorBox" class="advisor-page hidden" aria-labelledby="advisorTitle">
+    <a data-page-feedback href="/tools/feedback/?from=%2Ftools%2Fbags%2F%23gear-advisor">Feedback</a>
     <div class="adv-head"><h2 id="advisorTitle" tabindex="-1">Gear advisor</h2><div class="adv-head-actions"><button type="button" class="linky hidden" id="advisorToPlan">Back to the Bag planner</button><button type="button" class="linky" id="advisorRestart">Start over</button></div></div>
     <div class="adv-body" id="advisorBody">
       <div class="adv-glide" id="advisorGlide" aria-hidden="true"></div>
@@ -6992,13 +6993,14 @@ function openAdvisor(opener = document.activeElement, opts = {}){
 }
 // Opened from Wayfinch (#gear-advisor&back=tools), closing it goes back there, as Bike details does; opened in this page, the planner
 // comes back where the rider left it.
-function closeAdvisor(){
+function closeAdvisor({ keepAddress = false } = {}){
   ADVISOR.open = false; ADVISOR_RUN++; advisorProgress(null);
   const root = $('advisorBox'), back = ADVISOR.back, opener = ADVISOR_OPENER;
   ADVISOR.back = null; ADVISOR_OPENER = null;
-  advisorAddress();   // the planner's address again: a reload or a later visit through the history is the planner
+  if(!keepAddress) advisorAddress();   // the planner's address again: a reload or a later visit through the history is the planner
   // leaving for Wayfinch, the page stays the advisor until it goes: nothing of the planner flashes, and the bike glides back from its drawing
-  if(back){ returnToWayfinch(back); return; }
+  if(back && !keepAddress){ returnToWayfinch(back); return; }
+  if(back){ setWayfinchBack('/#/tools'); $('backToWayfinch').textContent = '← Back to Wayfinch'; }
   const was = !root.classList.contains('hidden');
   advisorPageOn(false);
   renderAdvisorReturnBar();
@@ -15160,6 +15162,9 @@ async function postReport(rec){
           : rec.verdict === 'more' ? `${rec.reported} L more room`
           : `${Math.abs(rec.reported)} L short`}`,
     summary: rec.kind === 'feedback' ? `${rec.stepName} step · ${rec.context}` : reportSummary(rec),
+    ...(rec.kind === 'feedback' && FEEDBACK_STEPS[rec.step] ? {
+      pageUrl: new URL('/tools/bags/#feedback-step=' + FEEDBACK_STEPS[rec.step], location.origin).href,
+    } : {}),
     ...report,
   };
   const controller = new AbortController();
@@ -15169,6 +15174,7 @@ async function postReport(rec){
       method:'POST',
       headers:{ 'Content-Type':'application/json', 'Accept':'application/json' },
       body: JSON.stringify(payload),
+      referrerPolicy:'no-referrer',
       signal:controller.signal,
     });
     return r.ok;
@@ -15217,6 +15223,13 @@ function unsentCount(){ return feedbackCounts().pending; }
 // Free-form feedback, tagged with the step it was written on. Knowing someone
 // was on the bag step when they said "this is confusing" is most of the value.
 const STEP_NAMES = { 1:'Trip', 2:'Bags', 3:'Kit', 4:'Check' };
+const FEEDBACK_STEPS = [null, 'ride', 'bags', 'kit', 'check'];
+function openFeedbackStep(){
+  const match = /^#feedback-step=(ride|bags|kit|check)$/.exec(location.hash);
+  if(!match || !DRAFT_READY) return;
+  if(ADVISOR.open) closeAdvisor({keepAddress:true});
+  go(FEEDBACK_STEPS.indexOf(match[1]));
+}
 function stepContext(){
   const bags = gearBags().flatMap(physical).length;
   const bits = [`${bags} bag${bags===1?'':'s'}`, plural(S.nights),
@@ -16547,9 +16560,11 @@ window.applyCalibration = applyCalibration;
   const linked=openBikeDetailsFromLink();
   if(!linked) followBikeChoice();   // a visit through a Bike details link is a side trip: the plan keeps its bike
   if(!linked) openAdvisorFromLink();   // #gear-advisor: the Gear advisor, on the plan as restored and its bike as followed
+  openFeedbackStep();
   receiveHandoff();
 })();
 
+window.addEventListener('hashchange', openFeedbackStep);
 followThemeChoice();
 window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change',()=>{ if(!THEME_CHOSEN) followThemeChoice(); });
 $('themeBtn').onclick = () =>
