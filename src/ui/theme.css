@@ -146,7 +146,7 @@ button, a { font: inherit; }
   border-radius: 10px;
   color: var(--ink);
   background: var(--panel);
-  box-shadow: 0 6px 24px rgb(0 0 0 / 25%);
+  box-shadow: 0 6px 24px var(--ground);
   overflow-wrap: anywhere;
   pointer-events: none;
   animation: action-notice-visibility 8s step-end forwards;
