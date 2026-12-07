@@ -3,6 +3,7 @@
 // A position is asked for only on a tap.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { showKm, W } from '../../core/wording/en.ts';
+import { ActionNotice } from '../card.tsx';
 import type { AheadActions, AheadTrip, Town } from './actions.ts';
 
 export function PositionLine({ v, onShare }: { v: AheadTrip; onShare: () => void }) {
@@ -37,7 +38,7 @@ export function PositionControls({ v, actions, pickerOpen, onPicker, pickerUse, 
       {rail ? <p class="muted ah-computer" data-computer-position>{W.appWideComputerApprox}</p> : null}
       <div role="status" aria-live="polite">
         {watching ? <p>{W.appAheadFinding}</p> : null}
-        {state.kind === 'said' ? <p class="notice">{state.text}</p> : null}
+        {state.kind === 'said' ? <p class="notice">{state.text}<ActionNotice text={state.text} error /></p> : null}
       </div>
       {state.kind === 'ask' ? (
         <div class="notice" role="group" aria-label={state.question}>
