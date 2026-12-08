@@ -90,6 +90,8 @@ test('[TRIP-GPX] a real GPX file becomes the route: figures, profile and days sh
   const problems = watch(page);
   app = await loadApp(page);
   const guide = page.locator('.trip-gpx-help');
+  await expect(page.locator('.trip-gpx-help + .trip-route-or')).toHaveText('or');
+  await expect(page.locator('.trip-route-or + [data-plan-ab]').getByRole('heading', { name: 'Plan from A to B' })).toBeVisible();
   await expect(guide.locator('ul')).toBeHidden();
   await guide.locator('summary').click();
   await expect(guide.getByText('Download GPX file', { exact: false })).toBeVisible();

@@ -110,6 +110,16 @@ async function withRoute(id: 'heidelberg-strasbourg' | 'loop' | 'alpine-pass' = 
 }
 
 describe('Add a route and the summary (spec section 3.3)', () => {
+  test('[TRIP-ROUTE-CHOICE] the GPX import and A-to-B planner are presented as alternatives', async () => {
+    await show();
+    const form = host.querySelector('[data-add-route]')!;
+    await until(() => form.querySelector('[data-plan-ab]') !== null, 'Plan from A to B');
+    const choice = form.querySelector('.trip-route-or')!;
+    expect(choice.textContent).toBe('or');
+    expect(form.querySelector('.trip-gpx-help')!.compareDocumentPosition(choice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(choice.nextElementSibling).toBe(form.querySelector('[data-plan-ab]'));
+  });
+
   test('[TRIP-GPX-HELP] the file picker has a folded guide to downloading and finding a GPX file', async () => {
     await show();
     const form = host.querySelector('[data-add-route]')!;

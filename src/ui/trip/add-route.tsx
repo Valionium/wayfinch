@@ -136,6 +136,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
               </div>
             </div>
           ) : null}
+          <p class="muted trip-route-or">{TR.appTripRouteOr}</p>
           <PlanAB key={`${round} ${old && lineKey(old.route)}`} services={services} ends={ends} under={!!old} onRoute={async (found) => { if (old) setPending(found); else await commit(found); }} />
         </div>
       </section>

@@ -11,6 +11,7 @@ export const TR = {
   appTripPrepareLine: 'Fetches places, opening hours, heights and weather for this route and keeps them on your phone, so En route works without signal.',
   appTripSettingsStageNote: 'Changing nights, pace or speed changes the days of your route.',
   appTripChooseHint: 'For exact planning, upload your GPX. For a rough bag plan, a town-to-town route is enough.',
+  appTripRouteOr: 'or',
   appTripGpxHint: 'Exported from Komoot, Strava, Ride with GPS or another planner.',
   appTripGpxHelp: 'How do I get a GPX file?',
   appTripGpxMeaning: 'A GPX file contains the path of a ride. Its name ends in .gpx.',
