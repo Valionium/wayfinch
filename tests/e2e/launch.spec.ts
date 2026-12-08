@@ -637,8 +637,9 @@ function servedFiles(dir: string): { path: string; bytes: number }[] {
     .map((p) => ({ path: `/${p}`.replace(/\/index\.html$/, '/'), bytes: statSync(join(dir, p)).size }));
 }
 
-test('[SW-PRECACHE-ALL] the launch build precaches every file it serves, at canonical addresses, each at most 2 MiB; offline every one answers and the shortcuts open', async ({ page }) => {
+test('[SW-PRECACHE-ALL] the launch build serves Android verification online and precaches the app at canonical addresses; offline the app files and shortcuts work', async ({ page }) => {
   const dir = await siteFor(true);
+  const assetLinks = '/.well-known/assetlinks.json';
   const listed = Object.keys((JSON.parse(readFileSync(join(dir, 'build.json'), 'utf8')) as { files: Record<string, string> }).files).filter((p) => p !== '/offline-worker.js');
   for (const path of ['/', '/tools/bags/', '/tools/bags/bike.js', '/tools/bags/bike-photo.js', '/vendor/leaflet-1.9.4/leaflet.js', '/vendor/leaflet-1.9.4/leaflet.css',
     '/vendor/leaflet-1.9.4/LICENSE', '/legal/licences/', '/legal/imprint/', '/legal/privacy/', '/data/boundaries.v1.json', '/manifest.webmanifest']) {
@@ -651,6 +652,13 @@ test('[SW-PRECACHE-ALL] the launch build precaches every file it serves, at cano
   expect(files.filter((f) => f.path.startsWith('/assets/') && f.path.endsWith('.js')).length).toBeGreaterThan(2); // the shell and its lazy chunks
 
   server = await startCfLike({ dir });
+  expect(listed).toContain(assetLinks);
+  const association = await page.request.get(server.origin + assetLinks, { maxRedirects: 0 });
+  expect(association.status()).toBe(200);
+  expect(association.headers()['content-type']).toBe('application/json');
+  expect(association.headers()['cache-control']).toBe('no-cache');
+  expect((await association.body()).equals(readFileSync(join(dir, assetLinks.slice(1))))).toBe(true);
+
   await page.goto(`${server.origin}/`, { waitUntil: 'domcontentloaded' });
   await expectCopilot(page);
   await waitActivated(page);
@@ -660,11 +668,13 @@ test('[SW-PRECACHE-ALL] the launch build precaches every file it serves, at cano
   }), { timeout: 30_000 }).toBe(true);
 
   server.down(true);
+  const associationAvailableOffline = await page.evaluate((path) => fetch(path, { cache: 'no-store' }).then(() => true, () => false), assetLinks);
+  expect(associationAvailableOffline).toBe(false);
   const answers = await page.evaluate(async (paths) => {
     const out: Record<string, number> = {};
     for (const path of paths) out[path] = (await fetch(path)).status;
     return out;
-  }, listed);
+  }, listed.filter((path) => path !== assetLinks));
   expect(Object.entries(answers).filter(([, status]) => status !== 200)).toEqual([]);
   const manifest = JSON.parse(readFileSync(join(dir, 'manifest.webmanifest'), 'utf8')) as { shortcuts: { url: string }[] };
   expect(manifest.shortcuts.map((s) => s.url)).toEqual(['/tools/bags/', '/#/tools/tyre']);
