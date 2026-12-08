@@ -9,16 +9,13 @@ import { TF } from '../../core/wording/en-trip-fields.ts';
 import type { FoundPlace } from '../../data/routing.ts';
 import { sameLine } from '../../store/trip.ts';
 import { ActionNotice } from '../card.tsx';
-import { lazy } from '../lazy.tsx';
 import { lineKey } from './model.ts';
+import { PlanAB } from './plan.tsx';
 import { routeFromGpx } from './read-gpx.ts';
 import { reasonOf } from './services.ts';
 import type { TripServices, TripSnapshot } from './services.ts';
 
 type Found = { route: Route; hadHeights: boolean };
-
-// Plan from A to B is its own chunk too: it loads with its form.
-const PlanAB = lazy(() => import('./plan.tsx').then((m) => m.PlanAB));
 
 /**
  * The two towns of a route planned from A to B (the owner's ruling B of 15 Nov 2026, TRIP-ROUTE-KEPT). Nothing more is stored (the
@@ -112,6 +109,17 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
             <input type="file" onChange={(e) => void onFile(e.currentTarget)} />
           </label>
           <p class="muted">{TR.appTripGpxHint}</p>
+          <details class="trip-gpx-help">
+            <summary>{TR.appTripGpxHelp}</summary>
+            <p>{TR.appTripGpxMeaning}</p>
+            <ul>
+              <li>{TR.appTripGpxKomoot}</li>
+              <li>{TR.appTripGpxStrava}</li>
+              <li>{TR.appTripGpxRideWithGps}</li>
+            </ul>
+            <p>{TR.appTripGpxFind}</p>
+            <p>{TR.appTripGpxImport}</p>
+          </details>
           {busy ? <p role="status">{TF.appTripReading}</p> : null}
           {error ? <p class="notice" role="alert">{error}<ActionNotice text={error} error /></p> : null}
           {said ? <p role="status">{said}<ActionNotice text={said} /></p> : null}
@@ -125,6 +133,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
               </div>
             </div>
           ) : null}
+          <p class="muted trip-route-or">{TR.appTripRouteOr}</p>
           <PlanAB key={`${round} ${old && lineKey(old.route)}`} services={services} ends={ends} under={!!old} onRoute={async (found) => { if (old) setPending(found); else await commit(found); }} />
         </div>
       </section>

@@ -21,7 +21,7 @@ afterEach(() => { render(null, host); });
 
 const text = (): string => host.textContent ?? '';
 const trip = (v: ReturnType<typeof viewOf>): AheadTrip => { if (v.kind !== 'trip') throw new Error(v.kind); return v; };
-const CARDS = ['water', 'food', 'daylight', 'weather', 'climbing', 'sleep'] as const;
+const CARDS = ['weather', 'water', 'food', 'daylight', 'climbing', 'sleep'] as const;
 const CHIPS = ['bike', 'pharmacy', 'train', 'toilets', 'shelter'] as const;
 
 /** Every string of an answer the page must show. */
@@ -47,9 +47,9 @@ describe('the words are the screen\'s', () => {
       ...CARDS.flatMap((c) => [...answerStrings(s.cards[c]), ...(s.stamps[c] ? [s.stamps[c]!] : [])]),
     ];
     for (const t of wanted) expect(page, t).toContain(t);
-    // Top to bottom: the position line, the strip, then the cards in their order, then the chips.
+    // The weather overview, position, strip and quick actions precede the ride details.
     const at = (sel: string): Element => host.querySelector(sel)!;
-    const order = [at('[data-position-line]'), at('[data-strip]'), ...CARDS.map((c) => at(`[data-card="${c}"]`)), at('.ah-chips')];
+    const order = [at('[data-card="weather"]'), at('[data-position-line]'), at('[data-strip]'), at('.ah-chips'), ...CARDS.slice(1).map((c) => at(`[data-card="${c}"]`))];
     for (let n = 1; n < order.length; n++) expect(order[n - 1]!.compareDocumentPosition(order[n]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The chips, one at a time, and Emergency.
     const labels: Record<(typeof CHIPS)[number], string> = { bike: 'Bike shop', pharmacy: 'Pharmacy', train: 'Bail out by train', toilets: 'Toilets', shelter: 'Shelter' };
@@ -74,7 +74,33 @@ describe('the words are the screen\'s', () => {
 });
 
 describe('cards', () => {
-  test('[AH-CARD-ORDER] Water, Food, Daylight, Weather, Climbing, Sleep, always, each with its status in words and its stamp', async () => {
+  test('[AH-RIDE-DETAILS] the weather, position, strip and quick actions stay visible while the other cards fold together', async () => {
+    await show(trip(viewOf(ownersDay())), fakeActions().actions);
+    const details = host.querySelector<HTMLDetailsElement>('details.ah-cards')!;
+    const toggle = details.querySelector('summary')!;
+    const panel = details.querySelector('#ah-ride-details')!;
+    const sleep = host.querySelector<HTMLButtonElement>('[data-card="sleep"] .ah-toggle')!;
+
+    expect(toggle.textContent).toBe('Ride details');
+    expect(details.open).toBe(false);
+    expect([...panel.querySelectorAll('[data-card]')].map((card) => card.getAttribute('data-card'))).toEqual(CARDS.slice(1));
+    expect(panel.contains(host.querySelector('[data-card="weather"]'))).toBe(false);
+    expect(panel.contains(host.querySelector('[data-update-position]'))).toBe(false);
+    expect(panel.contains(host.querySelector('[data-strip]'))).toBe(false);
+    expect(panel.contains(host.querySelector('.ah-chips'))).toBe(false);
+
+    await click(toggle);
+    expect(details.open).toBe(true);
+    await click(toggle);
+    expect(details.open).toBe(false);
+
+    await click(host.querySelector('.ah-icon-sleep'));
+    expect(details.open).toBe(true);
+    expect(sleep.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(sleep);
+  });
+
+  test('[AH-CARD-ORDER] Weather, Water, Food, Daylight, Climbing, Sleep, each with its status in words and its stamp', async () => {
     for (const i of [rainyStop(), rainyStop({ now: `${FRI} 10:00`, positions: [] }), rainyStop({ litres: null })]) {
       const v = trip(viewOf(i));
       await show(v, fakeActions().actions);

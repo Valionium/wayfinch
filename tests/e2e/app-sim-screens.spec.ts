@@ -26,7 +26,7 @@ const strings = (a: Answer): string[] => [a.title, a.detail, ...a.items.flatMap(
 const pageText = (page: Page): Promise<string> => page.locator('.ahead').evaluate((el) => el.textContent ?? '');
 
 async function expandAll(page: Page): Promise<void> {
-  const closed = page.locator('.ah-toggle[aria-expanded="false"]');
+  const closed = page.locator('.ah-toggle[aria-expanded="false"], .ah-cards:not([open]) > summary');
   while ((await closed.count()) > 0) await closed.first().click();
   for (;;) {
     const more = page.locator('.ahead button', { hasText: /^Show \d+ more$/ });

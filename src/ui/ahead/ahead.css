@@ -57,7 +57,9 @@
 .ah-strip-key { font-size: 0.875rem; margin: 4px 0 0; }
 
 /* The cards. */
-.ah-cards { display: flex; flex-direction: column; }
+.ah-cards { margin-bottom: 12px; }
+#ah-ride-details { margin-top: 8px; }
+.ah-cards:not([open]) > #ah-ride-details { display: none; }
 .ah-card { border-left-width: 6px; }
 .ah-status-fine { border-left-color: var(--sage); }
 .ah-status-action { border-left-color: var(--amber); }

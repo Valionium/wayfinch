@@ -234,7 +234,7 @@ test('[PRIV-NOTHING-SENT] with a prepared trip and the setting off: Call and Web
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-ahead="answers"]')).toBeVisible();
   const log = sent(page);
-  const closed = page.locator('.ah-toggle[aria-expanded="false"]');
+  const closed = page.locator('.ah-toggle[aria-expanded="false"], .ah-cards:not([open]) > summary');
   while ((await closed.count()) > 0) await closed.first().click();
   for (const chip of ['Bike shop', 'Shelter', 'Emergency']) {
     await page.locator('.ah-chips').getByRole('button', { name: chip, exact: true }).click();

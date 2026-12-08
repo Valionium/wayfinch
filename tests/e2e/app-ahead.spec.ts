@@ -36,7 +36,7 @@ async function ahead(page: Page): Promise<void> {
 }
 
 async function openEverything(page: Page): Promise<void> {
-  const closed = page.locator('.ah-toggle[aria-expanded="false"]');
+  const closed = page.locator('.ah-toggle[aria-expanded="false"], .ah-cards:not([open]) > summary');
   while ((await closed.count()) > 0) await closed.first().click();
   for (const chip of ['Bike shop', 'Pharmacy', 'Bail out by train', 'Toilets', 'Shelter', 'Emergency']) {
     await page.locator('.ah-chips').getByRole('button', { name: chip, exact: true }).click();
@@ -403,6 +403,18 @@ test('[AH-STRIP-LINE] the owner\'s day at 360 and 1280 px: the icons on the line
   for (let n = 1; n < g.icons.length; n += 1) expect(g.icons[n]!.x).toBeGreaterThanOrEqual(g.icons[n - 1]!.x + g.icons[n - 1]!.w);
   // spread: the first place near the start, the last at the stop
   expect(last.cx - g.icons[0]!.cx).toBeGreaterThan(0.85 * g.line.w);
+  const y = async (selector: string) => (await page.locator(selector).boundingBox())!.y;
+  expect(await y('[data-card="weather"]')).toBeLessThan(await y('[data-update-position]'));
+  expect(await y('[data-update-position]')).toBeLessThan(await y('[data-strip]'));
+  expect(await y('[data-strip]')).toBeLessThan(await y('.ah-chips'));
+  if (test.info().project.name === 'app-phone') {
+    expect(await y('.ah-chips')).toBeLessThan(await y('[aria-controls="ah-ride-details"]'));
+  }
+  await expect(page.locator('#ah-ride-details')).toBeHidden();
+  await page.locator(`.ah-icon-sleep[data-km="${end}"]`).click();
+  const sleep = page.locator('[data-card="sleep"] .ah-toggle');
+  await expect(sleep).toBeFocused();
+  await expect(sleep).toHaveAttribute('aria-expanded', 'true');
 });
 
 test('[AH-STRIP] a tap on a strip icon, and Back to today at the top, leave the focus on the title button of a card, never the body of the page (review of #142, I4 and M1)', async ({ page }) => {
@@ -432,6 +444,8 @@ test('[AH-STRIP-LINE] an icon over a rain band: the band shows above and below i
   await page.clock.install({ time: inputs.now }); // the moment of the case, so its rain is the forecast's present
   app = await loadApp(page, { launch: true, testHooks: true });
   await drawCase(page, inputs);
+  // The weather overview can put the strip below the fixed tab bar on a phone.
+  await page.locator('[data-strip]').evaluate((strip) => strip.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const g = await stripGeometry(page);
   expect(g.bands.length).toBeGreaterThan(0);
   for (const band of g.bands) {
@@ -457,6 +471,7 @@ for (const [name, range, what] of [['wider than the icon', [100, 137], 'Cover'],
     await page.clock.install({ time: inputs.now });
     app = await loadApp(page, { launch: true, testHooks: true });
     await drawCase(page, inputs);
+    await page.locator('[data-strip]').evaluate((strip) => strip.scrollIntoView({ block: 'center', behavior: 'instant' }));
     const seen = await page.evaluate((kind) => {
       const strip = document.querySelector('[data-strip]')!;
       const band = strip.querySelector<HTMLElement>('.ah-band-thunder')!;
@@ -469,7 +484,7 @@ for (const [name, range, what] of [['wider than the icon', [100, 137], 'Cover'],
         return r.left + r.width / 2 >= bar.left - 1 && r.left + r.width / 2 <= bar.right + 1 && (i.getAttribute('aria-label') ?? '').includes(kind);
       });
       const top = document.elementFromPoint(bolt.left + bolt.width / 2, bolt.top + bolt.height / 2);
-      return { iconOver: over.length, covered: marks.some((d) => overlaps(d, bolt)), boltOnTop: top?.closest('.ah-bolt') !== null, barW: bar.width };
+      return { iconOver: over.length, covered: marks.some((d) => overlaps(d, bolt)), boltOnTop: !!top?.closest('.ah-bolt'), barW: bar.width };
     }, what);
     expect(seen.iconOver, `the ${what} icon lies over the thunder band`).toBeGreaterThan(0);
     expect(seen.covered, 'no icon covers the bolt').toBe(false);
@@ -491,6 +506,7 @@ test('[AH-BEFORE-READY] on the real site, Ahead’s Prepare this route saves the
   await expect(card).toContainText('En route needs Prepare this route');
   await expect(page.locator('[data-card="water"]')).toContainText('After Prepare this route');
   await card.getByRole('button', { name: 'Prepare this route' }).click();
+  await page.locator('.ah-cards > summary').click();
   await expect(page.locator('[data-card="water"] .ah-toggle')).toBeVisible({ timeout: 120_000 });
   await expect(page.locator('[data-card="food"] .ah-toggle')).toBeVisible();
   // No forecast here (the weather service is unreachable in the test): the card names that step, with Try again.

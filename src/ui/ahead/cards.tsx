@@ -1,8 +1,7 @@
-// The six topic cards (spec section 3.2), always in this order: Water, Food, Daylight, Weather, Climbing, Sleep. Each shows its
+// The six topic cards (spec section 3.2). Each shows its
 // one-line answer, its status in words and its stamp; a tap expands its items. The words are the screen's; the only things added
 // are the controls the items name: Plan tomorrow and Back to today, "Raining anyway? Shelter", Update weather, the water question.
-import type { CardName, Screen } from '../../core/screen/screen.ts';
-import type { Answer } from '../../core/types.ts';
+import type { CardName } from '../../core/screen/screen.ts';
 import { W } from '../../core/wording/en.ts';
 import { ListMore } from '../card.tsx';
 import { StatusBadge } from '../status.tsx';
@@ -10,16 +9,13 @@ import type { AheadActions, AheadTrip } from './actions.ts';
 import { Basis, Detail, Item } from './answer-parts.tsx';
 import { WaterQuestion } from './water-question.tsx';
 
-export const CARD_ORDER: CardName[] = ['water', 'food', 'daylight', 'weather', 'climbing', 'sleep'];
+export const RIDE_DETAILS: readonly CardName[] = ['water', 'food', 'daylight', 'climbing', 'sleep'];
 const TOPIC: Record<CardName, string> = {
   water: W.appAheadTopicWater, food: W.appAheadTopicFood, daylight: W.appAheadTopicDaylight,
   weather: W.appAheadTopicWeather, climbing: W.appAheadTopicClimbing, sleep: W.appAheadTopicSleep,
 };
 
-type CardProps = {
-  name: CardName; answer: Answer; stamp: string | null; open: boolean; onToggle: () => void;
-  v: AheadTrip; actions: AheadActions; onShelter: () => void;
-};
+type CardContext = { v: AheadTrip; actions: AheadActions; onShelter: () => void };
 
 const FOLD_AFTER = 5;
 
@@ -39,7 +35,12 @@ function ItemControl({ name, label, v, actions, onShelter }: { name: CardName; l
   return null;
 }
 
-function TopicCard({ name, answer, stamp, open, onToggle, v, actions, onShelter }: CardProps) {
+export function TopicCard({ name, open, onToggle, later, v, actions, onShelter }: CardContext & {
+  name: CardName; open: boolean; onToggle: () => void; later: boolean;
+}) {
+  if (later) return <LaterCard name={name} />;
+  const answer = v.screen.cards[name];
+  const stamp = v.screen.stamps[name];
   const body = `card-${name}-body`;
   const asksWater = name === 'water' && (answer.title === W.waterConfirm || answer.title === W.waterConfirmAtEnd);
   return (
@@ -100,22 +101,5 @@ function LaterCard({ name }: { name: CardName }) {
       <p class="ah-topic">{TOPIC[name]}</p>
       <p class="muted">{W.appAheadAfterReady}</p>
     </section>
-  );
-}
-
-/** `later`: the cards shown as one muted line until Get ready offline has saved what they need. */
-export function TopicCards({ screen, open, onToggle, v, actions, onShelter, later }: {
-  screen: Screen; open: ReadonlySet<CardName>; onToggle: (name: CardName) => void; v: AheadTrip; actions: AheadActions; onShelter: () => void;
-  later: ReadonlySet<CardName>;
-}) {
-  return (
-    <div class="ah-cards" aria-label={W.appAheadCardsLabel} role="group">
-      {CARD_ORDER.map((name) => (later.has(name) ? <LaterCard key={name} name={name} /> : (
-        <TopicCard
-          key={name} name={name} answer={screen.cards[name]} stamp={screen.stamps[name]} open={open.has(name)} onToggle={() => onToggle(name)}
-          v={v} actions={actions} onShelter={onShelter}
-        />
-      )))}
-    </div>
   );
 }

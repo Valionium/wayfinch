@@ -76,10 +76,10 @@ export function usePrepareRun(prepare: Prepare, after: () => Promise<void>): Run
 }
 
 /** "Working…", "Step 2 of 6: Map data and places — 3 of 14", the bar and the notice; or why it could not be saved. */
-export function RunProgress({ run }: { run: Run }) {
+export function RunProgress({ run, showPartialNotice = true }: { run: Run; showPartialNotice?: boolean }) {
   const { progress, notice, failure, reports } = run;
   const saveFailed = reports?.some((step) => !step.ok && step.step === 'save');
-  const outcome = failure ?? (saveFailed ? W.appPrepSaveFailed : reports?.some((step) => !step.ok) ? TR.appTripPartial : null);
+  const outcome = failure ?? (saveFailed ? W.appPrepSaveFailed : showPartialNotice && reports?.some((step) => !step.ok) ? TR.appTripPartial : null);
   return (
     <div role="status" aria-live="polite">
       {progress ? (

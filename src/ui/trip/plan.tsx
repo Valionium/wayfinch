@@ -134,6 +134,7 @@ export function PlanAB({ services, onRoute, ends, under }: {
   return (
     <div data-plan-ab>
       <Heading>{TR.appAbTitle}</Heading>
+      <p class="muted">{TR.appAbRouteHint}</p>
       <details class="ab-sent"><summary>{AB.appAbWhatIsSent}</summary><p class="muted">{TR.appAbNote}</p></details>
       <PlaceChoice id="ab-from" label={TR.appAbFrom} services={services} chosen={picked.from} onChoose={choose('from')} />
       <PlaceChoice id="ab-to" label={TR.appAbTo} services={services} chosen={picked.to} onChoose={choose('to')} />
