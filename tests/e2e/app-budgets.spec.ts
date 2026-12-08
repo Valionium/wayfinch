@@ -70,7 +70,8 @@ test('[PERF-OFFLINE-2S] prepared 165 km fixture, flight mode: the strip and over
         const cards = document.querySelectorAll('[data-card]');
         const visibleCards = [...cards].filter((card) => (card as HTMLElement).offsetParent !== null);
         const details = document.querySelector<HTMLElement>('[aria-controls="ah-ride-details"]');
-        if (line.includes(`±${m} m`) && cards.length === 6 && visibleCards.length === 4 && details?.offsetParent && document.querySelector('[data-strip]')) done(performance.now() - t0);
+        if (line.includes(`±${m} m`) && cards.length === 6 && visibleCards.length === 1 && visibleCards[0]?.getAttribute('data-card') === 'weather'
+          && details?.offsetParent && document.querySelector('[data-strip]') && document.querySelector('.ah-chips')) done(performance.now() - t0);
         else requestAnimationFrame(shown);
       };
       shown();

@@ -614,7 +614,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 
 ## App budgets
 
-- Prepared 165 km fixture, flight mode: strip, four overview cards and the disclosure for Climbing and Sleep shown ≤ 2,000 ms after a position fix, with all six cards rendered (criterion 1) (§4.5) [PERF-OFFLINE-2S]
+- Prepared 165 km fixture, flight mode: strip, quick actions, Weather and the Ride details button shown ≤ 2,000 ms after a position fix, with all six cards rendered (criterion 1) (§4.5) [PERF-OFFLINE-2S]
 - screen() ≤ 300 ms in the page on a 200 km route, with rain windows, wait or go, stop ideas, leave-by, rescue point (§4.5) [PERF-SCREEN]
 - Preparation of the 800 km fixture ≤ 20 s of processing, network excluded (§4.5) [PERF-PREP-800]
 - JavaScript before the first screen ≤ 150 KB gzipped, bike drawing included; 150 KB is 150,000 bytes (coordinator's ruling, 3 Nov 2026: it tightens the test and loosens nothing; the owner may reverse it) (§4.5) [PERF-JS-FIRST]
@@ -788,8 +788,8 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - bands solid, hatched and red with a mark, not only colour; icons at their km; tapping one opens its card; bike marker at the left, facing travel, ≤ 24 px tall [AH-STRIP]
 - icons sit on the line, centred at their kilometre, spread along the route, over a band where one lies there (the band shows above and below the icon and stays tappable); icons that would cover each other share one button on the line at the first one's place, "+N" naming the rest; one at the day's stop sits at the end; 44 px targets, no sideways scroll at 360 px (owner's device check, 5 Nov 2026) [AH-STRIP-LINE]
 - the place the Sleep card names has its icon on the strip, whatever sleep places lie before it (owner's device check, 5 Nov 2026) [AH-STRIP-STOP]
-- Water, Food, Daylight, Weather, Climbing, Sleep, always; each shows its status in words and its stamp [AH-CARD-ORDER]
-- Climbing and Sleep are under a shared disclosure that starts closed. An icon on the route strip opens its card and focuses the card's button, opening the disclosure when needed [AH-RIDE-DETAILS]
+- Weather, Water, Food, Daylight, Climbing, Sleep; each shows its status in words and its stamp when visible [AH-CARD-ORDER]
+- Weather is above the position controls and route strip. Quick actions sit just after the strip. The other five topics are under Ride details, which starts closed. An icon on the route strip opens its card and focuses the card's button, opening Ride details when needed [AH-RIDE-DETAILS]
 - a tap expands that card's items; Weather's order per §3.2; "Raining anyway? Shelter" opens the chip [AH-EXPAND]
 - "How much water do you have?" with 0, 0.25, 0.5, 0.75, 1, 1.5, 2, 3 L, custom; "Still about 0.6 L?" one tap; unconfirmed reads unknown [AH-WATER-Q]
 - Call → tel:, Website → http(s): only; no network request from showing them (log check); a "No phone or website mapped" row where absent [AH-CALL]
@@ -885,9 +885,9 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 
 - at 360 × 640, screenshots equal those before this task [WIDE-UNDER-600]
 - 600–839 px one column up to 640 px and the bottom bar; from 840 px a labelled rail and two panes [WIDE-RAIL]
-- §3.8's table: Ahead main position, strip, chips; supporting six cards in order. Trip, Tools, You as listed [WIDE-PANES]
+- Ahead: Weather at the top, position, strip and chips in the main pane, and Ride details in the supporting pane. Trip, Tools, You as listed in §3.8 [WIDE-PANES]
 - DOM order equals visual order in each pane [WIDE-ORDER]
-- at 1280 × 720, position line, strip and Water card show without scrolling [WIDE-FOLD]
+- at 1280 × 720, Weather, position line, strip and the Ride details button show without scrolling [WIDE-FOLD]
 - arrows move along the strip, Enter sets a manual position, Esc collapses a card [WIDE-KEYS]
 - focus always visible; never under the rail or a sticky bar; every drag has a click or key way; mouse-and-keyboard only passes the phone's flows [WIDE-FOCUS]
 - GPX anywhere on Trip, export file on You; pickers stay [WIDE-DROP]

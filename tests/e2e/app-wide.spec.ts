@@ -104,7 +104,7 @@ test('[WIDE-RAIL] up to 839 px one column and the bottom bar; from 840 px a labe
   expect(side.x).toBeGreaterThan(main.x + main.width - 1);
 });
 
-test('[WIDE-PANES] Ahead: position, strip and chips in the main pane, the six cards in order in the supporting one; Trip, Tools and You as listed', async ({ page }) => {
+test('[WIDE-PANES] Ahead: weather at the top, position, strip and chips in the main pane, and ride details beside them; Trip, Tools and You as listed', async ({ page }) => {
   await open(page, 1280, 720);
   const side = await box(page.locator('.ah-cards'));
   for (const sel of ['[data-position-line]', '[data-strip]', '.ah-chips']) {
@@ -112,9 +112,9 @@ test('[WIDE-PANES] Ahead: position, strip and chips in the main pane, the six ca
     expect(b.x + b.width, sel).toBeLessThanOrEqual(side.x + 1);
   }
   const names = await page.locator('.ah-cards [data-card]').evaluateAll((els) => els.map((e) => e.getAttribute('data-card')));
-  expect(names).toEqual(['water', 'food', 'daylight', 'weather', 'climbing', 'sleep']);
+  expect(names).toEqual(['water', 'food', 'daylight', 'climbing', 'sleep']);
   await expect(page.locator('#ah-ride-details')).toBeHidden();
-  await page.getByRole('button', { name: 'Climbing and overnight stops' }).click();
+  await page.getByRole('button', { name: 'Ride details' }).click();
   await expect(page.locator('#ah-ride-details')).toBeVisible();
   const tops = await page.locator('.ah-cards [data-card]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
   expect([...tops].sort((a, b) => a - b)).toEqual(tops);
@@ -154,7 +154,7 @@ test('[WIDE-ORDER] in each pane the elements are in the DOM in the order they ar
     return tops.length > 0 && tops.every((t, i) => i === 0 || t >= tops[i - 1]! - 0.5);
   }, sel);
   expect(await inOrder('.ah-main > *')).toBe(true);
-  expect(await inOrder('.ah-cards > *')).toBe(true);
+  expect(await inOrder('.ah-cards > :not([hidden])')).toBe(true);
   expect(await inOrder('.ah-below > *')).toBe(true);
   // The panes themselves: main before supporting in the DOM, left before right on the screen.
   expect(await page.evaluate(() => {
@@ -173,9 +173,9 @@ test('[WIDE-ORDER] in each pane the elements are in the DOM in the order they ar
   })).toBe(true);
 });
 
-test('[WIDE-FOLD] at 1280 x 720 the position line, the strip and the Water card show without scrolling', async ({ page }) => {
+test('[WIDE-FOLD] at 1280 x 720 the weather, position and strip show without scrolling', async ({ page }) => {
   await open(page, 1280, 720);
-  for (const sel of ['[data-position-line]', '[data-strip]', '[data-card="water"]']) {
+  for (const sel of ['[data-card="weather"]', '[data-position-line]', '[data-strip]', '[aria-controls="ah-ride-details"]']) {
     const b = await box(page.locator(sel));
     expect(b.y, sel).toBeGreaterThanOrEqual(0);
     expect(b.y + b.height, sel).toBeLessThanOrEqual(720);
@@ -210,6 +210,7 @@ test('[WIDE-KEYS] arrows move along the strip, Enter sets a manual position, Esc
   await page.getByRole('button', { name: 'Set position by hand', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Use this position' })).toHaveCount(1);
 
+  await page.getByRole('button', { name: 'Ride details' }).click();
   const toggle = page.locator('[data-card="food"] .ah-toggle');
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -386,6 +387,6 @@ test('[WIDE-FIREFOX] the same layout in desktop Firefox at 1280 x 720', async ({
   await open(page, 1280, 720);
   expect(await page.evaluate(() => navigator.userAgent)).toContain('Firefox');
   expect((await box(page.locator('nav.tabs'))).x).toBe(0);
-  const b = await box(page.locator('[data-card="water"]'));
+  const b = await box(page.locator('[data-card="weather"]'));
   expect(b.y + b.height).toBeLessThanOrEqual(720);
 });

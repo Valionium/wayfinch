@@ -403,6 +403,13 @@ test('[AH-STRIP-LINE] the owner\'s day at 360 and 1280 px: the icons on the line
   for (let n = 1; n < g.icons.length; n += 1) expect(g.icons[n]!.x).toBeGreaterThanOrEqual(g.icons[n - 1]!.x + g.icons[n - 1]!.w);
   // spread: the first place near the start, the last at the stop
   expect(last.cx - g.icons[0]!.cx).toBeGreaterThan(0.85 * g.line.w);
+  const y = async (selector: string) => (await page.locator(selector).boundingBox())!.y;
+  expect(await y('[data-card="weather"]')).toBeLessThan(await y('[data-update-position]'));
+  expect(await y('[data-update-position]')).toBeLessThan(await y('[data-strip]'));
+  expect(await y('[data-strip]')).toBeLessThan(await y('.ah-chips'));
+  if (test.info().project.name === 'app-phone') {
+    expect(await y('.ah-chips')).toBeLessThan(await y('[aria-controls="ah-ride-details"]'));
+  }
   await expect(page.locator('#ah-ride-details')).toBeHidden();
   await page.locator(`.ah-icon-sleep[data-km="${end}"]`).click();
   const sleep = page.locator('[data-card="sleep"] .ah-toggle');
@@ -496,6 +503,7 @@ test('[AH-BEFORE-READY] on the real site, Ahead’s Prepare this route saves the
   await expect(card).toContainText('En route needs Prepare this route');
   await expect(page.locator('[data-card="water"]')).toContainText('After Prepare this route');
   await card.getByRole('button', { name: 'Prepare this route' }).click();
+  await page.getByRole('button', { name: 'Ride details' }).click();
   await expect(page.locator('[data-card="water"] .ah-toggle')).toBeVisible({ timeout: 120_000 });
   await expect(page.locator('[data-card="food"] .ah-toggle')).toBeVisible();
   // No forecast here (the weather service is unreachable in the test): the card names that step, with Try again.
