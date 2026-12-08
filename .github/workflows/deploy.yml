@@ -65,6 +65,7 @@ jobs:
         with:
           name: dist
           path: dist/
+          include-hidden-files: true # The public Android association lives in .well-known/.
           if-no-files-found: error
 
   # Its own job, holding no concurrency group: a deploy waiting here for a click can't block a rollback.

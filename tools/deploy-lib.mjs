@@ -7,6 +7,7 @@ export const ISSUE_LABEL = 'after-deploy';
 export const SWITCH_TAG = 'emergency-switch';
 export const ROLLBACK_MESSAGE = 'Emergency rollback';
 export const REHEARSAL_WORKER = 'load-check-rehearsal';
+const ASSET_LINKS_PATH = '/.well-known/assetlinks.json';
 
 export function rollbackSummary(version) {
   return [
@@ -86,7 +87,7 @@ async function look(origin, path, fetchFn) {
     const response = await fetchFn(addressOf(origin, path), browserRequest());
     if (response.redirected) return { problem: `${path} was redirected` };
     if (!response.ok) return { status: response.status, problem: `${path} answered ${response.status}` };
-    if (path === '/.well-known/assetlinks.json' && !/^application\/json(?:\s*;|$)/i.test(response.headers?.get('content-type') ?? '')) {
+    if (path === ASSET_LINKS_PATH && !/^application\/json(?:\s*;|$)/i.test(response.headers?.get('content-type') ?? '')) {
       return { problem: `${path} must be served as application/json` };
     }
     return { bytes: Buffer.from(await response.arrayBuffer()) };
@@ -217,7 +218,10 @@ export async function decide(local, config, origin, { fetch: fetchFn, readApprov
   }
   const live = await fetchLiveBuild(origin, { fetch: fetchFn });
   const { same, changed } = compareBuild(local, live);
-  if (same) return { changed: false, check: true, summary: 'The build is the same as what is live: no click is needed. The live files are checked anyway.' };
+  // A prior upload can publish the manifest without the hidden Android association file.
+  const missingAssetLinks = same && Boolean(local?.files?.[ASSET_LINKS_PATH]) && (await look(origin, ASSET_LINKS_PATH, fetchFn)).status === 404;
+  if (same && !missingAssetLinks) return { changed: false, check: true, summary: 'The build is the same as what is live: no click is needed. The live files are checked anyway.' };
+  if (missingAssetLinks) changed.push(ASSET_LINKS_PATH);
   await requireTheClick(config, readApprovalEnv);
   const lines = changed.map((path) => `- ${path}${WHAT_THEY_ARE[path] ? ` (${WHAT_THEY_ARE[path]})` : ''}`);
   const intro = live ? 'This release would change these files for riders:' : 'The live site has no `build.json` yet, so everything counts as changed:';
