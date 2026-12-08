@@ -1,0 +1,16 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "de.hopstein.wayfinch",
+      "sha256_cert_fingerprints": [
+        "44:2D:38:B4:32:BA:CE:B1:9A:17:E7:BB:6C:AC:37:8C:D5:48:61:90:6E:00:97:C1:90:30:2D:D6:82:44:CB:45",
+        "A6:78:22:03:26:D3:D9:89:E8:32:25:19:9A:06:E3:1D:E3:ED:4E:37:DC:B2:DA:8D:70:2E:3A:7F:61:49:EF:68",
+        "0B:3E:B5:BB:AF:94:0C:AB:9C:65:9F:8E:AE:2C:BD:34:AE:74:EC:F4:CA:F7:CC:91:08:EB:FE:82:42:69:AC:AC"
+      ]
+    }
+  }
+]
