@@ -117,9 +117,15 @@ describe('Add a route and the summary (spec section 3.3)', () => {
     const summary = guide.querySelector('summary')!;
     expect(guide.open).toBe(false);
     expect(summary.textContent).toBe('How do I get a GPX file?');
+    expect(guide.previousElementSibling?.textContent).toBe('Exported from Komoot, Strava, Ride with GPS or another planner.');
     await click(summary);
     expect(guide.open).toBe(true);
-    expect(guide.textContent).toContain('Download GPX file');
+    const downloads = [...guide.querySelectorAll('li')].map((step) => step.textContent);
+    expect(downloads).toEqual([
+      expect.stringMatching(/Komoot.*Download GPX file/),
+      expect.stringMatching(/Strava website.*download arrow.*GPX/),
+      expect.stringMatching(/Ride with GPS.*three-dot menu.*Export GPX/),
+    ]);
     expect(guide.textContent).toContain('Downloads');
     expect(guide.textContent).toContain('Save to Files');
     expect(form.querySelector('input[type="file"]')).not.toBeNull();

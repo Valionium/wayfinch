@@ -111,14 +111,17 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
                 every GPX file out. Any file can be chosen; routeFromGpx refuses what is not a GPX, in words. */}
             <input type="file" onChange={(e) => void onFile(e.currentTarget)} />
           </label>
+          <p class="muted">{TR.appTripGpxHint}</p>
           <details class="trip-gpx-help">
             <summary>{TR.appTripGpxHelp}</summary>
             <p>{TR.appTripGpxMeaning}</p>
-            <ol>
-              <li>{TR.appTripGpxDownload}</li>
-              <li>{TR.appTripGpxFind}</li>
-              <li>{TR.appTripGpxImport}</li>
-            </ol>
+            <ul>
+              <li>{TR.appTripGpxKomoot}</li>
+              <li>{TR.appTripGpxStrava}</li>
+              <li>{TR.appTripGpxRideWithGps}</li>
+            </ul>
+            <p>{TR.appTripGpxFind}</p>
+            <p>{TR.appTripGpxImport}</p>
           </details>
           {busy ? <p role="status">{TF.appTripReading}</p> : null}
           {error ? <p class="notice" role="alert">{error}<ActionNotice text={error} error /></p> : null}

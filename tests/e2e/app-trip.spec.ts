@@ -90,9 +90,11 @@ test('[TRIP-GPX] a real GPX file becomes the route: figures, profile and days sh
   const problems = watch(page);
   app = await loadApp(page);
   const guide = page.locator('.trip-gpx-help');
-  await expect(guide.locator('ol')).toBeHidden();
+  await expect(guide.locator('ul')).toBeHidden();
   await guide.locator('summary').click();
   await expect(guide.getByText('Download GPX file', { exact: false })).toBeVisible();
+  await expect(guide.getByText('Strava website', { exact: false })).toBeVisible();
+  await expect(guide.getByText('Ride with GPS app', { exact: false })).toBeVisible();
   await expect(guide.getByText('Downloads in your Files app', { exact: false })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.locator('input[type=file]').setInputFiles(await gpx('heidelberg-strasbourg'));
