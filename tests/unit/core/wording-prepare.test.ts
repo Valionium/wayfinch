@@ -48,8 +48,9 @@ test('[PREP-LINE] the three tyre warnings moved to their own module still say th
 
 test('[PREP-LINE] the line under the button says what it fetches and why; the tabs say what they are for; none uses a banned word', () => {
   expect(TR.appTripPrepareLine).toBe('Fetches places, opening hours, heights and weather for this route and keeps them on your phone, so En route works without signal.');
-  expect(TR.appTripChooseHint).toBe('For exact planning, upload your GPX. For a rough bag plan, a town-to-town route is enough.');
-  expect(bannedHits(TR.appTripChooseHint, true)).toEqual([]);
+  expect(TR.appTripChooseHint).toBe('Use GPX for your exact route. Wayfinch helps with trip prep, bike repairs and stops.');
+  expect(TR.appAbRouteHint).toBe('For a rough plan of a longer trip, start with two towns.');
+  for (const hint of [TR.appTripChooseHint, TR.appAbRouteHint]) expect(bannedHits(hint, true)).toEqual([]);
   expect(SUB.trip).toBe('Plan before you ride');
   expect(SUB.ahead).toBe('While you ride: the next water, food, sleep and weather');
   for (const s of [TR.appTripPrepareLine, SUB.trip, SUB.ahead]) expect(bannedHits(s, true), s).toEqual([]);
