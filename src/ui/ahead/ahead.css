@@ -58,6 +58,9 @@
 
 /* The cards. */
 .ah-cards { display: flex; flex-direction: column; }
+.ah-ride-details { margin-bottom: 12px; }
+.ah-ride-details > button { width: 100%; }
+.ah-ride-details > div { margin-top: 8px; }
 .ah-card { border-left-width: 6px; }
 .ah-status-fine { border-left-color: var(--sage); }
 .ah-status-action { border-left-color: var(--amber); }

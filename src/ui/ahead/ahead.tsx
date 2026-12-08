@@ -2,11 +2,11 @@
 // chips. It reads only the screen and the plain facts beside it, and calls one actions object: it computes no answer and sends
 // nothing. With no position it shows its answers all the same, from the start of today's stage, and says so (AH-FROM-START, the
 // owner's finding K); the Emergency chip stays in every state.
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { CardName } from '../../core/screen/screen.ts';
 import { W } from '../../core/wording/en.ts';
 import type { AheadActions, AheadTrip, AheadView } from './actions.ts';
-import { TopicCards } from './cards.tsx';
+import { RIDE_DETAILS, TopicCards } from './cards.tsx';
 import { ChipPanel, ChipRow, CHIP_ORDER } from './chips.tsx';
 import { EmergencyPanel } from './emergency.tsx';
 import type { ChipKey } from './chips.tsx';
@@ -24,16 +24,16 @@ const NeedReady = lazy(() => import('./need-ready.tsx').then((m) => m.NeedReady)
 const EmptyLines = lazy(() => import('./empty.tsx').then((m) => m.EmptyLines), () => null);
 
 /** Scrolls `view` (else `id`) to the top and focuses `id`'s button; with no `id`, `view` itself takes the focus. */
+function focusShown(id: string, view?: string): void {
+  const el = document.getElementById(id);
+  const shown = (view && document.getElementById(view)) || el;
+  shown?.scrollIntoView?.({ block: 'start' });
+  // A card's title is a heading holding its button: the button takes the focus (review of #142, I4).
+  (el?.querySelector<HTMLElement>('.ah-toggle') ?? el?.querySelector<HTMLElement>('button, a, h2, h3') ?? shown)?.focus?.({ preventScroll: true });
+}
+
 function focusLater(id: string, view?: string): void {
-  // After the render that opens it, so the element exists.
-  setTimeout(() => {
-    const el = document.getElementById(id);
-    const shown = (view && document.getElementById(view)) || el;
-    shown?.scrollIntoView?.({ block: 'start' });
-    // A card's title is a heading holding its button: the button takes the focus (a heading without a tabindex takes none, which
-    // left the focus on the page's body; review of #142, I4).
-    (el?.querySelector<HTMLElement>('.ah-toggle') ?? el?.querySelector<HTMLElement>('button, a, h2, h3') ?? shown)?.focus?.({ preventScroll: true });
-  }, 0);
+  setTimeout(() => focusShown(id, view), 0);
 }
 
 /**
@@ -59,6 +59,13 @@ function EmergencyLink({ onOpen }: { onOpen: () => void }) {
 function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   const s = v.screen;
   const [open, setOpen] = useState<ReadonlySet<CardName>>(new Set());
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const stripTarget = useRef<CardName | null>(null);
+  useLayoutEffect(() => {
+    const name = stripTarget.current;
+    stripTarget.current = null;
+    if (name) focusShown(`card-${name}`);
+  }, [open, detailsOpen]);
   const [chip, setChip] = useState<ChipKey | null>(null);
   const [sharing, setSharing] = useState(false);
   // Folded at every width, as on a phone (the owner's ruling of 14 Nov 2026, sweep item 23); on a computer no position is asked for (spec 9.2).
@@ -83,8 +90,9 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
     return next;
   });
   const openCard = (name: CardName): void => {
+    stripTarget.current = name;
+    if (RIDE_DETAILS.includes(name)) setDetailsOpen(true);
     setOpen((was) => new Set([...was, name]));
-    focusLater(`card-${name}`);
   };
   // Close hands the focus back to the chip that opened the panel, so a keyboard or screen reader is not left on the page's body.
   const closeChip = (): void => {
@@ -148,7 +156,10 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
         <RouteStrip strip={s.strip} bike={v.bike} onOpen={openCard} onSetPosition={rail ? (km) => void actions.setManual(km) : undefined} stopsLater={v.beforeReady} unconfirmed={!v.confirmed} />
         {v.beforeReady ? null : need}
       </div>
-      <TopicCards screen={s} open={open} onToggle={toggle} v={v} actions={dayActions} onShelter={() => openChip('shelter')} later={v.beforeReady ? AFTER_READY : NONE} />
+      <TopicCards
+        screen={s} open={open} onToggle={toggle} v={v} actions={dayActions} onShelter={() => openChip('shelter')}
+        later={v.beforeReady ? AFTER_READY : NONE} detailsOpen={detailsOpen} onToggleDetails={() => setDetailsOpen((was) => !was)}
+      />
       <div class="ah-below">
         {/* Before Get ready offline only Emergency: the other chips answer from saved places too (AH-BEFORE-READY). */}
         <ChipRow shown={v.beforeReady ? ['emergency'] : CHIP_ORDER} open={chip} onOpen={openChip} />

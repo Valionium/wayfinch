@@ -10,7 +10,8 @@ import type { AheadActions, AheadTrip } from './actions.ts';
 import { Basis, Detail, Item } from './answer-parts.tsx';
 import { WaterQuestion } from './water-question.tsx';
 
-export const CARD_ORDER: CardName[] = ['water', 'food', 'daylight', 'weather', 'climbing', 'sleep'];
+const OVERVIEW: readonly CardName[] = ['water', 'food', 'daylight', 'weather'];
+export const RIDE_DETAILS: readonly CardName[] = ['climbing', 'sleep'];
 const TOPIC: Record<CardName, string> = {
   water: W.appAheadTopicWater, food: W.appAheadTopicFood, daylight: W.appAheadTopicDaylight,
   weather: W.appAheadTopicWeather, climbing: W.appAheadTopicClimbing, sleep: W.appAheadTopicSleep,
@@ -104,18 +105,25 @@ function LaterCard({ name }: { name: CardName }) {
 }
 
 /** `later`: the cards shown as one muted line until Get ready offline has saved what they need. */
-export function TopicCards({ screen, open, onToggle, v, actions, onShelter, later }: {
+export function TopicCards({ screen, open, onToggle, v, actions, onShelter, later, detailsOpen, onToggleDetails }: {
   screen: Screen; open: ReadonlySet<CardName>; onToggle: (name: CardName) => void; v: AheadTrip; actions: AheadActions; onShelter: () => void;
-  later: ReadonlySet<CardName>;
+  later: ReadonlySet<CardName>; detailsOpen: boolean; onToggleDetails: () => void;
 }) {
+  const card = (name: CardName) => later.has(name) ? <LaterCard key={name} name={name} /> : (
+    <TopicCard
+      key={name} name={name} answer={screen.cards[name]} stamp={screen.stamps[name]} open={open.has(name)} onToggle={() => onToggle(name)}
+      v={v} actions={actions} onShelter={onShelter}
+    />
+  );
   return (
     <div class="ah-cards" aria-label={W.appAheadCardsLabel} role="group">
-      {CARD_ORDER.map((name) => (later.has(name) ? <LaterCard key={name} name={name} /> : (
-        <TopicCard
-          key={name} name={name} answer={screen.cards[name]} stamp={screen.stamps[name]} open={open.has(name)} onToggle={() => onToggle(name)}
-          v={v} actions={actions} onShelter={onShelter}
-        />
-      )))}
+      {OVERVIEW.map(card)}
+      <div class="ah-ride-details">
+        <button type="button" class="btn" aria-expanded={detailsOpen} aria-controls="ah-ride-details" onClick={onToggleDetails}>
+          {W.appAheadRideDetails}
+        </button>
+        <div id="ah-ride-details" hidden={!detailsOpen}>{RIDE_DETAILS.map(card)}</div>
+      </div>
     </div>
   );
 }

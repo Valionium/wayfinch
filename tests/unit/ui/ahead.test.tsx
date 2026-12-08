@@ -74,6 +74,31 @@ describe('the words are the screen\'s', () => {
 });
 
 describe('cards', () => {
+  test('[AH-RIDE-DETAILS] climbing and sleep fold together and the route strip can open them', async () => {
+    await show(trip(viewOf(ownersDay())), fakeActions().actions);
+    const toggle = buttonNamed('Climbing and overnight stops');
+    const panel = host.querySelector<HTMLElement>('#ah-ride-details')!;
+    const sleep = host.querySelector<HTMLButtonElement>('[data-card="sleep"] .ah-toggle')!;
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(panel.hidden).toBe(true);
+    expect(panel.querySelector('[data-card="climbing"]')).not.toBeNull();
+    expect(panel.contains(sleep)).toBe(true);
+    expect(panel.contains(host.querySelector('[data-strip]'))).toBe(false);
+    expect(panel.contains(host.querySelector('.ah-chips'))).toBe(false);
+
+    await click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(panel.hidden).toBe(false);
+    await click(toggle);
+    expect(panel.hidden).toBe(true);
+
+    await click(host.querySelector('.ah-icon-sleep'));
+    expect(panel.hidden).toBe(false);
+    expect(sleep.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(sleep);
+  });
+
   test('[AH-CARD-ORDER] Water, Food, Daylight, Weather, Climbing, Sleep, always, each with its status in words and its stamp', async () => {
     for (const i of [rainyStop(), rainyStop({ now: `${FRI} 10:00`, positions: [] }), rainyStop({ litres: null })]) {
       const v = trip(viewOf(i));

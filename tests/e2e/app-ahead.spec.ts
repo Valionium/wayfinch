@@ -36,7 +36,7 @@ async function ahead(page: Page): Promise<void> {
 }
 
 async function openEverything(page: Page): Promise<void> {
-  const closed = page.locator('.ah-toggle[aria-expanded="false"]');
+  const closed = page.locator(':is(.ah-toggle, [aria-controls="ah-ride-details"])[aria-expanded="false"]');
   while ((await closed.count()) > 0) await closed.first().click();
   for (const chip of ['Bike shop', 'Pharmacy', 'Bail out by train', 'Toilets', 'Shelter', 'Emergency']) {
     await page.locator('.ah-chips').getByRole('button', { name: chip, exact: true }).click();
@@ -403,6 +403,11 @@ test('[AH-STRIP-LINE] the owner\'s day at 360 and 1280 px: the icons on the line
   for (let n = 1; n < g.icons.length; n += 1) expect(g.icons[n]!.x).toBeGreaterThanOrEqual(g.icons[n - 1]!.x + g.icons[n - 1]!.w);
   // spread: the first place near the start, the last at the stop
   expect(last.cx - g.icons[0]!.cx).toBeGreaterThan(0.85 * g.line.w);
+  await expect(page.locator('#ah-ride-details')).toBeHidden();
+  await page.locator(`.ah-icon-sleep[data-km="${end}"]`).click();
+  const sleep = page.locator('[data-card="sleep"] .ah-toggle');
+  await expect(sleep).toBeFocused();
+  await expect(sleep).toHaveAttribute('aria-expanded', 'true');
 });
 
 test('[AH-STRIP] a tap on a strip icon, and Back to today at the top, leave the focus on the title button of a card, never the body of the page (review of #142, I4 and M1)', async ({ page }) => {

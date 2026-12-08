@@ -43,7 +43,7 @@ async function geolocationAt(page: Page, lat: number, lon: number): Promise<void
   }, [lat, lon] as const);
 }
 
-test('[PERF-OFFLINE-2S] prepared 165 km fixture, flight mode: the strip and all six cards stand 2,000 ms after a position fix at most', async ({ page }) => {
+test('[PERF-OFFLINE-2S] prepared 165 km fixture, flight mode: the strip and overview show within 2,000 ms of a position fix', async ({ page }) => {
   const at = (await loadFixtureRoute('heidelberg-strasbourg')).points[300]!;
   await geolocationAt(page, at.lat, at.lon);
   // A morning of the ride, the day's rain still ahead: the screen has its windows and plans to draw.
@@ -67,8 +67,10 @@ test('[PERF-OFFLINE-2S] prepared 165 km fixture, flight mode: the strip and all 
       document.querySelector<HTMLButtonElement>('[data-update-position]')!.click();
       const shown = (): void => {
         const line = document.querySelector('[data-position-line]')?.textContent ?? '';
-        const cards = [...document.querySelectorAll('[data-card]')].filter((c) => (c as HTMLElement).offsetParent !== null);
-        if (line.includes(`±${m} m`) && cards.length === 6 && document.querySelector('[data-strip]')) done(performance.now() - t0);
+        const cards = document.querySelectorAll('[data-card]');
+        const visibleCards = [...cards].filter((card) => (card as HTMLElement).offsetParent !== null);
+        const details = document.querySelector<HTMLElement>('[aria-controls="ah-ride-details"]');
+        if (line.includes(`±${m} m`) && cards.length === 6 && visibleCards.length === 4 && details?.offsetParent && document.querySelector('[data-strip]')) done(performance.now() - t0);
         else requestAnimationFrame(shown);
       };
       shown();

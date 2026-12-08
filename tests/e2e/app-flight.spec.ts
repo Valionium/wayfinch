@@ -86,7 +86,7 @@ async function open(page: Page, hash: string, h1: string): Promise<void> {
 
 /** Every closed card and fold open, so the checks see the whole screen. */
 async function openAll(page: Page): Promise<void> {
-  const closed = page.locator('.ah-toggle[aria-expanded="false"]');
+  const closed = page.locator(':is(.ah-toggle, [aria-controls="ah-ride-details"])[aria-expanded="false"]');
   while ((await closed.count()) > 0) await closed.first().click();
 }
 

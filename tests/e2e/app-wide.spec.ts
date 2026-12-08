@@ -113,6 +113,9 @@ test('[WIDE-PANES] Ahead: position, strip and chips in the main pane, the six ca
   }
   const names = await page.locator('.ah-cards [data-card]').evaluateAll((els) => els.map((e) => e.getAttribute('data-card')));
   expect(names).toEqual(['water', 'food', 'daylight', 'weather', 'climbing', 'sleep']);
+  await expect(page.locator('#ah-ride-details')).toBeHidden();
+  await page.getByRole('button', { name: 'Climbing and overnight stops' }).click();
+  await expect(page.locator('#ah-ride-details')).toBeVisible();
   const tops = await page.locator('.ah-cards [data-card]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
   expect([...tops].sort((a, b) => a - b)).toEqual(tops);
 
