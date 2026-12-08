@@ -48,7 +48,7 @@ async function aheadWithFix(page: Page): Promise<void> {
 }
 
 /** A fresh phone: the GPX through Trip's own file input, then the Prepare this route button, on the stub network. */
-async function riderPrepares(page: Page): Promise<void> {
+async function riderPrepares(page: Page, afterPrepare?: () => Promise<void>): Promise<void> {
   await locationOnRoute(page);
   app = await loadApp(page);
   await servePack(page, 'heidelberg-strasbourg');
@@ -63,6 +63,7 @@ async function riderPrepares(page: Page): Promise<void> {
   await expect(page.locator('[data-getready] [aria-busy="true"]')).toHaveCount(0, { timeout: 180_000 });
   // The worker holds the whole site before the network goes.
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await afterPrepare?.();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
 }
@@ -86,13 +87,19 @@ async function open(page: Page, hash: string, h1: string): Promise<void> {
 
 /** Every closed card and fold open, so the checks see the whole screen. */
 async function openAll(page: Page): Promise<void> {
-  const closed = page.locator('.ah-toggle[aria-expanded="false"]');
+  const closed = page.locator('.ah-toggle[aria-expanded="false"], .ah-cards:not([open]) > summary');
   while ((await closed.count()) > 0) await closed.first().click();
 }
 
-test('[FLOW-FLIGHT] load, GPX, Get ready on a stub network, reload offline: Ahead with six cards, each stating its basis and age; the bag planner opens offline', async ({ page }) => {
+test('[FLOW-FLIGHT] [TRIP-PREP-RESULT] prepare a GPX route, follow the result notice to En route and reload offline', async ({ page }) => {
   const problems = watch(page);
-  await riderPrepares(page);
+  await riderPrepares(page, async () => {
+    const result = page.locator('[data-prepare-result]');
+    await expect(result).toBeInViewport();
+    await expect(result).toContainText('Your route');
+    await result.getByRole('link', { name: 'Open En route' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('En route');
+  });
   await goOffline(page);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await aheadWithFix(page);

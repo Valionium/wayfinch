@@ -57,7 +57,7 @@ describe('Ahead before Prepare this route', () => {
       expect(card.className).not.toMatch(/ah-status-(warning|action)/);
       expect(card.className).toContain('ah-later');
     }
-    expect([...host.querySelectorAll('[data-card]')].map((c) => c.getAttribute('data-card'))).toEqual(['water', 'food', 'daylight', 'weather', 'climbing', 'sleep']);
+    expect([...host.querySelectorAll('[data-card]')].map((c) => c.getAttribute('data-card'))).toEqual(['weather', 'water', 'food', 'daylight', 'climbing', 'sleep']);
     // The Emergency chip stays, as in every state; the other chips are answered from saved places too.
     expect([...host.querySelectorAll('.ah-chips button')].map((b) => b.textContent)).toEqual([W.appAheadChipEmergency]);
     for (const s of [W.appAheadNeedTitle, W.appAheadNeedBody, W.appAheadNeedUntil, W.appAheadAfterReady, W.appAheadStopsAfter]) expect(bannedHits(s)).toEqual([]);

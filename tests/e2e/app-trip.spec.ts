@@ -89,6 +89,18 @@ test('[BK-WHERE-TRIP] Trip draws the bike with its bags and caption at its top, 
 test('[TRIP-GPX] a real GPX file becomes the route: figures, profile and days show, and they are still there after a reload', async ({ page }) => {
   const problems = watch(page);
   app = await loadApp(page);
+  const guide = page.locator('.trip-gpx-help');
+  await expect(page.locator('[data-choose-hint]')).toContainText('trip prep, bike repairs and stops');
+  await expect(page.locator('.trip-gpx-help + .trip-route-or')).toHaveText('or');
+  await expect(page.locator('.trip-route-or + [data-plan-ab]').getByRole('heading', { name: 'Plan from A to B' })).toBeVisible();
+  await expect(page.locator('[data-plan-ab]')).toContainText('For a rough plan of a longer trip, start with two towns.');
+  await expect(guide.locator('ul')).toBeHidden();
+  await guide.locator('summary').click();
+  await expect(guide.getByText('Download GPX file', { exact: false })).toBeVisible();
+  await expect(guide.getByText('Strava website', { exact: false })).toBeVisible();
+  await expect(guide.getByText('Ride with GPS app', { exact: false })).toBeVisible();
+  await expect(guide.getByText('Downloads in your Files app', { exact: false })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.locator('input[type=file]').setInputFiles(await gpx('heidelberg-strasbourg'));
   const summary = page.locator('[data-summary]');
   await expect(summary).toContainText('Fixture: Heidelberg to Strasbourg');

@@ -815,7 +815,7 @@ export const W = {
   appAheadBandLikelyAtKm: (km: string): string => `Rain likely, km ${km}`,
   appAheadBandPossibleAtKm: (km: string): string => `Rain possible, km ${km}`,
   appAheadBandThunderAtKm: (km: string): string => `Thunderstorm, km ${km}`,
-  appAheadCardsLabel: 'Topics',
+  appAheadRideDetails: 'Ride details',
   appAheadTopicWater: 'Water',
   appAheadTopicFood: 'Food',
   appAheadTopicDaylight: 'Daylight',
