@@ -76,12 +76,13 @@ describe('the words are the screen\'s', () => {
 describe('cards', () => {
   test('[AH-RIDE-DETAILS] the weather, position, strip and quick actions stay visible while the other cards fold together', async () => {
     await show(trip(viewOf(ownersDay())), fakeActions().actions);
-    const toggle = buttonNamed('Ride details');
-    const panel = host.querySelector<HTMLElement>('#ah-ride-details')!;
+    const details = host.querySelector<HTMLDetailsElement>('details.ah-cards')!;
+    const toggle = details.querySelector('summary')!;
+    const panel = details.querySelector('#ah-ride-details')!;
     const sleep = host.querySelector<HTMLButtonElement>('[data-card="sleep"] .ah-toggle')!;
 
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(panel.hidden).toBe(true);
+    expect(toggle.textContent).toBe('Ride details');
+    expect(details.open).toBe(false);
     expect([...panel.querySelectorAll('[data-card]')].map((card) => card.getAttribute('data-card'))).toEqual(CARDS.slice(1));
     expect(panel.contains(host.querySelector('[data-card="weather"]'))).toBe(false);
     expect(panel.contains(host.querySelector('[data-update-position]'))).toBe(false);
@@ -89,13 +90,12 @@ describe('cards', () => {
     expect(panel.contains(host.querySelector('.ah-chips'))).toBe(false);
 
     await click(toggle);
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(panel.hidden).toBe(false);
+    expect(details.open).toBe(true);
     await click(toggle);
-    expect(panel.hidden).toBe(true);
+    expect(details.open).toBe(false);
 
     await click(host.querySelector('.ah-icon-sleep'));
-    expect(panel.hidden).toBe(false);
+    expect(details.open).toBe(true);
     expect(sleep.getAttribute('aria-expanded')).toBe('true');
     expect(document.activeElement).toBe(sleep);
   });

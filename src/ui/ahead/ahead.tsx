@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { CardName } from '../../core/screen/screen.ts';
 import { W } from '../../core/wording/en.ts';
 import type { AheadActions, AheadTrip, AheadView } from './actions.ts';
-import { TopicCard, TopicCards } from './cards.tsx';
+import { TopicCard, RIDE_DETAILS } from './cards.tsx';
 import { ChipPanel, ChipRow, CHIP_ORDER } from './chips.tsx';
 import { EmergencyPanel } from './emergency.tsx';
 import type { ChipKey } from './chips.tsx';
@@ -29,7 +29,7 @@ function focusShown(id: string, view?: string): void {
   const shown = (view && document.getElementById(view)) || el;
   shown?.scrollIntoView?.({ block: 'start' });
   // A card's title is a heading holding its button: the button takes the focus (review of #142, I4).
-  (el?.querySelector<HTMLElement>('.ah-toggle') ?? el?.querySelector<HTMLElement>('button, a, h2, h3') ?? shown)?.focus?.({ preventScroll: true });
+  (el?.querySelector<HTMLElement>('button, a') ?? shown)?.focus?.({ preventScroll: true });
 }
 
 function focusLater(id: string, view?: string): void {
@@ -59,13 +59,13 @@ function EmergencyLink({ onOpen }: { onOpen: () => void }) {
 function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   const s = v.screen;
   const [open, setOpen] = useState<ReadonlySet<CardName>>(new Set());
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const details = useRef<HTMLDetailsElement>(null);
   const cardTarget = useRef<CardName | null>(null);
   useLayoutEffect(() => {
     const name = cardTarget.current;
     cardTarget.current = null;
     if (name) focusShown(`card-${name}`);
-  }, [open, detailsOpen]);
+  }, [open]);
   const [chip, setChip] = useState<ChipKey | null>(null);
   const [sharing, setSharing] = useState(false);
   // Folded at every width, as on a phone (the owner's ruling of 14 Nov 2026, sweep item 23); on a computer no position is asked for (spec 9.2).
@@ -91,7 +91,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   });
   const openCard = (name: CardName): void => {
     cardTarget.current = name;
-    if (name !== 'weather') setDetailsOpen(true);
+    if (name !== 'weather' && details.current) details.current.open = true;
     setOpen((was) => new Set([...was, name]));
   };
   // Close hands the focus back to the chip that opened the panel, so a keyboard or screen reader is not left on the page's body.
@@ -116,7 +116,10 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
     setChip(c);
     if (c) focusLater(`chip-${c}`);
   };
-  const cardContext = { v, actions: dayActions, onShelter: () => openChip('shelter') };
+  const topic = (name: CardName) => (
+    <TopicCard key={name} name={name} open={open.has(name)} onToggle={() => toggle(name)}
+      later={v.beforeReady && AFTER_READY.has(name)} v={v} actions={dayActions} onShelter={() => openChip('shelter')} />
+  );
 
   // Esc collapses the card the focus is in, and puts the focus on its title (spec 3.8).
   const onKeyDown = (e: KeyboardEvent): void => {
@@ -140,7 +143,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   return (
     <div class="ahead" data-ahead="answers" onKeyDown={onKeyDown}>
       <EmergencyLink onOpen={() => { actions.freshen(); setChip('emergency'); }} />
-      <TopicCard name="weather" open={open.has('weather')} onToggle={() => toggle('weather')} later={v.beforeReady} {...cardContext} />
+      {topic('weather')}
       <div class="ah-main">
         {v.beforeReady ? need : null}
         {v.notice ? <p class="notice" role="status">{v.notice}</p> : null}
@@ -156,24 +159,21 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
         {backOffered ? <p id="ah-back-today" data-back-today><button type="button" class="btn" onClick={() => void dayActions.backToToday()}>{W.daylightBackToToday}</button></p> : null}
         {v.badSpeed ? <p class="notice"><a href="#/trip">{W.appAheadSpeedLink}</a></p> : null}
         <RouteStrip strip={s.strip} bike={v.bike} onOpen={openCard} onSetPosition={rail ? (km) => void actions.setManual(km) : undefined} stopsLater={v.beforeReady} unconfirmed={!v.confirmed} />
-        <div class="ah-below">
-          {/* Before preparing the route, only Emergency can answer without saved places. */}
-          <ChipRow shown={v.beforeReady ? ['emergency'] : CHIP_ORDER} open={chip} onOpen={openChip} />
-          {chip ? <ChipPanel chip={chip} screen={s} canShare={v.canShare} actions={actions} onClose={closeChip} position={v.position} /> : null}
-        </div>
+        {/* Before preparing the route, only Emergency can answer without saved places. */}
+        <ChipRow shown={v.beforeReady ? ['emergency'] : CHIP_ORDER} open={chip} onOpen={openChip} />
+        {chip ? <ChipPanel chip={chip} screen={s} canShare={v.canShare} actions={actions} onClose={closeChip} position={v.position} /> : null}
         {v.beforeReady ? null : need}
       </div>
-      <TopicCards
-        open={open} onToggle={toggle} {...cardContext}
-        later={v.beforeReady ? AFTER_READY : NONE} detailsOpen={detailsOpen} onToggleDetails={() => setDetailsOpen((was) => !was)}
-      />
+      <details class="ah-cards" ref={details}>
+        <summary class="btn" aria-controls="ah-ride-details">{W.appAheadRideDetails}</summary>
+        <div id="ah-ride-details">{RIDE_DETAILS.map(topic)}</div>
+      </details>
     </div>
   );
 }
 
 /** The cards that need what Get ready offline saves; Daylight and Climbing are worked out from the route alone. */
-const AFTER_READY: ReadonlySet<CardName> = new Set(['water', 'food', 'sleep']);
-const NONE: ReadonlySet<CardName> = new Set();
+const AFTER_READY: ReadonlySet<CardName> = new Set(['water', 'food', 'weather', 'sleep']);
 
 export function AheadScreen({ view, actions }: { view: AheadView; actions: AheadActions }) {
   if (view.kind === 'loading') return <div class="ahead" aria-busy="true" />;

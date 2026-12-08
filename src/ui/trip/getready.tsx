@@ -38,11 +38,9 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
   const showResult = !progress && reports !== null && saved.length > 0 && !failed.some((step) => step.step === 'save');
   const savedLabels = saved.map((step) => labelOf(step.step)).join(', ');
   const missingLabels = failed.map((step) => labelOf(step.step)).join(', ');
-  const resultLines = showResult ? [
-    `${TR.appTripPrepSaved}: ${savedLabels}.`,
-    ...(missingLabels ? [`${TR.appTripPrepMissing}: ${missingLabels}.`] : []),
-    TR.appTripPrepFindResults,
-  ] : [];
+  const result = showResult ? `${TR.appTripPrepSaved}: ${savedLabels}. `
+    + (missingLabels ? `${TR.appTripPrepMissing}: ${missingLabels}. ` : '')
+    + TR.appTripPrepFindResults : '';
   const line = savedLine(snap);
   const ask = askForHomeScreen({ userAgent: services.env.userAgent, maxTouchPoints: services.env.maxTouchPoints, platform: services.env.platform, standalone: services.env.standalone })
     && snap.prepared === null && snap.places === 0;
@@ -59,8 +57,8 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
       {snap.storageMb !== null ? <p class="muted">{TF.appTripStorage(String(snap.storageMb))}</p> : null}
       {leading ? null : <>{button}<p class="muted" data-prepare-line>{TR.appTripPrepareLine}</p></>}
       <RunProgress run={run} showPartialNotice={!showResult} />
-      <p class="visually-hidden" role="status">{resultLines.join(' ')}</p>
-      {showResult ? <PrepareResult lines={resultLines} onDismiss={() => prepareButton.current?.focus()} /> : null}
+      <p class="visually-hidden" role="status">{result}</p>
+      {result ? <PrepareResult text={result} onDismiss={() => prepareButton.current?.focus()} /> : null}
       {progress ? null : <NotSaved failed={failed} />}
       {!progress && saved.length > 0 ? <p class="muted">{TF.appTripStepsOk}: {savedLabels}.</p> : null}
       <p class="tool-line">{W.appTripFlightMode}</p>
@@ -69,12 +67,12 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
   );
 }
 
-function PrepareResult({ lines, onDismiss }: { lines: string[]; onDismiss: () => void }) {
+function PrepareResult({ text, onDismiss }: { text: string; onDismiss: () => void }) {
   const [dismissed, setDismissed] = useState(false);
   if (dismissed) return null;
   return (
     <aside class="action-notice trip-prepare-result" data-prepare-result>
-      {lines.map((line) => <p key={line}>{line}</p>)}
+      <p>{text}</p>
       <div class="row">
         <a class="btn btn-primary" href="#/ahead">{W.appTripOpenAhead}</a>
         <button type="button" class="btn" onClick={() => { setDismissed(true); onDismiss(); }}>{W.appAheadClose}</button>

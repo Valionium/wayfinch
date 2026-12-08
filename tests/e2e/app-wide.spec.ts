@@ -114,7 +114,7 @@ test('[WIDE-PANES] Ahead: weather at the top, position, strip and chips in the m
   const names = await page.locator('.ah-cards [data-card]').evaluateAll((els) => els.map((e) => e.getAttribute('data-card')));
   expect(names).toEqual(['water', 'food', 'daylight', 'climbing', 'sleep']);
   await expect(page.locator('#ah-ride-details')).toBeHidden();
-  await page.getByRole('button', { name: 'Ride details' }).click();
+  await page.locator('.ah-cards > summary').click();
   await expect(page.locator('#ah-ride-details')).toBeVisible();
   const tops = await page.locator('.ah-cards [data-card]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
   expect([...tops].sort((a, b) => a - b)).toEqual(tops);
@@ -154,8 +154,8 @@ test('[WIDE-ORDER] in each pane the elements are in the DOM in the order they ar
     return tops.length > 0 && tops.every((t, i) => i === 0 || t >= tops[i - 1]! - 0.5);
   }, sel);
   expect(await inOrder('.ah-main > *')).toBe(true);
-  expect(await inOrder('.ah-cards > :not([hidden])')).toBe(true);
-  expect(await inOrder('.ah-below > *')).toBe(true);
+  await page.locator('.ah-cards > summary').click();
+  expect(await inOrder('.ah-cards > summary, #ah-ride-details > *')).toBe(true);
   // The panes themselves: main before supporting in the DOM, left before right on the screen.
   expect(await page.evaluate(() => {
     const m = document.querySelector('.ah-main')!;
@@ -210,7 +210,7 @@ test('[WIDE-KEYS] arrows move along the strip, Enter sets a manual position, Esc
   await page.getByRole('button', { name: 'Set position by hand', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Use this position' })).toHaveCount(1);
 
-  await page.getByRole('button', { name: 'Ride details' }).click();
+  await page.locator('.ah-cards > summary').click();
   const toggle = page.locator('[data-card="food"] .ah-toggle');
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');

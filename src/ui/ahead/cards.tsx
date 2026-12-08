@@ -9,7 +9,7 @@ import type { AheadActions, AheadTrip } from './actions.ts';
 import { Basis, Detail, Item } from './answer-parts.tsx';
 import { WaterQuestion } from './water-question.tsx';
 
-const RIDE_DETAILS: readonly CardName[] = ['water', 'food', 'daylight', 'climbing', 'sleep'];
+export const RIDE_DETAILS: readonly CardName[] = ['water', 'food', 'daylight', 'climbing', 'sleep'];
 const TOPIC: Record<CardName, string> = {
   water: W.appAheadTopicWater, food: W.appAheadTopicFood, daylight: W.appAheadTopicDaylight,
   weather: W.appAheadTopicWeather, climbing: W.appAheadTopicClimbing, sleep: W.appAheadTopicSleep,
@@ -101,24 +101,5 @@ function LaterCard({ name }: { name: CardName }) {
       <p class="ah-topic">{TOPIC[name]}</p>
       <p class="muted">{W.appAheadAfterReady}</p>
     </section>
-  );
-}
-
-/** `later`: the cards shown as one muted line until Get ready offline has saved what they need. */
-export function TopicCards({ open, onToggle, v, actions, onShelter, later, detailsOpen, onToggleDetails }: CardContext & {
-  open: ReadonlySet<CardName>; onToggle: (name: CardName) => void;
-  later: ReadonlySet<CardName>; detailsOpen: boolean; onToggleDetails: () => void;
-}) {
-  return (
-    <div class="ah-cards">
-      <button type="button" class="btn" aria-expanded={detailsOpen} aria-controls="ah-ride-details" onClick={onToggleDetails}>
-        {W.appAheadRideDetails}
-      </button>
-      <div id="ah-ride-details" aria-label={W.appAheadRideDetails} role="group" hidden={!detailsOpen}>
-        {RIDE_DETAILS.map((name) => (
-          <TopicCard key={name} name={name} open={open.has(name)} onToggle={() => onToggle(name)} later={later.has(name)} v={v} actions={actions} onShelter={onShelter} />
-        ))}
-      </div>
-    </div>
   );
 }

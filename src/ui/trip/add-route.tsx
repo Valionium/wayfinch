@@ -9,16 +9,13 @@ import { TF } from '../../core/wording/en-trip-fields.ts';
 import type { FoundPlace } from '../../data/routing.ts';
 import { sameLine } from '../../store/trip.ts';
 import { ActionNotice } from '../card.tsx';
-import { lazy } from '../lazy.tsx';
 import { lineKey } from './model.ts';
+import { PlanAB } from './plan.tsx';
 import { routeFromGpx } from './read-gpx.ts';
 import { reasonOf } from './services.ts';
 import type { TripServices, TripSnapshot } from './services.ts';
 
 type Found = { route: Route; hadHeights: boolean };
-
-// Plan from A to B is its own chunk too: it loads with its form.
-const PlanAB = lazy(() => import('./plan.tsx').then((m) => m.PlanAB));
 
 /**
  * The two towns of a route planned from A to B (the owner's ruling B of 15 Nov 2026, TRIP-ROUTE-KEPT). Nothing more is stored (the

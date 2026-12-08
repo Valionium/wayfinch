@@ -36,7 +36,7 @@ async function ahead(page: Page): Promise<void> {
 }
 
 async function openEverything(page: Page): Promise<void> {
-  const closed = page.locator(':is(.ah-toggle, [aria-controls="ah-ride-details"])[aria-expanded="false"]');
+  const closed = page.locator('.ah-toggle[aria-expanded="false"], .ah-cards:not([open]) > summary');
   while ((await closed.count()) > 0) await closed.first().click();
   for (const chip of ['Bike shop', 'Pharmacy', 'Bail out by train', 'Toilets', 'Shelter', 'Emergency']) {
     await page.locator('.ah-chips').getByRole('button', { name: chip, exact: true }).click();
@@ -503,7 +503,7 @@ test('[AH-BEFORE-READY] on the real site, Ahead’s Prepare this route saves the
   await expect(card).toContainText('En route needs Prepare this route');
   await expect(page.locator('[data-card="water"]')).toContainText('After Prepare this route');
   await card.getByRole('button', { name: 'Prepare this route' }).click();
-  await page.getByRole('button', { name: 'Ride details' }).click();
+  await page.locator('.ah-cards > summary').click();
   await expect(page.locator('[data-card="water"] .ah-toggle')).toBeVisible({ timeout: 120_000 });
   await expect(page.locator('[data-card="food"] .ah-toggle')).toBeVisible();
   // No forecast here (the weather service is unreachable in the test): the card names that step, with Try again.
