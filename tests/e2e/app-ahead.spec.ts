@@ -444,6 +444,8 @@ test('[AH-STRIP-LINE] an icon over a rain band: the band shows above and below i
   await page.clock.install({ time: inputs.now }); // the moment of the case, so its rain is the forecast's present
   app = await loadApp(page, { launch: true, testHooks: true });
   await drawCase(page, inputs);
+  // The weather overview can put the strip below the fixed tab bar on a phone.
+  await page.locator('[data-strip]').evaluate((strip) => strip.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const g = await stripGeometry(page);
   expect(g.bands.length).toBeGreaterThan(0);
   for (const band of g.bands) {
@@ -469,6 +471,7 @@ for (const [name, range, what] of [['wider than the icon', [100, 137], 'Cover'],
     await page.clock.install({ time: inputs.now });
     app = await loadApp(page, { launch: true, testHooks: true });
     await drawCase(page, inputs);
+    await page.locator('[data-strip]').evaluate((strip) => strip.scrollIntoView({ block: 'center', behavior: 'instant' }));
     const seen = await page.evaluate((kind) => {
       const strip = document.querySelector('[data-strip]')!;
       const band = strip.querySelector<HTMLElement>('.ah-band-thunder')!;
@@ -481,7 +484,7 @@ for (const [name, range, what] of [['wider than the icon', [100, 137], 'Cover'],
         return r.left + r.width / 2 >= bar.left - 1 && r.left + r.width / 2 <= bar.right + 1 && (i.getAttribute('aria-label') ?? '').includes(kind);
       });
       const top = document.elementFromPoint(bolt.left + bolt.width / 2, bolt.top + bolt.height / 2);
-      return { iconOver: over.length, covered: marks.some((d) => overlaps(d, bolt)), boltOnTop: top?.closest('.ah-bolt') !== null, barW: bar.width };
+      return { iconOver: over.length, covered: marks.some((d) => overlaps(d, bolt)), boltOnTop: !!top?.closest('.ah-bolt'), barW: bar.width };
     }, what);
     expect(seen.iconOver, `the ${what} icon lies over the thunder band`).toBeGreaterThan(0);
     expect(seen.covered, 'no icon covers the bolt').toBe(false);
