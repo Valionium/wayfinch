@@ -117,8 +117,10 @@ progress { width: 100%; accent-color: var(--blaze); }
 /* Plan from A to B (sweep of 14 Nov 2026, #8): the pick prompt is always in the page, empty until the hits come; what is sent is one tap away;
    a busy Search stays focusable (aria-disabled) and looks it. */
 .ab-picking:empty { margin: 0; }
-.ab-sent { margin: 0 0 12px; }
-.ab-sent summary { min-height: 44px; padding: 11px 0; box-sizing: border-box; cursor: pointer; color: var(--blaze); font-weight: 600; }
+:is(.ab-sent, .trip-gpx-help) { margin: 0 0 12px; }
+:is(.ab-sent, .trip-gpx-help) > summary { min-height: 44px; padding: 11px 0; box-sizing: border-box; cursor: pointer; color: var(--blaze); font-weight: 600; }
+.trip-gpx-help ol { margin: 0; padding-inline-start: 1.5rem; }
+.trip-gpx-help li + li { margin-top: 6px; }
 [data-plan-ab] .btn[aria-disabled='true'] { opacity: 0.6; cursor: progress; }
 /* Days that end where you can sleep (TRIP-DAY-STOPS): Change stop, its choices and Undo, each a full-size target. */
 .trip-stop-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }

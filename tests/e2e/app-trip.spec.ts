@@ -89,6 +89,12 @@ test('[BK-WHERE-TRIP] Trip draws the bike with its bags and caption at its top, 
 test('[TRIP-GPX] a real GPX file becomes the route: figures, profile and days show, and they are still there after a reload', async ({ page }) => {
   const problems = watch(page);
   app = await loadApp(page);
+  const guide = page.locator('.trip-gpx-help');
+  await expect(guide.locator('ol')).toBeHidden();
+  await guide.locator('summary').click();
+  await expect(guide.getByText('Download GPX file', { exact: false })).toBeVisible();
+  await expect(guide.getByText('Downloads in your Files app', { exact: false })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.locator('input[type=file]').setInputFiles(await gpx('heidelberg-strasbourg'));
   const summary = page.locator('[data-summary]');
   await expect(summary).toContainText('Fixture: Heidelberg to Strasbourg');

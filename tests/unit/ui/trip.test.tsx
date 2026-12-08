@@ -110,6 +110,20 @@ async function withRoute(id: 'heidelberg-strasbourg' | 'loop' | 'alpine-pass' = 
 }
 
 describe('Add a route and the summary (spec section 3.3)', () => {
+  test('[TRIP-GPX-HELP] the file picker has a folded guide to downloading and finding a GPX file', async () => {
+    await show();
+    const form = host.querySelector('[data-add-route]')!;
+    const guide = form.querySelector<HTMLDetailsElement>('.trip-gpx-help')!;
+    const summary = guide.querySelector('summary')!;
+    expect(guide.open).toBe(false);
+    expect(summary.textContent).toBe('How do I get a GPX file?');
+    await click(summary);
+    expect(guide.open).toBe(true);
+    expect(guide.textContent).toContain('Download GPX file');
+    expect(guide.textContent).toContain('Downloads');
+    expect(guide.textContent).toContain('Save to Files');
+    expect(form.querySelector('input[type="file"]')).not.toBeNull();
+  });
   test('[TRIP-GPX] a GPX file becomes the route: the summary shows distance, climbing, profile and the stage model\'s days', async () => {
     await withRoute();
     const trip = (await readTrip())!;
