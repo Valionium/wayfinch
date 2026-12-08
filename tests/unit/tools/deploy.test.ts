@@ -212,6 +212,18 @@ describe('decide', () => {
     await expect(decide(local, { deployEnabled: true }, ORIGIN, { ...liveSite(FILES), readApprovalEnv: noRead })).resolves.toMatchObject({ changed: false, check: true });
   });
 
+  test.each([200, 404, 503])('[DEP-MISMATCH] a matching live manifest with Android verification responding $0', async (status) => {
+    const path = '/.well-known/assetlinks.json';
+    const body = '[]';
+    const build = buildOf({ ...FILES, [path]: body });
+    const { fetch, calls } = stubFetch((url) => url === path ? { status, body, contentType: 'application/json' } : { body: JSON.stringify(build) });
+    const missing = status === 404;
+    const result = await decide(build, { deployEnabled: true }, ORIGIN, { fetch, readApprovalEnv: missing ? readApprovalEnv : noRead });
+    expect(result).toMatchObject({ changed: missing, check: !missing });
+    expect(calls.map((call) => new URL(call.url).pathname)).toEqual(['/build.json', path]);
+    if (missing) expect(result.summary).toContain(path);
+  });
+
   test('[DEP-MATCH] enabled with no live build.json: a click is asked for and no check runs', async () => {
     const { fetch } = stubFetch(() => ({ status: 404 }));
     await expect(decide(local, { deployEnabled: true }, ORIGIN, { fetch, readApprovalEnv })).resolves.toMatchObject({ changed: true, check: false });
