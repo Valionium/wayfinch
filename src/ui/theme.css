@@ -149,11 +149,13 @@ button, a { font: inherit; }
   background: var(--panel);
   box-shadow: 0 6px 24px var(--ground);
   overflow-wrap: anywhere;
+}
+.action-notice[data-notice] {
   pointer-events: none;
   animation: action-notice-visibility 8s step-end forwards;
 }
 .action-notice[data-error] { border-inline-start-color: var(--red); }
-.action-notice::before { content: attr(data-notice); }
+.action-notice[data-notice]::before { content: attr(data-notice); }
 @keyframes action-notice-visibility { to { visibility: hidden; } }
 
 .btn {

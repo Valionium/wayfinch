@@ -123,6 +123,7 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-gpx-help li + li { margin-top: 6px; }
 .trip-route-or { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
 .trip-route-or::before, .trip-route-or::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+.trip-prepare-result { max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - 12px); overflow: auto; }
 [data-plan-ab] .btn[aria-disabled='true'] { opacity: 0.6; cursor: progress; }
 /* Days that end where you can sleep (TRIP-DAY-STOPS): Change stop, its choices and Undo, each a full-size target. */
 .trip-stop-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }

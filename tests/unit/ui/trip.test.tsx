@@ -453,7 +453,7 @@ describe('Settings and Get ready (spec sections 3.3 and 9.4)', () => {
     expect(text()).not.toContain(W.weatherKeepFresh);
   });
 
-  test('[TRIP-GETREADY] the steps show their progress, and the result reads "1,214 places (map data of 25 Oct), weather to Friday (fetched 2 h ago)" with the storage used and Update', async () => {
+  test('[TRIP-PREP-RESULT] the steps show their progress, and the result has saved details, Update and an En route shortcut', async () => {
     const seen: string[] = [];
     const svc = services(preparing(allOk, { places: 1214, weatherTo: new Date('2026-10-16T12:00:00Z'), fetchedAt: new Date(NOW.getTime() - 2 * 3_600_000), sourceDate: '2026-10-25', seen, notice: W.appPrepHeightsNotice }));
     await show(svc);
@@ -468,12 +468,19 @@ describe('Settings and Get ready (spec sections 3.3 and 9.4)', () => {
     expect(text()).toContain('1,214 places (map data of 25 Oct), weather to Friday (fetched 2 h ago)');
     expect(button(W.appTripUpdateButton)).toBeDefined();
     expect(text()).toContain(W.appTripFlightMode);
+    await until(() => host.querySelector('[data-prepare-result]') !== null, 'the preparation notice');
+    const result = host.querySelector('[data-prepare-result]')!;
+    expect(result.textContent).toContain('Your route');
+    expect(result.querySelector('a')?.getAttribute('href')).toBe('#/ahead');
+    await click(result.querySelector('button')!);
+    expect(host.querySelector('[data-prepare-result]')).toBeNull();
+    expect(document.activeElement).toBe(button(W.appTripUpdateButton));
     // The steps that went through name the data saved, the same right after the run as after a reload: "Saving" is not one.
     const ok = [...host.querySelectorAll('p.muted')].find((p) => p.textContent?.startsWith(TF.appTripStepsOk))!.textContent!;
     expect(ok).not.toContain(W.appTripStepSave);
   });
 
-  test('[TRIP-GETREADY] a failed step shows what is not saved, a retry, and nothing is hidden or disabled', async () => {
+  test('[TRIP-PREP-RESULT] a partial run shows saved and missing items and lets the rider retry', async () => {
     const fake = preparing((id) => {
       void id;
       return allOk().map((r) => (r.step === 'weather' ? { ...r, ok: false, note: W.appPrepWeatherFailed } : r.step === 'places' ? { ...r, ok: false, note: W.appPrepStorageFull(6, 14) } : r));
@@ -487,6 +494,12 @@ describe('Settings and Get ready (spec sections 3.3 and 9.4)', () => {
     expect(text()).toContain(W.appTripMissingHeading);
     expect(text()).toContain(TR.appTripPartial);
     expect(text()).toContain(W.appTripNoPlaces);
+    await until(() => host.querySelector('[data-prepare-result]') !== null, 'the partial preparation notice');
+    const notice = host.querySelector('[data-prepare-result]')!;
+    expect(notice.textContent).toContain('Saved');
+    expect(notice.textContent).toContain('Still to download');
+    expect(notice.textContent).toContain(TR.appTripStepWeather);
+    expect(notice.textContent).toContain(W.appTripStepPlaces);
     const retry = button(W.appTripRetryButton);
     expect(retry.disabled).toBe(false);
     for (const b of host.querySelectorAll('button')) expect(b.disabled, b.textContent ?? '').toBe(false);
@@ -499,6 +512,7 @@ describe('Settings and Get ready (spec sections 3.3 and 9.4)', () => {
     await until(() => host.querySelector('[data-getready]') !== null, 'Prepare this route');
     await click(button(W.appTripGetReadyButton));
     await until(() => text().includes(W.appPrepSaveFailed), 'the sentence');
+    expect(host.querySelector('[data-prepare-result]')).toBeNull();
     expect(button(W.appTripGetReadyButton).disabled).toBe(false);
   });
 
