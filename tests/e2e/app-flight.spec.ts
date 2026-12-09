@@ -124,6 +124,66 @@ test('[FLOW-FLIGHT] [TRIP-PREP-RESULT] prepare a GPX route, follow the result no
   expect(problems.filter((p) => !/Failed to load resource/.test(p))).toEqual([]);
 });
 
+test('[TRIP-PREP-RESULT] starting preparation brings its progress into view on a phone, with details available on demand', async ({ page, colorScheme }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  if (colorScheme === 'light') await page.emulateMedia({ reducedMotion: 'reduce' });
+  app = await loadApp(page);
+  let releasePack!: () => void;
+  const packGate = new Promise<void>((resolve) => { releasePack = resolve; });
+  await servePack(page, 'heidelberg-strasbourg', () => packGate);
+  await serveRainyWeather(page);
+  await page.locator('[data-add-route] input[type=file]').setInputFiles({
+    name: 'heidelberg-strasbourg.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(await fixtureGpx('heidelberg-strasbourg')),
+  });
+  const tripDetails = page.locator('[data-trip-details]');
+  const summary = page.getByRole('dialog', { name: 'Current trip details' });
+  await expect(summary).toBeHidden();
+  await tripDetails.getByRole('button', { name: 'Current trip details' }).click();
+  await expect(summary).toBeVisible();
+  await expect(summary).toContainText(/25 km\/h.*start 08:30/);
+  await summary.getByRole('button', { name: 'Close', exact: true }).click();
+  await tripDetails.getByRole('button', { name: 'Change/Add trip details', exact: true }).click();
+  await expect(page.locator('#trip-start')).toBeVisible();
+  await tripDetails.getByRole('button', { name: 'Change/Add trip details', exact: true }).click();
+
+  const step = page.locator('[data-step="getready"]');
+  const details = step.getByRole('button', { name: 'What gets saved for offline use?' });
+  const help = page.getByRole('dialog', { name: 'What gets saved for offline use?' });
+  const nothingSaved = page.getByText('Nothing is saved on this phone for this route yet.');
+  await expect(nothingSaved).toBeHidden();
+  await details.click();
+  await expect(nothingSaved).toBeVisible();
+  await help.getByRole('button', { name: 'Close', exact: true }).click();
+
+  try {
+    await step.getByRole('button', { name: 'Prepare this route', exact: true }).click();
+    const progress = step.getByRole('progressbar');
+    await expect(progress).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => progress.evaluate((bar) => (
+      bar.getBoundingClientRect().bottom <= document.querySelector('nav')!.getBoundingClientRect().top
+    ))).toBe(true);
+    await expect.poll(() => step.evaluate((el) => {
+      const top = el.getBoundingClientRect().top;
+      return top >= 0 && top <= 32;
+    })).toBe(true);
+  } finally {
+    releasePack();
+  }
+  const result = page.locator('[data-prepare-result]');
+  await expect(result).toBeInViewport({ timeout: 60_000 });
+  await result.getByRole('button', { name: 'Close', exact: true }).click();
+  const completed = page.getByText(/^Steps that went through:/);
+  await expect(completed).toBeHidden();
+  await details.click();
+  await expect(completed).toBeVisible();
+  await help.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(step.getByText('Try it in flight mode before you leave.')).toBeVisible();
+  const checklist = step.getByText('Your own list for this route. Ticks stay on this phone.');
+  await expect(checklist).toBeHidden();
+  await step.getByRole('button', { name: 'About the checklist' }).click();
+  await expect(checklist).toBeVisible();
+});
+
 test('[FLOW-INSTALL-OFFLINE] as an installed app (standalone), offline: every tab works, Back stays in the app, and links stay in it or open outside', async ({ page }) => {
   // Chromium can't be put in an installed window here: the page is told it is one, as an installed app's page is, before any script.
   await page.addInitScript(() => {

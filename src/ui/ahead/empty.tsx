@@ -1,12 +1,12 @@
-// What En route is for, before there is a route (owner's finding M, 8 Nov 2026): two lines, a chunk of its own so the first screen
-// does not carry them. The "Add a route in Trip" button under them is in the first screen.
+// The no-route explanation is in its own chunk. The Add a route in Trip action is available before the help loads.
 import { E } from '../../core/wording/en-enroute.ts';
+import { InfoHelp } from '../info-help.tsx';
 
-export function EmptyLines() {
+export function EmptyHelp() {
   return (
-    <>
+    <InfoHelp title={E.emptyHelp}>
       <p>{E.emptyWhat}</p>
-      <p class="muted">{E.emptyOffline}</p>
-    </>
+      <p>{E.emptyOffline}</p>
+    </InfoHelp>
   );
 }

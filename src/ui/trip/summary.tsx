@@ -20,6 +20,7 @@ import { CC } from '../../core/wording/en-climb.ts';
 import { Glyph, ICON_WORD, slotsOf } from '../ahead/strip.tsx';
 import { bikeSource } from '../bike/live.ts';
 import { Card } from '../card.tsx';
+import { InfoHelp } from '../info-help.tsx';
 import { lazy } from '../lazy.tsx';
 import { OsmCredit } from './credit.tsx';
 import { PROFILE_BOX, packDate, profileY, summaryOf } from './model.ts';
@@ -40,10 +41,11 @@ function ClimbCheck({ trip, pending }: { trip: Trip; pending: boolean }) {
   return (
     <>
       <div data-climb-check>
-        <button type="button" class="btn" aria-expanded={open ? 'true' : 'false'} aria-controls={open ? 'trip-climb-check' : undefined} onClick={() => setOpen(!open)}>{CC.appClimbButton}</button>
-        {open
-          ? <div id="trip-climb-check"><ClimbList route={trip.route} flatKph={trip.flatKph} ebike={ebike} /></div>
-          : <p class="muted">{CC.appClimbAbout}</p>}
+        <div class="with-info">
+          <button type="button" class="btn" aria-expanded={open ? 'true' : 'false'} aria-controls={open ? 'trip-climb-check' : undefined} onClick={() => setOpen(!open)}>{CC.appClimbButton}</button>
+          <InfoHelp title={CC.appClimbHelp}><p>{CC.appClimbAbout}</p></InfoHelp>
+        </div>
+        {open ? <div id="trip-climb-check"><ClimbList route={trip.route} flatKph={trip.flatKph} ebike={ebike} /></div> : null}
       </div>
       {pending && !open ? <p class="muted">{TR.appTripHeightsPending}</p> : null}
     </>

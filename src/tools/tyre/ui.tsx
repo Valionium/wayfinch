@@ -395,7 +395,7 @@ export function TyreScreen({ services }: { services: TyreServices }) {
       <BackBar href="#/tools" label={TL.toolsBackTools} />
       <div class="with-info">
         <h2 class="tyre-title">{TS.tyreTitle}</h2>
-        <InfoHelp title={TS.tyreTitle}>{T.tyreIntro}</InfoHelp>
+        <InfoHelp title={TS.tyreTitle}><p>{T.tyreIntro}</p><p>{TN.tyreSavedHere}</p></InfoHelp>
       </div>
 
       <label class="tyre-input" for="tyre-bike">
@@ -414,14 +414,12 @@ export function TyreScreen({ services }: { services: TyreServices }) {
       ) : null}
       {gone ? <Notice>{gone === 'next' ? T.tyreBikeGoneNext : T.tyreBikeGoneNone}</Notice> : null}
       {!kept ? <Notice>{TN.tyreNotSaved}</Notice> : null}
-      <p class="muted">{TN.tyreSavedHere}</p>
 
       {/* The three things a figure needs, first and together, and marked (the owner's device check, 5 November 2026). Every optional
           field follows the result. */}
-      <section class="card tyre-needed" aria-labelledby="tyre-needed-title">
+      <section class="card tyre-needed card-with-info" aria-labelledby="tyre-needed-title">
         <h2 id="tyre-needed-title">{T.tyreNeededTitle}</h2>
-        <p>{T.tyreNeededIntro}</p>
-        <p class="muted">{TN.tyreLimitHint}</p>
+        <InfoHelp title={T.tyreNeededTitle}><p>{T.tyreNeededIntro}</p><p>{TN.tyreLimitHint}</p></InfoHelp>
         <LimitInput key={`max-${key}`} id="tyre-max" label={TS.tyreLimitMaxLabel} required needed="max" value={details.tyreMax} min={details.tyreMin} onPending={onPending}
           onCommit={(l) => change({ tyreMax: l ?? undefined })} />
         <p class="muted">{TC.tyreLimitBothWheels}</p>
@@ -436,8 +434,12 @@ export function TyreScreen({ services }: { services: TyreServices }) {
           options={[{ value: 'hooked', label: TQ.tyreRimHooked }, { value: 'hookless', label: TQ.tyreRimHookless }, { value: 'tubular', label: TQ.tyreRimTubular }]} />
       </section>
 
-      <section class="card tyre-result" aria-live="polite" aria-labelledby="tyre-result-title" ref={resultRef}>
+      <section class={showFigures ? 'card tyre-result card-with-info' : 'card tyre-result'} aria-live="polite" aria-labelledby="tyre-result-title" ref={resultRef}>
         <h2 id="tyre-result-title">{TF.tyreResultTitle}</h2>
+        {showFigures ? <InfoHelp title={TF.tyreResultTitle}>
+          <p>{TN.tyreRoundedNote}</p>
+          {result?.split ? <p>{TN.tyreSplitSensitivity}</p> : null}
+        </InfoHelp> : null}
         {!resolved.input ? <p>{TS.tyreNeedMax}</p> : null}
         {blockedBy !== null ? <p class="notice">{TC.tyrePendingLimit(blockedBy)}</p> : null}
         {blockedBy === null && result?.needsWidth ? <p class="notice">{resolved.sources.rimType === 'assumed' ? TC.tyreNeedTwo : TC.tyreNeedWidthOnly}</p> : null}
@@ -449,13 +451,10 @@ export function TyreScreen({ services }: { services: TyreServices }) {
         ) : null}
         {blockedBy === null && result && result.incompatible ? <h3>{result.warningCodes.includes('rimUnset') ? TN.tyreNeedRimTitle : TS.tyreIncompatibleTitle}</h3> : null}
         {showFigures && front && rear ? (
-          <>
-            <div class="tyre-wheels">
-              <WheelFigure label={TQ.tyreFront} w={front} />
-              <WheelFigure label={TQ.tyreRear} w={rear} />
-            </div>
-            <p class="muted">{TN.tyreRoundedNote}</p>
-          </>
+          <div class="tyre-wheels">
+            <WheelFigure label={TQ.tyreFront} w={front} />
+            <WheelFigure label={TQ.tyreRear} w={rear} />
+          </div>
         ) : null}
         {blockedBy === null && nearFigure.map((n) => (
           <p class="tyre-cap-note" key={n.code}>
@@ -464,10 +463,7 @@ export function TyreScreen({ services }: { services: TyreServices }) {
           </p>
         ))}
         {blockedBy === null && result?.split ? (
-          <p>
-            {TM.tyreSplit(...fmtPct(result.split.share))} {result.split.why}
-            <br /><span class="muted">{TN.tyreSplitSensitivity}</span>
-          </p>
+          <p>{TM.tyreSplit(...fmtPct(result.split.share))} {result.split.why}</p>
         ) : null}
         {resolved.input && resolved.assumed.length ? <p class="tyre-assumed">{TZ.tyreAssumedList(resolved.assumed.map((f) => ASSUMED_WORDS[f]).join(', '))}</p> : null}
         {blockedBy === null && listed.length ? (
@@ -543,8 +539,7 @@ export function TyreScreen({ services }: { services: TyreServices }) {
         </label>
       </Card>
 
-      <Card title={W.tyreSectionHeat}>
-        <p class="muted">{T.tyreHeatIntro}</p>
+      <Card title={W.tyreSectionHeat} help={T.tyreHeatIntro}>
         <NumberInput key={`hp-${key}`} id="tyre-heat-pump" label={TS.tyreHeatPumpLabel} signed value={details.heat?.pumpC} onCommit={(n) => changeHeat({ pumpC: n })} unit="°C" />
         <NumberInput key={`hm-${key}`} id="tyre-heat-max" label={TS.tyreHeatMaxLabel} signed value={details.heat?.maxC} onCommit={(n) => changeHeat({ maxC: n })} unit="°C" />
         <NumberInput key={`hh-${key}`} id="tyre-heat-pumph" label={TN.tyrePumpHeightLabel} signed value={details.heat?.pumpHeightM} onCommit={(n) => changeHeat({ pumpHeightM: n })} unit="m" />
@@ -553,21 +548,21 @@ export function TyreScreen({ services }: { services: TyreServices }) {
         {v.heat && showFigures && front && rear && !front.heat?.advise && !rear.heat?.advise ? <p class="muted">{TN.tyreHeatFits}</p> : null}
       </Card>
 
-      <Card title={W.tyreSectionMeasured}>
+      <Card title={W.tyreSectionMeasured} help={T.tyreCaliperHelp}>
         <MeasuredFields key={`m-${key}`} value={details.measured} onCommit={(m) => change({ measured: m })} />
-        <p class="muted">{T.tyreCaliperHelp}</p>
         <NumberInput key={`cf-${key}`} id="tyre-cfront" label={W.tyreCaliperFrontLabel} value={details.caliperFrontMm ?? undefined} onCommit={(n) => change({ caliperFrontMm: n ?? null })} unit="mm" />
         <NumberInput key={`cr-${key}`} id="tyre-crear" label={TF.tyreCaliperRearLabel} value={details.caliperRearMm ?? undefined} onCommit={(n) => change({ caliperRearMm: n ?? null })} unit="mm" />
       </Card>
 
       {resolved.input ? (
-        <Card title={TF.tyreSramTitle}>
+        <Card title={TF.tyreSramTitle} help={<InfoHelp title={TF.tyreSramTitle}>
           <p>{TN.tyreSramIntro}</p>
+          <p>{TS.tyreSramNothingSent} {TN.tyreSramDiffer}</p>
+        </InfoHelp>}>
           <ul class="tyre-sram">
             {sramList(v).map((row) => <li key={row.label}><strong>{row.label}:</strong> {row.value}</li>)}
           </ul>
           <p><a class="btn btn-primary" href={SRAM_URL} target="_blank" rel="noopener noreferrer">{TN.tyreSramLink}</a></p>
-          <p class="muted">{TS.tyreSramNothingSent} {TN.tyreSramDiffer}</p>
         </Card>
       ) : null}
     </div>

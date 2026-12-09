@@ -68,8 +68,7 @@ export function BikesCards() {
           <a class="btn btn-primary" href={bikeDetailsHref('new', 'you')}>{Y.youBikeAdd}</a>
         </div>
       </Card>
-      <Card title={Y.youTyreTitle}>
-        <p>{Y.youTyreBody}</p>
+      <Card title={Y.youTyreTitle} help={Y.youTyreBody}>
         <a class="btn" href="#/tools/tyre">{Y.youTyreOpen}</a>
       </Card>
     </>

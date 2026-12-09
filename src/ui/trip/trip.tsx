@@ -164,16 +164,17 @@ export function TripScreen({ services }: { services: TripServices }) {
             name="route" n={1} title={W.appTripStepRoute} state={stateOf('route', trip !== null)} open={openStep === 'route'} canOpen onOpen={choose('route')}
             line={trip ? routeDoneLine(trip) : null}
             below={snap ? (
-              // The trip details, folded to one line under the Route step until Trip details opens them (design §2.2, owner's answer
-              // 6); with a trip, its departure date and nights first (the owner's ruling A of 15 Nov 2026, TRIP-DETAILS-ALL).
+              // With a trip, departure date and nights are the first fields (TRIP-DETAILS-ALL).
               <div class="trip-details" data-trip-details>
-                <p class="trip-details-line">
-                  <span class="muted">{W.appTripDetailsLine(
-                    PACE_WORD[snap.settings.pace], String(snap.settings.flatKph), STAY_WORD[snap.settings.stay], snap.settings.startTime,
-                    trip ? shortIsoDay(trip.departureDate ?? '') ?? W.appTripLineNoDate : undefined, nights,
-                  )}</span>
+                <div class="with-info">
                   <button type="button" class="trip-step-change" aria-expanded={!!details} onClick={() => setDetails(details ? 0 : -1)}>{W.appTripDetails}</button>
-                </p>
+                  <InfoHelp title={W.appTripDetailsHelp}>
+                    <p>{W.appTripDetailsLine(
+                      PACE_WORD[snap.settings.pace], String(snap.settings.flatKph), STAY_WORD[snap.settings.stay], snap.settings.startTime,
+                      trip ? shortIsoDay(trip.departureDate ?? '') ?? W.appTripLineNoDate : undefined, nights,
+                    )}</p>
+                  </InfoHelp>
+                </div>
                 {details && trip ? <TripSettings services={services} snap={snap} reload={reload} part="when" focusDate={details} /> : null}
                 {details ? <TripSettings services={services} snap={snap} reload={reload} part="details" /> : null}
               </div>

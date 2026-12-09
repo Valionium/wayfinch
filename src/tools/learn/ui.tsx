@@ -13,6 +13,7 @@ import type { WorkTopic } from '../../core/parts/works.ts';
 import { GROUP_NAMES, KIND_NAMES, LN, LN_DOES, nameOf, STEP_LINES, STEP_NAMES, tagWords } from '../../core/wording/en-learn.ts';
 import { themeChoice } from '../../ui/theme-apply.ts';
 import { bikeDetailsHref } from '../../ui/bike/link.ts';
+import { InfoHelp } from '../../ui/info-help.tsx';
 import { choiceVersion } from '../../ui/tools/bike-choice.ts';
 import { savedBikeIds, toolBike } from '../tyre/choice.ts';
 import type { ReadOnlyStore } from '../tyre/host.ts';
@@ -173,8 +174,10 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
 
   return (
     <div class="bl" data-tick={tick}>
-      <h2 class="bl-title" tabIndex={-1} ref={title}>{LN.title}</h2>
-      <p class="muted">{LN.intro}</p>
+      <div class="with-info">
+        <h2 class="bl-title" tabIndex={-1} ref={title}>{LN.title}</h2>
+        <InfoHelp title={LN.title}><p>{LN.intro}</p></InfoHelp>
+      </div>
       <label class="bl-kind">
         <span>{LN.kinds}</span>
         <select value={kind} onChange={(e) => setShown((e.currentTarget as HTMLSelectElement).value as Shown)}>

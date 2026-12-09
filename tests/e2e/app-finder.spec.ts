@@ -85,7 +85,14 @@ test('[BF-FLOW] questions left: said, the focus on the first; all answered: the 
   await expect(gravel.locator('.bf-why li')).toHaveCount(3);
   await expect(gravel.locator('.bf-why li').first()).toContainText('gravel');
   await expect(gravel.locator('.bf-look li')).toHaveText([/^Tyres: .*mm/, /^Mounts: /, /^Gears: /, /^Brakes: /]);
-  await expect(page.locator('.bf-frame')).toContainText('size chart');
+  const help = page.getByRole('button', { name: 'Bike types for your answers', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'Bike types for your answers', exact: true });
+  await expect(dialog).toBeHidden();
+  await help.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('size chart');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(help).toBeFocused();
   // a changed answer: the list follows in place, said politely, the focus stays
   await radio(page, 4, 'Yes').check();
   await expect(radio(page, 4, 'Yes')).toBeFocused();

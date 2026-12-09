@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { T } from '../../src/core/wording/en-tyre.ts';
+import { W } from '../../src/core/wording/en.ts';
 import { goOffline, loadApp, removeBuilds } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
 
@@ -107,16 +108,29 @@ test('[TY-UI-OFFLINE] the tool works in flight mode and sends nothing', async ({
 });
 
 // Review of PR 50, M4: two notes moved from en.ts to the tyre screen's own words (en-tyre.ts), so the first screen does not carry them.
-test('[TY-UI-OFFLINE] the heat note and the calipered-width note show on the tyre screen, online and in flight mode', async ({ page }) => {
+test('[TY-UI-OFFLINE] tyre help opens on demand, online and in flight mode', async ({ page }) => {
+  const checkHelp = async (): Promise<void> => {
+    for (const [title, text] of [[W.tyreSectionHeat, T.tyreHeatIntro], [W.tyreSectionMeasured, T.tyreCaliperHelp]] as const) {
+      const help = page.getByRole('button', { name: title, exact: true });
+      await expect(help).toBeVisible();
+      await expect(page.getByText(text, { exact: true })).toBeHidden();
+      await help.click();
+      const dialog = page.getByRole('dialog', { name: title, exact: true });
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toContainText(text);
+      await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+      await expect(help).toBeFocused();
+    }
+  };
   app = await loadApp(page, { launch: true, path: '/#/tools/tyre' });
-  for (const text of [T.tyreHeatIntro, T.tyreCaliperHelp]) await expect(page.getByText(text, { exact: true })).toBeVisible();
+  await checkHelp();
   await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(1);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
   await goOffline(page);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  for (const text of [T.tyreHeatIntro, T.tyreCaliperHelp]) await expect(page.getByText(text, { exact: true })).toBeVisible();
+  await checkHelp();
 });
 
 // The owner's device check of 5 November: the three things a figure needs were spread along the screen.

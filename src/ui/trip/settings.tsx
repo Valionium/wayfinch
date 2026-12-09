@@ -9,6 +9,7 @@ import { TF } from '../../core/wording/en-trip-fields.ts';
 import { keepFreshOffered } from '../../data/refresh.ts';
 import type { Settings } from '../../store/rules.ts';
 import { useFollowing } from '../follow.ts';
+import { InfoHelp } from '../info-help.tsx';
 import { RemoveTrip } from './remove.tsx';
 import { lineKey, suggestedNights } from './model.ts';
 // The day stops' loader is the route summary's own: one copy in the lazy part. The summary's chunk comes with this one (on Trip it is
@@ -213,11 +214,14 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
           id="trip-nights" label={TF.appTripNights} value={settings.nights} step="1" min={0} max={30}
           placeholder={trip ? String(suggestedNights(trip)) : undefined} onCommit={saveNights} problem={problem('nights')}
         />
-        {trip ? <p class="muted">{TF.appTripNightsSuggested(suggestedNights(trip))}</p> : null}
+        {trip ? (
+          <div class="with-info">
+            <p class="muted">{TF.appTripNightsSuggested(suggestedNights(trip))}</p>
+            <InfoHelp title={TF.appTripNights}><p>{TR.appTripSettingsStageNote}</p></InfoHelp>
+          </div>
+        ) : null}
         <p class="muted" role="status" data-nights-stops>{stopsSaid}</p>
         {settings.nights !== null ? <button type="button" class="btn" onClick={() => void saveNights(null)}>{TF.appTripNightsUseSuggested}</button> : null}
-
-        {trip ? <p class="muted">{TR.appTripSettingsStageNote}</p> : null}
       </div>
     );
   }
@@ -251,12 +255,12 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
       <NumberField id="trip-camp" label={TF.appTripCampWater} value={settings.campWaterL} step="0.1" min={0} max={5} onCommit={(v) => save('campWaterL', v ?? Number.NaN)} problem={problem('campWaterL')} />
 
       {keepFreshOffered(services.env.weatherMode) ? (
-        <div class="field">
+        <div class="field with-info">
           <label class="choice-option">
             <input type="checkbox" checked={fresh} onChange={async (e) => { const on = e.currentTarget.checked; setFresh(on); if (!(await save('keepFresh', on))) setFresh(settings.keepFresh); }} />
             <span>{W.weatherKeepFresh}</span>
           </label>
-          <p class="muted">{TR.appTripKeepFreshWhy}</p>
+          <InfoHelp title={W.weatherKeepFresh}><p>{TR.appTripKeepFreshWhy}</p></InfoHelp>
         </div>
       ) : null}
     </div>

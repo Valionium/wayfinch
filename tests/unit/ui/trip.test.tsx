@@ -475,7 +475,9 @@ describe('Settings and Get ready (spec sections 3.3 and 9.4)', () => {
     expect(host.querySelector('[data-prepare-result]')).toBeNull();
     expect(document.activeElement).toBe(button(W.appTripUpdateButton));
     // The steps that went through name the data saved, the same right after the run as after a reload: "Saving" is not one.
-    const ok = [...host.querySelectorAll('p.muted')].find((p) => p.textContent?.startsWith(TF.appTripStepsOk))!.textContent!;
+    const help = host.querySelector<HTMLDialogElement>('[data-getready] dialog')!;
+    expect(help.open).toBe(false);
+    const ok = [...help.querySelectorAll('p')].find((p) => p.textContent?.startsWith(TF.appTripStepsOk))!.textContent!;
     expect(ok).not.toContain(W.appTripStepSave);
   });
 

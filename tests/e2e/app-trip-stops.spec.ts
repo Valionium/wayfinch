@@ -55,7 +55,7 @@ test('[TRIP-STOPS-KEEP] a stop the rider picked stays when the nights change: th
   if (!(await nights.isVisible())) {
     // The nights are in Trip details since the owner's ruling A of 15 Nov 2026 (TRIP-DETAILS-ALL); before, the Route step's Change
     // opened them. The button keeps the focus; only then does the rider move on to the nights.
-    const details = page.locator('[data-trip-details]').getByRole('button', { name: 'Trip details', exact: true });
+    const details = page.locator('[data-trip-details]').getByRole('button', { name: 'Change/Add trip details', exact: true });
     await details.click();
     await expect(details).toHaveAttribute('aria-expanded', 'true');
     await expect(details).toBeFocused();

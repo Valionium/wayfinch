@@ -66,7 +66,8 @@ progress { width: 100%; accent-color: var(--blaze); }
    or removed): Trip never scrolls sideways for it (TRIP-ROUTE-NAME). */
 [data-summary] .tool-line strong, .trip-added, [data-replace] p, #trip-remove-goes { overflow-wrap: anywhere; }
 .trip-details { border-top: 1px solid var(--line); margin: 8px 0 0; padding: 4px 0 0; }
-.trip-details-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 8px; margin: 0; font-size: 0.9375rem; }
+.trip-details .trip-step-change { white-space: normal; text-align: left; }
+[data-step='getready'] { scroll-margin-top: 12px; }
 .trip-added { font-weight: 600; }
 .trip-main > .gap { margin: 0 0 12px; }
 /* Remove this trip, in the done Route row after Change: its wrapper adds no box, so the button is a flex item of the row and its
@@ -88,12 +89,10 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-stop-list li { padding: 4px 0; border-top: 1px solid var(--line); }
 .trip-need { margin: 8px 0 0; }
 
-/* The first-run card (wish 17, sketch 17a): the grey typical bike and the heading side by side, the sentence, then Make it yours and the
-   quiet Later. About 200 px on a phone, so the Route step and its Choose a GPX file stay on the first screen. No motion of its own. */
+/* The first-run card: the typical bike and its heading and help, then the colours and actions. */
 .trip-bike.bike-hint { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px 0 6px; }
 .bike-hint h2 { font-family: var(--font-display); font-size: 1.375rem; line-height: 1.1; margin: 0; overflow-wrap: anywhere; }
-.bike-hint > p { grid-column: 1 / -1; font-size: 0.9375rem; line-height: 1.35; margin: 0; padding-left: 6px; }
-.bike-hint .bike-hint-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; border-top: 1px solid var(--line); padding: 0 0 0 6px; margin: 2px 0 0; }
+.bike-hint .bike-hint-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; border-top: 1px solid var(--line); padding: 0 0 0 6px; margin: 2px 0 0; font-size: 0.9375rem; line-height: 1.35; }
 .bike-hint-acts a, .bike-hint-acts button { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; }
 .bike-hint-acts a { color: var(--blaze); font-weight: 600; }
 .bike-hint-acts button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 2px; padding: 0 6px; cursor: pointer; }
@@ -118,8 +117,6 @@ progress { width: 100%; accent-color: var(--blaze); }
 /* Plan from A to B (sweep of 14 Nov 2026, #8): the pick prompt is always in the page, empty until the hits come; what is sent is one tap away;
    a busy Search stays focusable (aria-disabled) and looks it. */
 .ab-picking:empty { margin: 0; }
-.ab-sent { margin: 0; }
-.ab-sent > summary { min-height: 44px; padding: 11px 0; box-sizing: border-box; cursor: pointer; color: var(--blaze); font-weight: 600; }
 [data-add-route] > .with-info { margin-bottom: 8px; }
 .trip-ab-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; }
 .trip-ab-toggle::after {

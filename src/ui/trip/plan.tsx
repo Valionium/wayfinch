@@ -140,8 +140,8 @@ export function PlanAB({ services, onRoute, ends, under }: {
         <PlaceChoice id="ab-from" label={TR.appAbFrom} services={services} chosen={picked.from} onChoose={choose('from')} />
         <PlaceChoice id="ab-to" label={TR.appAbTo} services={services} chosen={picked.to} onChoose={choose('to')} />
         <div class="with-info">
-          <details class="ab-sent"><summary>{AB.appAbWhatIsSent}</summary><p class="muted">{TR.appAbNote}</p></details>
           <InfoHelp title={appAbHelp}><p>{TR.appAbRouteHint}</p><p id={HINT_ID}>{TR.appAbHint}</p></InfoHelp>
+          <InfoHelp title={AB.appAbWhatIsSent}><p>{TR.appAbNote}</p></InfoHelp>
         </div>
         {picked.from && picked.to ? <button type="button" class="btn btn-primary" ref={planButton} onClick={() => void plan()}>{AB.appAbPlan}</button> : null}
       </div>

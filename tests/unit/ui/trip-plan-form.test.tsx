@@ -66,9 +66,9 @@ describe('The form says its hint once and keeps the privacy note one tap away (s
     for (const id of ['ab-from', 'ab-to']) expect(field(id).getAttribute('aria-describedby')).toBe(hint.id);
     // Under the pair: after both fields.
     expect(field('ab-to').compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const more = host.querySelector('details')!;
+    const more = host.querySelector<HTMLDialogElement>(`dialog[aria-label="${AB.appAbWhatIsSent}"]`)!;
     expect(more.open).toBe(false);
-    expect(more.querySelector('summary')!.textContent).toBe(AB.appAbWhatIsSent);
+    expect(host.querySelector(`button[aria-label="${AB.appAbWhatIsSent}"]`)).not.toBeNull();
     expect(more.textContent).toContain(TR.appAbNote);
     expect(bannedHits(AB.appAbWhatIsSent, false)).toEqual([]);
   });

@@ -9,6 +9,7 @@ const shownUp = (m: number): string => String(Math.round(m / 10) * 10).replace(/
 export const CC = {
   appClimbButton: 'Climb check',
   appClimbAbout: 'The climbs of this route, the hardest first, with time estimates.',
+  appClimbHelp: 'About the climb check',
   appClimbLead: (kph: string): string =>
     `Estimates from the route's heights and your flat speed of ${kph} km/h with a loaded bike. Short ramps can be steeper than these figures, and heights from a phone recording or a map can make a stretch look steeper than it is (bridges, tunnels).`,
   appClimbEbike: 'Your bike has a motor, so Climb check does not judge whether a climb is a walk: that depends on its assist.',

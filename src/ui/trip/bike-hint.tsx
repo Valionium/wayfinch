@@ -11,6 +11,7 @@ import { BikeDrawing } from '../bike/drawing.tsx';
 import { readHint, usedBefore, writeHint } from '../bike/hint-key.ts';
 import { bikeDetailsHref } from '../bike/link.ts';
 import type { BikeSource } from '../bike/live.ts';
+import { InfoHelp } from '../info-help.tsx';
 
 const small = (): void => writeHint(withLetters(readHint(), 's'));
 
@@ -55,8 +56,10 @@ export function TripBike({ bike, trip }: { bike: BikeSource; trip: boolean | nul
   return h.hint === 'new' ? (
     <section class="trip-bike bike-hint" aria-labelledby="bike-hint" onClick={(e) => { if ((e.target as Element).closest('a')) small(); }}>
       <BikeDrawing bike={null} summary={null} back="trip" caption={false} tryColour={tried} />
-      <h2 id="bike-hint">{W.bikeHintTitle}</h2>
-      <p>{W.bikeHintBody}</p>
+      <div class="with-info">
+        <h2 id="bike-hint">{W.bikeHintTitle}</h2>
+        <InfoHelp title={W.bikeHintTitle}><p>{W.bikeHintBody}</p></InfoHelp>
+      </div>
       <div class="bike-hint-dots">{Dots ? <Dots tried={tried} pick={setTried} /> : null}</div>
       <p class="bike-hint-acts">
         {/* At Bike details' top, Your frame, where frame style and size are entered (owner, 9 Nov 2026: "Open it at size and frame type"). */}

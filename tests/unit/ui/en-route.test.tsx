@@ -85,13 +85,16 @@ describe('the name (finding M)', () => {
 });
 
 describe('with no route (finding M)', () => {
-  test('[AH-EMPTY] two or three lines on what En route shows, and "Add a route in Trip" to Trip', async () => {
+  test('[AH-EMPTY] the route action is visible and the explanation is available on demand', async () => {
     await show(noRoute(), fakeActions().actions);
     const empty = host.querySelector<HTMLElement>('[data-empty]')!;
-    // The two lines are a chunk of their own; the button is there at once.
+    // Help loads separately from the route action.
     expect([...empty.querySelectorAll('a')].some((a) => a.textContent === 'Add a route in Trip')).toBe(true);
-    await until(() => empty.querySelectorAll('p').length > 1, 'the lines');
-    const lines = [...empty.querySelectorAll('p:not(:has(a))')].map((p) => p.textContent ?? '');
+    await until(() => empty.querySelector('dialog') !== null, 'the help dialog');
+    const help = empty.querySelector('dialog')!;
+    expect(help.open).toBe(false);
+    expect(empty.querySelector('button[aria-label="What En route shows"]')).not.toBeNull();
+    const lines = [...help.querySelectorAll('p')].map((p) => p.textContent ?? '');
     expect(lines.length).toBeGreaterThanOrEqual(2);
     expect(lines.length).toBeLessThanOrEqual(3);
     const said = lines.join(' ');

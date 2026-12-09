@@ -9,6 +9,7 @@ import type { Trip } from '../../core/types.ts';
 import { PR } from '../../core/wording/en-prep.ts';
 import { readTicks, setTick } from '../../store/prep-ticks.ts';
 import { bikeSource } from '../bike/live.ts';
+import { InfoHelp } from '../info-help.tsx';
 import type { TripSnapshot } from './services.ts';
 import './prep.css';
 
@@ -45,8 +46,10 @@ export function BeforeYouGo({ snap }: { snap: Snap }) {
 
   return (
     <section class="prep" aria-labelledby="prep-title" data-prep>
-      <h3 id="prep-title">{PR.prepTitle}</h3>
-      <p class="muted">{PR.prepIntro}</p>
+      <div class="with-info">
+        <h3 id="prep-title">{PR.prepTitle}</h3>
+        <InfoHelp title={PR.prepHelp}><p>{PR.prepIntro}</p></InfoHelp>
+      </div>
       <ul class="prep-list">
         {items.map((it) => (
           <li key={it.id} data-prep-item={it.id}>
