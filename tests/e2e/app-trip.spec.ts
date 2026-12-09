@@ -91,7 +91,7 @@ test('[TRIP-GPX] a real GPX file becomes the route: figures, profile and days sh
   app = await loadApp(page);
   const guide = page.locator('.trip-gpx-help');
   await expect(page.locator('[data-choose-hint]')).toContainText('trip prep, bike repairs and stops');
-  await expect(page.locator('.trip-gpx-help + .trip-route-or')).toHaveText('or');
+  await expect(page.locator('.trip-route-or')).toHaveText('or');
   await expect(page.locator('.trip-route-or + [data-plan-ab]').getByRole('heading', { name: 'Plan from A to B' })).toBeVisible();
   await expect(page.locator('[data-plan-ab]')).toContainText('For a rough plan of a longer trip, start with two towns.');
   await expect(guide.locator('ul')).toBeHidden();
@@ -152,6 +152,49 @@ test('[TRIP-GPX-BAD] a bad file is refused in words and the route stays; a secon
   await page.locator('input[type=file]').setInputFiles(await gpx('alpine-pass'));
   await page.locator('[data-replace]').getByRole('button', { name: 'Replace route' }).click();
   await expect(page.locator('[data-summary]')).toContainText('Gotthard');
+});
+
+test('[TRIP-SAVED-ROUTES] accepted GPX routes reopen after a reload and removing the active trip', async ({ page }) => {
+  app = await loadApp(page);
+  const file = page.locator('input[type=file]');
+  const summary = page.locator('[data-summary]');
+  const change = page.locator('[data-step="route"]').getByRole('button', { name: 'Change: Route' });
+  const open = page.getByRole('button', { name: 'Saved routes', exact: true });
+  const saved = page.getByRole('list', { name: 'Saved routes' });
+  const ask = page.locator('[data-replace]');
+  const first = saved.getByRole('button', { name: /Heilbronn loop/ });
+
+  await file.setInputFiles(await gpx('loop'));
+  await expect(summary).toContainText('Heilbronn loop');
+  await change.click();
+  await file.setInputFiles(await gpx('alpine-pass'));
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await open.click();
+  await expect(first).toHaveCount(1);
+  await expect(saved.getByRole('listitem')).toHaveCount(1);
+  await file.setInputFiles(await gpx('alpine-pass'));
+  await ask.getByRole('button', { name: 'Replace route' }).click();
+  await expect(summary).toContainText('Gotthard');
+
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await change.click();
+  await goOffline(page);
+  await expect(saved).toBeHidden();
+  await open.click();
+  await expect(saved.getByRole('listitem')).toHaveCount(2);
+  await first.click();
+  await expect(ask).toContainText('Replace your route?');
+  await ask.getByRole('button', { name: 'Replace route' }).click();
+  await expect(summary).toContainText('Heilbronn loop');
+  await page.getByRole('button', { name: 'Remove this trip' }).click();
+  await page.getByRole('button', { name: 'Remove trip', exact: true }).click();
+  await expect(summary).toHaveCount(0);
+  await open.click();
+  await expect(saved.getByRole('listitem')).toHaveCount(2);
+  await first.click();
+  await expect(summary).toContainText('Heilbronn loop');
 });
 
 test('Trip has no automatic accessibility violations with a route, and every control is at least 44 px', async ({ page }) => {

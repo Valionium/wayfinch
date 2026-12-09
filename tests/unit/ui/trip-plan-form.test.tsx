@@ -5,7 +5,6 @@
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { W } from '../../../src/core/wording/en.ts';
 import { TR } from '../../../src/core/wording/en-trip.ts';
 import { AB } from '../../../src/core/wording/en-plan.ts';
 import type { TripServices } from '../../../src/ui/trip/services.ts';
@@ -84,7 +83,7 @@ describe('The focus after a pick (sweep #9)', () => {
     await search('ab-to', 'Speyer');
     await until(() => hits().length > 0, 'an End hit');
     await click(hits()[0]!);
-    const plan = [...host.querySelectorAll('button')].find((b) => b.textContent === W.appAbPlan)!;
+    const plan = [...host.querySelectorAll('button')].find((b) => b.textContent === AB.appAbPlan)!;
     expect(document.activeElement).toBe(plan);
     const change = [...host.querySelectorAll("button")].find((b) => b.textContent === `Change ${TR.appAbFrom.toLowerCase()}`)!;
     await click(change);

@@ -2,5 +2,7 @@
 // They follow the same rules as en.ts: tests/unit/ui/trip-plan-form.test.tsx reads them.
 
 export const AB = {
+  appAbPlan: 'Plan the route',
+  appAbName: (a: string, b: string): string => `${a} to ${b}`,
   appAbWhatIsSent: 'What is sent?',
 };

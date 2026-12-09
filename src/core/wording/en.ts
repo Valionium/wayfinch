@@ -761,9 +761,6 @@ export const W = {
   appHandoffButton: 'Plan bags for this trip',
   appHandoffNote: 'Opens the bag planner with this route and your trip settings. It asks before it changes anything, and your bags stay as they are.',
   appHandoffNoRoute: 'Add a route first, then plan bags for it.',
-  // Plan from A to B (spec section 7.1). Only the search text goes to the search services; only the two end points go to a bike router.
-  appAbPlan: 'Plan the route',
-  appAbName: (a: string, b: string): string => `${a} to ${b}`,
 
   // Ahead (sub-project 5, group 6): the position, the picker, the strip, the cards' controls, the chips, the share step.
   appAheadUpdatePosition: 'Update position',
@@ -783,7 +780,7 @@ export const W = {
   appAheadManualTown: 'Town on the route',
   appAheadManualTownPick: 'Choose a town',
   appAheadManualTownOption: (name: string, km: string): string => `${name} (km ${km})`,
-  appAheadManualNoTowns: 'No towns are saved for this route yet. Prepare this route saves them.',
+  appAheadManualNoTowns: 'No towns are saved for this route yet.',
   appAheadManualSet: 'Use this position',
   appAheadManualBadKm: (length: string): string => `Enter a kilometre from 0 to ${length}.`,
   /** Beside a picker that holds what the rider typed, once a newer position is shown: Use would set the typed one. */
@@ -791,15 +788,15 @@ export const W = {
   appAheadToTrip: 'Add a route in Trip',
   // Ahead before Prepare this route (guided Trip design §2.3).
   appAheadNeedTitle: 'En route needs Prepare this route',
-  appAheadNeedBody: 'Water, food, sleep places and weather come from what it saves on this phone.',
+  appAheadNeedBody: 'Save water, food, sleep stops and weather for offline use.',
   appAheadNeedUntil: 'Until then En route shows only what the route itself tells.',
   appAheadAfterReady: 'After Prepare this route',
   appAheadStopsAfter: 'Stops appear after Prepare this route.',
-  appAheadUnreadable: "Your trip couldn't be read on this phone just now. Try again; if it keeps failing, reload the app.",
+  appAheadUnreadable: 'Could not load your trip. Retry or reload the app.',
   appAheadRetry: 'Try again',
-  appAheadChoiceNotKept: "This browser didn't keep that choice, so the plan is unchanged. Try again.",
-  appAheadSpeedLink: 'Change the flat speed in Trip settings',
-  appAheadStripKey: 'Solid: rain likely. Hatched: rain possible. Red with a bolt: thunderstorm.',
+  appAheadChoiceNotKept: 'Choice not saved. Your plan stays as it was. Try again.',
+  appAheadSpeedLink: 'Set flat speed in Trip',
+  appAheadStripKey: 'Solid: rain likely. Hatched: rain possible. Red bolt: thunderstorm.',
   appAheadStripLabel: (label: string, from: string, to: string): string => `${label}: route strip from km ${from} to km ${to}`,
   appAheadIconWater: (km: string): string => `Water at km ${km}`,
   appAheadIconFood: (km: string): string => `Food at km ${km}`,

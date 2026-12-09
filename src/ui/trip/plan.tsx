@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { GpxError } from '../../core/route/gpx.ts';
 import type { Route } from '../../core/types.ts';
-import { W } from '../../core/wording/en.ts';
 import { TR } from '../../core/wording/en-trip.ts';
 import { AB } from '../../core/wording/en-plan.ts';
 import { planRoute, searchPlace } from '../../data/routing.ts';
@@ -120,7 +119,7 @@ export function PlanAB({ services, onRoute, ends, under }: {
         setNone(true);
         return;
       }
-      const route = await routeFromPoints(line, W.appAbName(from.name, to.name));
+      const route = await routeFromPoints(line, AB.appAbName(from.name, to.name));
       await onRoute({ route, hadHeights: route.points.every((p) => p.ele !== null) });
     } catch (e) {
       // A line the route building will not take is said in its own words; anything else is no answer from a router.
@@ -139,7 +138,7 @@ export function PlanAB({ services, onRoute, ends, under }: {
       <PlaceChoice id="ab-from" label={TR.appAbFrom} services={services} chosen={picked.from} onChoose={choose('from')} />
       <PlaceChoice id="ab-to" label={TR.appAbTo} services={services} chosen={picked.to} onChoose={choose('to')} />
       <p class="muted" id={HINT_ID}>{TR.appAbHint}</p>
-      {picked.from && picked.to ? <button type="button" class="btn btn-primary" ref={planButton} onClick={() => void plan()}>{W.appAbPlan}</button> : null}
+      {picked.from && picked.to ? <button type="button" class="btn btn-primary" ref={planButton} onClick={() => void plan()}>{AB.appAbPlan}</button> : null}
       {busy ? <p role="status">{TR.appAbPlanning}</p> : null}
       {none ? <p class="notice" role="alert">{TR.appAbNone}</p> : null}
       {problem ? <p class="notice" role="alert">{problem}</p> : null}

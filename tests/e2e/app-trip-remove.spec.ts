@@ -214,7 +214,7 @@ test('[TRIP-REMOVE-ASK] keyboard and screen reader reach the button and the conf
   const ask = page.getByRole('alertdialog', { name: 'Remove this trip?' });
   await expect(ask).toBeVisible();
   await expect(page.locator('#trip-remove-title')).toBeFocused();
-  await expect(ask).toHaveAccessibleDescription(/Goes: the route .* Stays: your bikes, setups and Bag planner plans/);
+  await expect(ask).toHaveAccessibleDescription(/Goes: the active trip .* Stays: your saved routes, bikes, setups and Bag planner plans/);
   await page.keyboard.press('Tab');
   await expect(ask.getByRole('button', { name: 'Remove trip', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
