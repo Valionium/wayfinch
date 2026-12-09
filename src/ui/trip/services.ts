@@ -61,6 +61,7 @@ export type TripSnapshot = {
 
 /** `dateNotSaved`: the route was replaced, but the write of its departure date was refused. */
 export type AddOutcome = { kind: 'added' | 'replaced' | 'same'; name: string; dateNotSaved?: true };
+export type RouteChoice = { route: Route; hadHeights: boolean; savedId?: string };
 export type SettingsOutcome = { ok: boolean; reasons: Partial<Record<keyof Settings, string>>; note: string | null };
 
 export type TripEnv = {
@@ -80,7 +81,7 @@ export type TripServices = {
   load: () => Promise<TripSnapshot>;
   /** Puts a route in: the first one, or in place of the old (the caller has asked the rider already, naming `expectedOldRouteId`). */
   /** `expectedOld`: the route the rider's question named (null: none). Compared by its line, so new heights are the same route. */
-  addRoute: (found: { route: Route; hadHeights: boolean }, expectedOld: Route | null) => Promise<AddOutcome>;
+  addRoute: (found: RouteChoice, expectedOld: Route | null) => Promise<AddOutcome>;
   /** The store Get ready writes through: its stage writes take their turn and use the settings as they are then. */
   prepareStore: (base: PreparedStore) => PreparedStore;
   writeSettings: (partial: Partial<Record<keyof Settings, unknown>>) => Promise<SettingsOutcome>;
@@ -212,7 +213,7 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
     }
   };
 
-  const addRoute = async ({ route, hadHeights }: { route: Route; hadHeights: boolean }, expected: Route | null): Promise<AddOutcome> => {
+  const addRoute = async ({ route, hadHeights, savedId }: RouteChoice, expected: Route | null): Promise<AddOutcome> => {
     const settings = await readSettings();
     const before = await readTrip();
     // The question the rider answered named a route; if another window has put in a different one since, nothing is replaced.
@@ -226,8 +227,11 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
     // A replaced route starts with the stage model's nights; the first one takes what was set for the next trip.
     const withDays = planned(route, { flatKph, pace, nights: before ? null : settings.nights });
     const today = localIsoDate(now(), deviceZone());
+    const savedRoutes = route.source === 'gpx' || before?.route.source === 'gpx'
+      ? await (await import('../../store/saved-routes.ts')).prepareSavedRoutes(before?.route, route, savedId, now())
+      : undefined;
     if (before) {
-      await replaceRoute(withDays);
+      await replaceRoute(withDays, savedRoutes);
       // The route is replaced from here on. If only the date is refused, that is said as it is.
       try {
         const stored = await readTrip();
@@ -237,7 +241,7 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
         return { kind: 'replaced', name: route.name, dateNotSaved: true };
       }
     } else {
-      await saveTrip({ route: withDays, departureDate: today, startTime: settings.startTime, flatKph, stay: settings.stay, campWaterL: settings.campWaterL, pace });
+      await saveTrip({ route: withDays, departureDate: today, startTime: settings.startTime, flatKph, stay: settings.stay, campWaterL: settings.campWaterL, pace }, savedRoutes);
     }
     noteHeights(withDays, hadHeights);
     return { kind: before ? 'replaced' : 'added', name: route.name };

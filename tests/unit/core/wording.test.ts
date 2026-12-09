@@ -42,7 +42,6 @@ const TEMPLATE_ARGS: Record<string, unknown[][]> = {
   appTripFetched: [['2 h ago']],
   appTripWeatherEnded: [['Sunday']],
   appTripStorage: [['41.5']],
-  appAbName: [['Heidelberg', 'Strasbourg']],
   appAbChange: [['Start']],
   // Ahead (sub-project 5, group 6).
   appAheadManualStripValue: [['80', '165']],

@@ -44,6 +44,23 @@ async function openEverything(page: Page): Promise<void> {
   }
 }
 
+test('En route shows which headings expand, and the arrows change direction', async ({ page }) => {
+  await ahead(page);
+  const weather = page.locator('[data-card="weather"] .ah-toggle');
+  const details = page.locator('.ah-cards > summary');
+  for (const control of [weather, details]) {
+    const arrow = () => control.evaluate((element) => {
+      const style = getComputedStyle(element, '::after');
+      return { content: style.content, width: style.width, transform: style.transform };
+    });
+    const closed = await arrow();
+    expect(closed.content).toBe('""');
+    expect(parseFloat(closed.width)).toBeGreaterThan(0);
+    await control.click();
+    expect((await arrow()).transform).not.toBe(closed.transform);
+  }
+});
+
 test('[AH-CALL] [AH-SHARE] showing the cards, the chips, Call and Website and the share step sends nothing; links are tel: and http(s): only', async ({ page }) => {
   await ahead(page);
   const log = sent(page);

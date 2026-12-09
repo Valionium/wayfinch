@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { buildScreen } from '../../../src/core/screen/screen.ts';
 import { planStages } from '../../../src/core/route/stages.ts';
 import { W } from '../../../src/core/wording/en.ts';
+import { AB } from '../../../src/core/wording/en-plan.ts';
 import { TR } from '../../../src/core/wording/en-trip.ts';
 import { TF } from '../../../src/core/wording/en-trip-fields.ts';
 import { HO } from '../../../src/core/wording/en-handoff.ts';
@@ -517,7 +518,7 @@ describe('Settings and Get ready (spec sections 3.3 and 9.4)', () => {
   });
 
   test('[TRIP-NOT-READY-WORD] no string on Trip calls the trip ready, safe or complete; "Prepare this route" is the only use of "ready"', async () => {
-    const trip = Object.entries(W).filter(([k]) => k.startsWith('appTrip') || k.startsWith('appAb'));
+    const trip = Object.entries({ ...W, ...AB }).filter(([k]) => k.startsWith('appTrip') || k.startsWith('appAb'));
     expect(trip.length).toBeGreaterThan(40);
     const samples = (v: unknown): string[] => {
       if (typeof v === 'string') return [v];
@@ -664,10 +665,10 @@ describe('Plan from A to B on Trip (spec section 7.1)', () => {
     expect(net.urls.every((u) => new URL(u).origin === 'https://geocoding-api.open-meteo.com')).toBe(true);
     expect(net.urls.map((u) => new URL(u).searchParams.get('name'))).toEqual(['Heidelberg', 'Strasbourg']);
     expect(net.urls.join(' ')).not.toMatch(/49\.4|8\.69/);
-    await click(button(W.appAbPlan));
+    await click(button(AB.appAbPlan));
     await until(() => host.querySelector('[data-summary]') !== null, 'the summary');
     const trip = (await readTrip())!;
-    expect(trip.route.name).toBe(W.appAbName('Heidelberg', 'Strasbourg'));
+    expect(trip.route.name).toBe(AB.appAbName('Heidelberg', 'Strasbourg'));
     expect(trip.route.source).toBe('planned');
     expect(trip.route.points).toHaveLength(400);
     expect(text()).toContain(TR.appTripHeightsPending);
@@ -683,7 +684,7 @@ describe('Plan from A to B on Trip (spec section 7.1)', () => {
     await until(() => host.querySelector('#ab-from') !== null, 'Plan from A to B in the Route step');
     await choose('ab-from', 'Heidelberg');
     await choose('ab-to', 'Strasbourg');
-    await click(button(W.appAbPlan));
+    await click(button(AB.appAbPlan));
     await until(() => host.querySelector('[data-replace]') !== null, 'the question');
     expect((await readTrip())!.route.id).toBe(before);
     await click(button(TF.appTripReplaceCancel));
@@ -696,7 +697,7 @@ describe('Plan from A to B on Trip (spec section 7.1)', () => {
     await until(() => host.querySelector('#ab-from') !== null, 'Plan from A to B');
     await choose('ab-from', 'Heidelberg');
     await choose('ab-to', 'Strasbourg');
-    await click(button(W.appAbPlan));
+    await click(button(AB.appAbPlan));
     await until(() => host.querySelector('[data-summary]') !== null, 'the summary');
     const before = (await readTrip())!;
     const kept = (t: typeof before) => [t.route.id, t.route.name, t.departureDate];
@@ -730,7 +731,7 @@ describe('Plan from A to B on Trip (spec section 7.1)', () => {
     expect(net.urls).toHaveLength(sent);
     expect(kept((await readTrip())!)).toEqual(kept(before));
     // Plan the route is there at once, from the route's own two ends, and asks before it replaces anything.
-    await click(button(W.appAbPlan));
+    await click(button(AB.appAbPlan));
     await until(() => host.querySelector('[data-replace]') !== null, 'the question');
     const [a, b] = [before.route.points[0]!, before.route.points.at(-1)!];
     expect(net.urls.at(-1)!.startsWith(`https://routing.openstreetmap.de/routed-bike/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?`)).toBe(true);
@@ -764,7 +765,7 @@ describe('Plan from A to B on Trip (spec section 7.1)', () => {
   });
 
   test('[TRIP-ROUTE-KEPT] the towns come from a planned route only, and only when its name parts at " to " into exactly two', () => {
-    const route = { ...flatRoute(40), source: 'planned' as const, name: W.appAbName('Heidelberg', 'Strasbourg') };
+    const route = { ...flatRoute(40), source: 'planned' as const, name: AB.appAbName('Heidelberg', 'Strasbourg') };
     const [a, b] = [route.points[0]!, route.points.at(-1)!];
     expect(routeEnds(route)).toEqual({
       from: { name: 'Heidelberg', where: '', lat: a.lat, lon: a.lon, source: 'osm' },
@@ -779,7 +780,7 @@ describe('Plan from A to B on Trip (spec section 7.1)', () => {
     await show(services({ fetch: net.fetch }));
     await choose('ab-from', 'Heidelberg');
     await choose('ab-to', 'Strasbourg');
-    await click(button(W.appAbPlan));
+    await click(button(AB.appAbPlan));
     await until(() => text().includes(TR.appAbNone), 'the sentence');
     expect(await readTrip()).toBeNull();
     expect(host.querySelector('[data-add-route] input[type=file]')).not.toBeNull();
@@ -981,7 +982,7 @@ describe('What the review of group 5 found', () => {
       await until(() => host.querySelector('button.hit') !== null, 'a hit');
       await click(host.querySelector('button.hit')!);
     }
-    await click(button(W.appAbPlan));
+    await click(button(AB.appAbPlan));
     await until(() => text().includes(TK.routeTrackTooLong), 'the reason');
     expect(text()).not.toContain(TR.appAbNone);
   });

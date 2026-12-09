@@ -5,6 +5,7 @@ import { holdsCopy, markChanged, NewerDataError, nextStamp, noteCopy, RefusedErr
 import { CURRENT, inTx, ROUTE_META_PREFIX, ROUTE_STORES } from './db.ts';
 import type { Tx } from './db.ts';
 import { routeProblem, tripProblem, usableTrip } from './rules.ts';
+import type { SavedRouteWrite } from './saved-routes.ts';
 import { readLocalSettings, writeLocalSettings } from './settings-local.ts';
 
 /** The key in `meta` of a section's `updatedAt`. */
@@ -74,39 +75,43 @@ export async function readTrip(): Promise<Trip | null> {
 }
 
 /** Saves the trip. Refused with an error when it's unusable, or when another window changed it since this one read it. */
-export function saveTrip(trip: Trip): Promise<void> {
-  return tracked(saving(trip));
+export function saveTrip(trip: Trip, savedRoutes?: SavedRouteWrite): Promise<void> {
+  return tracked(saving(trip, savedRoutes));
 }
 
-async function saving(trip: Trip): Promise<void> {
+async function saving(trip: Trip, savedRoutes?: SavedRouteWrite): Promise<void> {
   const problem = tripProblem(trip);
   if (problem) throw new InvalidTripError(problem);
   let replaced = false;
   let first = false;
-  const stamp = await inTx(ROUTE_TX, 'readwrite', async (tx) => {
-    const stored = await readStamp(tx, 'trip');
-    if (!holdsCopy('trip', stored)) throw new NewerDataError('trip');
-    const before = (await tx.objectStore('trip').get(CURRENT)) as Trip | undefined;
+  await writeTrip(savedRoutes, async (tx, before) => {
     // With no trip above it, whatever is stored belongs to no route the new one could use.
     if (!before || !sameLine(before.route, trip.route)) {
       await clearRouteData(tx);
       replaced = Boolean(before);
       first = !before;
     }
-    return putTrip(tx, trip, stored);
+    return trip;
   });
-  noteTrip(stamp);
   if (replaced) forgetRouteChoices();
   // A plan for tomorrow kept while there was no trip (a late tap in a window that had not heard of a removal) is no plan for this one.
   else if (first) forgetPlanTomorrow();
   markChanged('trip');
 }
 
-async function putTrip(tx: Tx, trip: Trip, stored: string | null): Promise<string> {
-  const stamp = nextStamp(stored);
-  await tx.objectStore('trip').put(trip, CURRENT);
-  await tx.objectStore('meta').put(stamp, stampKey('trip'));
-  return stamp;
+async function writeTrip(savedRoutes: SavedRouteWrite | undefined, change: (tx: Tx, before: Trip | undefined) => Promise<Trip>): Promise<void> {
+  const stamp = await inTx(ROUTE_TX, 'readwrite', async (tx) => {
+    const stored = await readStamp(tx, 'trip');
+    if (!holdsCopy('trip', stored)) throw new NewerDataError('trip');
+    const trip = tx.objectStore('trip');
+    const next = await change(tx, await trip.get(CURRENT) as Trip | undefined);
+    await savedRoutes?.apply(tx);
+    const stamp = nextStamp(stored);
+    await trip.put(next, CURRENT);
+    await tx.objectStore('meta').put(stamp, stampKey('trip'));
+    return stamp;
+  }, { existing: savedRoutes?.existing });
+  noteTrip(stamp);
 }
 
 /**
@@ -114,8 +119,8 @@ async function putTrip(tx: Tx, trip: Trip, stored: string | null): Promise<strin
  * the old route: kept, a past date would read as being on some day of a trip not begun, so the new route starts without
  * them and the screen says a date is missing.
  */
-export function replaceRoute(route: Route): Promise<void> {
-  return tracked(replacing(route));
+export function replaceRoute(route: Route, savedRoutes?: SavedRouteWrite): Promise<void> {
+  return tracked(replacing(route, savedRoutes));
 }
 
 // ---- The pack tiles of the route (spec sections 5 and 5a) ---------------------------------------------------------------
@@ -131,22 +136,18 @@ export class RouteGoneError extends RefusedError {
   }
 }
 
-async function replacing(route: Route): Promise<void> {
+async function replacing(route: Route, savedRoutes?: SavedRouteWrite): Promise<void> {
   const problem = routeProblem(route);
   if (problem) throw new InvalidTripError(problem);
   const local = readLocalSettings().settings;
-  const stamp = await inTx(ROUTE_TX, 'readwrite', async (tx) => {
-    const stored = await readStamp(tx, 'trip');
-    if (!holdsCopy('trip', stored)) throw new NewerDataError('trip');
-    const before = usableTrip(await tx.objectStore('trip').get(CURRENT), local);
+  await writeTrip(savedRoutes, async (tx, raw) => {
+    const before = usableTrip(raw, local);
     await clearRouteData(tx);
-    const next: Trip = {
+    return {
       ...(before ?? { startTime: local.startTime, flatKph: local.flatKph, stay: local.stay, campWaterL: local.campWaterL, pace: local.pace }),
       route, departureDate: null,
     };
-    return putTrip(tx, next, stored);
   });
-  noteTrip(stamp);
   forgetRouteChoices();
   markChanged('trip');
 }

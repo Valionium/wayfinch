@@ -43,6 +43,8 @@ export default defineConfig({
             { name: 'shell', tags: ['$initial'] },
             // En route always loads the offline preparation progress with its button.
             { name: 'offline-progress', test: /[/\\]ui[/\\](?:trip[/\\]run|ahead[/\\]need-ready)\.tsx$/ },
+            // The GPX picker, saved routes and A-to-B form open together in Trip's Route step.
+            { name: 'trip-route', test: /[/\\](?:ui[/\\]trip[/\\](?:add-route\.tsx|plan\.tsx|read-gpx\.ts)|store[/\\]saved-routes\.ts)$/ },
           ],
         },
       },

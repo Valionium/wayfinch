@@ -92,6 +92,7 @@ button, a { font: inherit; }
 .screen h1 { font-size: 1.75rem; margin-bottom: 12px; padding-right: 52px; }
 .app-feedback-link { position: absolute; top: 8px; right: 62px; display: inline-flex; min-height: 44px; align-items: center; }
 .tab-sub { margin: -6px 0 12px; }
+.tab-sub[data-tab-sub='ahead'] { font-size: 0.9375rem; text-wrap: pretty; }
 /* The room of the line before its words load: one line, and two for Ahead's longer line where it wraps (measured at 16 px text). */
 .tab-sub:empty { display: none; }
 .tab-sub[data-tab-sub='trip']:empty, .tab-sub[data-tab-sub='ahead']:empty { display: block; }
