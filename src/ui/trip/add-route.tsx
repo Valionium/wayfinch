@@ -12,6 +12,7 @@ import { listSavedRoutes, readSavedRoute } from '../../store/saved-routes.ts';
 import type { SavedRouteSummary } from '../../store/saved-routes.ts';
 import { sameLine } from '../../store/trip.ts';
 import { ActionNotice } from '../card.tsx';
+import { InfoHelp } from '../info-help.tsx';
 import { lineKey } from './model.ts';
 import { PlanAB } from './plan.tsx';
 import { routeFromGpx } from './read-gpx.ts';
@@ -126,26 +127,26 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
       {old ? <p data-route-kept>{TF.appTripRouteKept(ends ? `${ends.from.name} → ${ends.to.name}` : old.route.name)}</p> : null}
       <section aria-label={old ? undefined : TF.appTripAddTitle} aria-labelledby={old ? 'trip-another' : undefined}>
         {old ? <h3 id="trip-another">{TF.appTripReplaceHeading}</h3> : null}
-        <p class="muted" data-choose-hint>{TR.appTripChooseHint}</p>
         <div data-add-route>
-          <label class="btn btn-primary file-pick">
-            {TF.appTripPickGpx}
-            {/* No accept list (owner's iPhone check, 6 Nov 2026): iOS turns it into its own file types, has none for .gpx and greys
-                every GPX file out. Any file can be chosen; routeFromGpx refuses what is not a GPX, in words. */}
-            <input type="file" onChange={(e) => void onFile(e.currentTarget)} />
-          </label>
-          <p class="muted">{TR.appTripGpxHint}</p>
-          <details class="trip-gpx-help">
-            <summary>{TR.appTripGpxHelp}</summary>
-            <p>{TR.appTripGpxMeaning}</p>
-            <ul>
-              <li>{TR.appTripGpxKomoot}</li>
-              <li>{TR.appTripGpxStrava}</li>
-              <li>{TR.appTripGpxRideWithGps}</li>
-            </ul>
-            <p>{TR.appTripGpxFind}</p>
-            <p>{TR.appTripGpxImport}</p>
-          </details>
+          <div class="with-info">
+            <label class="btn btn-primary file-pick">
+              {TF.appTripPickGpx}
+              {/* Without an accept list, iOS lets the rider pick a GPX even when it does not recognise the file type. */}
+              <input type="file" onChange={(e) => void onFile(e.currentTarget)} />
+            </label>
+            <InfoHelp title={TR.appTripGpxHelp}>
+              <p>{TR.appTripGpxMeaning}</p>
+              <p data-choose-hint>{TR.appTripChooseHint}</p>
+              <p>{TR.appTripGpxHint}</p>
+              <ul>
+                <li>{TR.appTripGpxKomoot}</li>
+                <li>{TR.appTripGpxStrava}</li>
+                <li>{TR.appTripGpxRideWithGps}</li>
+              </ul>
+              <p>{TR.appTripGpxFind}</p>
+              <p>{TR.appTripGpxImport}</p>
+            </InfoHelp>
+          </div>
           <div class="trip-saved-routes">
             <button type="button" class="btn" aria-expanded={savedOpen} onClick={() => { setSaved(null); setSavedOpen(!savedOpen); }}>
               {TR.appTripSavedRoutes}

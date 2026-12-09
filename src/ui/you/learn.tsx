@@ -78,7 +78,7 @@ export function LearnCard({ services, snap, reload }: { services: YouServices; s
   };
 
   return (
-    <Card title={Y.youLearnTitle}>
+    <Card title={Y.youLearnTitle} help={Y.youLearnIntro}>
       <div data-learn>
         <p data-calibration>{status(profile.sumW)}</p>
         <p class="muted">
@@ -86,7 +86,6 @@ export function LearnCard({ services, snap, reload }: { services: YouServices; s
           {profile.weighedRides > 0 ? ` ${Y.youLearnWeighed(profile.weighedRides)}` : ''}
         </p>
         {snap.hillyRides > 0 ? <p class="muted" data-hilly-count>{Y.youLearnHilly(snap.hillyRides)}</p> : null}
-        <p class="muted">{Y.youLearnIntro}</p>
         {!open ? <button type="button" class="btn" ref={opener} onClick={() => setOpen(true)}>{Y.youRideOpen}</button> : (
           <form data-ride-form noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
             <div class="field">

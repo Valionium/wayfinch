@@ -2,6 +2,7 @@
 // bike. Its own chunk at #/tools/care. It reads the bag planner's bikes and the one chosen bike (sub-project 11) and writes nothing; only
 // the bike line, when the rider switches bikes, writes Wayfinch's own choice record.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { InfoHelp } from '../../ui/info-help.tsx';
 import { normaliseBike } from '../../core/bike/normalise.ts';
 import type { BikeRecord } from '../../core/bike/normalise.ts';
 import { resolveBikeSpec } from '../../core/bike/spec.ts';
@@ -211,8 +212,10 @@ export function CareScreen({ services }: { services: TyreServices }) {
   return (
     <div class="care" data-tick={tick}>
       {/* No Back button here (owner, 9 Nov 2026): the bottom bar's Tools goes back. The title takes the focus as the screen opens. */}
-      <h2 class="care-title" tabIndex={-1} ref={title}>{C.careTitle}</h2>
-      <p class="muted">{C.careIntro}</p>
+      <div class="with-info">
+        <h2 class="care-title" tabIndex={-1} ref={title}>{C.careTitle}</h2>
+        <InfoHelp title={C.careTitle}>{C.careIntro}</InfoHelp>
+      </div>
       {/* With no saved bike, the "fits better" line in the bike line's place (wish 17). */}
       <BikeLine services={services} tick={tick} none={<FitLine before={HN.hintFitCare} after={HN.hintFitCareAfter} back="care" />} />
       {told.length > 0 ? <CareFit words={told} all={all} onToggle={() => setShowAll(!all)} /> : null}

@@ -4,6 +4,9 @@
 // they were, to make room on the first screen for Remove this trip (owner's wish, 9 November 2026). They follow the same rules as
 // en.ts: the banned-words test reads this object too (tests/unit/core/wording-remove.test.ts).
 
+export const appTripPrepareHelp = 'What gets saved for offline use?';
+export const appAbHelp = 'Choosing start and end points';
+
 export const TF = {
   appTripDeparture: 'Departure date',
   appTripStartTime: 'Daily start time',

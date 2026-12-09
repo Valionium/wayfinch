@@ -104,7 +104,7 @@ export function BikeDrawing({ bike, summary, size = 'large', back, caption = tru
       </a>
       {caption ? (
         <figcaption class="bike-caption">
-          {/* A no-break space keeps the "·" with the words: on a narrow phone only the link moves down a line. */}
+          {/* A no-break space keeps the separator with the caption before it. */}
           {name ? <span class="bike-name">{words.text}</span> : words.text}{' · '}<a href={href}>{words.action}</a>
         </figcaption>
       ) : null}

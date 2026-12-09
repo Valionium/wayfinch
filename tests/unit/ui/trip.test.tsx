@@ -117,20 +117,18 @@ describe('Add a route and the summary (spec section 3.3)', () => {
     await until(() => form.querySelector('[data-plan-ab]') !== null, 'Plan from A to B');
     const choice = form.querySelector('.trip-route-or')!;
     expect(choice.textContent).toBe('or');
-    expect(form.querySelector('.trip-gpx-help')!.compareDocumentPosition(choice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(form.querySelector('.info-help')!.compareDocumentPosition(choice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(choice.nextElementSibling).toBe(form.querySelector('[data-plan-ab]'));
   });
 
   test('[TRIP-GPX-HELP] the file picker has a folded guide to downloading and finding a GPX file', async () => {
     await show();
     const form = host.querySelector('[data-add-route]')!;
-    const guide = form.querySelector<HTMLDetailsElement>('.trip-gpx-help')!;
-    const summary = guide.querySelector('summary')!;
-    expect(guide.open).toBe(false);
-    expect(summary.textContent).toBe('How do I get a GPX file?');
-    expect(guide.previousElementSibling?.textContent).toBe('Exported from Komoot, Strava, Ride with GPS or another planner.');
-    await click(summary);
-    expect(guide.open).toBe(true);
+    const guide = form.querySelector<HTMLDialogElement>('dialog')!;
+    const trigger = form.querySelector('button[aria-haspopup="dialog"]')!;
+    expect(guide.hasAttribute('open')).toBe(false);
+    expect(trigger.getAttribute('aria-label')).toBe('How do I get a GPX file?');
+    expect(guide.textContent).toContain('Exported from Komoot, Strava, Ride with GPS or another planner.');
     const downloads = [...guide.querySelectorAll('li')].map((step) => step.textContent);
     expect(downloads).toEqual([
       expect.stringMatching(/Komoot.*Download GPX file/),

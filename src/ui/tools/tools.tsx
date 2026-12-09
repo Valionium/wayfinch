@@ -128,22 +128,16 @@ function ToolsCards({ services }: { services: TyreServices }) {
         {last?.bike ? <p class="muted">{TK.tyreCardBike(last.bike)}</p> : null}
         <a class="btn btn-primary" href="#/tools/tyre">{W.tyreCardOpen}<span class="visually-hidden"> {TK.tyreCardTitle}</span></a>
       </Card>
-      <Card title={CL.careCardTitle}>
-        <p class="muted">{CL.careCardBody}</p>
-        <a class="btn btn-primary" href="#/tools/care">{CL.careCardOpen}<span class="visually-hidden"> {CL.careCardTitle}</span></a>
-      </Card>
-      <Card title={GA.advisorCardTitle}>
-        <p class="tool-line">{GA.advisorCardLine}</p>
-        <a class="btn btn-primary" href={ADVISOR_HREF} onClick={() => noteSeen('g')}>{W.tyreCardOpen}<span class="visually-hidden"> {GA.advisorCardTitle}</span></a>
-      </Card>
-      <Card title={FL.finderCardTitle}>
-        <p class="muted">{FL.finderCardBody}</p>
-        <a class="btn btn-primary" href={FINDER_HREF}>{W.tyreCardOpen}<span class="visually-hidden"> {FL.finderCardTitle}</span></a>
-      </Card>
-      <Card title={LL.learnCardTitle}>
-        <p class="muted">{LL.learnCardBody}</p>
-        <a class="btn btn-primary" href={LEARN_HREF}>{W.tyreCardOpen}<span class="visually-hidden"> {LL.learnCardTitle}</span></a>
-      </Card>
+      {[
+        { title: CL.careCardTitle, href: '#/tools/care', label: CL.careCardOpen },
+        { title: GA.advisorCardTitle, href: ADVISOR_HREF, help: GA.advisorCardLine, onClick: () => noteSeen('g') },
+        { title: FL.finderCardTitle, href: FINDER_HREF, help: FL.finderCardBody },
+        { title: LL.learnCardTitle, href: LEARN_HREF },
+      ].map(({ title, href, help, label, onClick }) => (
+        <Card key={href} title={title} help={help}>
+          <a class="btn btn-primary" href={href} onClick={onClick}>{label ?? W.tyreCardOpen}<span class="visually-hidden"> {title}</span></a>
+        </Card>
+      ))}
     </>
   );
 }

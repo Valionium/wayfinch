@@ -47,6 +47,7 @@ function network(o: { hold?: boolean } = {}) {
 
 async function show(net = network()): Promise<void> {
   await act(async () => { render(<PlanAB services={{ fetch: net.fetch } as unknown as TripServices} onRoute={async () => undefined} />, host); });
+  await click(host.querySelector('.trip-ab-toggle')!);
 }
 async function search(id: string, value: string): Promise<void> {
   const input = field(id);

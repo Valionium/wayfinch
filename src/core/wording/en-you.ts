@@ -5,21 +5,20 @@
 export const Y = {
   youLoading: 'Loading what is kept on this phone',
   youUnavailable: 'This browser would not open its storage, so nothing can be read or kept here.',
-  youSavesAtOnce: 'Changes are kept as you make them.',
 
   // ---- Rider ----
   youRiderTitle: 'Rider',
+  youRiderHelp: 'Rider settings',
   youWeight: 'Your weight (kg)',
-  youWeightHint: 'Used for water and tyre pressure. Left empty, 75 kg is assumed.',
   youFlatKph: 'Usual flat speed (km/h)',
-  youFlatKphHint: 'Left empty, 25 km/h is used.',
+  youRiderDefaults: 'Defaults: 75 kg for water and tyre pressure, 25 km/h on flat roads. Changes save automatically.',
   youThirstLegend: 'How thirsty do you usually get?',
   youThirstLess: 'Less',
   youThirstAverage: 'Average',
   youThirstMore: 'More',
-  youThirstNote: 'More raises how much water the app suggests you carry. Less keeps the amount of Average.',
+  youThirstNote: 'More raises the estimate. Less and Average use the same amount.',
   youEbike: 'I ride an e-bike',
-  youEbikeNote: 'Water figures are then marked as outside the range they were checked in, and no drinking schedule is shown.',
+  youEbikeNote: 'The water estimate is unvalidated for e-bikes. Wayfinch skips the drinking schedule.',
   youUnitsLegend: 'Units',
   youUnitsMetric: 'km and °C',
   youUnitsImperial: 'mi and °F',
@@ -27,12 +26,12 @@ export const Y = {
   // ---- Water you can carry ----
   youCapacityTitle: 'Water you can carry',
   youCapacity: 'Water you can carry (L)',
-  youCapacityHint: 'Used when your bag plan has no water, or none saved.',
+  youCapacityHint: 'Used if the bag plan has no water saved.',
   youCapacityPlan: (litres: string): string => `Your bag plan carries ${litres} L in its bottles.`,
 
   // ---- Water learning ----
   youLearnTitle: 'Water learning',
-  youLearnIntro: 'After a ride, say how it went. Your own answers then move the starting estimate towards you. They stay on this phone.',
+  youLearnIntro: 'Ride reports personalise the water estimate and stay on this phone.',
   youLearnRides: (n: number): string => (n === 1 ? '1 ride logged.' : `${n} rides logged.`),
   youLearnNoRides: 'No rides logged yet.',
   youLearnWeighed: (n: number): string => (n === 1 ? '1 of them weighed.' : `${n} of them weighed.`),
@@ -89,7 +88,8 @@ export const Y = {
   // ---- Data ----
   youDataTitle: 'Your data',
   youExport: 'Export my data',
-  youExportNote: 'One file with your rider details, trip, settings, water learning and tyre details. Bikes, bag setups, the bag plan, positions and hilly water reports stay out of it: those stay on this phone.',
+  youExportNote: 'The file includes rider details, trip, settings, water learning and tyre details. Bikes, bag setups, the bag plan, positions and hilly water reports stay out of it.',
+  youExportHelp: 'What gets exported?',
   youExported: (name: string): string => `Saved as ${name}.`,
   youImport: 'Import from a file',
   youImportFileLabel: 'Choose a saved Wayfinch file',

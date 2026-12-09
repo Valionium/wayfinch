@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { GpxError } from '../../core/route/gpx.ts';
 import type { Route } from '../../core/types.ts';
 import { TR } from '../../core/wording/en-trip.ts';
+import { appAbHelp } from '../../core/wording/en-trip-fields.ts';
 import { AB } from '../../core/wording/en-plan.ts';
 import { planRoute, searchPlace } from '../../data/routing.ts';
 import type { FoundPlace } from '../../data/routing.ts';
+import { InfoHelp } from '../info-help.tsx';
 import { GeoNamesCredit, OsmCredit } from './credit.tsx';
 import { routeFromPoints } from './read-gpx.ts';
 import type { TripServices } from './services.ts';
@@ -92,6 +94,7 @@ export function PlanAB({ services, onRoute, ends, under }: {
   services: TripServices; onRoute: (found: { route: Route; hadHeights: boolean }) => Promise<void>; ends?: Record<Slot, FoundPlace> | null; under?: boolean;
 }) {
   const Heading = under ? 'h4' : 'h3';
+  const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<Record<Slot, FoundPlace | null>>(ends ?? { from: null, to: null });
   const [busy, setBusy] = useState(false);
   const [none, setNone] = useState(false);
@@ -132,13 +135,16 @@ export function PlanAB({ services, onRoute, ends, under }: {
 
   return (
     <div data-plan-ab>
-      <Heading>{TR.appAbTitle}</Heading>
-      <p class="muted">{TR.appAbRouteHint}</p>
-      <details class="ab-sent"><summary>{AB.appAbWhatIsSent}</summary><p class="muted">{TR.appAbNote}</p></details>
-      <PlaceChoice id="ab-from" label={TR.appAbFrom} services={services} chosen={picked.from} onChoose={choose('from')} />
-      <PlaceChoice id="ab-to" label={TR.appAbTo} services={services} chosen={picked.to} onChoose={choose('to')} />
-      <p class="muted" id={HINT_ID}>{TR.appAbHint}</p>
-      {picked.from && picked.to ? <button type="button" class="btn btn-primary" ref={planButton} onClick={() => void plan()}>{AB.appAbPlan}</button> : null}
+      <Heading><button type="button" class="btn trip-ab-toggle" aria-expanded={open} aria-controls="trip-ab-form" onClick={() => setOpen(!open)}>{TR.appAbTitle}</button></Heading>
+      <div id="trip-ab-form" hidden={!open}>
+        <PlaceChoice id="ab-from" label={TR.appAbFrom} services={services} chosen={picked.from} onChoose={choose('from')} />
+        <PlaceChoice id="ab-to" label={TR.appAbTo} services={services} chosen={picked.to} onChoose={choose('to')} />
+        <div class="with-info">
+          <details class="ab-sent"><summary>{AB.appAbWhatIsSent}</summary><p class="muted">{TR.appAbNote}</p></details>
+          <InfoHelp title={appAbHelp}><p>{TR.appAbRouteHint}</p><p id={HINT_ID}>{TR.appAbHint}</p></InfoHelp>
+        </div>
+        {picked.from && picked.to ? <button type="button" class="btn btn-primary" ref={planButton} onClick={() => void plan()}>{AB.appAbPlan}</button> : null}
+      </div>
       {busy ? <p role="status">{TR.appAbPlanning}</p> : null}
       {none ? <p class="notice" role="alert">{TR.appAbNone}</p> : null}
       {problem ? <p class="notice" role="alert">{problem}</p> : null}

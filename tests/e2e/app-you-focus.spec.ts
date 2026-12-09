@@ -32,12 +32,28 @@ test('[YOU-FOCUS] the Report a ride form takes the focus on its first field; Can
   await expect(open).toBeFocused();
 });
 
-test('[YOU-IMPORT-HEAD] the import has a visible heading of its own, below the export and its note', async ({ page }) => {
+test('[YOU-IMPORT-HEAD] the import has its own heading after the export, whose note opens on demand', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/#/you' });
   await expect(page.locator('[data-you-loaded]')).toBeVisible();
   const heading = page.getByRole('heading', { name: 'Import from a file' });
   await expect(heading).toBeVisible();
-  const note = (await page.locator('[data-export-import] .muted').first().boundingBox())!;
-  expect((await heading.boundingBox())!.y).toBeGreaterThan(note.y);
-  await expect(page.getByLabel('Choose a saved Wayfinch file')).toBeVisible();
+  const exportButton = page.getByRole('button', { name: 'Export my data' });
+  const help = page.getByRole('button', { name: 'What gets exported?' });
+  const picker = page.getByLabel('Choose a saved Wayfinch file');
+  await expect(exportButton).toBeVisible();
+  await expect(help).toBeVisible();
+  await expect(picker).toBeVisible();
+  const headingY = (await heading.boundingBox())!.y;
+  expect(headingY).toBeGreaterThan((await exportButton.boundingBox())!.y);
+  expect(headingY).toBeGreaterThan((await help.boundingBox())!.y);
+  expect((await picker.boundingBox())!.y).toBeGreaterThan(headingY);
+
+  const dialog = page.getByRole('dialog', { name: 'What gets exported?' });
+  await expect(dialog).toBeHidden();
+  await help.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('The file includes rider details, trip, settings, water learning and tyre details.');
+  await expect(dialog).toContainText('Bikes, bag setups, the bag plan, positions and hilly water reports stay out of it.');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(help).toBeFocused();
 });

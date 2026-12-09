@@ -3,8 +3,9 @@
 import { useRef, useState } from 'preact/hooks';
 import { W } from '../../core/wording/en.ts';
 import { TR } from '../../core/wording/en-trip.ts';
-import { TF } from '../../core/wording/en-trip-fields.ts';
+import { appTripPrepareHelp, TF } from '../../core/wording/en-trip-fields.ts';
 import { askForHomeScreen } from '../install.ts';
+import { InfoHelp } from '../info-help.tsx';
 import { BeforeYouGo, PrepBeside } from './prep.tsx';
 import { labelOf, NotSaved, RunProgress, usePrepareRun } from './run.tsx';
 import { savedLine } from './saved-line.ts';
@@ -47,15 +48,18 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
   const verb = snap.prepared === null && reports === null ? W.appTripGetReadyButton : failed.length > 0 ? W.appTripRetryButton : W.appTripUpdateButton;
   const button = <button ref={prepareButton} type="button" class="btn btn-primary" onClick={go} aria-busy={progress ? 'true' : undefined}>{verb}</button>;
   const leading = lead !== null && !progress && reports === null && run.failure === null;
+  const actions = <div class="with-info">
+    {button}
+    <InfoHelp title={appTripPrepareHelp}>{TR.appTripPrepareLine}</InfoHelp>
+  </div>;
 
   return (
     <div data-getready>
-      {leading ? <p class="trip-added" role="status" data-added>{lead} {button}</p> : null}
-      {leading ? <p class="muted" data-prepare-line>{TR.appTripPrepareLine}</p> : null}
+      {leading ? <div class="trip-added" data-added><p role="status">{lead}</p>{actions}</div> : null}
       {ask ? <p class="notice">{TR.appTripIphoneAsk}</p> : null}
       {line ? <p class="tool-line">{line}</p> : <p class="muted">{TF.appTripNothingSaved}</p>}
       {snap.storageMb !== null ? <p class="muted">{TF.appTripStorage(String(snap.storageMb))}</p> : null}
-      {leading ? null : <>{button}<p class="muted" data-prepare-line>{TR.appTripPrepareLine}</p></>}
+      {leading ? null : actions}
       <RunProgress run={run} showPartialNotice={!showResult} />
       <p class="visually-hidden" role="status">{result}</p>
       {result ? <PrepareResult text={result} onDismiss={() => prepareButton.current?.focus()} /> : null}

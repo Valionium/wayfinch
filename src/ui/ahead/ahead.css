@@ -20,7 +20,7 @@
 
 /* The strip: the bike at the left, then the line, with the bands and the icons on it (the owner's device check of 5 November). */
 .ah-strip { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 0 0 12px; }
-.ah-strip-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-family: var(--font-display); font-weight: 600; font-size: 1.125rem; }
+.ah-strip-head { display: flex; align-items: center; justify-content: space-between; gap: 0 8px; flex-wrap: wrap; font-family: var(--font-display); font-weight: 600; font-size: 1.125rem; }
 .ah-strip-body { display: flex; align-items: flex-start; gap: 8px; margin-top: 4px; }
 .ah-strip-body .bike-marker { flex: none; height: 44px; align-items: center; }
 .ah-strip-body .bike-marker { height: 64px; }
@@ -58,7 +58,7 @@
 
 /* The cards. */
 .ah-cards { margin-bottom: 12px; }
-.ah-cards > summary { list-style: none; gap: 12px; }
+.ah-cards > summary { display: flex; align-items: center; justify-content: space-between; list-style: none; gap: 12px; }
 .ah-cards > summary::-webkit-details-marker { display: none; }
 #ah-ride-details { margin-top: 8px; }
 .ah-cards:not([open]) > #ah-ride-details { display: none; }
@@ -119,5 +119,5 @@
 /* The Emergency link at the top (AH-EMERGENCY-LINK) and the bike while no position is kept (AH-FROM-START). */
 .ah-emergency-top { margin: 0 0 8px; text-align: right; }
 .ah-emergency-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--red); font-weight: 600; }
-.bike-faded { opacity: 0.4; filter: grayscale(1); }
+.bike-faded { opacity: 0.65; }
 .ah-empty { margin: 0 0 12px; }
