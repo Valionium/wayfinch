@@ -215,10 +215,19 @@ test('Trip has no automatic accessibility violations with a route, and every con
   await expect(page.locator('[data-summary]')).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join('; ')}`)).toEqual([]);
-  for (const el of await page.locator('.trip button, .trip .file-pick, .trip input[type=number], .trip input[type=time], .trip input[type=date], .trip .choice-option').all()) {
+  const controls = page.locator('.trip').locator('button, .file-pick, input[type=number], input[type=time], input[type=date], .choice-option');
+  for (const el of await controls.filter({ visible: true }).all()) {
     const box = (await el.boundingBox())!;
     expect(box.height, await el.innerText().catch(() => '')).toBeGreaterThanOrEqual(43.5);
   }
+  const help = page.getByRole('button', { name: 'What gets saved for offline use?' });
+  await help.click();
+  const dialog = page.getByRole('dialog', { name: 'What gets saved for offline use?' });
+  await expect(dialog).toBeVisible();
+  const close = dialog.getByRole('button', { name: 'Close', exact: true });
+  expect((await close.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+  await close.click();
+  await expect(help).toBeFocused();
 });
 
 test('[TRIP-FIRST] a prepared trip with no date and no month does not count as running: the app opens on Trip, not on an empty Ahead', async ({ page }) => {
