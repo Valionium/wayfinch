@@ -20,9 +20,20 @@ async function liveEntry(base: string, fetcher: typeof fetch): Promise<{ buildId
   }
 }
 
-async function tileProblems(base: string, fetcher: typeof fetch, id: string, tile: ManifestTile, manifest: PackManifest): Promise<string[]> {
+// The entry can point to the new build before every file is reachable at the edge.
+async function fetchPublishedFile(fetcher: typeof fetch, url: string, until: number, pauseMs: number, headers?: HeadersInit): Promise<Response> {
+  const options = { cache: 'no-store', headers } as const;
+  let response = await fetcher(url, options);
+  while (response.status === 404 && Date.now() < until) {
+    await response.body?.cancel();
+    await sleep(Math.min(pauseMs, Math.max(0, until - Date.now())));
+    response = await fetcher(url, options);
+  }
+  return response;
+}
+
+async function tileProblems(r: Response, tile: ManifestTile, manifest: PackManifest): Promise<string[]> {
   const name = `${tile.z}/${tile.x}/${tile.y}`;
-  const r = await fetcher(`${base}/packs/${id}/t/${name}.json`, { headers: { 'Accept-Encoding': 'gzip, br' } });
   if (r.status !== 200) return [`tile ${name} answered ${r.status}`];
   const problems: string[] = [];
   if (!hasCors(r)) problems.push(`tile ${name} has no CORS header`);
@@ -47,7 +58,8 @@ export async function checkLive(base: string, fetcher: typeof fetch, expectedBui
   if (!/no-cache/.test(live.response?.headers.get('cache-control') ?? '')) problems.push('current.json has no no-cache');
   if (live.response && !hasCors(live.response)) problems.push('current.json has no CORS header');
 
-  const m = await fetcher(`${base}/packs/${expectedBuildId}/manifest.json`);
+  const buildUrl = `${base}/packs/${expectedBuildId}`;
+  const m = await fetchPublishedFile(fetcher, `${buildUrl}/manifest.json`, until, wait.pauseMs);
   if (m.status !== 200) return [...problems, `the manifest answered ${m.status}`];
   if (!hasCors(m)) problems.push('the manifest has no CORS header');
   let manifest: PackManifest;
@@ -57,7 +69,12 @@ export async function checkLive(base: string, fetcher: typeof fetch, expectedBui
   const { tiles } = manifest;
   const samples = [...new Set([tiles[0], tiles[Math.floor(tiles.length / 2)], tiles[tiles.length - 1]])].filter((t) => t !== undefined);
   if (samples.length === 0) problems.push('the manifest lists no tiles');
-  for (const t of samples) problems.push(...await tileProblems(base, fetcher, expectedBuildId, t, manifest));
+  const sampleProblems = await Promise.all(samples.map(async (tile) => {
+    const url = `${buildUrl}/t/${tile.z}/${tile.x}/${tile.y}.json`;
+    const response = await fetchPublishedFile(fetcher, url, until, wait.pauseMs, { 'Accept-Encoding': 'gzip, br' });
+    return tileProblems(response, tile, manifest);
+  }));
+  problems.push(...sampleProblems.flat());
 
   const missing = await fetcher(`${base}/packs/${expectedBuildId}/t/99/0/0.json`);
   if (missing.status !== 404) problems.push(`a missing tile answered ${missing.status}, not 404`);
