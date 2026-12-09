@@ -1,0 +1,53 @@
+.info-help {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  vertical-align: middle;
+}
+.info-help::before {
+  content: 'i';
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font: 700 0.875rem/1 var(--font-display);
+}
+.info-help:hover { color: var(--ink); background: var(--panel); }
+.with-info { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+.card-with-info { position: relative; }
+.card-with-info > h2 { padding-inline-end: 44px; min-height: 36px; }
+.card-with-info > .info-help { position: absolute; inset-block-start: 4px; inset-inline-end: 8px; }
+.info-help-dialog {
+  box-sizing: border-box;
+  width: min(28rem, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.info-help-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+.info-help-dialog p { margin: 0 0 8px; }
+.info-help-dialog::before {
+  content: attr(aria-label);
+  display: block;
+  margin-bottom: 8px;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.info-help-dialog ul { padding-inline-start: 1.25rem; }
+.info-help-dialog > button { display: block; margin: 12px 0 0 auto; }

@@ -9,6 +9,7 @@ import { keepFreshOffered } from '../../data/refresh.ts';
 import { onChanged } from '../../store/changed.ts';
 import { Card } from '../card.tsx';
 import { useFollowing } from '../follow.ts';
+import { InfoHelp } from '../info-help.tsx';
 import { LegalLinks } from '../legal/links.tsx';
 import { screenSignal } from '../nav.ts';
 import type { ThemeChoice } from '../theme-apply.ts';
@@ -43,11 +44,13 @@ function SettingsCard({ services, snap, reload }: { services: YouServices; snap:
         />
         {keepFreshOffered(services.weatherMode) ? (
           <div class="field">
-            <label class="choice-option">
-              <input type="checkbox" name="keep-fresh" checked={fresh} onChange={async (e) => { const on = e.currentTarget.checked; setFresh(on); if (!(await save('keepFresh', on))) setFresh(settings.keepFresh); }} />
-              <span>{W.weatherKeepFresh}</span>
-            </label>
-            <p class="muted">{TR.appTripKeepFreshWhy}</p>
+            <div class="with-info">
+              <label class="choice-option">
+                <input type="checkbox" name="keep-fresh" checked={fresh} onChange={async (e) => { const on = e.currentTarget.checked; setFresh(on); if (!(await save('keepFresh', on))) setFresh(settings.keepFresh); }} />
+                <span>{W.weatherKeepFresh}</span>
+              </label>
+              <InfoHelp title={W.weatherKeepFresh}>{TR.appTripKeepFreshWhy}</InfoHelp>
+            </div>
           </div>
         ) : null}
         {problem ? <p class="field-problem" role="alert">{problem}</p> : null}
@@ -83,9 +86,9 @@ export function YouScreen({ services }: { services: YouServices }) {
   return (
     <div data-you-loaded>
       {snap.available ? null : <p class="notice" role="status">{Y.youUnavailable}</p>}
+      <BikesCards key={themeChoice.value} />
       <RiderCards services={services} snap={snap} reload={reload} />
       <LearnCard services={services} snap={snap} reload={reload} />
-      <BikesCards key={themeChoice.value} />
       <SettingsCard services={services} snap={snap} reload={reload} />
       <DataCard services={services} reload={reload} />
       <LegalLinks />

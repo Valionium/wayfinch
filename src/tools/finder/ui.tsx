@@ -2,6 +2,7 @@
 // radios (the tyre tool's look), then the bike types that fit, best first, each with its reasons, what to look for and a link to its
 // drawing in How a bike is built. It keeps the answers in its one copilot:* key (answers.ts), and never changes a saved bike.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { InfoHelp } from '../../ui/info-help.tsx';
 import { complete, findTypes, lookFor, missing, ORDER, QUESTIONS } from '../../core/finder/rank.ts';
 import type { AnswerKey, Answers, FinderType, Question } from '../../core/finder/rank.ts';
 import { FN, FN_ANSWERS, FN_LOOK, FN_LOOK_LABEL, FN_MIND, FN_MOTOR_TOO, FN_NEED, FN_QUESTIONS, FN_TYPES, FN_WHY } from '../../core/wording/en-finder.ts';
@@ -82,8 +83,10 @@ export function FinderScreen({ back }: { back: boolean }) {
   const fits = full ? findTypes(full) : null;
   return (
     <div class="bf" ref={root}>
-      <h2 class="bf-title" tabIndex={-1} ref={title}>{FN.title}</h2>
-      <p class="muted">{FN.intro}</p>
+      <div class="with-info">
+        <h2 class="bf-title" tabIndex={-1} ref={title}>{FN.title}</h2>
+        <InfoHelp title={FN.title}>{FN.intro}</InfoHelp>
+      </div>
       {ORDER.map((q) => (
         <fieldset key={q} class="tyre-choice bf-q">
           <legend class="bf-legend">{FN_QUESTIONS[q]}</legend>

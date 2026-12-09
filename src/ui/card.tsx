@@ -4,11 +4,13 @@ import type { ComponentChildren } from 'preact';
 import { W } from '../core/wording/en.ts';
 import type { Status } from '../core/types.ts';
 import { StatusBadge } from './status.tsx';
+import { InfoHelp } from './info-help.tsx';
 
-export function Card({ title, status, children }: { title: string; status?: Status; children?: ComponentChildren }) {
+export function Card({ title, help, status, children }: { title: string; help?: ComponentChildren; status?: Status; children?: ComponentChildren }) {
   return (
-    <section class="card">
+    <section class={help ? 'card card-with-info' : 'card'}>
       <h2>{title}</h2>
+      {typeof help === 'string' ? <InfoHelp title={title}>{help}</InfoHelp> : help}
       {status ? <StatusBadge status={status} /> : null}
       {children}
     </section>

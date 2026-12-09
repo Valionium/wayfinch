@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Y } from '../../core/wording/en-you.ts';
 import { ActionNotice, Card } from '../card.tsx';
+import { InfoHelp } from '../info-help.tsx';
 import { bagDeleteHref } from './services.ts';
 import type { ImportPreview, YouServices } from './services.ts';
 
@@ -63,10 +64,10 @@ function ExportImport({ services, reload }: { services: YouServices; reload: () 
 
   return (
     <div data-export-import>
-      <div class="row">
+      <div class="with-info">
         <button type="button" class="btn" onClick={() => void doExport()}>{Y.youExport}</button>
+        <InfoHelp title={Y.youExportHelp}>{Y.youExportNote}</InfoHelp>
       </div>
-      <p class="muted">{Y.youExportNote}</p>
       {said ? <p role="status" data-exported>{said}</p> : null}
       <h3 class="you-import-title">{Y.youImport}</h3>
       <div class="field">

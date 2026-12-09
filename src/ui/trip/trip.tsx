@@ -9,6 +9,7 @@ import { onChanged } from '../../store/changed.ts';
 import { bikeSource } from '../bike/live.ts';
 import { degradedSignal, noteTripFacts } from '../degraded.ts';
 import { installOffer, promptInstall } from '../install.ts';
+import { InfoHelp } from '../info-help.tsx';
 import { runningSignal } from './run-state.ts';
 import { TripBike } from './bike-hint.tsx';
 import { savedLine } from './saved-line.ts';
@@ -34,13 +35,15 @@ function PlanBags({ handOff }: { handOff: NonNullable<TripServices['handOff']> }
   const [reason, setReason] = useState<string | null>(null);
   return (
     <div class="trip-handoff" data-handoff>
-      <button type="button" class="btn btn-primary" disabled={busy} onClick={async () => {
-        setBusy(true); setReason(null);
-        const out = await handOff();
-        setBusy(false);
-        if (!out.ok) setReason(out.reason);
-      }}>{W.appHandoffButton}</button>
-      <p class="hint">{W.appHandoffNote}</p>
+      <div class="with-info">
+        <button type="button" class="btn btn-primary" disabled={busy} onClick={async () => {
+          setBusy(true); setReason(null);
+          const out = await handOff();
+          setBusy(false);
+          if (!out.ok) setReason(out.reason);
+        }}>{W.appHandoffButton}</button>
+        <InfoHelp title={W.appHandoffHelp}><p>{W.appHandoffNote}</p></InfoHelp>
+      </div>
       {reason ? <p class="notice" role="status">{reason}</p> : null}
     </div>
   );
@@ -194,7 +197,6 @@ export function TripScreen({ services }: { services: TripServices }) {
           <Step name="bags" n={3} title={W.appTripStepBags} state={stateOf('bags', plan !== null)} open={openStep === 'bags'} canOpen={trip !== null} onOpen={choose('bags')}
             line={plan ? W.tyreBagCardLine(plan.bags.count, plan.weight.carriedKg) : W.appTripBagsLater}
           >
-            <p>{W.appTripBagsLater}</p>
             {services.handOff ? <PlanBags handOff={services.handOff} /> : null}
             <p><a class="btn" href="/tools/bags/">{W.appTripOpenBagPlanner}</a></p>
           </Step>

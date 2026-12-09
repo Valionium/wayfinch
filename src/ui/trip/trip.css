@@ -7,7 +7,8 @@
 .trip-bike .bike-art .bk { width: auto; height: 84px; max-width: 52vw; }
 .trip-bike .bike-caption { flex: 1 1 auto; margin: 0; min-width: 0; overflow-wrap: anywhere; }
 /* A rider's own bike name (review of PR 160, m-1): two lines at most, so the bike stays within 120 px; the whole name stays in the page. */
-.trip-bike .bike-name { display: -webkit-inline-box; vertical-align: bottom; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.trip-bike .bike-name { display: -webkit-inline-box; vertical-align: middle; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.trip-bike .bike-caption:has(.bike-name) a { vertical-align: middle; }
 @media (max-width: 420px) {
   .trip-bike .bike-art .bk { height: 64px; }
   .trip-bike .bike-caption { font-size: 0.875rem; line-height: 1.3; }
@@ -76,7 +77,7 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-step-head > [aria-busy] { display: none; }
 .trip-step-head .trip-remove > .notice, .trip-step-head .trip-remove > .field-problem { flex: 1 1 100%; margin: 4px 0 8px; }
 .trip-step-head .trip-remove > .btn { min-height: 44px; min-width: 44px; padding: 0 8px; background: none; border: 0; box-shadow: none; color: var(--muted); font-size: 0.9375rem; font-weight: 400; text-decoration: underline; }
-.trip-added .btn { margin-top: 8px; display: flex; }
+.trip-added > .with-info { margin-top: 8px; }
 /* The stops on the profile (TRIP-STOPS): 22 px each side, so an icon centred at either end stays inside; 46 px of room above, where
    they stand on the line (TRIP-STOPS-ROOM, summary.tsx's ROOM_PX). */
 .trip-profile-box { position: relative; margin: 4px 22px 8px; }
@@ -117,10 +118,20 @@ progress { width: 100%; accent-color: var(--blaze); }
 /* Plan from A to B (sweep of 14 Nov 2026, #8): the pick prompt is always in the page, empty until the hits come; what is sent is one tap away;
    a busy Search stays focusable (aria-disabled) and looks it. */
 .ab-picking:empty { margin: 0; }
-:is(.ab-sent, .trip-gpx-help) { margin: 0 0 12px; }
-:is(.ab-sent, .trip-gpx-help) > summary { min-height: 44px; padding: 11px 0; box-sizing: border-box; cursor: pointer; color: var(--blaze); font-weight: 600; }
-.trip-gpx-help ul { margin: 0 0 8px; padding-inline-start: 1.5rem; }
-.trip-gpx-help li + li { margin-top: 6px; }
+.ab-sent { margin: 0; }
+.ab-sent > summary { min-height: 44px; padding: 11px 0; box-sizing: border-box; cursor: pointer; color: var(--blaze); font-weight: 600; }
+[data-add-route] > .with-info { margin-bottom: 8px; }
+.trip-ab-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; }
+.trip-ab-toggle::after {
+  content: '';
+  width: 0.45em;
+  height: 0.45em;
+  flex: none;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-0.15em) rotate(45deg);
+}
+.trip-ab-toggle[aria-expanded='true']::after { transform: translateY(0.15em) rotate(225deg); }
 .trip-route-or { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
 .trip-route-or::before, .trip-route-or::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
 .trip-prepare-result { max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - 12px); overflow: auto; }

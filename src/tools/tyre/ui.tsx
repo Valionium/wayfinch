@@ -16,6 +16,7 @@ import { TL } from '../../core/wording/en-tools.ts';
 import { FitLine } from '../../ui/bike/fit-line.tsx';
 import { noteSeen } from '../../ui/bike/hint-seen.ts';
 import { Card, Notice } from '../../ui/card.tsx';
+import { InfoHelp } from '../../ui/info-help.tsx';
 import { savedDay } from '../../ui/saved-day.ts';
 import { choiceMadeIn, choiceVersion, noteBikeChoice } from '../../ui/tools/bike-choice.ts';
 import { checkLimit, tyreEstimate } from './core.ts';
@@ -392,8 +393,10 @@ export function TyreScreen({ services }: { services: TyreServices }) {
   return (
     <div class="tyre">
       <BackBar href="#/tools" label={TL.toolsBackTools} />
-      <h2 class="tyre-title">{TS.tyreTitle}</h2>
-      <p class="muted">{T.tyreIntro}</p>
+      <div class="with-info">
+        <h2 class="tyre-title">{TS.tyreTitle}</h2>
+        <InfoHelp title={TS.tyreTitle}>{T.tyreIntro}</InfoHelp>
+      </div>
 
       <label class="tyre-input" for="tyre-bike">
         <span class="tyre-label">{W.tyreBikeLabel}</span>

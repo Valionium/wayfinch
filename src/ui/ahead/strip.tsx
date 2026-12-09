@@ -7,26 +7,20 @@ import type { BikeRecord } from '../../core/bike/normalise.ts';
 import type { CardName, Strip, StripBand, StripIcon } from '../../core/screen/screen.ts';
 import { showKm, W } from '../../core/wording/en.ts';
 import { BikeMarker } from '../bike/marker.tsx';
+import { InfoHelp } from '../info-help.tsx';
 
 export const ICON_WORD: Record<StripIcon['kind'], (km: string) => string> = {
   water: W.appAheadIconWater, food: W.appAheadIconFood, sleep: W.appAheadIconSleep, cover: W.appAheadIconCover,
 };
-const BAND_WORD: Record<StripBand['kind'], (from: string, to: string) => string> = {
+const BAND_WORD: Record<StripBand['kind'], string> = {
   likely: W.appAheadBandLikely, possible: W.appAheadBandPossible, thunder: W.appAheadBandThunder,
 };
 /** A band's words: "km 140–146"; one of no length at the day's stop is "at your stop"; one of no length elsewhere names its km. */
 function bandWords(b: StripBand, stopKm: number): string {
   const [from, to] = [showKm(b.fromKm), showKm(b.toKm)];
-  if (from !== to) return BAND_WORD[b.kind](from, to);
-  return to === showKm(stopKm) ? BAND_AT_STOP[b.kind](to) : BAND_AT_KM[b.kind](to);
+  const point = from === to;
+  return W.appAheadBandLabel(BAND_WORD[b.kind], point ? to : `${from}–${to}`, point && to === showKm(stopKm));
 }
-const BAND_AT_KM: Record<StripBand['kind'], (km: string) => string> = {
-  likely: W.appAheadBandLikelyAtKm, possible: W.appAheadBandPossibleAtKm, thunder: W.appAheadBandThunderAtKm,
-};
-/** A band of no length lies where the day's ride stops (the rider is planned to be there when it comes). */
-const BAND_AT_STOP: Record<StripBand['kind'], (km: string) => string> = {
-  likely: W.appAheadBandLikelyAtStop, possible: W.appAheadBandPossibleAtStop, thunder: W.appAheadBandThunderAtStop,
-};
 
 /** Simple shapes, so an icon is told by its form as well as its place: a drop, a cup, a tent, a roof. */
 const ICON_PATH: Record<StripIcon['kind'], string> = {
@@ -157,7 +151,10 @@ export function RouteStrip({ strip, bike, onOpen, onSetPosition, stopsLater = fa
     <section class="ah-strip" aria-label={W.appAheadStripLabel(strip.label, showKm(strip.startKm), showKm(strip.endKm))} data-strip>
       <div class="ah-strip-head">
         <span class="ah-strip-label">{strip.label}</span>
-        <span class="ah-strip-end">{strip.endText}</span>
+        <div class="ah-strip-end with-info">
+          <span>{strip.endText}</span>
+          {strip.bands.length > 0 ? <InfoHelp title={W.appAheadStripHelp}><p>{W.appAheadStripKey}</p></InfoHelp> : null}
+        </div>
       </div>
       <div class="ah-strip-body">
         <BikeMarker bike={bike} faded={unconfirmed} />
@@ -195,7 +192,6 @@ export function RouteStrip({ strip, bike, onOpen, onSetPosition, stopsLater = fa
           {onSetPosition ? <Ruler strip={strip} onSet={onSetPosition} /> : null}
         </div>
       </div>
-      {strip.bands.length > 0 ? <p class="muted ah-strip-key">{W.appAheadStripKey}</p> : null}
       {stopsLater ? <p class="muted ah-strip-key">{W.appAheadStopsAfter}</p> : null}
     </section>
   );

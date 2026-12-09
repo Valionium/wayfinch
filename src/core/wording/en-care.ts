@@ -13,10 +13,11 @@
 import type { Fluid } from '../care/fit.ts';
 import type { RimKind } from '../care/pictures.ts';
 import type { CareDetails, CareKey, CareTask, CareValue, CarryItem, Part, RoadCard, Section } from '../care/types.ts';
+import { CL } from './en-care-link.ts';
 
 export const C = {
   careTitle: 'Bike care',
-  careIntro: 'What to do to your bike, how often, and the signs that it is due. It works offline and keeps no record.',
+  careIntro: `${CL.careCardBody} Works offline and keeps no record.`,
   careTabsLabel: 'Bike care',
   careTabCare: 'Care',
   careTabRoad: 'Roadside repairs',
