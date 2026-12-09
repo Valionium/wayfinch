@@ -64,3 +64,20 @@ test('[PIPE-PUB-02] waits while the new build is not live yet, then passes', asy
   expect(await checkLive(base, late, id, { timeoutMs: 60_000, pauseMs: 1 })).toEqual([]);
   expect(calls).toBe(3);
 });
+
+test.each(['manifest', 'tile'])('[PIPE-PUB-02] retries when an expected %s is briefly missing', async (file) => {
+  const firstTile = manifest.tiles[0]!;
+  const missingPath = file === 'manifest'
+    ? `/packs/${id}/manifest.json`
+    : `/packs/${id}/t/${firstTile.z}/${firstTile.x}/${firstTile.y}.json`;
+  let calls = 0;
+  const late = site((p, a) => (p === missingPath && ++calls === 1 ? { status: 404, body: 'Not found' } : a));
+  expect(await checkLive(base, late, id, { timeoutMs: 60_000, pauseMs: 1 })).toEqual([]);
+  expect(calls).toBe(2);
+});
+
+test('[PIPE-PUB-02] reports an expected tile still missing at the deadline', async () => {
+  const missing = site((p, a) => (isTile(p) ? { status: 404, body: 'Not found' } : a));
+  const tile = manifest.tiles[0]!;
+  expect(await checkLive(base, missing, id, quick)).toContain(`tile ${tile.z}/${tile.x}/${tile.y} answered 404`);
+});
