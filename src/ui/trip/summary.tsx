@@ -43,7 +43,7 @@ function ClimbCheck({ trip, pending }: { trip: Trip; pending: boolean }) {
       <div data-climb-check>
         <div class="with-info">
           <button type="button" class="btn" aria-expanded={open ? 'true' : 'false'} aria-controls={open ? 'trip-climb-check' : undefined} onClick={() => setOpen(!open)}>{CC.appClimbButton}</button>
-          <InfoHelp title={CC.appClimbHelp}><p>{CC.appClimbAbout}</p></InfoHelp>
+          {open ? null : <InfoHelp title={CC.appClimbHelp}>{CC.appClimbAbout}</InfoHelp>}
         </div>
         {open ? <div id="trip-climb-check"><ClimbList route={trip.route} flatKph={trip.flatKph} ebike={ebike} /></div> : null}
       </div>

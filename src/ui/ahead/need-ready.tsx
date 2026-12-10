@@ -3,8 +3,8 @@
 // it ends Ahead reads again. A chunk of its own: only a rider who has not run Get ready offline loads it.
 import { W } from '../../core/wording/en.ts';
 import { TR } from '../../core/wording/en-trip.ts';
-import { InfoHelp } from '../info-help.tsx';
 import { appTripPrepareHelp } from '../../core/wording/en-trip-fields.ts';
+import { InfoHelp } from '../info-help.tsx';
 import { NotSaved, RunProgress, usePrepareRun } from '../trip/run.tsx';
 import type { AheadActions } from './actions.ts';
 

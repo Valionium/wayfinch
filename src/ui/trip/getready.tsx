@@ -32,15 +32,13 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
   const prepareButton = useRef<HTMLButtonElement>(null);
   // While a run is going (started here, on Ahead, or before the step was folded), a tap joins it: never a second run.
   const go = (): void => {
+    if (!railSignal.value && typeof matchMedia === 'function') {
+      prepareButton.current?.closest('.trip-step')?.scrollIntoView({
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      });
+    }
     onRun?.();
     void run.go();
-    if (railSignal.value || typeof matchMedia !== 'function') return;
-    requestAnimationFrame(() => {
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      prepareButton.current?.closest('[data-step="getready"]')?.scrollIntoView({
-        block: 'start', inline: 'nearest', behavior: reduced ? 'instant' : 'smooth',
-      });
-    });
   };
 
   const steps = reports ?? snap.prepared?.steps ?? null;

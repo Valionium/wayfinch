@@ -136,9 +136,9 @@ test('[TRIP-PREP-RESULT] starting preparation brings its progress into view on a
     name: 'heidelberg-strasbourg.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(await fixtureGpx('heidelberg-strasbourg')),
   });
   const tripDetails = page.locator('[data-trip-details]');
-  const summary = page.getByRole('dialog', { name: 'Current trip details' });
+  const summary = page.getByRole('dialog', { name: 'Trip details', exact: true });
   await expect(summary).toBeHidden();
-  await tripDetails.getByRole('button', { name: 'Current trip details' }).click();
+  await tripDetails.getByRole('button', { name: 'Trip details', exact: true }).click();
   await expect(summary).toBeVisible();
   await expect(summary).toContainText(/25 km\/h.*start 08:30/);
   await summary.getByRole('button', { name: 'Close', exact: true }).click();
