@@ -104,6 +104,7 @@ button, a { font: inherit; }
   display: flex;
   position: sticky;
   bottom: 0;
+  z-index: 2;
   background: var(--panel);
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);

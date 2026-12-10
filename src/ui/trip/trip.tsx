@@ -151,7 +151,7 @@ export function TripScreen({ services }: { services: TripServices }) {
   const line = snap ? tripLineOf(trip, localIsoDate(snap.now, snap.zone)) : null;
   const goLink = <p><a class="btn btn-primary" href="#/ahead">{W.appTripOpenAhead}</a></p>;
   return (
-    <div class="trip" data-trip-loaded={snap ? 'true' : undefined} data-trip-drop ref={zone}>
+    <div class="trip" aria-busy={!snap || undefined} data-trip-loaded={snap ? 'true' : undefined} data-trip-drop ref={zone}>
       {/* Two panes on a wide screen: the bike, the trip line and the steps; then the route's summary (design §2.2). */}
       <div class="trip-main">
         <TripBike bike={bike} trip={snap ? trip !== null : null} />
@@ -159,7 +159,7 @@ export function TripScreen({ services }: { services: TripServices }) {
           {trip ? <button type="button" class="trip-step-change" onClick={() => setDetails(++asks)}>{W.appTripChangeDate}</button> : null}</p> : null}
         {/* The shell says it already when the browser refuses storage outright; once is enough. */}
         {snap && !snap.available && !degradedSignal.value.includes('storageBlocked') ? <p class="notice" role="status">{W.appStorageBlocked}</p> : null}
-        <ol class="trip-steps-list" aria-label={W.appTripStepsLabel} ref={list}>
+        {snap ? <ol class="trip-steps-list" aria-label={W.appTripStepsLabel} ref={list}>
           <Step
             name="route" n={1} title={W.appTripStepRoute} state={stateOf('route', trip !== null)} open={openStep === 'route'} canOpen onOpen={choose('route')}
             line={trip ? routeDoneLine(trip) : null}
@@ -209,7 +209,7 @@ export function TripScreen({ services }: { services: TripServices }) {
             <p>{W.appTripFlightMode}</p>
             {goLink}
           </Step>
-        </ol>
+        </ol> : null}
         {offer ? <button type="button" class="btn gap" onClick={() => void promptInstall()}>{W.appTripInstall}</button> : null}
       </div>
       <div class="trip-side">

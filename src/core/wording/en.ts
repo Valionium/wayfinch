@@ -765,6 +765,7 @@ export const W = {
   appHandoffNoRoute: 'Add a route first, then plan bags for it.',
 
   // Ahead (sub-project 5, group 6): the position, the picker, the strip, the cards' controls, the chips, the share step.
+  appAheadPositionPrompt: 'Where are you on the route?',
   appAheadUpdatePosition: 'Update position',
   appAheadFinding: 'Finding your position…',
   appAheadApproxHelp: 'Approximate position. Enable precise location for Wayfinch or your browser in your phone settings.',

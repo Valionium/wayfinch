@@ -82,6 +82,22 @@ function preparing(seen: string[] = []): Partial<TripServices> {
 
 const services = (over: Partial<TripServices> = {}): TripServices => ({ ...browserTripServices(() => NOW), ...over });
 
+test('[TRIP-FIRST] waits for the saved route before showing the Trip steps', async () => {
+  const svc = services();
+  const route = await routeFromGpx(await fixtureGpx('loop'), 'loop.gpx', svc.parseXml);
+  await svc.addRoute(route, null);
+  const snapshot = await svc.load();
+  expect(snapshot.trip).not.toBeNull();
+  let finish!: (value: typeof snapshot) => void;
+  const loading = new Promise<typeof snapshot>((resolve) => { finish = resolve; });
+  act(() => render(<TripScreen services={{ ...svc, load: () => loading }} />, host));
+  expect(host.querySelector('.trip')?.getAttribute('aria-busy')).toBe('true');
+  expect(openSteps()).toEqual([]);
+  await act(async () => finish(snapshot));
+  expect(host.querySelector('[data-step="route"]')?.getAttribute('data-state')).toBe('done');
+  expect(openSteps()).toEqual(['getready']);
+});
+
 async function show(svc: TripServices = services()): Promise<TripServices> {
   act(() => render(null, host));
   await act(async () => { render(<TripScreen services={svc} />, host); });

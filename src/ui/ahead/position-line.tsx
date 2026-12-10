@@ -29,6 +29,7 @@ export function PositionControls({ v, actions, pickerOpen, onPicker, pickerUse, 
   const watching = state.kind === 'watching';
   return (
     <div class="ah-position-controls">
+      {!v.confirmed ? <p class="ah-position">{W.appAheadPositionPrompt}</p> : null}
       <div class="row">
         <button type="button" class="btn btn-primary" data-update-position onClick={async () => { if (await actions.updatePosition()) onFixKept(); }} aria-busy={watching ? 'true' : undefined}>
           {W.appAheadUpdatePosition}

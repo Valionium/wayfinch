@@ -67,6 +67,23 @@ test('[TRIP-FIRST] with a running trip (prepared, departing today) the app opens
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trip');
 });
 
+test('[WIDE-RAIL] the bottom tabs cover Trip step markers as they scroll behind the bar', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 480 });
+  app = await loadApp(page);
+  const marker = page.locator('[data-step="bags"] .trip-dot');
+  await expect(marker).toBeVisible();
+  await expect.poll(() => marker.evaluate((dot) => {
+    const tabs = document.querySelector('.tabs')!;
+    const barTop = tabs.getBoundingClientRect().top;
+    const rect = dot.getBoundingClientRect();
+    window.scrollBy(0, rect.top - barTop - 8);
+    const moved = dot.getBoundingClientRect();
+    const x = moved.left + moved.width / 2;
+    const y = moved.top + moved.height / 2;
+    return y > tabs.getBoundingClientRect().top && tabs.contains(document.elementFromPoint(x, y));
+  })).toBe(true);
+});
+
 test('[BK-WHERE-TRIP] Trip draws the bike with its bags and caption at its top, at most 120 px tall, and a tap goes to Look', async ({ page }) => {
   app = await loadApp(page);
   await page.evaluate((e) => { localStorage.clear(); for (const [k, v] of Object.entries(e)) localStorage.setItem(k, v); }, SEED);
