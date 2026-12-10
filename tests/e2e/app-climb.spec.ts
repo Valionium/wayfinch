@@ -52,8 +52,18 @@ test('[CC-TRIP] a route with climbs: Climb check is folded under the days, opens
   const box = page.locator('[data-summary] [data-climb-check]');
   const button = box.getByRole('button', { name: 'Climb check', exact: true });
   await expect(button).toHaveAttribute('aria-expanded', 'false');
-  await expect(box).toContainText('The climbs of this route, the hardest first, with time estimates.');
   await expect(box.getByRole('list')).toHaveCount(0);
+  const helpButton = box.getByRole('button', { name: 'About the climb check' });
+  const help = box.getByRole('dialog', { name: 'About the climb check', includeHidden: true });
+  await expect(help).toBeAttached();
+  await expect(help).toBeHidden();
+  await helpButton.press('Enter');
+  await expect(help).toBeVisible();
+  await expect(help).toContainText('Hardest climbs first, with estimated times.');
+  await page.keyboard.press('Escape');
+  await expect(help).toBeHidden();
+  await expect(helpButton).toBeFocused();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
   // Under the days, not above them.
   const days = (await page.locator('[data-summary] .trip-days').boundingBox())!;
   expect((await button.boundingBox())!.y).toBeGreaterThan(days.y);
