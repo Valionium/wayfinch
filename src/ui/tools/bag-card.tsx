@@ -21,11 +21,10 @@ export function BagCard({ services, chosen, note, line }: { services: TyreServic
   const saved = sum ? savedDay(sum.at) : null;
   const bike = bikeSource.value;
   return (
-    <Card title={W.tyreBagCardTitle}>
+    <Card title={W.tyreBagCardTitle} help={saved ? W.tyreBagCardAge(saved) : undefined}>
       <BikeDrawing bike={chosen === undefined ? bike.bike : chosen} summary={bike.summary} known={bike.known} back="tools" caption={false} />
       {note ? <p class="muted tools-no-bike">{note}</p> : null}
       <p class="tool-line">{sum ? line ?? W.tyreBagCardLine(sum.bagCount, sum.carriedKg) : W.tyreBagCardNone}</p>
-      {saved ? <p class="muted">{W.tyreBagCardAge(saved)}</p> : null}
       <a class="btn btn-primary" href="/tools/bags/">{W.tyreCardOpen}<span class="visually-hidden"> {W.tyreBagCardTitle}</span></a>
     </Card>
   );

@@ -189,7 +189,7 @@ test('[TRIP-PREP-FOLDED] once Prepare this route has run, its folded row offers 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.setViewportSize({ width: 320, height: 800 });
   await page.locator('[data-step="getready"]').getByRole('button', { name: 'Before you leave', exact: true }).click();
-  for (const el of await page.locator('[data-step="getready"] .trip-step-head button').all()) {
+  for (const el of await page.locator('[data-step="getready"] .trip-step-head button:visible').all()) {
     const b = (await el.boundingBox())!;
     expect(b.height, await el.innerText()).toBeGreaterThanOrEqual(43.5);
     expect(b.x + b.width, await el.innerText()).toBeLessThanOrEqual(320);
@@ -212,7 +212,7 @@ test('[TRIP-PREP-FIT] keyboard and screen reader reach every box and link; 44 px
     for (const width of [320, 360, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await page.locator('[data-prep]').scrollIntoViewIfNeeded();
-      for (const el of await page.locator('[data-prep] label, [data-prep] a, [data-prep] button').all()) {
+      for (const el of await page.locator('[data-prep] label, [data-prep] a, [data-prep] button:visible').all()) {
         const b = (await el.boundingBox())!;
         const what = `${scheme} ${width}: ${await el.innerText()}`;
         expect(b.height, what).toBeGreaterThanOrEqual(43.5);

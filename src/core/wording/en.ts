@@ -692,7 +692,7 @@ export const W = {
   bikeDetailsLink: 'Bike details',
   // The first-run card on Trip (wish 17; the owner's wording of 9 Nov 2026). Its other words load with the tools (en-hint.ts).
   bikeHintTitle: 'Design your bike',
-  bikeHintBody: "The app's answers are more accurate when it knows your bike's size and frame type.",
+  bikeHintBody: 'Bike size and frame type improve estimates.',
   bikeHintLater: 'Later',
   bikeHintLaterName: 'Later: show this smaller',
 
@@ -753,7 +753,8 @@ export const W = {
   appTripGoLater: 'Test it in flight mode, then open En route.',
   appTripOpenAhead: 'Open En route',
   appTripOpenBagPlanner: 'Open the full Bag planner',
-  appTripDetails: 'Trip details',
+  appTripDetails: 'Change/Add trip details',
+  appTripDetailsHelp: 'Trip details',
   // With a trip, the line starts with its date (or 'No date yet') and nights, 'day ride' for none (the owner's ruling A of 15 Nov 2026,
   // TRIP-DETAILS-ALL; the coordinator's ruling on review m-4 of PR 177).
   appTripDetailsLine: (pace: string, kph: string, stay: string, start: string, day?: string, nights?: number | null): string => `${day ? `${day} · ${nights ? `${nights} ${nights === 1 ? 'night' : 'nights'}` : 'day ride'} · ` : ''}${pace} · ${kph} km/h · ${stay} · start ${start}`,

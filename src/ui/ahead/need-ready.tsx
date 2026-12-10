@@ -3,6 +3,8 @@
 // it ends Ahead reads again. A chunk of its own: only a rider who has not run Get ready offline loads it.
 import { W } from '../../core/wording/en.ts';
 import { TR } from '../../core/wording/en-trip.ts';
+import { appTripPrepareHelp } from '../../core/wording/en-trip-fields.ts';
+import { InfoHelp } from '../info-help.tsx';
 import { NotSaved, RunProgress, usePrepareRun } from '../trip/run.tsx';
 import type { AheadActions } from './actions.ts';
 
@@ -12,17 +14,19 @@ export function NeedReady({ actions, failed, before = true }: { actions: AheadAc
   const missing = run.reports ? run.reports.filter((s) => !s.ok) : failed;
   return (
     <>
-      <p>
+      <div class="with-info">
         {/* While a run is going (here or on Trip), a tap joins it: never a second run (review of PR 73, I1). */}
         <button type="button" class="btn btn-primary" onClick={() => void run.go()} aria-busy={run.progress ? 'true' : undefined}>
           {run.failure || missing.length > 0 ? W.appTripRetryButton : W.appTripGetReadyButton}
         </button>
-      </p>
-      <p class="muted" data-prepare-line>{TR.appTripPrepareLine}</p>
+        <InfoHelp title={appTripPrepareHelp}>
+          <p>{TR.appTripPrepareLine}</p>
+          {before ? <p>{W.appAheadNeedUntil}</p> : null}
+        </InfoHelp>
+      </div>
       <RunProgress run={run} />
       {/* Without the card's own title (no longer before Get ready), "Not saved" is its title, in ahead.tsx. */}
       {run.progress ? null : <NotSaved failed={missing} head={before} />}
-      {before ? <p class="muted">{W.appAheadNeedUntil}</p> : null}
     </>
   );
 }

@@ -104,8 +104,10 @@ export function FinderScreen({ back }: { back: boolean }) {
       <button type="button" class="btn btn-primary bf-show" onClick={show}>{FN.show}</button>
       {full && fits ? (
         <section class="bf-results" aria-labelledby="bf-results-title">
-          <h3 id="bf-results-title" tabIndex={-1} ref={heading}>{FN.results}</h3>
-          <p class="muted">{FN.order}</p>
+          <div class="with-info">
+            <h3 id="bf-results-title" tabIndex={-1} ref={heading}>{FN.results}</h3>
+            <InfoHelp title={FN.results}><p>{FN.order}</p><p>{FN.frame}</p></InfoHelp>
+          </div>
           <ol class="bf-list">
             {fits.map((f) => (
               <li key={f.type} class="bf-type" data-finder-type={f.type}>
@@ -123,7 +125,6 @@ export function FinderScreen({ back }: { back: boolean }) {
               </li>
             ))}
           </ol>
-          <p class="muted bf-frame">{FN.frame}</p>
           <p class="muted bf-add"><a href={bikeDetailsHref('new', 'tools')}>{FN.add}</a> {FN.addAfter}</p>
           <button type="button" class="btn bf-again" onClick={startAgain}>{FN.again}</button>
         </section>

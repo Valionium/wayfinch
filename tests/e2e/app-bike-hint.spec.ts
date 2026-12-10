@@ -26,7 +26,6 @@ test('[HINT-NEW] a new rider\'s Trip: the card first, about 200 px, with the Rou
   app = await loadApp(page);
   const card = page.getByRole('region', { name: 'Design your bike' });
   await expect(card).toBeVisible();
-  await expect(card).toContainText("The app's answers are more accurate when it knows your bike's size and frame type.");
   await expect(page.locator('.trip-main > *').first()).toHaveClass(/bike-hint/);
   const box = (await card.boundingBox())!;
   expect(box.height).toBeLessThanOrEqual(230);
@@ -41,6 +40,14 @@ test('[HINT-NEW] a new rider\'s Trip: the card first, about 200 px, with the Rou
   }
   expect(await page.locator('[role=dialog], dialog[open]').count()).toBe(0);
   expect(await page.evaluate(() => document.activeElement === document.body || document.activeElement === null)).toBe(true);
+  const help = card.getByRole('dialog', { name: 'Design your bike', includeHidden: true });
+  const opener = card.getByRole('button', { name: 'Design your bike' });
+  await expect(help).toBeHidden();
+  await opener.click();
+  await expect(help).toBeVisible();
+  await expect(help).toContainText('Bike size and frame type improve estimates.');
+  await help.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(opener).toBeFocused();
   expect(await noSideways(page)).toBe(true);
   const results = await new AxeBuilder({ page }).include('.bike-hint').analyze();
   expect(results.violations.map((v) => v.id)).toEqual([]);

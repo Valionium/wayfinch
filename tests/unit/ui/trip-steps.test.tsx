@@ -212,7 +212,7 @@ describe('The trip line and the trip details (guided Trip design §2.1, §2.2)',
 });
 
 describe("Trip details holds the trip's details (the owner's ruling A of 15 Nov 2026)", () => {
-  const detailsLine = () => host.querySelector<HTMLElement>('[data-trip-details] .trip-details-line .muted')!.textContent;
+  const detailsLine = () => host.querySelector<HTMLDialogElement>('[data-trip-details] dialog')!.querySelector('p')!.textContent;
   const nightsWord = (n: number) => `${n} ${n === 1 ? 'night' : 'nights'}`;
 
   test('[TRIP-DETAILS-ALL] the folded line names the date, the nights, pace, speed, stay and start; open, the date and the nights come first, with their own lines', async () => {

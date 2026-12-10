@@ -6,6 +6,7 @@ import { TR } from '../../core/wording/en-trip.ts';
 import { appTripPrepareHelp, TF } from '../../core/wording/en-trip-fields.ts';
 import { askForHomeScreen } from '../install.ts';
 import { InfoHelp } from '../info-help.tsx';
+import { railSignal } from '../wide/wide.ts';
 import { BeforeYouGo, PrepBeside } from './prep.tsx';
 import { labelOf, NotSaved, RunProgress, usePrepareRun } from './run.tsx';
 import { savedLine } from './saved-line.ts';
@@ -30,7 +31,15 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
   const { progress, reports } = run;
   const prepareButton = useRef<HTMLButtonElement>(null);
   // While a run is going (started here, on Ahead, or before the step was folded), a tap joins it: never a second run.
-  const go = (): void => { onRun?.(); void run.go(); };
+  const go = (): void => {
+    if (!railSignal.value && typeof matchMedia === 'function') {
+      prepareButton.current?.closest('.trip-step')?.scrollIntoView({
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      });
+    }
+    onRun?.();
+    void run.go();
+  };
 
   const steps = reports ?? snap.prepared?.steps ?? null;
   const failed = steps?.filter((s) => !s.ok) ?? [];
@@ -48,23 +57,27 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
   const verb = snap.prepared === null && reports === null ? W.appTripGetReadyButton : failed.length > 0 ? W.appTripRetryButton : W.appTripUpdateButton;
   const button = <button ref={prepareButton} type="button" class="btn btn-primary" onClick={go} aria-busy={progress ? 'true' : undefined}>{verb}</button>;
   const leading = lead !== null && !progress && reports === null && run.failure === null;
-  const actions = <div class="with-info">
-    {button}
-    <InfoHelp title={appTripPrepareHelp}>{TR.appTripPrepareLine}</InfoHelp>
-  </div>;
 
   return (
     <div data-getready>
-      {leading ? <div class="trip-added" data-added><p role="status">{lead}</p>{actions}</div> : null}
+      <div class={leading ? 'trip-added' : undefined} data-added={leading ? '' : undefined}>
+        {leading ? <p role="status">{lead}</p> : null}
+        <div class="with-info">
+          {button}
+          <InfoHelp title={appTripPrepareHelp}>
+            <p>{TR.appTripPrepareLine}</p>
+            {line ? null : <p>{TF.appTripNothingSaved}</p>}
+            {snap.storageMb !== null ? <p>{TF.appTripStorage(String(snap.storageMb))}</p> : null}
+            {!progress && saved.length > 0 ? <p>{TF.appTripStepsOk}: {savedLabels}.</p> : null}
+          </InfoHelp>
+        </div>
+      </div>
       {ask ? <p class="notice">{TR.appTripIphoneAsk}</p> : null}
-      {line ? <p class="tool-line">{line}</p> : <p class="muted">{TF.appTripNothingSaved}</p>}
-      {snap.storageMb !== null ? <p class="muted">{TF.appTripStorage(String(snap.storageMb))}</p> : null}
-      {leading ? null : actions}
       <RunProgress run={run} showPartialNotice={!showResult} />
       <p class="visually-hidden" role="status">{result}</p>
       {result ? <PrepareResult text={result} onDismiss={() => prepareButton.current?.focus()} /> : null}
       {progress ? null : <NotSaved failed={failed} />}
-      {!progress && saved.length > 0 ? <p class="muted">{TF.appTripStepsOk}: {savedLabels}.</p> : null}
+      {line ? <p class="tool-line">{line}</p> : null}
       <p class="tool-line">{W.appTripFlightMode}</p>
       <BeforeYouGo snap={snap} />
     </div>

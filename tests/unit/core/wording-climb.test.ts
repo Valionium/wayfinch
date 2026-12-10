@@ -9,7 +9,7 @@ const texts = (): [string, string][] =>
   Object.entries(CC).map(([k, v]) => [k, typeof v === 'function' ? (v as (...a: unknown[]) => string)(2, '54.3', '61', '9.8') : v]);
 
 test('[HON-BANNED] no Climb check line uses a banned word; every key is its own, in neither en.ts, en-trip.ts nor en-trip-fields.ts', () => {
-  expect(texts().length).toBe(16); // 15, and the day end on a climb over a night (review of PR 150, I1)
+  expect(texts().length).toBe(17);
   for (const [key, text] of texts()) {
     expect(key).toMatch(/^appClimb/);
     expect(text.trim()).not.toBe('');

@@ -21,7 +21,7 @@ import './ahead.css';
 const NeedReady = lazy(() => import('./need-ready.tsx').then((m) => m.NeedReady));
 
 // What En route will show, with no route: two lines of a chunk of their own (AH-EMPTY); the button under them is here.
-const EmptyLines = lazy(() => import('./empty.tsx').then((m) => m.EmptyLines), () => null);
+const EmptyHelp = lazy(() => import('./empty.tsx').then((m) => m.EmptyHelp), () => null);
 
 /** Scrolls `view` (else `id`) to the top and focuses `id`'s button; with no `id`, `view` itself takes the focus. */
 function focusShown(id: string, view?: string): void {
@@ -194,9 +194,9 @@ function NoRoute({ view, actions }: { view: Extract<AheadView, { kind: 'no-route
         </>
       ) : (
         // What En route is for, before there is a route (owner's finding M, 8 Nov 2026).
-        <div class="ah-empty" data-empty>
-          <EmptyLines />
-          <p><a class="btn btn-primary" href="#/trip">{W.appAheadToTrip}</a></p>
+        <div class="ah-empty with-info" data-empty>
+          <a class="btn btn-primary" href="#/trip">{W.appAheadToTrip}</a>
+          <EmptyHelp />
         </div>
       )}
       <ChipRow shown={['emergency']} open={open ? 'emergency' : null} onOpen={(c) => setOpen(c !== null)} />

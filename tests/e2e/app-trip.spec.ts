@@ -320,7 +320,7 @@ test('[TRIP-ROUTE-NAME] a long route name with no spaces wraps wherever Trip sho
   await removing.getByRole('button', { name: 'Keep it', exact: true }).click();
   await expect(removing).toHaveCount(0);
   // Trip details open.
-  await page.locator('[data-trip-details]').getByRole('button', { name: 'Trip details', exact: true }).click();
+  await page.locator('[data-trip-details]').getByRole('button', { name: 'Change/Add trip details', exact: true }).click();
   await expect(page.locator('#trip-nights')).toBeVisible();
   await fits('Trip details open');
   // The Route step open: the route that is kept, then the question before another replaces it.

@@ -4,8 +4,8 @@
 // they were, to make room on the first screen for Remove this trip (owner's wish, 9 November 2026). They follow the same rules as
 // en.ts: the banned-words test reads this object too (tests/unit/core/wording-remove.test.ts).
 
-export const appTripPrepareHelp = 'What gets saved for offline use?';
 export const appAbHelp = 'Choosing start and end points';
+export const appTripPrepareHelp = 'What gets saved for offline use?';
 
 export const TF = {
   appTripDeparture: 'Departure date',
@@ -27,7 +27,7 @@ export const TF = {
   appTripStopNight: (name: string | null, night: number, was?: boolean): string => `${name ?? 'No stop'} (${was ? 'was ' : ''}night ${night})`,
   appTripDayUneven: (day: number, km: string, long: boolean): string => `day ${day} (${km} km) is much ${long ? 'longer' : 'shorter'} than an even day`,
   // the line after a route is added, only Add a route's chunk says it (moved word for word from en.ts to keep the first screen at main's figure)
-  appTripNextGetReady: 'Next: Prepare this route, so En route can show water, food, sleep and weather.',
+  appTripNextGetReady: 'Next: Prepare this route to use En route offline.',
   appTripPace: 'Pace',
   appTripFlatKph: 'Flat speed, unloaded (km/h)',
   appTripStay: 'Stay type',

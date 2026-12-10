@@ -67,7 +67,7 @@ describe('the card on Trip', () => {
     expect(box.getAttribute('aria-labelledby')).toBe(heading.id);
     expect(box.textContent).toContain(W.bikeHintBody);
     expect(W.bikeHintTitle).toBe('Design your bike');
-    expect(W.bikeHintBody).toBe("The app's answers are more accurate when it knows your bike's size and frame type.");
+    expect(W.bikeHintBody).toBe('Bike size and frame type improve estimates.');
     // The drawing is the typical one, unpainted, and a tap on it opens Look, as today; Make it yours opens Bike details at its top, where
     // frame style and size are entered (the owner's ruling of 9 Nov 2026: "Open it at size and frame type").
     expect(box.querySelector('.bk-paint')).toBeNull();
@@ -401,10 +401,11 @@ describe('try a colour on the card', () => {
     expect(HN.hintTryColour).toBe('Try a colour');
     expect(dots().map((b) => b.getAttribute('aria-label'))).toEqual(['Teal', 'Red', 'Blue', 'Yellow', 'Black']);
     expect(dots().every((b) => b.getAttribute('aria-pressed') === 'false' && b.type === 'button')).toBe(true);
-    // the row comes after the sentence and before Make it yours and Later
-    const sentence = [...card()!.querySelectorAll('p')].find((p) => p.textContent === W.bikeHintBody)!;
-    expect(sentence.compareDocumentPosition(row!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(row!.compareDocumentPosition(card()!.querySelector('.bike-hint-acts')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const actions = card()!.querySelector('.bike-hint-acts')!;
+    const help = actions.querySelector('dialog')!;
+    expect(help.open).toBe(false);
+    expect(help.textContent).toContain(W.bikeHintBody);
+    expect(row!.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(document.activeElement).toBe(document.body);
   });
 

@@ -3,6 +3,7 @@
 // (tests/unit/core/wording-enroute.test.ts).
 
 export const E = {
-  emptyWhat: 'En route shows the next water, food and places to sleep along your route, with the weather and daylight on the way.',
-  emptyOffline: 'It works offline, from what Prepare this route saves on this phone.',
+  emptyWhat: 'See water, food, sleep stops, weather and daylight along your route.',
+  emptyHelp: 'What En route shows',
+  emptyOffline: 'Prepare the route to use En route offline.',
 };

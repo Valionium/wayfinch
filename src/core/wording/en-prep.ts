@@ -3,6 +3,7 @@
 
 export const PR = {
   prepTitle: 'Before you leave',
+  prepHelp: 'About the checklist',
   prepIntro: 'Your own list for this route. Ticks stay on this phone.',
   prepKit: 'Pack a repair kit that fits your bike. Bike care lists one under Roadside repairs, What to carry.',
   prepCharge: "Charge what runs on a battery: lights, phone, power bank, and the bike's own if it has one. Switch the lights on once.",
