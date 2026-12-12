@@ -136,34 +136,35 @@ export function TripScreen({ services }: { services: TripServices }) {
 
   const bike = bikeSource.value;
   const offer = installOffer.value;
-  const trip = snap?.trip ?? null;
+  const trip = snap?.trip;
+  const hasTrip = !!trip;
   // Get ready offline is done once a run ended with every step through; one with a step missing stays the step to do.
-  const readyDone = snap?.prepared ? snap.prepared.steps.every((x) => x.ok) : false;
+  const readyDone = !!snap?.prepared?.steps.every((x) => x.ok);
   // Bags is done once the bag planner holds a plan for this trip's nights (sweep of 14 Nov 2026, #5; review M3): its line is the
   // Tools card's. A plan made for other nights is not this trip's.
-  const nights = trip && snap ? snap.settings.nights ?? suggestedNights(trip) : null;
+  const nights = snap?.trip ? snap.settings.nights ?? suggestedNights(snap.trip) : null;
   const plan = nights !== null && bike.summary && !('empty' in bike.summary) && bike.summary.nights === nights ? bike.summary : null;
   const suggested: StepName = snap?.running && trip ? 'go' : !trip ? 'route' : !readyDone ? 'getready' : plan ? 'go' : 'bags';
   // Only Get ready offline and Bags need a route (design §2.2).
-  const openStep: StepName = chosen !== null && (trip !== null || chosen === 'route' || chosen === 'go') ? chosen : suggested;
+  const openStep: StepName = chosen && (hasTrip || chosen === 'route' || chosen === 'go') ? chosen : suggested;
   const stateOf = (name: StepName, done: boolean): StepState => (done ? 'done' : name === suggested ? 'next' : 'later');
   const choose = (name: StepName) => () => { focusTo.current = name; setChosen(name); };
-  const line = snap ? tripLineOf(trip, localIsoDate(snap.now, snap.zone)) : null;
+  const line = snap ? tripLineOf(snap.trip, localIsoDate(snap.now, snap.zone)) : null;
   const goLink = <p><a class="btn btn-primary" href="#/ahead">{W.appTripOpenAhead}</a></p>;
   return (
     <div class="trip" aria-busy={!snap || undefined} data-trip-loaded={snap ? 'true' : undefined} data-trip-drop ref={zone}>
       {/* Two panes on a wide screen: the bike, the trip line and the steps; then the route's summary (design §2.2). */}
       <div class="trip-main">
-        <TripBike bike={bike} trip={snap ? trip !== null : null} />
+        <TripBike bike={bike} trip={snap ? hasTrip : null} />
         {line ? <p class="trip-line" data-trip-line><strong>{line.name}</strong>{line.when ? <span>{line.when}</span> : null}
           {trip ? <button type="button" class="trip-step-change" onClick={() => setDetails(++asks)}>{W.appTripChangeDate}</button> : null}</p> : null}
         {/* The shell says it already when the browser refuses storage outright; once is enough. */}
         {snap && !snap.available && !degradedSignal.value.includes('storageBlocked') ? <p class="notice" role="status">{W.appStorageBlocked}</p> : null}
         {snap ? <ol class="trip-steps-list" aria-label={W.appTripStepsLabel} ref={list}>
           <Step
-            name="route" n={1} title={W.appTripStepRoute} state={stateOf('route', trip !== null)} open={openStep === 'route'} canOpen onOpen={choose('route')}
+            name="route" n={1} title={W.appTripStepRoute} state={stateOf('route', hasTrip)} open={openStep === 'route'} canOpen onOpen={choose('route')}
             line={trip ? routeDoneLine(trip) : null}
-            below={snap ? (
+            below={(
               // With a trip, departure date and nights are the first fields (TRIP-DETAILS-ALL).
               <div class="trip-details" data-trip-details>
                 <div class="with-info">
@@ -178,24 +179,24 @@ export function TripScreen({ services }: { services: TripServices }) {
                 {details && trip ? <TripSettings services={services} snap={snap} reload={reload} part="when" focusDate={details} /> : null}
                 {details ? <TripSettings services={services} snap={snap} reload={reload} part="details" /> : null}
               </div>
-            ) : null}
-            beside={snap?.trip ? <TripSettings services={services} snap={snap} reload={reload} part="remove" /> : null}
+            )}
+            beside={hasTrip ? <TripSettings services={services} snap={snap} reload={reload} part="remove" /> : null}
           >
             <AddRoute services={services} snap={snap} reload={reload} dropped={dropped} onDropTaken={() => setDropped(null)} onAdded={(said) => { setAdded(said); setChosen(null); }} />
           </Step>
           <Step
-            name="getready" n={2} title={W.appTripGetReadyTitle} state={stateOf('getready', readyDone)} open={openStep === 'getready'} canOpen={trip !== null}
-            onOpen={choose('getready')} change={W.appTripUpdateButton} line={runningSignal.value ? W.appTripWorking : readyDone && snap ? savedLine(snap) : W.appTripGetReadyLater}
-            below={trip && snap?.nothingSaved ? <p class="notice trip-need" data-need>{W.appAheadNeedTitle}</p> : null} beside={snap?.trip ? <GetReady snap={snap} /> : null}
+            name="getready" n={2} title={W.appTripGetReadyTitle} state={stateOf('getready', readyDone)} open={openStep === 'getready'} canOpen={hasTrip}
+            onOpen={choose('getready')} change={W.appTripUpdateButton} line={runningSignal.value ? W.appTripWorking : readyDone ? savedLine(snap) : W.appTripGetReadyLater}
+            below={hasTrip && snap.nothingSaved ? <p class="notice trip-need" data-need>{W.appAheadNeedTitle}</p> : null} beside={hasTrip ? <GetReady snap={snap} /> : null}
           >
-            {snap?.trip ? (
+            {trip ? (
               <GetReady
-                key={lineKey(snap.trip.route)} services={services} snap={snap} reload={reload} lead={added}
+                key={lineKey(trip.route)} services={services} snap={snap} reload={reload} lead={added}
                 onRun={() => { setAdded(null); setChosen('getready'); }}
               />
             ) : null}
           </Step>
-          <Step name="bags" n={3} title={W.appTripStepBags} state={stateOf('bags', plan !== null)} open={openStep === 'bags'} canOpen={trip !== null} onOpen={choose('bags')}
+          <Step name="bags" n={3} title={W.appTripStepBags} state={stateOf('bags', plan !== null)} open={openStep === 'bags'} canOpen={hasTrip} onOpen={choose('bags')}
             line={plan ? W.tyreBagCardLine(plan.bags.count, plan.weight.carriedKg) : W.appTripBagsLater}
           >
             {services.handOff ? <PlanBags handOff={services.handOff} /> : null}

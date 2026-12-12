@@ -3,6 +3,11 @@
 // for En route's Emergency link and its answers from km 0). Moved from en.ts as they were. They follow the same rules as en.ts:
 // the banned-words test reads this object too (tests/unit/core/wording-trip.test.ts).
 
+export const appTripStepPlaces = 'Map data and places';
+export const appTripStepSave = 'Saving';
+export const appTripProgress = (n: number, total: number, name: string, done = 0, parts = 0): string =>
+  `Step ${n} of ${total}: ${name}${parts > 1 ? ` — ${done} of ${parts}` : ''}`;
+
 export const TR = {
   appTripKeepFreshWhy: 'Updates only the weather, when the app opens with signal and a newer forecast exists. Places update only when you ask.',
   appAbNote: 'Open-Meteo searches towns. Photon (OpenStreetMap) searches addresses and places. Wayfinch discards queries. The bike router receives both points.',

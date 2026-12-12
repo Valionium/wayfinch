@@ -8,10 +8,9 @@ import type { AheadActions, AheadTrip, Town } from './actions.ts';
 
 export function PositionLine({ v, onShare }: { v: AheadTrip; onShare: () => void }) {
   const line = v.screen.positionLine;
-  if (line === null) return null;
   return (
-    <p class="ah-position" data-position-line>
-      <span>{line}</span>
+    <p class="ah-position" data-position-line={line !== null || undefined}>
+      <span>{line ?? W.appAheadPositionPrompt}</span>
       {v.screen.shareText !== null ? <> <button type="button" class="btn" onClick={onShare}>{W.appAheadShare}</button></> : null}
     </p>
   );
@@ -29,7 +28,6 @@ export function PositionControls({ v, actions, pickerOpen, onPicker, pickerUse, 
   const watching = state.kind === 'watching';
   return (
     <div class="ah-position-controls">
-      {!v.confirmed ? <p class="ah-position">{W.appAheadPositionPrompt}</p> : null}
       <div class="row">
         <button type="button" class="btn btn-primary" data-update-position onClick={async () => { if (await actions.updatePosition()) onFixKept(); }} aria-busy={watching ? 'true' : undefined}>
           {W.appAheadUpdatePosition}
