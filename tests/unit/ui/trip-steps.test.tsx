@@ -12,6 +12,7 @@ import { BD } from '../../../src/core/wording/en-beds.ts';
 import { pointAtRouteKm } from '../../../src/core/geo/project.ts';
 import { placeAt } from '../../fixtures/places.ts';
 import { showKm } from '../../../src/core/wording/en.ts';
+import { appTripProgress, appTripStepPlaces } from '../../../src/core/wording/en-trip.ts';
 import { W } from '../../../src/core/wording/en.ts';
 import { TF } from '../../../src/core/wording/en-trip-fields.ts';
 import type { StepName, StepReport } from '../../../src/data/prepare.ts';
@@ -81,6 +82,22 @@ function preparing(seen: string[] = []): Partial<TripServices> {
 }
 
 const services = (over: Partial<TripServices> = {}): TripServices => ({ ...browserTripServices(() => NOW), ...over });
+
+test('[TRIP-FIRST] waits for the saved route before showing the Trip steps', async () => {
+  const svc = services();
+  const route = await routeFromGpx(await fixtureGpx('loop'), 'loop.gpx', svc.parseXml);
+  await svc.addRoute(route, null);
+  const snapshot = await svc.load();
+  expect(snapshot.trip).not.toBeNull();
+  let finish!: (value: typeof snapshot) => void;
+  const loading = new Promise<typeof snapshot>((resolve) => { finish = resolve; });
+  act(() => render(<TripScreen services={{ ...svc, load: () => loading }} />, host));
+  expect(host.querySelector('.trip')?.getAttribute('aria-busy')).toBe('true');
+  expect(openSteps()).toEqual([]);
+  await act(async () => finish(snapshot));
+  expect(host.querySelector('[data-step="route"]')?.getAttribute('data-state')).toBe('done');
+  expect(openSteps()).toEqual(['getready']);
+});
 
 async function show(svc: TripServices = services()): Promise<TripServices> {
   act(() => render(null, host));
@@ -388,7 +405,7 @@ describe('The message after a route is added (owner\'s item 2)', () => {
     expect([...step('getready').querySelectorAll('button')].filter((b) => b.textContent === W.appTripGetReadyButton)).toHaveLength(1);
     await click(buttonIn(said, W.appTripGetReadyButton));
     await until(() => text().includes('12 places'), 'the result');
-    expect(seen.some((t) => t.includes(W.appTripProgress(2, 6, W.appTripStepPlaces)))).toBe(true);
+    expect(seen.some((t) => t.includes(appTripProgress(2, 6, appTripStepPlaces)))).toBe(true);
   });
 
   test('[TRIP-ADDED-NEXT] a replaced route says so with the same next step', async () => {
@@ -601,14 +618,14 @@ describe('What the review of PR 73 found', () => {
     const g = gated();
     await withRoute(services(g.svc));
     await click(buttonIn(step('getready'), W.appTripGetReadyButton));
-    await until(() => text().includes(W.appTripProgress(2, 6, W.appTripStepPlaces)), 'the progress');
+    await until(() => text().includes(appTripProgress(2, 6, appTripStepPlaces)), 'the progress');
     await click(buttonIn(step('bags'), W.appTripStepBags));
     expect(openSteps()).toEqual(['bags']);
     // Folded, the step says it is working, not what it will do.
     expect(step('getready').textContent).toContain(W.appTripWorking);
     await click(buttonIn(step('getready'), W.appTripGetReadyTitle));
     await until(() => step('getready').querySelector('[data-getready]') !== null, 'the step again');
-    expect(step('getready').textContent).toContain(W.appTripProgress(2, 6, W.appTripStepPlaces));
+    expect(step('getready').textContent).toContain(appTripProgress(2, 6, appTripStepPlaces));
     for (const b of [...step('getready').querySelectorAll('button')].filter((x) => x.getAttribute('aria-busy') === 'true')) await click(b);
     g.release();
     await until(() => text().includes('12 places'), 'the result');
@@ -619,14 +636,14 @@ describe('What the review of PR 73 found', () => {
     const g = gated();
     const svc = await withRoute(services(g.svc));
     await click(buttonIn(step('getready'), W.appTripGetReadyButton));
-    await until(() => text().includes(W.appTripProgress(2, 6, W.appTripStepPlaces)), 'the progress');
+    await until(() => text().includes(appTripProgress(2, 6, appTripStepPlaces)), 'the progress');
     const { NeedReady } = await import('../../../src/ui/ahead/need-ready.tsx');
     const other = document.createElement('div');
     document.body.append(other);
     let retried = 0;
     const actions = { getReady: svc.prepare, retry: async () => { retried += 1; } } as unknown as Parameters<typeof NeedReady>[0]['actions'];
     await act(async () => { render(<NeedReady actions={actions} failed={[]} />, other); });
-    expect(other.textContent).toContain(W.appTripProgress(2, 6, W.appTripStepPlaces));
+    expect(other.textContent).toContain(appTripProgress(2, 6, appTripStepPlaces));
     await click(other.querySelector('button')!);
     g.release();
     await until(() => text().includes('12 places'), 'the result');

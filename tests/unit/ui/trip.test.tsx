@@ -9,7 +9,7 @@ import { buildScreen } from '../../../src/core/screen/screen.ts';
 import { planStages } from '../../../src/core/route/stages.ts';
 import { W } from '../../../src/core/wording/en.ts';
 import { AB } from '../../../src/core/wording/en-plan.ts';
-import { TR } from '../../../src/core/wording/en-trip.ts';
+import { appTripProgress, appTripStepPlaces, appTripStepSave, TR } from '../../../src/core/wording/en-trip.ts';
 import { TF } from '../../../src/core/wording/en-trip-fields.ts';
 import { HO } from '../../../src/core/wording/en-handoff.ts';
 import { TK } from '../../../src/core/wording/en-track.ts';
@@ -462,7 +462,7 @@ describe('Settings and Get ready (spec sections 3.3 and 9.4)', () => {
     expect(text()).toContain(W.appTripFlightMode);
     await click(button(W.appTripGetReadyButton));
     await until(() => text().includes('1,214 places'), 'the result');
-    expect(seen.some((t) => t.includes(W.appTripProgress(2, 6, W.appTripStepPlaces)))).toBe(true);
+    expect(seen.some((t) => t.includes(appTripProgress(2, 6, appTripStepPlaces)))).toBe(true);
     expect(seen.some((t) => t.includes(W.appPrepHeightsNotice))).toBe(true);
     expect(text()).toContain('1,214 places (map data of 25 Oct), weather to Friday (fetched 2 h ago)');
     expect(button(W.appTripUpdateButton)).toBeDefined();
@@ -478,7 +478,7 @@ describe('Settings and Get ready (spec sections 3.3 and 9.4)', () => {
     const help = host.querySelector<HTMLDialogElement>('[data-getready] dialog')!;
     expect(help.open).toBe(false);
     const ok = [...help.querySelectorAll('p')].find((p) => p.textContent?.startsWith(TF.appTripStepsOk))!.textContent!;
-    expect(ok).not.toContain(W.appTripStepSave);
+    expect(ok).not.toContain(appTripStepSave);
   });
 
   test('[TRIP-PREP-RESULT] a partial run shows saved and missing items and lets the rider retry', async () => {
@@ -500,7 +500,7 @@ describe('Settings and Get ready (spec sections 3.3 and 9.4)', () => {
     expect(notice.textContent).toContain('Saved');
     expect(notice.textContent).toContain('Still to download');
     expect(notice.textContent).toContain(TR.appTripStepWeather);
-    expect(notice.textContent).toContain(W.appTripStepPlaces);
+    expect(notice.textContent).toContain(appTripStepPlaces);
     const retry = button(W.appTripRetryButton);
     expect(retry.disabled).toBe(false);
     for (const b of host.querySelectorAll('button')) expect(b.disabled, b.textContent ?? '').toBe(false);

@@ -35,8 +35,6 @@ const TEMPLATE_ARGS: Record<string, unknown[][]> = {
   appTripProfileLabel: [[112, 641]],
   appTripMapDate: [['28 Oct', true], ['28 Oct', false]],
   appTripNightsSuggested: [[2]],
-  appTripProgress: [[2, 6, 'Map data and places']],
-  appTripProgressPart: [[12, 340]],
   appTripPlaces: [['1,214'], ['1']],
   appTripWeatherTo: [['Friday']],
   appTripFetched: [['2 h ago']],

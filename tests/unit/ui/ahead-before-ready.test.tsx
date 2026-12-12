@@ -5,6 +5,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { W } from '../../../src/core/wording/en.ts';
+import { appTripProgress, appTripStepPlaces } from '../../../src/core/wording/en-trip.ts';
 import type { StepReport } from '../../../src/data/prepare.ts';
 import { browserAhead } from '../../../src/ui/shell-actions.ts';
 import type { AheadActions, AheadTrip } from '../../../src/ui/ahead/actions.ts';
@@ -76,8 +77,8 @@ describe('Ahead before Prepare this route', () => {
     await show(trip(viewOf(bare())), { ...actions, getReady });
     await until(() => host.querySelector('[data-need-ready] button') !== null, 'the card');
     await click(buttonNamed(W.appTripGetReadyButton, host.querySelector('[data-need-ready]')!));
-    await until(() => text().includes(W.appTripProgress(2, 6, W.appTripStepPlaces)), 'the progress');
-    expect(text()).toContain(W.appTripProgressPart(3, 14));
+    await until(() => text().includes(appTripProgress(2, 6, appTripStepPlaces)), 'the progress');
+    expect(text()).toContain('Step 2 of 6: Map data and places — 3 of 14');
     expect(text()).toContain(W.appTripWorking);
     finish();
     await until(() => calls.some(([n]) => n === 'retry'), 'the read after it');
@@ -101,7 +102,7 @@ describe('What the review of PR 73 found', () => {
     await click(buttonNamed(W.appTripGetReadyButton, host.querySelector('[data-need-ready]')!));
     await until(() => text().includes(W.appTripMissingHeading), 'the steps not saved');
     const card = host.querySelector('[data-need-ready]')!;
-    expect(card.textContent).toContain(W.appTripStepPlaces);
+    expect(card.textContent).toContain(appTripStepPlaces);
     expect(card.textContent).toContain(W.appPrepNoConnection);
     expect(card.textContent).toContain(W.appPrepNoSignal);
     expect(buttonNamed(W.appTripRetryButton, card)).toBeDefined();

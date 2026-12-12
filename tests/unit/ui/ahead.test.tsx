@@ -375,6 +375,7 @@ describe('cards', () => {
     const kmField = () => host.querySelector<HTMLInputElement>('#ah-picker input[type=number]');
     await show(none, actions);
     expect(kmField()).toBeNull();
+    expect(text()).toContain('Where are you on the route?');
     expect(host.querySelectorAll('[data-card]')).toHaveLength(6);
     expect(host.querySelector('[data-update-position]')).not.toBeNull();
     // Being typed into: a fix arriving then leaves the picker and the typing alone.
@@ -382,6 +383,7 @@ describe('cards', () => {
     kmField()!.focus();
     await typeInto(kmField()!, '4');
     await act(async () => { render(<AheadScreen view={found} actions={actions} />, host); });
+    expect(text()).not.toContain('Where are you on the route?');
     expect(kmField()?.value).toBe('4');
   });
 

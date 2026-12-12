@@ -8,10 +8,9 @@ import type { AheadActions, AheadTrip, Town } from './actions.ts';
 
 export function PositionLine({ v, onShare }: { v: AheadTrip; onShare: () => void }) {
   const line = v.screen.positionLine;
-  if (line === null) return null;
   return (
-    <p class="ah-position" data-position-line>
-      <span>{line}</span>
+    <p class="ah-position" data-position-line={line !== null || undefined}>
+      <span>{line ?? W.appAheadPositionPrompt}</span>
       {v.screen.shareText !== null ? <> <button type="button" class="btn" onClick={onShare}>{W.appAheadShare}</button></> : null}
     </p>
   );
