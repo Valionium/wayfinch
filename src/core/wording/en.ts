@@ -168,7 +168,11 @@ export const W = {
   rainPartEvening: 'evening',
   rainChance: (n: number): string => `${n} in 10 forecast scenarios`,
   rainChanceUnderOne: 'under 1 in 10 forecast scenarios',
-  rainKm: (from: number, to: number): string => (from === to ? `km ${from}` : `km ${from}–${to}`),
+  rainKm: (from: number, to: number): string => {
+    const start = showKm(from);
+    const end = showKm(to);
+    return start === end ? `km ${start}` : `km ${start}–${end}`;
+  },
   rainUnderAmount: 'under 0.1 mm/h (one model)',
   rainAmount: (mm: string): string => `${mm} mm/h (one model)`,
   rainLikely: (when: string): string => `Rain likely ${when}`,

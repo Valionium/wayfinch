@@ -391,6 +391,11 @@ function everyString(): { key: string; text: string }[] {
 }
 
 describe('wording', () => {
+  test('[WX-KM-ROUND] a rain range clipped to the route end shows at most one decimal place', () => {
+    expect(W.rainKm(100, 101.29403082622724)).toBe('km 100–101.3');
+    expect(W.rainKm(100, 100.04)).toBe('km 100');
+  });
+
   test('[HON-FIXED] the safety-relevant sentences are fixed, byte for byte', () => {
     expect(W.waterOverDrinkCaution).toBe(
       "You reported drinking more than you were likely losing. Drink to thirst and don't finish heavier than you started.");
