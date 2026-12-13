@@ -56,6 +56,21 @@ for (const [width, height] of SIZES) {
     };
 
     await check('at the top');
+    if (width === 360) {
+      const notice = page.locator('.action-notice');
+      await page.evaluate(() => {
+        const el = document.createElement('span');
+        el.className = 'action-notice';
+        el.dataset.notice = 'This route could not be saved.';
+        el.dataset.error = 'true';
+        document.querySelector('main.screen')!.append(el);
+      });
+      await expect.poll(async () => {
+        const banner = (await page.locator('.update-bar').boundingBox())!;
+        return (await notice.boundingBox())!.y - banner.y - banner.height;
+      }).toBeGreaterThanOrEqual(8);
+      await check('with an action notice');
+    }
     // Make the page long enough to scroll, then scroll well down.
     await page.evaluate(() => { const pad = document.createElement('div'); pad.style.height = '3000px'; document.querySelector('main.screen')!.append(pad); });
     await page.evaluate(() => window.scrollTo(0, 400));

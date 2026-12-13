@@ -1,6 +1,6 @@
 // The route summary (spec section 3.3): distance, climbing, the elevation profile and the stage model's days. What it says about
 // heights and places is only what was done: looked-up heights are credited, a route without them says so.
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { RouteStop } from '../../core/screen/route-stops.ts';
 import { windowKm } from '../../core/engines/day-beds.ts';
 import type { BedChoice, DayBed } from '../../core/engines/day-beds.ts';
@@ -17,7 +17,7 @@ import { TR } from '../../core/wording/en-trip.ts';
 import { BD } from '../../core/wording/en-beds.ts';
 import { TF } from '../../core/wording/en-trip-fields.ts';
 import { CC } from '../../core/wording/en-climb.ts';
-import { Glyph, ICON_WORD, slotsOf } from '../ahead/strip.tsx';
+import { Glyph, ICON_WORD, slotsOf, useStripWidth } from '../ahead/strip.tsx';
 import { bikeSource } from '../bike/live.ts';
 import { Card } from '../card.tsx';
 import { InfoHelp } from '../info-help.tsx';
@@ -66,20 +66,13 @@ const stopWords = (s: RouteStop): string => (s.label ? `${ICON_WORD[s.kind](show
  * the strip groups them. A tap lists a group's stops under the profile; it opens no Ahead card.
  */
 function ProfileStops({ route, stops }: { route: Route; stops: RouteStop[] }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [px, setPx] = useState(230);
+  const { ref, width } = useStripWidth();
   const [picked, setPicked] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const measure = (): void => { const w = box.current?.clientWidth ?? 0; if (w > 0) setPx(w); };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, []);
-  const slots = slotsOf(stops, { startKm: 0, endKm: route.lengthKm }, px);
+  const slots = slotsOf(stops, { startKm: 0, endKm: route.lengthKm }, width);
   const shown = picked === null ? null : slots[picked];
   return (
     <>
-      <div class="trip-profile-stops" ref={box} data-profile-stops>
+      <div class="trip-profile-stops" ref={ref} data-profile-stops>
         {slots.map(({ x, icons: [one, ...rest] }, n) => {
           const y = profileY(route, x * route.lengthKm) ?? PROFILE_BOX.h / 2;
           const more = rest.length ? W.appAheadIconMore(rest.length) : '';

@@ -595,27 +595,39 @@ describe('the strip', () => {
     const s = v.screen.strip;
     expectIconsPlaced(s);
     const food = [...host.querySelectorAll<HTMLButtonElement>('.ah-icon')].find((b) => b.classList.contains('ah-icon-food'))
-      ?? [...host.querySelectorAll<HTMLButtonElement>('.ah-icon-more')].find((b) => /Food/.test(b.getAttribute('aria-label') ?? ''))!;
+      ?? [...host.querySelectorAll<HTMLButtonElement>('.ah-icon-more')].find((b) => b.dataset.kms?.split(' ').includes(String(s.icons.find((icon) => icon.kind === 'food')?.km)))!;
     await click(food);
+    if (food.hasAttribute('aria-expanded')) {
+      await click([...host.querySelectorAll('#ah-strip-stops button')].find((button) => button.textContent?.startsWith('Food')));
+    }
     expect(host.querySelector('[data-card="food"] .ah-toggle')!.getAttribute('aria-expanded')).toBe('true');
-    await click(bands[0]);
+    await click(host.querySelector('.ah-band'));
     expect(host.querySelector('[data-card="weather"] .ah-toggle')!.getAttribute('aria-expanded')).toBe('true');
   });
 
-  test('[AH-STRIP] six places near the start stay in two rows at 360 px; "+N" names them all and opens their cards', async () => {
+  test('[AH-STRIP] a grouped marker reveals its stops without opening a card, then each stop opens its own card', async () => {
     const v = trip(viewOf(rainyStop()));
     const s = v.screen.strip;
     const crowded = [126, 126.5, 127, 127.5, 128, 128.5].map((km, n) => ({ kind: (['water', 'food', 'sleep', 'cover', 'water', 'food'] as const)[n]!, km, opens: (['water', 'food', 'sleep', 'weather', 'water', 'food'] as const)[n]! }));
     await show({ ...v, screen: { ...v.screen, strip: { ...s, icons: crowded } } }, fakeActions().actions);
     expectIconsPlaced({ ...s, icons: crowded });
-    // One button on the line at the first place, its icon and "+5" for the rest; its name says every one of them.
+    // One button on the line at the first place, its icon and "+5" for the rest.
     const more = host.querySelector<HTMLButtonElement>('.ah-icon-more')!;
     expect(more.textContent).toBe('+5');
     expect(more.classList.contains('ah-icon-water')).toBe(true);
     expect(more.querySelector('svg')).not.toBeNull();
-    expect(more.getAttribute('aria-label')).toBe('Water at km 126, +5: Food at km 126.5, Sleep place at km 127, Cover at km 127.5, Water at km 128, Food at km 128.5');
+    expect(more.getAttribute('aria-label')).toBe('Water at km 126, +5');
     await click(more);
-    for (const c of ['food', 'sleep', 'weather', 'water']) expect(host.querySelector(`[data-card="${c}"] .ah-toggle`)!.getAttribute('aria-expanded'), c).toBe('true');
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    const stops = host.querySelector('#ah-strip-stops')!;
+    expect(stops.hasAttribute('hidden')).toBe(false);
+    expect(stops.querySelectorAll('button')).toHaveLength(6);
+    expect(host.querySelector('[data-card="food"] .ah-toggle')!.getAttribute('aria-expanded')).toBe('false');
+    await click(stops.querySelectorAll('button')[1]);
+    expect(host.querySelector('[data-card="food"] .ah-toggle')!.getAttribute('aria-expanded')).toBe('true');
+    expect(host.querySelector('[data-card="sleep"] .ah-toggle')!.getAttribute('aria-expanded')).toBe('false');
+    await click(more);
+    expect(stops.hasAttribute('hidden')).toBe(true);
   });
 
   test('[AH-STRIP-LINE] the owner\'s day: the places spread along the line, the Sleep card\'s place at the end, nothing bunched at the left', async () => {
