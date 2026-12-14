@@ -188,7 +188,7 @@ export function RouteStrip({ strip, bike, onOpen, onSetPosition, stopsLater = fa
                 <button
                   key={i} type="button" class={`ah-icon ah-icon-${one!.kind}${more && ' ah-icon-more'}`} data-km={one!.km}
                   data-kms={more ? [one!, ...rest].map((icon) => icon.km).join(' ') : undefined} style={{ left: pct(x) }}
-                  aria-label={more ? `${label}, ${more}` : label}
+                  aria-label={more ? `${label}, ${more}: ${rest.map(iconWord).join(', ')}` : label}
                   aria-expanded={more ? picked === one!.km : undefined} aria-controls={more ? 'ah-strip-stops' : undefined}
                   onClick={() => { if (more) setPicked(picked === one!.km ? null : one!.km); else onOpen(one!.opens as CardName); }}
                 >

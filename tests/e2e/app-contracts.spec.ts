@@ -176,6 +176,44 @@ test('[LC-BACK] in the home-screen app, Back to Wayfinch is always at the top an
   expect(new URL(page.url()).pathname).toBe('/');
 });
 
+test('[LC-BACK] returns to Wayfinch when Back first lands on another planner history entry', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/#/tools' });
+  await Promise.all([
+    page.waitForURL(`${app.origin}/tools/bags/`),
+    page.evaluate(() => location.assign('/tools/bags/')),
+  ]);
+  await ready(page);
+  expect(new URL(await page.evaluate(() => document.referrer)).pathname).toBe('/');
+  await page.evaluate(() => history.pushState(null, '', '#planner-entry'));
+  await page.locator('#backToWayfinch').click();
+  await expect(page).toHaveURL(`${app.origin}/#/tools`);
+});
+
+test('the kit lists distinct food durations and updates the carried volume', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/tools/bags/' });
+  await ready(page);
+  await page.evaluate("S.nights=0; S.foodMode=2; chooseKitItem('food',true); go(3)");
+  const food = page.locator('#kitList [data-k="food"]');
+  const choices = food.locator('.foodsel button');
+  await expect(food).toContainText('(1 day)');
+  await expect(choices).toHaveCount(0);
+  const oneDayVolume = await food.locator('.kv').innerText();
+
+  await page.evaluate('S.nights=1; renderKit()');
+  await expect(choices).toHaveText(['1 day', 'whole trip']);
+  await expect(food.getByRole('button', { name: 'whole trip' })).toHaveAttribute('aria-pressed', 'true');
+  await food.getByRole('button', { name: '1 day' }).click();
+  await expect(food.locator('.kv')).toHaveText(oneDayVolume);
+
+  await page.evaluate('S.nights=2; renderKit()');
+  await expect(choices).toHaveText(['1 day', '2 days', 'whole trip']);
+  const wholeTrip = food.getByRole('button', { name: 'whole trip' });
+  await wholeTrip.click();
+  await expect(wholeTrip).toBeFocused();
+  await expect(food).toContainText('(3 days)');
+  await expect(food.locator('.kv')).not.toHaveText(oneDayVolume);
+});
+
 test('[C-HANDOFF] a trip from Wayfinch in a real browser: the bar asks, Apply loads the route and its settings, Undo brings the plan back, Back goes to Trip', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));

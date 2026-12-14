@@ -616,7 +616,7 @@ describe('the strip', () => {
     expect(more.textContent).toBe('+5');
     expect(more.classList.contains('ah-icon-water')).toBe(true);
     expect(more.querySelector('svg')).not.toBeNull();
-    expect(more.getAttribute('aria-label')).toBe('Water at km 126, +5');
+    expect(more.getAttribute('aria-label')).toBe('Water at km 126, +5: Food at km 126.5, Sleep place at km 127, Cover at km 127.5, Water at km 128, Food at km 128.5');
     await click(more);
     expect(more.getAttribute('aria-expanded')).toBe('true');
     const stops = host.querySelector('#ah-strip-stops')!;
