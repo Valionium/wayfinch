@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { loadApp, removeBuilds } from './helpers.ts';
+import { loadApp, preparedTrip, removeBuilds } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
 
 let app: LoadedApp | undefined;
@@ -212,6 +212,29 @@ test('the kit lists distinct food durations and updates the carried volume', asy
   await expect(wholeTrip).toBeFocused();
   await expect(food).toContainText('(3 days)');
   await expect(food.locator('.kv')).not.toHaveText(oneDayVolume);
+});
+
+test('[C-HANDOFF] Trip offers packing with the current route or opening the planner on its own', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  const trip = await preparedTrip(page, 'heidelberg-strasbourg');
+  await page.reload();
+  const bags = page.locator('[data-step="bags"]');
+  const openBags = bags.getByRole('button', { name: 'Bags', exact: true });
+
+  await openBags.click();
+  await bags.getByRole('link', { name: 'Open without this trip' }).click();
+  await ready(page);
+  expect(await page.evaluate('S.gpx === null')).toBe(true);
+  await expect(page.locator('#handoffBar')).toBeHidden();
+  await page.locator('#backToWayfinch').click();
+  await expect(page).toHaveURL(`${app.origin}/#/trip`);
+
+  await openBags.click();
+  await bags.getByRole('button', { name: 'Pack for this trip' }).click();
+  await expect(page).toHaveURL(`${app.origin}/tools/bags/`);
+  await ready(page);
+  await expect(page.locator('#handoffUndo')).toBeVisible({ timeout: 20_000 });
+  expect(await page.evaluate('S.gpx?.name')).toBe(trip.route.name);
 });
 
 test('[C-HANDOFF] a trip from Wayfinch in a real browser: the bar asks, Apply loads the route and its settings, Undo brings the plan back, Back goes to Trip', async ({ page }) => {
