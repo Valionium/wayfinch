@@ -753,7 +753,7 @@ export const W = {
   appTripGoLater: 'Test it in flight mode, then open En route.',
   appTripOpenAhead: 'Open En route',
   appTripOpenBagPlanner: 'Open without this trip',
-  appTripDetails: 'Change/Add trip details',
+  appTripDetails: 'Date, nights & settings',
   appTripDetailsHelp: 'Trip details',
   // With a trip, the line starts with its date (or 'No date yet') and nights, 'day ride' for none (the owner's ruling A of 15 Nov 2026,
   // TRIP-DETAILS-ALL; the coordinator's ruling on review m-4 of PR 177).

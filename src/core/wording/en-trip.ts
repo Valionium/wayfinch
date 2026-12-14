@@ -14,7 +14,7 @@ export const TR = {
   appAbHint: 'Search for a town, address or named place. Search needs a connection.',
   appAbList: 'Places found',
   appTripPrepareLine: 'Fetches places, opening hours, heights and weather for this route and keeps them on your phone, so En route works without signal.',
-  appTripSettingsStageNote: 'Changing nights, pace or speed changes the days of your route.',
+  appTripSettingsStageNote: 'Distance and pace suggest how many nights you need. Set 3 nights for 4 riding days.',
   appTripChooseHint: 'Use GPX for your exact route. Wayfinch helps with trip prep, bike repairs and stops.',
   appTripRouteOr: 'or',
   appTripGpxHint: 'Exported from Komoot, Strava, Ride with GPS or another planner.',

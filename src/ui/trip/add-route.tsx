@@ -129,7 +129,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
         {old ? <h3 id="trip-another">{TF.appTripReplaceHeading}</h3> : null}
         <div data-add-route>
           <div class="with-info">
-            <label class="btn btn-primary file-pick">
+            <label class="btn file-pick">
               {TF.appTripPickGpx}
               {/* Without an accept list, iOS lets the rider pick a GPX even when it does not recognise the file type. */}
               <input type="file" onChange={(e) => void onFile(e.currentTarget)} />
@@ -147,8 +147,10 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
               <p>{TR.appTripGpxImport}</p>
             </InfoHelp>
           </div>
+          <p class="muted trip-route-or">{TR.appTripRouteOr}</p>
+          <PlanAB key={`${round} ${old && lineKey(old.route)}`} services={services} ends={ends} under={!!old} onRoute={async (found) => { if (old) setPending(found); else await commit(found); }} />
           <div class="trip-saved-routes">
-            <button type="button" class="btn" aria-expanded={savedOpen} onClick={() => { setSaved(null); setSavedOpen(!savedOpen); }}>
+            <button type="button" class="btn trip-ab-toggle" aria-expanded={savedOpen} onClick={() => { setSaved(null); setSavedOpen(!savedOpen); }}>
               {TR.appTripSavedRoutes}
             </button>
             {savedOpen && (saved === 'failed' ? <p role="alert">{TR.appTripSavedRoutesFailed}<ActionNotice text={TR.appTripSavedRoutesFailed} error /></p>
@@ -176,8 +178,6 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
               </div>
             </div>
           ) : null}
-          <p class="muted trip-route-or">{TR.appTripRouteOr}</p>
-          <PlanAB key={`${round} ${old && lineKey(old.route)}`} services={services} ends={ends} under={!!old} onRoute={async (found) => { if (old) setPending(found); else await commit(found); }} />
         </div>
       </section>
     </>

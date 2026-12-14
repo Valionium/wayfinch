@@ -158,9 +158,9 @@ describe('Bags shows a bag plan (sweep #5)', () => {
 });
 
 describe('Trip\'s words say what they mean (sweep #6, #7, #10)', () => {
-  test('[TRIP-CLEAR-WORDS] the nights hint names its basis, the storage line says it counts the whole app', () => {
-    expect(TF.appTripNightsSuggested(0)).toBe('Suggested for this distance and pace: 0 nights.');
-    expect(TF.appTripNightsSuggested(1)).toBe('Suggested for this distance and pace: 1 night.');
+  test('[TRIP-CLEAR-WORDS] the nights suggestion also shows riding days, the storage line counts the whole app', () => {
+    expect(TF.appTripNightsSuggested(0)).toBe('Suggested: 1 day · 0 nights');
+    expect(TF.appTripNightsSuggested(1)).toBe('Suggested: 2 days · 1 night');
     expect(TF.appTripStorage('4.2')).toBe('Wayfinch uses 4.2 MB on this phone (all trips).');
   });
 
