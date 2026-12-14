@@ -4,6 +4,8 @@ import { useEffect, useState } from 'preact/hooks';
 import type { RouteStop } from '../../core/screen/route-stops.ts';
 import { windowKm } from '../../core/engines/day-beds.ts';
 import type { BedChoice, DayBed } from '../../core/engines/day-beds.ts';
+import { websiteLink } from '../../core/places/contact.ts';
+import type { TripBeds } from './stops.ts';
 import { dayStopOf } from '../../core/route/day-stops.ts';
 import type { Route, Trip, TripStops } from '../../core/types.ts';
 import type { StopChange } from '../../data/day-stops.ts';
@@ -228,7 +230,7 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
     stops().then((s) => { if (alive) setFound(s); }, () => { if (alive) setFound([]); });
     return () => { alive = false; };
   }, [key, stops]);
-  const [bedsFound, setBeds] = useState<DayBed[] | null>(null);
+  const [bedsFound, setBeds] = useState<TripBeds | null>(null);
   useEffect(() => {
     setBeds(null);
     if (!key || !beds) return undefined;
@@ -257,10 +259,12 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
         <ol class="trip-days">
           {s.stages.map((stage, i) => {
             const day = trip.route.stages[i];
-            const near = day && bedsFound ? bedsFound.find((b) => b.day === day.day && b.endKm === day.endKm) : undefined;
+            const near = day && bedsFound?.days.find((b) => b.day === day.day && b.endKm === day.endKm);
             const stop = dayEndWords(trip, i, stage.text, near?.town ?? null);
             const held = dayStopOf(trip, i);
-            const bed = !stop && day && bedsFound ? bedLine(bedsFound.find((b) => b.day === day.day && b.endKm === day.endKm), day.endKm - day.startKm) : null;
+            const bed = !stop && day ? bedLine(near, day.endKm - day.startKm) : null;
+            const site = stop ? held : near?.bed;
+            const href = websiteLink(bedsFound?.websites.get(site?.placeId ?? '') ?? '');
             const n = i + 1;
             return (
               <li key={i}>
@@ -268,9 +272,10 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
                 <span class="muted trip-day-detail">{stage.detail}</span>
                 {stop?.below ? <span class="muted trip-day-detail" data-day-stop>{stop.below}</span> : null}
                 {bed ? <span class="muted trip-day-detail" data-day-bed>{bed}</span> : null}
+                {href && site?.name ? <a class="btn linky" href={href} target="_blank" rel="noopener noreferrer" aria-label={`${BD.appTripBedWebsite} · ${site.name}`}>{BD.appTripBedWebsite}</a> : null}
                 {stop ? (
                   <span class="trip-stop-actions">
-                    <button type="button" class="btn linky" data-stop-change={n} aria-expanded={open?.day === n ? 'true' : 'false'} aria-controls={open?.day === n ? `trip-stop-choices-${n}` : undefined}
+                    <button type="button" class="btn linky" data-stop-change={n} aria-expanded={open?.day === n} aria-controls={open?.day === n ? `trip-stop-choices-${n}` : undefined}
                       aria-label={BD.appTripStopChangeLabel(n, held?.placeId ? held.name : null)} onClick={() => openChoices(n)}>{BD.appTripStopChange}</button>
                     {undo?.day === n ? <><span class="muted">{BD.appTripStopChanged(n)}</span> <button type="button" class="btn linky" onClick={undoPick}>{BD.appTripStopUndo}</button></> : null}
                   </span>

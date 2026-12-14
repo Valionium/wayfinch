@@ -6,6 +6,8 @@ import { readInputs } from '../../store/inputs.ts';
 import { dayBeds } from '../../core/engines/day-beds.ts';
 import type { DayBed } from '../../core/engines/day-beds.ts';
 
+export type TripBeds = { days: DayBed[]; websites: ReadonlyMap<string, string> };
+
 /** Asked within this long of each other, the stops and the day-end beds share one read of the saved places (review of PR 98, M7). */
 const SHARED_MS = 250;
 let shared: { at: number; inputs: ReturnType<typeof readInputs> } | null = null;
@@ -21,7 +23,13 @@ export async function readStops(at: Date): Promise<RouteStop[]> {
 }
 
 /** A place to sleep near each day's end (TRIP-DAY-BEDS), from the places Prepare this route saved, judged for each day's night. */
-export async function readDayBeds(at: Date): Promise<DayBed[]> {
+export async function readDayBeds(at: Date): Promise<TripBeds | null> {
   const inputs = await inputsAt(at);
-  return inputs ? dayBeds(inputs.trip.route, inputs.places, inputs.matches, inputs.trip.stay, { departureDate: inputs.trip.departureDate, hours: inputs.hours }) : [];
+  if (!inputs) return null;
+  const { trip, places, matches, hours } = inputs;
+  const websites = new Map<string, string>();
+  for (const place of places) {
+    if (place.contact?.website) websites.set(place.id, place.contact.website);
+  }
+  return { days: dayBeds(trip.route, places, matches, trip.stay, { departureDate: trip.departureDate, hours }), websites };
 }

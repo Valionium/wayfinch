@@ -761,7 +761,7 @@ export const W = {
   // Contract 2: the trip to the bag planner (spec section 7.1). The route and the settings you set go; the bag planner asks first.
   appHandoffButton: 'Pack for this trip',
   appHandoffNote: 'Uses this route and keeps your bags.',
-  appHandoffFailed: 'Planner did not open.',
+  appHandoffFailed: 'Planner unavailable.',
   appHandoffHelp: 'What will be sent?',
   appHandoffNoRoute: 'Add a route first.',
 

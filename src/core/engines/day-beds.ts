@@ -20,7 +20,7 @@ const DETOUR_FACTOR = 1.3;
 export type DayBed = {
   day: number; endKm: Km; last: boolean;
   /** The sleep place that suits the end best, or null when none lies in the window. */
-  bed: { name: string; km: Km; offRouteM: number; kind: Place['kind']; town: string | null } | null;
+  bed: BedChoice | null;
   /** Without a bed: the town nearest the end in the window, if any. */
   town: { name: string; km: Km } | null;
 };
@@ -108,7 +108,7 @@ export function dayBeds(route: Route, places: Place[], matches: RouteMatch[], st
     const base = { day: s.day, endKm: s.endKm, last: s.day === last };
     if (s.day === last) return { ...base, bed: null, town: null };
     const best = choicesFor(s, beds, towns, stay, nights)[0];
-    if (best) return { ...base, bed: { name: best.name, km: best.km, offRouteM: best.offRouteM, kind: best.kind, town: best.town }, town: null };
+    if (best) return { ...base, bed: best, town: null };
     const w = windowKm(s.endKm - s.startKm);
     const cost = costAt(s.endKm);
     const town = towns.filter((x) => Math.abs(x.km - s.endKm) <= w + 1e-9).sort((a, b) => cost(a) - cost(b) || byId(a.place, b.place))[0];
