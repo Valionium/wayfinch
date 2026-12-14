@@ -142,9 +142,9 @@ test('[TRIP-PREP-RESULT] starting preparation brings its progress into view on a
   await expect(summary).toBeVisible();
   await expect(summary).toContainText(/25 km\/h.*start 08:30/);
   await summary.getByRole('button', { name: 'Close', exact: true }).click();
-  await tripDetails.getByRole('button', { name: 'Change/Add trip details', exact: true }).click();
+  await tripDetails.getByRole('button', { name: 'Date, nights & settings', exact: true }).click();
   await expect(page.locator('#trip-start')).toBeVisible();
-  await tripDetails.getByRole('button', { name: 'Change/Add trip details', exact: true }).click();
+  await tripDetails.getByRole('button', { name: 'Date, nights & settings', exact: true }).click();
 
   const step = page.locator('[data-step="getready"]');
   const details = step.getByRole('button', { name: 'What gets saved for offline use?' });

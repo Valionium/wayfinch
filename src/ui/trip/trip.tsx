@@ -7,6 +7,7 @@ import { localIsoDate } from '../../core/answers/time.ts';
 import { shortIsoDay, W } from '../../core/wording/en.ts';
 import { onChanged } from '../../store/changed.ts';
 import { bikeSource } from '../bike/live.ts';
+import { ActionNotice } from '../card.tsx';
 import { degradedSignal, noteTripFacts } from '../degraded.ts';
 import { installOffer, promptInstall } from '../install.ts';
 import { InfoHelp } from '../info-help.tsx';
@@ -29,22 +30,23 @@ const GetReady = lazy(() => import('./getready.tsx').then((m) => m.GetReady));
 // The route's summary, with its profile and the stops on it, is its own chunk as well.
 const RouteSummary = lazy(() => import('./summary.tsx').then((m) => m.RouteSummary));
 
-/** Contract 2: hands the route and the trip's settings to the bag planner, which asks before it changes anything. */
+/** Contract 2: open the planner with this trip. */
 function PlanBags({ handOff }: { handOff: NonNullable<TripServices['handOff']> }) {
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState<string | null>(null);
   return (
-    <div class="trip-handoff" data-handoff>
+    <div data-handoff>
       <div class="with-info">
         <button type="button" class="btn btn-primary" disabled={busy} onClick={async () => {
-          setBusy(true); setReason(null);
-          const out = await handOff();
+          setBusy(true);
+          setReason(null);
+          const out = await handOff().catch(() => undefined);
           setBusy(false);
-          if (!out.ok) setReason(out.reason);
-        }}>{W.appHandoffButton}</button>
+          if (!out?.ok) setReason(out?.reason ?? W.appHandoffFailed);
+        }}>{busy ? W.appLazyLoading : W.appHandoffButton}</button>
         <InfoHelp title={W.appHandoffHelp}><p>{W.appHandoffNote}</p></InfoHelp>
       </div>
-      {reason ? <p class="notice" role="status">{reason}</p> : null}
+      {reason ? <p class="notice" role="alert">{reason}<ActionNotice text={reason} error /></p> : null}
     </div>
   );
 }

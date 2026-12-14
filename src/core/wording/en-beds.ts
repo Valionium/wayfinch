@@ -3,16 +3,17 @@
 // reads this object too (tests/unit/core/wording-beds.test.ts). The days stay the stage model's; these lines only name a place.
 
 export const BD = {
-  appTripBedsAfter: 'Each day will then end at a place to sleep near its planned end, where one is mapped.',
+  appTripBedsAfter: 'Prepare the route to find overnight stops.',
   // Days that end where you can sleep (TRIP-DAY-STOPS, the owner's ruling of 9 Nov 2026).
   appTripDayTo: (day: number, km: string, name: string): string => `Day ${day} · ${km} km to ${name}`,
   appTripStopBy: (town: string): string => `by ${town}`,
-  appTripStopNone: (windowKm: string): string => `No place to sleep mapped within ${windowKm} km of the planned end, so the day ends there.`,
-  appTripStopSplit: 'No stop chosen: the day ends where the effort splits evenly.',
+  appTripStopNone: (windowKm: string): string => `No stop mapped within ${windowKm} km. Using the planned end.`,
+  appTripStopSplit: 'No stop chosen. Split by effort.',
   appTripStopChange: 'Change stop',
+  appTripBedWebsite: 'Website',
   // Review of PR 101: a stop closed that night, or gone from the map data, is said; Change stop names its day and stop.
-  appTripStopClosed: 'Closed that night, by its season or opening hours. Change stop to choose another.',
-  appTripStopGone: (was: string): string => `Your stop ${was} is no longer in the map data, so the day now ends at the place above.`,
+  appTripStopClosed: 'Closed this night. Choose another stop.',
+  appTripStopGone: (was: string): string => `${was} is no longer mapped. Using the stop above.`,
   // The visible words first, so a spoken command finds it (axe: label-content-name-mismatch).
   appTripStopChangeLabel: (day: number, name: string | null): string => `Change stop for day ${day}${name === null ? '' : `, now ${name}`}`,
   appTripStopCurrent: 'now',
@@ -20,8 +21,8 @@ export const BD = {
   appTripStopNo: 'No stop: split by effort',
   appTripStopUndo: 'Undo',
   appTripStopChanged: (day: number): string => `Day ${day} ends at the stop you chose.`,
-  appTripStopNoChoice: "No other place to sleep is mapped near this day's planned end.",
-  appTripBedNear: (name: string, km: string, town: string | null): string => `To sleep near the end: ${name}, km ${km}${town === null ? '' : `, by ${town}`}`,
-  appTripBedTown: (name: string, km: string, windowKm: string): string => `No place to sleep mapped within ${windowKm} km of the end; nearest town: ${name}, km ${km}`,
-  appTripBedNone: (windowKm: string): string => `No place to sleep mapped within ${windowKm} km of the end`,
+  appTripStopNoChoice: 'No other mapped stops nearby.',
+  appTripBedNear: (name: string, km: string, town: string | null): string => `Overnight at ${name}, km ${km}${town ? `, by ${town}` : ''}`,
+  appTripBedTown: (name: string, km: string, windowKm: string): string => `No overnight stop mapped within ${windowKm} km. Nearest town ${name}, km ${km}.`,
+  appTripBedNone: (windowKm: string): string => `No overnight stop mapped within ${windowKm} km.`,
 };

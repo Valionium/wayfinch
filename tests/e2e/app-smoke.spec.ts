@@ -46,7 +46,7 @@ test.describe('Trip retries when a required script is unavailable', () => {
       blockedRequests += 1;
       return route.abort('internetdisconnected');
     });
-    await page.locator('[data-trip-details]').getByRole('button', { name: 'Change/Add trip details', exact: true }).click();
+    await page.locator('[data-trip-details]').getByRole('button', { name: 'Date, nights & settings', exact: true }).click();
     const nights = page.locator('#trip-nights');
     await expect(nights).toBeVisible();
     await goOffline(page);

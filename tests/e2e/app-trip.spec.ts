@@ -111,6 +111,9 @@ test('[TRIP-GPX] a real GPX file becomes the route: figures, profile and days sh
   await expect(page.locator('[data-choose-hint]')).toBeHidden();
   await expect(page.locator('.trip-route-or')).toHaveText('or');
   const plan = page.getByRole('button', { name: 'Plan from A to B', exact: true });
+  const saved = page.getByRole('button', { name: 'Saved routes', exact: true });
+  await expect(saved).toBeVisible();
+  await expect(saved).toHaveAttribute('aria-expanded', 'false');
   await expect(plan).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByLabel('Start', { exact: true })).toBeHidden();
   await plan.click();
@@ -137,8 +140,15 @@ test('[TRIP-GPX] a real GPX file becomes the route: figures, profile and days sh
   await expect(summary.locator('svg[role=img]')).toBeVisible();
   expect(await summary.locator('ol li').count()).toBeGreaterThanOrEqual(1);
   await expect(page.getByText('Day 1 ·').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Date, nights & settings', exact: true }).click();
+  await expect(page.getByText(/Suggested: \d+ days? · \d+ nights?/)).toBeVisible();
+  const nights = page.getByRole('spinbutton', { name: 'Nights', exact: true });
+  await nights.fill('3');
+  await nights.press('Tab');
+  await expect(summary.locator('ol li')).toHaveCount(4);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-summary]')).toContainText('Fixture: Heidelberg to Strasbourg');
+  await expect(summary.locator('ol li')).toHaveCount(4);
   expect(problems).toEqual([]);
 });
 
@@ -337,7 +347,7 @@ test('[TRIP-ROUTE-NAME] a long route name with no spaces wraps wherever Trip sho
   await removing.getByRole('button', { name: 'Keep it', exact: true }).click();
   await expect(removing).toHaveCount(0);
   // Trip details open.
-  await page.locator('[data-trip-details]').getByRole('button', { name: 'Change/Add trip details', exact: true }).click();
+  await page.locator('[data-trip-details]').getByRole('button', { name: 'Date, nights & settings', exact: true }).click();
   await expect(page.locator('#trip-nights')).toBeVisible();
   await fits('Trip details open');
   // The Route step open: the route that is kept, then the question before another replaces it.

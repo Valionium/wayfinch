@@ -19,7 +19,7 @@ import { NewerDataError, RefusedError } from '../../store/changed.ts';
 import { inExistingTx, inTx, openExisting } from '../../store/db.ts';
 import type { HandoffOutcome } from './handoff.ts';
 import type { RouteStop } from '../../core/screen/route-stops.ts';
-import type { DayBed } from '../../core/engines/day-beds.ts';
+import type { TripBeds } from './stops.ts';
 import type { Place } from '../../core/places/types.ts';
 import { readInputs, SAVED_KM_META } from '../../store/inputs.ts';
 import { readPrepared, readStoredZones } from '../../store/prepared.ts';
@@ -90,7 +90,7 @@ export type TripServices = {
   /** The stops on the height profile (TRIP-STOPS): Ahead's strip rule for each day, from what is stored; a chunk of its own. */
   stops: () => Promise<RouteStop[]>;
   /** A place to sleep near each day's end (TRIP-DAY-BEDS), from the same chunk. */
-  dayBeds?: () => Promise<DayBed[]>;
+  dayBeds?: () => Promise<TripBeds | null>;
   /** Contract 2: the trip to the bag planner, which then opens. Absent where there is no bag planner to open. */
   handOff?: () => Promise<HandoffOutcome>;
   /** Starts loading Prepare's chunk, which a change of nights, pace or flat speed plans its days through (review of PR 175, m-1). */

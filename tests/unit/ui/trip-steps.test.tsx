@@ -7,7 +7,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import type { RouteStop } from '../../../src/core/screen/route-stops.ts';
-import type { DayBed } from '../../../src/core/engines/day-beds.ts';
+import type { TripBeds } from '../../../src/ui/trip/stops.ts';
 import { BD } from '../../../src/core/wording/en-beds.ts';
 import { pointAtRouteKm } from '../../../src/core/geo/project.ts';
 import { placeAt } from '../../fixtures/places.ts';
@@ -471,13 +471,14 @@ describe('The stops on the height profile (guided Trip design §6)', () => {
 
   test('[TRIP-DAY-BEDS] before Get ready offline the days say they will name a place to sleep; after it each day but the last names one, or plainly none', async () => {
     let asked = 0;
-    const beds = async (): Promise<DayBed[]> => {
+    const beds = async (): Promise<TripBeds> => {
       asked += 1;
       const stages = (await readTrip())!.route.stages;
-      return stages.map((s, i) => ({
+      const days = stages.map((s, i) => ({
         day: s.day, endKm: s.endKm, last: i === stages.length - 1, town: i === 1 ? { name: 'Bingen', km: s.endKm + 2 } : null,
-        bed: i === 0 ? { name: 'Hotel Krone', km: s.endKm + 2.4, offRouteM: 120, kind: 'lodging' as const, town: 'Mainz' } : null,
+        bed: i === 0 ? { placeId: 'hotel', name: 'Hotel Krone', km: s.endKm + 2.4, offRouteM: 120, kind: 'lodging' as const, town: 'Mainz' } : null,
       }));
+      return { days, websites: new Map([['hotel', 'https://krone.example/']]) };
     };
     await withRoute(services({ ...preparing(), dayBeds: beds }));
     const days = (await readTrip())!.route.stages;
@@ -492,8 +493,9 @@ describe('The stops on the height profile (guided Trip design §6)', () => {
     expect(summary().textContent).not.toContain(BD.appTripBedsAfter);
     const lines = [...summary().querySelectorAll('.trip-days li')].map((li) => li.querySelector('[data-day-bed]')?.textContent ?? null);
     expect(lines[0]).toBe(BD.appTripBedNear('Hotel Krone', showKm(days[0]!.endKm + 2.4), 'Mainz'));
+    expect(summary().querySelector('.trip-days a')?.getAttribute('href')).toBe('https://krone.example/');
     expect(lines.at(-1)).toBeNull(); // the last day ends at the route's end
-    if (days.length > 2) expect(lines[1]).toContain('nearest town: Bingen');
+    if (days.length > 2) expect(lines[1]).toContain('Nearest town Bingen');
   });
 });
 
@@ -505,7 +507,7 @@ describe('Days that end where you can sleep (owner, 9 Nov 2026)', () => {
     const db = await openDb();
     for (const [id, kind, name, km] of [['b1', 'lodging', 'Gasthof Adler', end + 1.5], ['b2', 'campsite', 'Camping Rheinaue', end - 2]] as const) {
       const p = pointAtRouteKm(trip.route, km);
-      await db.put('places', placeAt(kind, p.lat, p.lon, { id, name }));
+      await db.put('places', placeAt(kind, p.lat, p.lon, { id, name, contact: { phones: [], website: id === 'b1' ? 'https://adler.example/rooms' : 'javascript:alert(1)' } }));
       await db.add('matches', { placeId: id, km, offRouteM: 0 });
     }
     return { end };
@@ -522,6 +524,8 @@ describe('Days that end where you can sleep (owner, 9 Nov 2026)', () => {
     const t = (await readTrip())!;
     expect(lines()[0]).toBe(BD.appTripDayTo(1, showKm(t.route.stages[0]!.endKm - t.route.stages[0]!.startKm), 'Camping Rheinaue'));
     expect(t.stops!.days[0]!.name).toBe('Camping Rheinaue'); // a camping trip: the campsite first
+    const firstDay = host.querySelector('.trip-days li')!;
+    expect(firstDay.querySelector('a')).toBeNull();
     const change = host.querySelector<HTMLButtonElement>('[data-stop-change="1"]')!;
     expect(change.getAttribute('aria-expanded')).toBe('false');
     await click(change);
@@ -531,8 +535,15 @@ describe('Days that end where you can sleep (owner, 9 Nov 2026)', () => {
     await click(buttonIn(host.querySelector('[data-stop-choices]')!, offered[1]!));
     await until(() => lines()[0]!.includes('Gasthof Adler'), 'day 1 to the guest house');
     expect((await readTrip())!.stops!.days[0]).toMatchObject({ name: 'Gasthof Adler', by: 'rider' });
+    await until(() => firstDay.querySelector('a') !== null, 'the selected accommodation website');
+    const website = firstDay.querySelector('a')!;
+    expect(website.getAttribute('href')).toBe('https://adler.example/rooms');
+    expect(website.getAttribute('aria-label')).toContain('Gasthof Adler');
+    expect(website.target).toBe('_blank');
+    expect(website.rel).toBe('noopener noreferrer');
     await click(buttonIn(host.querySelector('[data-summary]')!, BD.appTripStopUndo));
     await until(() => lines()[0]!.includes('Camping Rheinaue'), 'day 1 back');
+    expect(firstDay.querySelector('a')).toBeNull();
     await click(host.querySelector<HTMLButtonElement>('[data-stop-change="1"]')!);
     await until(() => host.querySelector('[data-stop-choices] button') !== null, 'the choices again');
     await click(buttonIn(host.querySelector('[data-stop-choices]')!, BD.appTripStopNo));
@@ -554,7 +565,7 @@ describe('Review of PR 101: the day lines and Change stop', () => {
     return end;
   }
   const dayLine = (): Element => host.querySelector('[data-summary] .trip-days li')!;
-  /** The day's own first line ("Day 1 · 80.2 km to Camping Rheinaue"). Not the whole row: the line under it, "No place to sleep mapped within …", has " to " in it too, and is shown before the stop is settled. */
+  /** The day's first line, such as "Day 1 · 80.2 km to Camping Rheinaue". */
   const dayText = (): string => dayLine().querySelector('span')?.textContent ?? '';
   async function prepared(): Promise<void> {
     await click(buttonIn(step('getready'), W.appTripGetReadyButton));
@@ -565,7 +576,7 @@ describe('Review of PR 101: the day lines and Change stop', () => {
     await withRoute(services({ ...preparing() }));
     await placesNearDay1([['t1', 'settlement', 'Bingen', 2]]);
     await prepared();
-    await until(() => (dayLine().textContent ?? '').includes('nearest town: Bingen'), 'the town line');
+    await until(() => (dayLine().textContent ?? '').includes('Nearest town Bingen'), 'the town line');
   }, 30_000);
 
   test("[TRIP-DAY-STOPS] Change stop says which day and stop it changes, marks the current one, keeps the focus, says the change; another window's change ends its Undo (M3, M7)", async () => {

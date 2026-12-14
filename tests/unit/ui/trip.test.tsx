@@ -111,7 +111,7 @@ async function withRoute(id: 'heidelberg-strasbourg' | 'loop' | 'alpine-pass' = 
 }
 
 describe('Add a route and the summary (spec section 3.3)', () => {
-  test('[TRIP-ROUTE-CHOICE] the GPX import and A-to-B planner are presented as alternatives', async () => {
+  test('[TRIP-ROUTE-CHOICE] GPX import, A-to-B and saved routes are visible alternatives', async () => {
     await show();
     const form = host.querySelector('[data-add-route]')!;
     await until(() => form.querySelector('[data-plan-ab]') !== null, 'Plan from A to B');
@@ -119,6 +119,9 @@ describe('Add a route and the summary (spec section 3.3)', () => {
     expect(choice.textContent).toBe('or');
     expect(form.querySelector('.info-help')!.compareDocumentPosition(choice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(choice.nextElementSibling).toBe(form.querySelector('[data-plan-ab]'));
+    const saved = form.querySelector('.trip-saved-routes')!;
+    expect(saved).toBe(form.querySelector('[data-plan-ab]')!.nextElementSibling);
+    expect(saved.querySelector('button')!.getAttribute('aria-expanded')).toBe('false');
   });
 
   test('[TRIP-GPX-HELP] the file picker has a folded guide to downloading and finding a GPX file', async () => {
@@ -1022,6 +1025,22 @@ describe('Messages that must not be lost', () => {
 });
 
 describe('Plan bags for this trip (Contract 2)', () => {
+  test('[C-HANDOFF] a pending packing request is visible and a rejected request can be retried', async () => {
+    let rejectHandoff!: (error: Error) => void;
+    await show(services({ handOff: () => new Promise((_resolve, reject) => { rejectHandoff = reject; }) }));
+    await pick(await fixtureGpx('loop'));
+    await until(() => host.querySelector('[data-summary]') !== null, 'the route');
+    await openStep('bags');
+
+    await until(() => host.querySelector('[data-handoff]') !== null, 'the packing action');
+    await click(button(W.appHandoffButton));
+    expect(button(W.appLazyLoading).disabled).toBe(true);
+    await act(() => rejectHandoff(new Error('unavailable')));
+    await until(() => host.querySelector('[data-handoff] [role=alert]')?.textContent === W.appHandoffFailed, 'the failure message');
+    expect(button(W.appHandoffButton).disabled).toBe(false);
+    expect(host.querySelector('[data-step="bags"] a')?.textContent).toBe(W.appTripOpenBagPlanner);
+  });
+
   test('[C-HANDOFF] with a route, Trip offers to plan bags for it; a tap hands the trip over, and a refusal is said in words', async () => {
     let calls = 0;
     let answer: { ok: true; id: string } | { ok: false; reason: string } = { ok: false, reason: HO.appHandoffStorageFull };

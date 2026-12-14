@@ -11,7 +11,7 @@ export const TF = {
   appTripDeparture: 'Departure date',
   appTripStartTime: 'Daily start time',
   appTripNights: 'Nights',
-  appTripNightsSuggested: (n: number): string => `Suggested for this distance and pace: ${n} ${n === 1 ? 'night' : 'nights'}.`,
+  appTripNightsSuggested: (n: number): string => `Suggested: ${n + 1} ${n === 0 ? 'day' : 'days'} · ${n} ${n === 1 ? 'night' : 'nights'}`,
   appTripNightsUseSuggested: 'Use the suggestion',
   appTripDepartureNone: 'No date yet. Without one, En route gives distances only and says why.',
   appTripDateClear: 'Clear the date',
