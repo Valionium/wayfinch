@@ -102,14 +102,17 @@ describe('Rider and water you can carry (spec section 3.5)', () => {
     await click(radio('thirst', 'more'));
     await click(host.querySelector<HTMLInputElement>('input[name="ebike"]')!);
     await click(radio('units', 'imperial'));
-    const profile = await readProfile();
-    expect(profile.weightKg).toBe(82);
-    expect(profile.thirst).toBe('more');
-    expect(profile.k).toBeCloseTo(1.2, 5); // the prior moves with the answer (6.3)
-    expect(profile.ebike).toBe(true);
-    const settings = await readSettings();
-    expect(settings.flatKph).toBe(28);
-    expect(settings.units).toBe('imperial');
+    // Clicks start asynchronous saves. Read persisted values once those saves are visible.
+    await vi.waitFor(async () => {
+      const profile = await readProfile();
+      expect(profile.weightKg).toBe(82);
+      expect(profile.thirst).toBe('more');
+      expect(profile.k).toBeCloseTo(1.2, 5); // the prior moves with the answer (6.3)
+      expect(profile.ebike).toBe(true);
+      const settings = await readSettings();
+      expect(settings.flatKph).toBe(28);
+      expect(settings.units).toBe('imperial');
+    });
     // The screen shows what is kept, also from a fresh start.
     await show();
     expect(field('you-weight').value).toBe('82');
