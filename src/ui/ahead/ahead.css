@@ -54,6 +54,7 @@
 .ah-icon-food { color: var(--amber); }
 .ah-icon-sleep { color: var(--sage); }
 .ah-icon-cover { color: var(--blaze); }
+.ah-strip-stops:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .ah-strip-key { font-size: 0.875rem; margin: 4px 0 0; text-wrap: pretty; }
 
 /* The cards. */

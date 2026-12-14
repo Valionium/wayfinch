@@ -12,6 +12,7 @@ import { InfoHelp } from '../info-help.tsx';
 export const ICON_WORD: Record<StripIcon['kind'], (km: string) => string> = {
   water: W.appAheadIconWater, food: W.appAheadIconFood, sleep: W.appAheadIconSleep, cover: W.appAheadIconCover,
 };
+const iconWord = (icon: StripIcon): string => ICON_WORD[icon.kind](showKm(icon.km));
 const BAND_WORD: Record<StripBand['kind'], string> = {
   likely: W.appAheadBandLikely, possible: W.appAheadBandPossible, thunder: W.appAheadBandThunder,
 };
@@ -57,7 +58,7 @@ const pct = (x: number): string => `${(x * 100).toFixed(2)}%`;
 /**
  * The icons sit on the line at their kilometre (the owner's device check of 5 November: "the icons should be on the line, spread
  * along the route"). Icons that would cover each other share one button at the first one's place, its icon and "+3" for the rest,
- * which opens all their cards. An icon at the day's stop keeps the end, and what lies within one icon of it joins it there, with a
+ * which reveals the individual stops. An icon at the day's stop keeps the end, and what lies within one icon of it joins it there, with a
  * sleep place shown first; so a group is never placed far from any icon in it.
  */
 const ICON_PX = 46;
@@ -128,6 +129,18 @@ function Ruler({ strip, onSet }: { strip: Strip; onSet: (km: number) => void }) 
   );
 }
 
+export function useStripWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(230);
+  useLayoutEffect(() => {
+    const measure = (): void => { if (ref.current?.clientWidth) setWidth(ref.current.clientWidth); };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+  return { ref, width };
+}
+
 export function RouteStrip({ strip, bike, onOpen, onSetPosition, stopsLater = false, unconfirmed = false }: {
   strip: Strip; bike: BikeRecord | null; onOpen: (card: CardName) => void;
   /** No position kept yet: the bike shows faded until Update position, the picker or the slider keeps one (AH-FROM-START). */
@@ -138,15 +151,10 @@ export function RouteStrip({ strip, bike, onOpen, onSetPosition, stopsLater = fa
   stopsLater?: boolean;
 }) {
   // The track's width decides which icons share a row; before it is measured, a phone's width is assumed.
-  const track = useRef<HTMLDivElement>(null);
-  const [trackPx, setTrackPx] = useState(230);
-  useLayoutEffect(() => {
-    const measure = (): void => { const w = track.current?.clientWidth ?? 0; if (w > 0) setTrackPx(w); };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, []);
-  const slots = stopsLater ? [] : slotsOf(strip.icons, strip, trackPx);
+  const { ref, width } = useStripWidth();
+  const [picked, setPicked] = useState<number | null>(null);
+  const slots = stopsLater ? [] : slotsOf(strip.icons, strip, width);
+  const shown = slots.find(({ icons }) => icons.length > 1 && icons[0]!.km === picked);
   return (
     <section class="ah-strip" aria-label={W.appAheadStripLabel(strip.label, showKm(strip.startKm), showKm(strip.endKm))} data-strip>
       <div class="ah-strip-head">
@@ -158,7 +166,7 @@ export function RouteStrip({ strip, bike, onOpen, onSetPosition, stopsLater = fa
       </div>
       <div class="ah-strip-body">
         <BikeMarker bike={bike} faded={unconfirmed} />
-        <div class="ah-strip-track" ref={track}>
+        <div class="ah-strip-track" ref={ref}>
           <div class="ah-strip-line" />
           <div class="ah-strip-bands">
             {strip.bands.map((b, i) => (
@@ -174,14 +182,15 @@ export function RouteStrip({ strip, bike, onOpen, onSetPosition, stopsLater = fa
           </div>
           <div class="ah-strip-icons ah-strip-line-row">
             {slots.map(({ x, icons: [one, ...rest] }, i) => {
-              const word = (icon: StripIcon): string => ICON_WORD[icon.kind](showKm(icon.km));
+              const label = iconWord(one!);
               const more = rest.length ? W.appAheadIconMore(rest.length) : '';
               return (
                 <button
                   key={i} type="button" class={`ah-icon ah-icon-${one!.kind}${more && ' ah-icon-more'}`} data-km={one!.km}
                   data-kms={more ? [one!, ...rest].map((icon) => icon.km).join(' ') : undefined} style={{ left: pct(x) }}
-                  aria-label={more ? `${word(one!)}, ${more}: ${rest.map(word).join(', ')}` : word(one!)}
-                  onClick={() => { for (const name of new Set([one!, ...rest].map((icon) => icon.opens as CardName))) onOpen(name); }}
+                  aria-label={more ? `${label}, ${more}: ${rest.map(iconWord).join(', ')}` : label}
+                  aria-expanded={more ? picked === one!.km : undefined} aria-controls={more ? 'ah-strip-stops' : undefined}
+                  onClick={() => { if (more) setPicked(picked === one!.km ? null : one!.km); else onOpen(one!.opens as CardName); }}
                 >
                   <Glyph kind={one!.kind} />
                   {more ? <span class="ah-icon-n">{more}</span> : null}
@@ -191,6 +200,9 @@ export function RouteStrip({ strip, bike, onOpen, onSetPosition, stopsLater = fa
           </div>
           {onSetPosition ? <Ruler strip={strip} onSet={onSetPosition} /> : null}
         </div>
+      </div>
+      <div id="ah-strip-stops" class="ah-strip-stops" hidden={!shown}>
+        {shown?.icons.map((icon, i) => <button key={i} type="button" class="btn" onClick={() => onOpen(icon.opens as CardName)}>{iconWord(icon)}</button>)}
       </div>
       {stopsLater ? <p class="muted ah-strip-key">{W.appAheadStopsAfter}</p> : null}
     </section>

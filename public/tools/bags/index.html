@@ -4371,7 +4371,14 @@ function returnToWayfinch(href,started=Date.now()){
   if(BIKE_PROFILE_BUSY && Date.now()-started<1000){ setTimeout(()=>returnToWayfinch(href,started),30); return; }
   LEAVING=true;
   // a place in this page (the Gear advisor) is never one step back in Wayfinch's history; the page stays, so a later way back still goes
-  try { if(cameFromWayfinch() && !inThisPage(href)) history.back(); else location.replace(href); } catch(e){}
+  try {
+    if(cameFromWayfinch() && !inThisPage(href)){
+      // An in-page history entry can absorb Back without leaving the planner.
+      const fallback=setTimeout(()=>location.replace(href),500);
+      window.addEventListener('pagehide',()=>clearTimeout(fallback),{once:true});
+      history.back();
+    }else location.replace(href);
+  } catch(e){}
   if(inThisPage(href)) LEAVING=false;
 }
 function backLinkTap(event){
@@ -11668,6 +11675,8 @@ function setKitMeasurement(id,field,raw){
 function renderKit(){
   applyTripKitDefaults();
   const kitFocus=captureFocus($('s3'));
+  const foodChoices=S.nights===1 ? [[1,'1 day'],['all','whole trip']] : [[1,'1 day'],[2,'2 days'],['all','whole trip']];
+  const foodChoice=S.nights===1 && S.foodMode===2 ? 'all' : S.foodMode;
   renderBikeKitSummary();
   const starterTitle=S.nights===0?'A starting list for a day ride':`A starting list for ${plural(S.nights)} · ${S.sleep==='indoor'?'accommodation':S.sleep==='mixed'?'camping and accommodation':'camping'}`;
   const starterMethod=S.nights===0
@@ -11706,9 +11715,9 @@ function renderKit(){
             <span class="kitbox" aria-hidden="true"></span>
             <span class="kn">${htmlEsc(kitName(k))}${k.perDay?` <em class="dim">(${foodDays()} day${foodDays()>1?'s':''}${resupplying()?', then resupply':''})</em>`:''}${kitSizeIsRiders(k)?' <em class="tag">yours</em>':''}${k.added?' <em class="atag">added</em>':k.comfort?' <em class="ctag">comfort</em>':''}</span>
             </button>
-            ${on && k.perDay ? `<span class="foodsel">${
-              [[1,'1 day'],[2,'2 days'],['all','whole trip']].map(([v,lab]) =>
-                `<button data-fd="${v}" aria-pressed="${String(S.foodMode)===String(v)}">${lab}</button>`).join('')
+            ${on && k.perDay && S.nights>0 ? `<span class="foodsel">${
+              foodChoices.map(([v,lab]) =>
+                `<button type="button" data-fd="${v}" aria-pressed="${foodChoice===v}">${lab}</button>`).join('')
             }</span>` : ''}
             ${on && k.qtyable && !k.perDay ? `<span class="qty" data-q="${htmlEsc(k.id)}">
               <button data-qd="-1" aria-label="Fewer ${htmlEsc(kitName(k))}">−</button><b>×${qtyOf(k)}</b><button data-qd="1" aria-label="More ${htmlEsc(kitName(k))}">+</button>
@@ -11723,6 +11732,7 @@ function renderKit(){
     const v = btn.dataset.fd;
     S.foodMode = v === 'all' ? 'all' : +v;
     renderKit(); drawRig();
+    $('kitList').querySelector(`[data-fd="${v}"]`)?.focus({preventScroll:true});
   });
   $('kitList').querySelectorAll('.qty button').forEach(btn => btn.onclick = e => {
     e.stopPropagation();
