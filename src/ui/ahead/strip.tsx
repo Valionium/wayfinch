@@ -155,8 +155,14 @@ export function RouteStrip({ strip, bike, onOpen, onSetPosition, stopsLater = fa
   const [picked, setPicked] = useState<number | null>(null);
   const slots = stopsLater ? [] : slotsOf(strip.icons, strip, width);
   const shown = slots.find(({ icons }) => icons.length > 1 && icons[0]!.km === picked);
+  const section = useRef<HTMLElement>(null);
+  const groupOpen = shown !== undefined;
+  useLayoutEffect(() => {
+    // After the options appear, keep the timeline and its options above the bottom tabs.
+    if (groupOpen) section.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [groupOpen, picked]);
   return (
-    <section class="ah-strip" aria-label={W.appAheadStripLabel(strip.label, showKm(strip.startKm), showKm(strip.endKm))} data-strip>
+    <section ref={section} class="ah-strip" aria-label={W.appAheadStripLabel(strip.label, showKm(strip.startKm), showKm(strip.endKm))} data-strip>
       <div class="ah-strip-head">
         <span class="ah-strip-label">{strip.label}</span>
         <div class="ah-strip-end with-info">
@@ -201,8 +207,13 @@ export function RouteStrip({ strip, bike, onOpen, onSetPosition, stopsLater = fa
           {onSetPosition ? <Ruler strip={strip} onSet={onSetPosition} /> : null}
         </div>
       </div>
-      <div id="ah-strip-stops" class="ah-strip-stops" hidden={!shown}>
-        {shown?.icons.map((icon, i) => <button key={i} type="button" class="btn" onClick={() => onOpen(icon.opens as CardName)}>{iconWord(icon)}</button>)}
+      <div id="ah-strip-stops" class="ah-strip-stops" role="group" aria-label={W.appAheadGroupedStops} hidden={!groupOpen}>
+        {shown?.icons.map((icon) => (
+          <button key={`${icon.kind}:${icon.km}`} type="button" class="btn ah-strip-stop" onClick={() => onOpen(icon.opens as CardName)}>
+            <Glyph kind={icon.kind} />
+            <span>{iconWord(icon)}</span>
+          </button>
+        ))}
       </div>
       {stopsLater ? <p class="muted ah-strip-key">{W.appAheadStopsAfter}</p> : null}
     </section>
