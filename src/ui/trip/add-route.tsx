@@ -143,17 +143,27 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
               <p data-choose-hint>{words.appTripChooseHint}</p>
               <p>{words.appTripGpxHint}</p>
               <ul>
-                <li>{words.appTripGpxKomoot}</li>
+                <li>
+                  {words.appTripGpxKomoot} {words.appTripGpxKomootRegion}{' '}
+                  <a href={`https://support.komoot.com/hc/${lang === 'de' ? 'de' : 'en-us'}/articles/10115477099674`} target="_blank" rel="noreferrer">{words.appTripGpxKomootHelp}</a>
+                </li>
                 <li>{words.appTripGpxStrava}</li>
                 <li>{words.appTripGpxRideWithGps}</li>
               </ul>
               <p>{words.appTripGpxFind}</p>
               <p>{words.appTripGpxImport}</p>
-              {android ? <label class="btn file-pick">{words.browse}<input type="file" onChange={(e) => void onFile(e.currentTarget)} /></label> : null}
             </InfoHelp>
           </div>
           <p class="muted" id="gpx-meaning">{words.appTripGpxMeaning}</p>
-          {android ? <p class="muted" id="gpx-android">{words.android}</p> : null}
+          {android ? (
+            <>
+              <p class="muted" id="gpx-android">{words.android}</p>
+              <label class="btn file-pick">
+                {words.browse}
+                <input type="file" onChange={(e) => void onFile(e.currentTarget)} />
+              </label>
+            </>
+          ) : null}
           <p class="muted trip-route-or">{words.appTripRouteOr}</p>
           <PlanAB key={`${round} ${old && lineKey(old.route)}`} services={services} ends={ends} under={!!old} onRoute={async (found) => { if (old) setPending(found); else await commit(found); }} />
           <div class="trip-saved-routes">

@@ -6,7 +6,9 @@ import { TF } from '../../core/wording/en-trip-fields.ts';
 export const englishGpx = {
   ...TR,
   ...TF,
-  android: 'Look in Downloads. If the file is missing, choose Browse all files in the GPX help.',
+  appTripGpxKomootRegion: 'The start region must be unlocked in Komoot.',
+  appTripGpxKomootHelp: 'Komoot export help',
+  android: 'Look in Downloads. If the GPX picker hides your file, browse all files below.',
   browse: 'Browse all files',
 };
 
