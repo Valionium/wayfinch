@@ -20,7 +20,11 @@ beforeEach(async () => {
   refreshBikeSource();
   await loadRiderKg();
 });
-const svc = () => browserYouServices(() => NOW, () => undefined);
+const svc = () => browserYouServices(() => NOW, async (use) => use({
+  exportData: async () => JSON.stringify({ app: 'load-check', version: 2, draft: null, bikeProfiles: [] }),
+  importData: async () => ({ complete: true }),
+  deleteData: () => false,
+}));
 const choice = () => newerChoice((k) => localStorage.getItem(k));
 
 test('[TB-EXPORT] the export holds the chosen bike; importing it on a fresh device makes it the choice; a file without it, or with an unknown id, imports and falls back', async () => {

@@ -18,6 +18,7 @@ function ExportImport({ services, reload }: { services: YouServices; reload: () 
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const [sure, setSure] = useState(false);
+  const [importing, setImporting] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
 
   const doExport = async (): Promise<void> => {
@@ -49,15 +50,17 @@ function ExportImport({ services, reload }: { services: YouServices; reload: () 
     if (picker.current) picker.current.value = '';
   };
   const apply = async (): Promise<void> => {
-    if (text === null) return;
+    if (text === null || importing) return;
+    setImporting(true);
     const result = await services.applyImport(text);
+    setImporting(false);
     if (!result.ok) {
       setProblem(result.reason);
       return;
     }
     cancel();
     setSaid(null);
-    setDone({ text: Y.youImportDone, newRoute: result.routeChanged });
+    setDone({ text: result.bagsIncomplete ? Y.youImportBagsIncomplete : Y.youImportDone, newRoute: result.routeChanged });
     await reload();
     if (result.ridesLeftOut > 0) setProblem(Y.youImportLeftOut(result.ridesLeftOut));
   };
@@ -72,7 +75,7 @@ function ExportImport({ services, reload }: { services: YouServices; reload: () 
       <h3 class="you-import-title">{Y.youImport}</h3>
       <div class="field">
         <label for="you-import">{Y.youImportFileLabel}</label>
-        <input id="you-import" ref={picker} type="file" accept="application/json,.json" onChange={(e) => void pick(e.currentTarget.files?.[0])} />
+        <input id="you-import" ref={picker} type="file" accept="application/json,.json" disabled={importing} onChange={(e) => void pick(e.currentTarget.files?.[0])} />
       </div>
       {preview ? (
         <div data-import-preview>
@@ -89,10 +92,10 @@ function ExportImport({ services, reload }: { services: YouServices; reload: () 
                 </div>
               ) : null}
               <div class="row">
-                <button type="button" class="btn btn-primary" onClick={() => { if (preview.warnings.length > 0 && !sure) setSure(true); else void apply(); }}>
+                <button type="button" class="btn btn-primary" disabled={importing} onClick={() => { if (preview.warnings.length > 0 && !sure) setSure(true); else void apply(); }}>
                   {preview.warnings.length > 0 && sure ? Y.youImportReplaceAnyway : Y.youImportGo}
                 </button>
-                <button type="button" class="btn" onClick={cancel}>{Y.youImportCancel}</button>
+                <button type="button" class="btn" disabled={importing} onClick={cancel}>{Y.youImportCancel}</button>
               </div>
             </>
           ) : (
@@ -136,7 +139,7 @@ function DeleteAll({ services, reload }: { services: YouServices; reload: () => 
     setBusy(false);
     setAsking(false);
     setAlsoBags(false);
-    setState(result.ok ? 'deleted' : 'failed');
+    setState(result.ok ? (services.pendingBagDelete() ? 'idle' : 'deleted') : 'failed');
     await reload();
   };
   return (

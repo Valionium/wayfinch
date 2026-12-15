@@ -1,6 +1,6 @@
 // Export, import and Delete co-pilot data (spec sections 3.5 and 4.4). The file holds the co-pilot's own data: profile, trip,
-// settings, calibration and tyre details. It never holds positions, check-ins, day starts, the route-end date, water left,
-// Plan tomorrow, or anything of the bag planner. Sections are built field by field, so nothing else can travel in or out.
+// settings, calibration and tyre details. Positions, check-ins, day starts, the route-end date, water left
+// and Plan tomorrow stay out. You adds the separately managed Bag planner section to the download.
 import { deleteDB } from 'idb';
 import type { Climb, Profile, Route, RoutePoint, Stage, Trip, TripStop, TripStops } from '../core/types.ts';
 import type { Ride } from '../core/engines/water-learning.ts';
