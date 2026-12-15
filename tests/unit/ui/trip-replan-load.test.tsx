@@ -298,7 +298,7 @@ describe('Review of PR 181: the sentence only where the days are planned again',
     await withPickedStops();
     code.fail = true;
     act(() => render(null, host));
-    await act(async () => { render(<YouScreen services={{ ...browserYouServices(() => NOW, () => undefined), save: () => undefined }} />, host); });
+    await act(async () => { render(<YouScreen services={{ ...browserYouServices(() => NOW), save: () => undefined }} />, host); });
     await until(() => host.querySelector('[data-you-loaded]') !== null, 'You to load');
     const kph = host.querySelector<HTMLInputElement>('#you-kph')!;
     await act(async () => { kph.value = '40'; kph.dispatchEvent(new Event('input', { bubbles: true })); kph.dispatchEvent(new Event('change', { bubbles: true })); });

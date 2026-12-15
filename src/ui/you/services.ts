@@ -20,11 +20,14 @@ import { readTrip } from '../../store/trip.ts';
 import { logRide, readRides, writeProfile } from '../../store/you.ts';
 import type { ProfileField, ProfileWrite } from '../../store/you.ts';
 import { forgetRiderKg, loadRiderKg } from '../rider-kg.ts';
+import { refreshBikeSource } from '../bike/live.ts';
 import { applyTheme } from '../theme-apply.ts';
 import { noteThemeChoice, themeNow } from '../theme-choice.ts';
 import { newerChoice, noteBikeChoice } from '../tools/bike-choice.ts';
 import { browserTripServices } from '../trip/services.ts';
 import type { SettingsOutcome } from '../trip/services.ts';
+import { withBagPlanner } from './bag-backup.ts';
+import type { BagBackup } from './bag-backup.ts';
 
 export type YouSnapshot = {
   /** False when the browser would not open the database: nothing can be read or kept. */
@@ -53,7 +56,7 @@ export type YouServices = {
   exportFile: () => Promise<{ name: string; text: string }>;
   save: (name: string, text: string) => void;
   preview: (text: string) => Promise<ImportPreview>;
-  applyImport: (text: string) => Promise<ImportResult>;
+  applyImport: (text: string) => Promise<ImportResult & { bagsIncomplete?: boolean }>;
   deleteAll: (alsoBags: boolean) => Promise<{ ok: boolean }>;
   /** A request to delete the bag planner's data that the bag planner has not applied yet. */
   pendingBagDelete: () => PendingBagDelete | null;
@@ -111,7 +114,7 @@ const sameFields = (a: unknown, b: Record<string, unknown>): boolean => isObject
  * arrives; `warnings` is what would be lost or is newer here, which needs a second, explicit confirm. The shape only: the store
  * checks the rest before it writes anything. Sections without a date are listed too, when their values differ from the defaults.
  */
-export function describeImport(text: string, here: ExportFile | null = null): ImportPreview {
+export function describeImport(text: string, here: ExportFile | null = null, hasPlan = false): ImportPreview {
   let file: unknown;
   try {
     file = JSON.parse(text);
@@ -122,6 +125,13 @@ export function describeImport(text: string, here: ExportFile | null = null): Im
   if (typeof file.v === 'number' && file.v > 1) return { ok: false, reason: IR.appStoreImportNewer };
   const lines: string[] = [];
   const warnings: string[] = [];
+  if (Object.hasOwn(file, 'bagPlanner')) {
+    if (!isBagBackup(file.bagPlanner)) return { ok: false, reason: Y.youImportBagsInvalid };
+    lines.push(Y.youImportBags);
+    if (hasPlan && file.bagPlanner.draft) warnings.push(Y.youImportPlanReplaces);
+  } else {
+    lines.push(Y.youImportNoBags);
+  }
   const trip = file.trip;
   if (isObject(trip) && isObject(trip.route) && typeof trip.route.name === 'string' && typeof trip.route.lengthKm === 'number') {
     lines.push(Y.youImportTrip(trip.route.name.slice(0, 80), String(Math.round(trip.route.lengthKm * 10) / 10)));
@@ -164,7 +174,10 @@ function bottleL(): number | null {
 
 const refusal = (e: unknown): string => (e instanceof RefusedError ? e.message : W.appStoreNotKept);
 
-export function browserYouServices(now: () => Date = () => new Date(), navigate: (href: string) => void = (href) => window.location.assign(href)): YouServices {
+const isBagBackup = (file: unknown): file is Record<string, unknown> =>
+  isObject(file) && file.app === 'load-check' && file.version === 2;
+
+export function browserYouServices(now: () => Date = () => new Date(), usePlanner = withBagPlanner): YouServices {
   const trip = browserTripServices(now);
   return {
     now,
@@ -210,7 +223,8 @@ export function browserYouServices(now: () => Date = () => new Date(), navigate:
       const stored = await exportAll();
       // and the bike every tool starts with: the newer choice of either app, else what an import brought
       const bike = newerChoice((k) => { try { return localStorage.getItem(k); } catch { return null; } });
-      const file = { ...stored, settings: { ...stored.settings, theme: themeNow(), toolBike: bike ? bike.bikeId : stored.settings.toolBike } };
+      const bagPlanner: unknown = JSON.parse(await usePlanner((planner) => planner.exportData()));
+      const file = { ...stored, settings: { ...stored.settings, theme: themeNow(), toolBike: bike ? bike.bikeId : stored.settings.toolBike }, bagPlanner };
       return { name: `wayfinch-data-${now().toISOString().slice(0, 10)}.json`, text: `${JSON.stringify(file, null, 2)}\n` };
     },
     save: (name, text) => {
@@ -224,7 +238,7 @@ export function browserYouServices(now: () => Date = () => new Date(), navigate:
       setTimeout(() => a.remove(), 1000);
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     },
-    preview: async (text) => describeImport(text, await exportAll().catch(() => null)),
+    preview: async (text) => describeImport(text, await exportAll().catch(() => null), isObject(readJson('loadcheck:draft'))),
     applyImport: async (text) => {
       let file: unknown;
       try {
@@ -232,20 +246,27 @@ export function browserYouServices(now: () => Date = () => new Date(), navigate:
       } catch {
         return { ok: false, reason: Y.youImportUnreadable, routeChanged: false, ridesLeftOut: 0 };
       }
+      const bags = isObject(file) && Object.hasOwn(file, 'bagPlanner') ? file.bagPlanner : undefined;
+      if (bags !== undefined && !isBagBackup(bags)) return { ok: false, reason: Y.youImportBagsInvalid, routeChanged: false, ridesLeftOut: 0 };
       // Read what is here first, so this window may write over it (the store's rule).
       await Promise.all([readProfile(), readSettings(), readRides(), readTrip()]).catch(() => undefined);
       const before = localStorage.getItem(SETTINGS_KEY);
       const result = await importAll(file);
+      const bagResult: Awaited<ReturnType<BagBackup['importData']>> | null = result.ok && bags !== undefined
+        ? await usePlanner((planner) => planner.importData(JSON.stringify(bags), readLocalSettings().settings.toolBike)).catch(() => ({ complete: false }))
+        : null;
       // Settings that came with the file are a choice made now: the bag planner shows their theme too.
-      if (result.ok && localStorage.getItem(SETTINGS_KEY) !== before) {
+      if (result.ok && (localStorage.getItem(SETTINGS_KEY) !== before || bagResult)) {
         const { theme, toolBike } = readLocalSettings().settings;
         noteThemeChoice(theme);
         // The bike comes with them as a choice made now; a file without one leaves the choice as it is. Another phone's bike this phone lacks falls back.
-        if (toolBike !== null) noteBikeChoice(toolBike);
+        const mapped = bagResult?.bikeId === undefined ? toolBike : bagResult.bikeId;
+        if (mapped !== null) noteBikeChoice(mapped);
       }
       await loadRiderKg();
       applyTheme(themeNow());
-      return result;
+      refreshBikeSource();
+      return { ...result, bagsIncomplete: bagResult?.complete === false };
     },
     deleteAll: async (alsoBags) => {
       try {
@@ -256,10 +277,12 @@ export function browserYouServices(now: () => Date = () => new Date(), navigate:
         return { ok: false };
       }
       if (alsoBags) {
-        // The request outlives the deletion above; the bag planner applies it as it opens, in this window.
+        // The request survives a failed background load so the next opening can finish it.
         const id = storeDeleteRequest(now());
         if (id === null) return { ok: false };
-        navigate(bagDeleteHref(id));
+        await usePlanner((planner) => planner.deleteData(id)).catch(() => false);
+        applyTheme(themeNow());
+        refreshBikeSource();
       }
       return { ok: true };
     },
