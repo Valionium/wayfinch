@@ -20,3 +20,13 @@
 /* No bike yet (wish 17): the small grey typical bike beside the line, then Add a bike. */
 .you-bike-none { margin: 0 0 12px; }
 .you-bike-none p { margin: 0; }
+[data-you-settings] select {
+  min-height: 44px;
+  min-width: 6rem;
+  padding: 6px 10px;
+  border: 1px solid var(--muted);
+  border-radius: 8px;
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+}
