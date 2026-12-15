@@ -222,11 +222,21 @@ test('[TRIP-GPX] Android offers a document filter and a fallback, and an externa
   const primary = page.getByLabel('Choose a GPX file', { exact: true });
   await expect(primary).toHaveAttribute('accept', /application\/gpx\+xml/);
   await expect(page.getByText('A GPX file contains your exact route.')).toBeVisible();
-  await page.getByRole('button', { name: 'How do I get a GPX file?' }).click();
+  const help = page.getByRole('button', { name: 'How do I get a GPX file?' });
+  const guide = page.getByRole('dialog', { name: 'How do I get a GPX file?' });
   const fallback = page.getByLabel('Browse all files', { exact: true });
+  await expect(guide).toBeHidden();
+  await expect(page.getByText('Browse all files', { exact: true })).toBeVisible();
   expect(await fallback.getAttribute('accept')).toBeNull();
-  await fallback.setInputFiles(await gpx('loop'));
+  await help.click();
+  await expect(guide.getByText(/start region must be unlocked/i)).toBeVisible();
+  await expect(guide.getByRole('link', { name: 'Komoot export help' })).toHaveAttribute('href', /^https:\/\/support\.komoot\.com\/hc\/en-us\/articles\/10115477099674/);
   await page.keyboard.press('Escape');
+  await expect(help).toBeFocused();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByText('Browse all files', { exact: true }).click();
+  const downloaded = await gpx('loop');
+  await (await chooser).setFiles({ ...downloaded, name: 'download', mimeType: 'application/octet-stream' });
   const summary = page.locator('[data-summary]');
   await expect(summary).toContainText('Fixture: Heilbronn loop');
 
@@ -239,6 +249,8 @@ test('[TRIP-GPX] Android offers a document filter and a fallback, and an externa
   await page.evaluate((detail) => window.dispatchEvent(new CustomEvent('test-open-file', { detail })), { name: next.name, text: next.buffer.toString() });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trip');
   await expect(page.getByText('Eine GPX-Datei enthält deinen genauen Streckenverlauf.')).toBeVisible();
+  await expect(page.getByText('Alle Dateien durchsuchen', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Alle Dateien durchsuchen', { exact: true })).not.toHaveAttribute('accept');
   const confirm = page.getByRole('alertdialog', { name: 'Deine Strecke ersetzen?' });
   await expect(confirm).toBeVisible();
   await expect(summary).toContainText('Fixture: Heilbronn loop');

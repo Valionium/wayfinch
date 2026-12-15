@@ -20,7 +20,7 @@ export const TR = {
   appTripGpxHint: 'Exported from Komoot, Strava, Ride with GPS or another planner.',
   appTripGpxHelp: 'How do I get a GPX file?',
   appTripGpxMeaning: 'A GPX file contains your exact route.',
-  appTripGpxKomoot: 'Komoot → Profile → Saved routes → your route → Download GPX file.',
+  appTripGpxKomoot: 'In the Komoot app or website, open your saved route from Profile and select Download GPX file.',
   appTripGpxStrava: 'Strava website → your route → download arrow → GPX.',
   appTripGpxRideWithGps: 'Ride with GPS app → your route → three-dot menu → Export GPX.',
   appTripGpxFind: 'Check Downloads in your Files app. On iPhone: Save to Files.',
