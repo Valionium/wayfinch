@@ -21,7 +21,7 @@ beforeEach(async () => {
   await loadRiderKg();
 });
 const svc = () => browserYouServices(() => NOW, async (use) => use({
-  exportData: () => JSON.stringify({ app: 'load-check', version: 2, draft: null, bikeProfiles: [] }),
+  exportData: async () => JSON.stringify({ app: 'load-check', version: 2, draft: null, bikeProfiles: [] }),
   importData: async () => ({ complete: true }),
   deleteData: () => false,
 }));

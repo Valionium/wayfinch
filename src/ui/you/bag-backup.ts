@@ -1,6 +1,6 @@
 // The planner owns its storage and its import rules, even when opened in the background.
 export type BagBackup = {
-  exportData: () => string;
+  exportData: () => Promise<string>;
   importData: (text: string, bikeId: string | null) => Promise<{ complete: boolean; bikeId?: string | null }>;
   deleteData: (id: string) => boolean;
 };

@@ -61,7 +61,7 @@ const deleteRequests: string[] = [];
 const saved: { name: string; text: string }[] = [];
 
 const bagPlanner: BagBackup = {
-  exportData: () => JSON.stringify({ app: 'load-check', version: 2, bikeProfiles: JSON.parse(localStorage.getItem('loadcheck:bikeProfiles') ?? '[]') }),
+  exportData: async () => JSON.stringify({ app: 'load-check', version: 2, bikeProfiles: JSON.parse(localStorage.getItem('loadcheck:bikeProfiles') ?? '[]') }),
   importData: async () => ({ complete: true }),
   deleteData: (id) => { deleteRequests.push(id); return false; },
 };
