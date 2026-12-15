@@ -20,6 +20,12 @@ import { BagCard, DRAWN_KEY } from './bag-card.tsx';
 import { BikeLine } from './bike-line.tsx';
 import { choiceVersion } from './bike-choice.ts';
 import { lazy } from '../lazy.tsx';
+// These five cards arrive after the bike. Bring their icons in this chunk so rendering them starts no more requests.
+import advisorIcon from './icons/advisor.svg?inline';
+import pressureIcon from './icons/pressure.svg?inline';
+import careIcon from './icons/care.svg?inline';
+import finderIcon from './icons/finder.svg?inline';
+import learnIcon from './icons/learn.svg?inline';
 
 // How a bike is built (design of 14 Nov 2026): Tools' own page at #/tools?learn, a chunk of its own loaded from here. An address under
 // Tools rather than a screen of the shell's, so the first screen carries nothing of it (its budget never rises).
@@ -126,17 +132,17 @@ function ToolsCards({ services }: { services: TyreServices }) {
         {chosen === null ? <p class="muted tools-no-bike">{TL.toolsNoBike}</p> : null}
       </BagCard>
       {[
-        { title: GA.advisorCardTitle, href: ADVISOR_HREF, line: GA.advisorCardLine, onClick: () => noteSeen('g') },
+        { title: GA.advisorCardTitle, href: ADVISOR_HREF, icon: advisorIcon, line: GA.advisorCardLine, onClick: () => noteSeen('g') },
         {
-          title: TK.tyreCardTitle, href: '#/tools/tyre',
+          title: TK.tyreCardTitle, href: '#/tools/tyre', icon: pressureIcon,
           line: last ? TK.tyreCardLast(trimBar(last.frontBar), trimBar(last.rearBar)) : W.tyreCardNone,
           bike: last?.bike ? TK.tyreCardBike(last.bike) : undefined,
         },
-        { title: CL.careCardTitle, href: '#/tools/care', line: TL.toolsCare },
-        { title: FL.finderCardTitle, href: FINDER_HREF, line: FL.finderCardBody },
-        { title: LL.learnCardTitle, href: LEARN_HREF, line: TL.toolsLearn },
-      ].map(({ title, href, line, bike, onClick }) => (
-        <section key={href} class="card tool-entry">
+        { title: CL.careCardTitle, href: '#/tools/care', icon: careIcon, line: TL.toolsCare },
+        { title: FL.finderCardTitle, href: FINDER_HREF, icon: finderIcon, line: FL.finderCardBody },
+        { title: LL.learnCardTitle, href: LEARN_HREF, icon: learnIcon, line: TL.toolsLearn },
+      ].map(({ title, href, icon, line, bike, onClick }) => (
+        <section key={href} class="card tool-entry" style={{ '--symbol': `url("${icon}")` }}>
           <h2 aria-label={title}><a href={href} aria-label={W.tyreCardOpen + ' ' + title} onClick={onClick}>{title}</a></h2>
           {line ? <p>{line}</p> : null}
           {bike ? <p>{bike}</p> : null}

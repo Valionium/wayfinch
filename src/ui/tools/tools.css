@@ -88,22 +88,7 @@
   .tool-pack + .tool-entry { align-self: end; }
 }
 
-/* Keep the icons in the stylesheet so Tools can finish rendering without more requests after the bike appears. */
+/* The Bag planner is already on the first screen while the other Tools cards load. */
 .tool-pack .tool-entry {
-  --symbol: url(./icons/pack.svg?inline);
-}
-.tool-entry:has([href*="#gear-advisor"]) {
-  --symbol: url(./icons/advisor.svg?inline);
-}
-.tool-entry:has([href="#/tools/tyre"]) {
-  --symbol: url(./icons/pressure.svg?inline);
-}
-.tool-entry:has([href="#/tools/care"]) {
-  --symbol: url(./icons/care.svg?inline);
-}
-.tool-entry:has([href="#/tools?finder"]) {
-  --symbol: url(./icons/finder.svg?inline);
-}
-.tool-entry:has([href="#/tools?learn"]) {
-  --symbol: url(./icons/learn.svg?inline);
+  --symbol: url(./icons/pack.svg);
 }
