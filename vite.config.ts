@@ -43,6 +43,8 @@ export default defineConfig({
             { name: 'shell', tags: ['$initial'] },
             // The tools share the bike picker and its hints. Bundle their small modules together to avoid separate downloads.
             { name: 'bike-picker', test: /[/\\](?:ui[/\\](?:tools[/\\]bike-(?:choice|line|link)|bike[/\\](?:fit-line|hint-seen))|tools[/\\]tyre[/\\]choice|core[/\\]wording[/\\]en-(?:care-link|tools))\.tsx?$/ },
+            // The tab heading and page-return listeners both follow the shared theme after the shell renders.
+            { name: 'tab-theme', test: /[/\\]ui[/\\](?:tab-top\.tsx|page-return\.ts|theme-choice\.ts)$/ },
             // En route always loads the offline preparation progress with its button.
             { name: 'offline-progress', test: /[/\\]ui[/\\](?:trip[/\\]run|ahead[/\\]need-ready)\.tsx$/ },
             // The GPX picker, saved routes and A-to-B form open together in Trip's Route step.
