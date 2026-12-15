@@ -5,14 +5,14 @@ import { GPX_MAX_BYTES, GpxError } from '../../core/route/gpx.ts';
 import type { Route } from '../../core/types.ts';
 import { showKm, W } from '../../core/wording/en.ts';
 import { AB } from '../../core/wording/en-plan.ts';
-import { TR } from '../../core/wording/en-trip.ts';
-import { TF } from '../../core/wording/en-trip-fields.ts';
 import type { FoundPlace } from '../../data/routing.ts';
 import { listSavedRoutes, readSavedRoute } from '../../store/saved-routes.ts';
 import type { SavedRouteSummary } from '../../store/saved-routes.ts';
 import { sameLine } from '../../store/trip.ts';
 import { ActionNotice } from '../card.tsx';
 import { InfoHelp } from '../info-help.tsx';
+import { language } from '../language.ts';
+import { englishGpx, germanGpx, loadGermanGpx } from './gpx-words.ts';
 import { lineKey } from './model.ts';
 import { PlanAB } from './plan.tsx';
 import { routeFromGpx } from './read-gpx.ts';
@@ -36,7 +36,7 @@ export function routeEnds(route: Route): { from: FoundPlace; to: FoundPlace } | 
 export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken }: {
   services: TripServices; snap: TripSnapshot | null; reload: () => Promise<void>; onAdded: (said: string) => void;
   /** A file dropped anywhere on Trip (spec 3.8), read as if it had been chosen here, once: `onDropTaken` lets it go. */
-  dropped: File | null; onDropTaken: () => void;
+  dropped: File | 'unreadable' | null; onDropTaken: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +47,11 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
   const [round, setRound] = useState(0);
   const asking = useRef<HTMLHeadingElement>(null);
   const old = snap?.trip ?? null;
+  const german = language.value === 'de' ? germanGpx.value : null;
+  const lang = german ? 'de' : 'en';
+  const words = german?.words ?? englishGpx;
+  const android = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+  useEffect(() => { if (language.value === 'de') void loadGermanGpx(); }, [language.value]);
   useEffect(() => { if (pending) asking.current?.focus(); }, [pending]);
   useEffect(() => {
     if (!savedOpen) return;
@@ -58,7 +63,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
     return () => { active = false; };
   }, [savedOpen, snap]);
 
-  const refused = (message: string): void => setError(old ? `${message} ${TR.appTripUnchanged}` : message);
+  const refused = (message: string): void => setError(old ? `${message} ${words.appTripUnchanged}` : message);
 
   const commit = async (found: RouteChoice): Promise<void> => {
     setBusy(true);
@@ -66,8 +71,8 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
     try {
       const out = await services.addRoute(found, old?.route ?? null);
       setRound((n) => n + 1);
-      if (out.kind === 'same') setSaid(TF.appTripSameRoute);
-      else onAdded(`${out.kind === 'added' ? TF.appTripAdded(out.name) : out.dateNotSaved ? TF.appTripReplacedNoDate(out.name) : TF.appTripReplaced(out.name)} ${TF.appTripNextGetReady}`);
+      if (out.kind === 'same') setSaid(words.appTripSameRoute);
+      else onAdded(`${out.kind === 'added' ? words.appTripAdded(out.name) : out.dateNotSaved ? words.appTripReplacedNoDate(out.name) : words.appTripReplaced(out.name)} ${words.appTripNextGetReady}`);
       await reload();
     } catch (e) {
       refused(reasonOf(e));
@@ -86,21 +91,22 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
   const chooseRoute = async (found: RouteChoice): Promise<void> => {
     // A route that cannot be read leaves an open question as it was.
     setPending(null);
-    if (old && sameLine(old.route, found.route)) setSaid(TF.appTripSameRoute);
+    if (old && sameLine(old.route, found.route)) setSaid(words.appTripSameRoute);
     else if (old) setPending(found);
     else await commit(found);
   };
 
-  const read = async (file: File | undefined): Promise<void> => {
+  const read = async (file: File | 'unreadable' | undefined): Promise<void> => {
     setError(null);
     setSaid(null);
     if (!file) return;
+    if (file === 'unreadable') { refused(words.appTripFileFailed); return; }
     setBusy(true);
     try {
       if (file.size > GPX_MAX_BYTES) throw new GpxError('too-large', W.routeGpxTooLarge);
       await chooseRoute(await routeFromGpx(await file.text(), file.name, services.parseXml));
     } catch (e) {
-      refused(e instanceof GpxError ? e.message : TR.appTripFileFailed);
+      refused(e instanceof GpxError ? german?.errors[e.reason] ?? e.message : words.appTripFileFailed);
     } finally {
       setBusy(false);
     }
@@ -124,39 +130,40 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
   const ends = old ? routeEnds(old.route) : null;
   return (
     <>
-      {old ? <p data-route-kept>{TF.appTripRouteKept(ends ? `${ends.from.name} → ${ends.to.name}` : old.route.name)}</p> : null}
-      <section aria-label={old ? undefined : TF.appTripAddTitle} aria-labelledby={old ? 'trip-another' : undefined}>
-        {old ? <h3 id="trip-another">{TF.appTripReplaceHeading}</h3> : null}
+      {old ? <p lang={lang} data-route-kept>{words.appTripRouteKept(ends ? `${ends.from.name} → ${ends.to.name}` : old.route.name)}</p> : null}
+      <section lang={lang} aria-label={old ? undefined : words.appTripAddTitle} aria-labelledby={old ? 'trip-another' : undefined}>
+        {old ? <h3 id="trip-another">{words.appTripReplaceHeading}</h3> : null}
         <div data-add-route>
           <div class="with-info">
             <label class="btn file-pick">
-              {TF.appTripPickGpx}
-              {/* Without an accept list, iOS lets the rider pick a GPX even when it does not recognise the file type. */}
-              <input type="file" onChange={(e) => void onFile(e.currentTarget)} />
+              {words.appTripPickGpx}
+              <input type="file" aria-describedby={android ? 'gpx-meaning gpx-android' : 'gpx-meaning'} accept={android ? '.gpx,application/gpx+xml,application/x-gpx+xml,application/xml,text/xml' : undefined} onChange={(e) => void onFile(e.currentTarget)} />
             </label>
-            <InfoHelp title={TR.appTripGpxHelp}>
-              <p>{TR.appTripGpxMeaning}</p>
-              <p data-choose-hint>{TR.appTripChooseHint}</p>
-              <p>{TR.appTripGpxHint}</p>
+            <InfoHelp title={words.appTripGpxHelp}>
+              <p data-choose-hint>{words.appTripChooseHint}</p>
+              <p>{words.appTripGpxHint}</p>
               <ul>
-                <li>{TR.appTripGpxKomoot}</li>
-                <li>{TR.appTripGpxStrava}</li>
-                <li>{TR.appTripGpxRideWithGps}</li>
+                <li>{words.appTripGpxKomoot}</li>
+                <li>{words.appTripGpxStrava}</li>
+                <li>{words.appTripGpxRideWithGps}</li>
               </ul>
-              <p>{TR.appTripGpxFind}</p>
-              <p>{TR.appTripGpxImport}</p>
+              <p>{words.appTripGpxFind}</p>
+              <p>{words.appTripGpxImport}</p>
+              {android ? <label class="btn file-pick">{words.browse}<input type="file" onChange={(e) => void onFile(e.currentTarget)} /></label> : null}
             </InfoHelp>
           </div>
-          <p class="muted trip-route-or">{TR.appTripRouteOr}</p>
+          <p class="muted" id="gpx-meaning">{words.appTripGpxMeaning}</p>
+          {android ? <p class="muted" id="gpx-android">{words.android}</p> : null}
+          <p class="muted trip-route-or">{words.appTripRouteOr}</p>
           <PlanAB key={`${round} ${old && lineKey(old.route)}`} services={services} ends={ends} under={!!old} onRoute={async (found) => { if (old) setPending(found); else await commit(found); }} />
           <div class="trip-saved-routes">
             <button type="button" class="btn trip-ab-toggle" aria-expanded={savedOpen} onClick={() => { setSaved(null); setSavedOpen(!savedOpen); }}>
-              {TR.appTripSavedRoutes}
+              {words.appTripSavedRoutes}
             </button>
-            {savedOpen && (saved === 'failed' ? <p role="alert">{TR.appTripSavedRoutesFailed}<ActionNotice text={TR.appTripSavedRoutesFailed} error /></p>
-              : saved === null ? <p role="status">{TF.appTripReading}</p>
-              : saved.length === 0 ? <p class="muted">{TR.appTripSavedRoutesEmpty}</p>
-              : <ul class="hits" aria-label={TR.appTripSavedRoutes}>
+            {savedOpen && (saved === 'failed' ? <p role="alert">{words.appTripSavedRoutesFailed}<ActionNotice text={words.appTripSavedRoutesFailed} error /></p>
+              : saved === null ? <p role="status">{words.appTripReading}</p>
+              : saved.length === 0 ? <p class="muted">{words.appTripSavedRoutesEmpty}</p>
+              : <ul class="hits" aria-label={words.appTripSavedRoutes}>
                 {saved.map(({ id, name, lengthKm }) => <li key={id}>
                   <button type="button" class="btn hit" disabled={busy} onClick={() => void openSaved(id)}>
                     <span class="hit-name">{name}</span>
@@ -165,16 +172,16 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
                 </li>)}
               </ul>)}
           </div>
-          {busy ? <p role="status">{TF.appTripReading}</p> : null}
+          {busy ? <p role="status">{words.appTripReading}</p> : null}
           {error ? <p class="notice" role="alert">{error}<ActionNotice text={error} error /></p> : null}
           {said ? <p role="status">{said}<ActionNotice text={said} /></p> : null}
           {pending && old ? (
             <div class="notice" role="alertdialog" aria-labelledby="trip-replace-title" data-replace>
-              <h3 id="trip-replace-title" tabIndex={-1} ref={asking}>{TR.appTripReplaceTitle}</h3>
-              <p>{TF.appTripReplaceBody(old.route.name, pending.route.name, showKm(pending.route.lengthKm))}</p>
+              <h3 id="trip-replace-title" tabIndex={-1} ref={asking}>{words.appTripReplaceTitle}</h3>
+              <p>{words.appTripReplaceBody(old.route.name, pending.route.name, showKm(pending.route.lengthKm))}</p>
               <div class="row">
-                <button type="button" class="btn btn-primary" onClick={() => void commit(pending)}>{TF.appTripReplaceYes}</button>
-                <button type="button" class="btn" onClick={() => setPending(null)}>{TF.appTripReplaceCancel}</button>
+                <button type="button" class="btn btn-primary" onClick={() => void commit(pending)}>{words.appTripReplaceYes}</button>
+                <button type="button" class="btn" onClick={() => setPending(null)}>{words.appTripReplaceCancel}</button>
               </div>
             </div>
           ) : null}

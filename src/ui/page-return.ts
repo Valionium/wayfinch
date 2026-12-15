@@ -12,6 +12,7 @@ import { cleanupStoredHandoff } from './trip/handoff.ts';
 import { announceHere, onChanged } from '../store/changed.ts';
 import { applyTheme } from './theme-apply.ts';
 import { newerRecord, noteThemeChoice, themeNow } from './theme-choice.ts';
+import { followFileLaunches } from './trip/gpx-launch.ts';
 
 /**
  * At a start only: Load Check's older choice alone (the two records have neither) becomes Wayfinch's own record, dated at the start of
@@ -46,6 +47,7 @@ export function followReturns(): void {
 if (typeof window !== 'undefined') {
   noteOlderChoice();
   followReturns();
+  followFileLaunches();
   // the trip handoff's records, once the bag planner has answered or after 24 hours (Contract 2): moved here out of the first screen
   void cleanupStoredHandoff();
 }
