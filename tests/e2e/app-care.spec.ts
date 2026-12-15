@@ -52,9 +52,13 @@ test('[BC-SCREEN] [BC-FILTER] browse by interval, search all intervals and retur
   await page.keyboard.press('Enter');
   await expect(week).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('.care-task:visible')).toHaveCount(10);
-  await task(page, 'tyres-pressure').locator('button').click();
+  const firstTask = task(page, 'tyres-pressure').locator('button');
+  const steps = page.getByRole('dialog');
+  await firstTask.click();
+  await expect(steps).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(task(page, 'tyres-pressure').locator('button')).toBeFocused();
+  await expect(steps).toBeHidden();
+  await expect(firstTask).toBeFocused();
   const search = page.getByRole('searchbox', { name: 'Search' });
   await search.fill('lube');
   await expect(task(page, 'chain-lube')).toBeVisible();
