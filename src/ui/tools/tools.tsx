@@ -137,7 +137,7 @@ function ToolsCards({ services }: { services: TyreServices }) {
         { title: LL.learnCardTitle, href: LEARN_HREF, line: TL.toolsLearn },
       ].map(({ title, href, line, bike, onClick }) => (
         <section key={href} class="card tool-entry">
-          <h2><a href={href} aria-label={W.tyreCardOpen + ' ' + title} onClick={onClick}>{title}</a></h2>
+          <h2 aria-label={title}><a href={href} aria-label={W.tyreCardOpen + ' ' + title} onClick={onClick}>{title}</a></h2>
           {line ? <p>{line}</p> : null}
           {bike ? <p>{bike}</p> : null}
         </section>

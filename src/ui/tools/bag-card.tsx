@@ -33,7 +33,7 @@ export function BagCard({ services, chosen, line, children }: {
         {children}
       </div>
       <div class="tool-entry">
-        <h2><a href="/tools/bags/" aria-label={W.tyreCardOpen + ' ' + W.tyreBagCardTitle}>{W.tyreBagCardTitle}</a></h2>
+        <h2 aria-label={W.tyreBagCardTitle}><a href="/tools/bags/" aria-label={W.tyreCardOpen + ' ' + W.tyreBagCardTitle}>{W.tyreBagCardTitle}</a></h2>
         <p class="tool-line">{sum ? line ?? W.tyreBagCardLine(sum.bagCount, sum.carriedKg) : W.tyreBagCardNone}</p>
         {saved ? <p>{W.tyreBagCardAge(saved)}</p> : null}
       </div>
