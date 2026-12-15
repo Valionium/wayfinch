@@ -59,7 +59,9 @@ test('[TY-UI-NOWRITE] Load Check keys are the same, byte for byte, after using t
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.getByRole('textbox', { name: /Tyre maximum/ }).fill('4.5');
   await page.getByRole('textbox', { name: /Tyre minimum/ }).fill('2.5');
+  await page.getByRole('button', { name: 'Tyres', exact: true }).click();
   await page.getByText('Tubeless', { exact: true }).click();
+  await page.getByRole('button', { name: 'Surface', exact: true }).click();
   await page.getByText('Unpaved', { exact: true }).click();
   await expect(page.locator('.tyre-big')).toHaveCount(2);
   await page.goto(`${app.origin}/#/tools`);
@@ -134,12 +136,16 @@ test('[TY-UI-OFFLINE] tyre help opens on demand, online and in flight mode', asy
 });
 
 // The owner's device check of 5 November: the three things a figure needs were spread along the screen.
-test('[TY-UI-NEEDED-FIRST] the three things a figure needs are at the top, in one card drawn apart from the others, each marked', async ({ page }) => {
+test('[TY-UI-NEEDED-FIRST] one marked card with four clear labels and a single required maximum, no stars', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/#/tools/tyre' });
   const needed = page.locator('section.tyre-needed');
-  await expect(needed.getByRole('heading', { name: 'Needed for a figure', level: 2 })).toBeVisible();
-  await expect(needed.locator('.tyre-needed-tag')).toHaveCount(4);
-  for (const tag of await needed.locator('.tyre-needed-tag').all()) await expect(tag).toBeVisible();
+  await expect(needed.getByRole('heading', { name: 'Tyre and rim', level: 2 })).toBeVisible();
+  await expect(needed.locator('[data-needed] .tyre-label')).toHaveCount(4);
+  for (const label of await needed.locator('[data-needed] .tyre-label').all()) await expect(label).toBeVisible();
+  await expect(needed.getByText('Required', { exact: true })).toHaveCount(1);
+  await expect(needed.getByText('Required', { exact: true })).toBeVisible();
+  await expect(needed).not.toContainText('*');
+  await expect(needed.locator('#tyre-max')).toHaveAttribute('required', '');
   await expect(needed.getByRole('textbox', { name: /Tyre maximum/ })).toBeVisible();
   await expect(needed.getByRole('textbox', { name: /Front tyre width/ })).toBeVisible();
   await expect(needed.getByRole('textbox', { name: /Rear tyre width/ })).toBeVisible();
@@ -154,6 +160,118 @@ test('[TY-UI-NEEDED-FIRST] the three things a figure needs are at the top, in on
   for (const [, top] of tops.slice(1)) expect(top).toBeGreaterThan(tops[0]![1]);
 });
 
+test('[TY-UI-NEEDED-FIRST] a first visit fits the rim choices above the phone tabs and typing keeps the field in view', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  app = await loadApp(page, { launch: true, path: '/#/tools/tyre' });
+  const max = page.locator('#tyre-max');
+  await expect(max).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.querySelector('.tyre-choice .tyre-options')!.getBoundingClientRect().bottom
+    <= document.querySelector('nav.tabs')!.getBoundingClientRect().top)).toBe(true);
+  await max.pressSequentially('4.5', { delay: 120 });
+  await expect(max).toBeFocused();
+  await expect(max).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.tyre-big')).toHaveCount(0);
+  await expect(page.locator('.tyre-result')).toContainText('Enter your tyre width');
+  const front = page.locator('#tyre-front');
+  await expect(front).toHaveAttribute('required', '');
+  await front.fill('40');
+  await expect(page.locator('#tyre-rear')).toHaveAttribute('placeholder', '40');
+  await expect(page.locator('.tyre-needed')).toContainText('same as the front');
+  await page.getByLabel('Hooked', { exact: true }).check();
+  await expect(front).not.toHaveAttribute('required', '');
+  await page.getByRole('button', { name: 'View pressures' }).click();
+  await expect(page.locator('#tyre-result-title')).toBeFocused();
+  await expect(page.locator('.tyre-big')).toHaveText(['2.55 bar', '3.15 bar']);
+  await expect(page.locator('.tyre-psi')).toHaveText(['37 psi', '45 psi']);
+  await expect(page.locator('.tyre-warnings')).toBeVisible();
+  await expect(page.locator('.tyre-assumed summary')).toBeVisible();
+  await page.locator('.tyre-assumed summary').click();
+  await expect(page.locator('.tyre-assumed li').filter({ hasText: 'rider weight' })).toBeVisible();
+});
+
+test('[TY-UI-WARNINGS] limits stay open, warnings precede assumptions and folded settings retain their values', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/#/tools/tyre' });
+  await page.locator('#tyre-max').fill('65');
+  await expect(page.getByText('Did you mean 65 psi?')).toBeVisible();
+  await page.getByRole('button', { name: 'Yes, 65 psi' }).click();
+  await page.locator('#tyre-front').fill('40');
+  await page.getByLabel('Hookless', { exact: true }).check();
+  await expect(page.locator('#tyre-min')).toBeVisible();
+  await page.locator('#tyre-rimmax').fill('3');
+  await expect(page.locator('.tyre-big')).toHaveText(['2.55 bar', '3.00 bar']);
+  await expect(page.locator('.tyre-warnings')).toContainText('Hookless rims');
+  await expect(page.locator('.tyre-warnings')).toContainText('carry less');
+  await expect(page.locator('.tyre-warnings ~ .tyre-assumed')).toHaveCount(1);
+  await expect(page.locator('.tyre-result')).toContainText('Weight split');
+  const surface = page.getByRole('button', { name: 'Surface', exact: true });
+  await expect(surface).toHaveAttribute('aria-expanded', 'false');
+  await surface.click();
+  await page.getByLabel('Unpaved').check();
+  await surface.click();
+  await expect(page.getByLabel('Unpaved')).toBeHidden();
+  await surface.click();
+  await expect(page.getByLabel('Unpaved')).toBeChecked();
+  await page.locator('#tyre-rimmax').fill('65');
+  await expect(page.locator('.tyre-big')).toHaveCount(0);
+  await expect(page.locator('#tyre-rimmax-note')).toBeVisible();
+});
+
+test('[TY-UI-REQUIRED] no old figure while a width is not a number, including after an edit and reset', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/#/tools/tyre' });
+  await page.locator('#tyre-max').fill('5');
+  await page.locator('#tyre-front').fill('40');
+  await expect(page.locator('.tyre-big')).toHaveCount(2);
+  await page.locator('#tyre-front').fill('40x');
+  await expect(page.locator('#tyre-front-err')).toBeVisible();
+  await expect(page.locator('.tyre-big')).toHaveCount(0);
+  await page.locator('#tyre-front').fill('40');
+  await expect(page.locator('.tyre-big')).toHaveCount(2);
+  await page.locator('#tyre-rear').fill('42');
+  await expect(page.locator('.tyre-needed')).not.toContainText('same as the front');
+  await page.locator('#tyre-rear').fill('');
+  await expect(page.locator('#tyre-rear')).toHaveAttribute('placeholder', '40');
+});
+
+test('[TY-UI-REQUIRED] the result links back to a mistake even in a closed group', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/#/tools/tyre' });
+  await page.locator('#tyre-max').fill('5');
+  await page.locator('#tyre-front').fill('40');
+  const heat = page.locator('[data-group="heat"] h2 button');
+  await heat.click();
+  const temperature = page.locator('#tyre-heat-pump');
+  await temperature.fill('10x');
+  await heat.click();
+  await expect(temperature).toBeHidden();
+  await expect(page.locator('.tyre-big')).toHaveCount(0);
+  await page.locator('.tyre-result').getByRole('button', { name: /Check.*Temperature/ }).click();
+  await expect(temperature).toBeFocused();
+  await expect(temperature).toBeInViewport();
+  await temperature.fill('10');
+  await expect(page.locator('.tyre-big')).toHaveCount(2);
+});
+
+test('[TY-UI-NEEDED-FIRST] the form, unit question and open settings fit at 320 px with double text', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  app = await loadApp(page, { launch: true, path: '/#/tools/tyre' });
+  await page.locator('#tyre-max').waitFor();
+  await page.evaluate(async () => { document.documentElement.style.fontSize = '200%'; await document.fonts.ready; });
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  expect(await fits()).toBe(true);
+  const back = await page.locator('.tyre a[href="#/tools"]').boundingBox();
+  const feedback = await page.locator('.app-feedback-link').boundingBox();
+  expect(feedback!.x - back!.x - back!.width).toBeGreaterThanOrEqual(8);
+  await page.locator('#tyre-max').fill('65');
+  await expect(page.locator('#tyre-max-note')).toBeInViewport();
+  expect(await fits()).toBe(true);
+  await page.getByRole('button', { name: 'Yes, 65 psi' }).click();
+  await page.locator('#tyre-front').fill('40');
+  await expect(page.locator('.tyre-big')).toHaveCount(2);
+  for (const toggle of await page.locator('.tyre-more h2 button').all()) await toggle.click();
+  await page.locator('.tyre-assumed summary').click();
+  expect(await fits()).toBe(true);
+});
+
 test('the tyre screen has no accessibility violations, no sideways scroll, 44 px controls, and a clean console', async ({ page }) => {
   const problems: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') problems.push(m.text()); });
@@ -164,6 +282,8 @@ test('the tyre screen has no accessibility violations, no sideways scroll, 44 px
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.getByRole('textbox', { name: /Tyre maximum/ }).fill('5');
   await expect(page.locator('.tyre-big')).toHaveCount(2);
+  for (const toggle of await page.locator('.tyre-more h2 button').all()) await toggle.click();
+  await page.locator('.tyre-assumed summary').click();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

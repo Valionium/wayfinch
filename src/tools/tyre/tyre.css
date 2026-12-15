@@ -1,0 +1,152 @@
+/* Tyre pressure uses the same controls for a saved bike and a one-off estimate. */
+.screen[data-screen='tools/tyre']:has(> .tyre) { padding-top: 0; max-width: 46rem; }
+.screen[data-screen='tools/tyre']:has(> .tyre) > h1 {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; margin: 0;
+}
+.screen[data-screen='tools/tyre']:has(> .tyre) > .app-feedback-link {
+  z-index: 6; top: env(safe-area-inset-top); right: calc(16px + env(safe-area-inset-right)); color: var(--muted);
+}
+.tyre { container: pressure / inline-size; overflow-wrap: anywhere; }
+.tyre > .with-info { gap: 4px; margin-top: -8px; }
+.tyre-title { font-size: 1.65rem; }
+.tyre h3 { font: 700 1.125rem/1.3 var(--font-display); margin: 12px 0 4px; }
+.tyre :is(button, input, select, summary) { scroll-margin-block: 10px; }
+.tyre button { max-width: 100%; overflow-wrap: anywhere; }
+.tyre .card { padding: 12px; border-radius: 15px; }
+.tyre .card h2 { margin: 0; }
+.tyre .card p, .tyre .card ul { margin-block: 6px; }
+.tyre .card ul { padding-left: 1.25em; }
+.tyre .card li + li { margin-top: 5px; }
+.tyre .muted, .tyre .tyre-assumed li { font-size: .9375rem; }
+.tyre .tyre-needed { border-left: 4px solid var(--sage); }
+.tyre-needed h2, .tyre-picker .tyre-input, .tyre-more h2 button, .tyre-result > h2 {
+  display: flex; align-items: center; gap: 9px;
+}
+.tyre-picker, .tyre-from, .tyre-input, .tyre-ask { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; }
+.tyre-picker { margin: 2px 0 12px; }
+.tyre-picker .tyre-input { position: relative; flex: 1 1 10rem; min-width: 0; }
+.tyre-picker .fit-line { margin: 0; font-size: 1rem; }
+.tyre .tyre-picker select { width: 100%; padding-left: 38px; background: var(--panel); border-color: var(--line); }
+.tyre-picker .tyre-input::before { position: absolute; left: 10px; pointer-events: none; }
+.tyre-input input, .tyre-input select {
+  min-height: 44px; min-width: 0; width: 8rem; max-width: 100%; padding: 6px 10px; border: 1px solid var(--muted); border-radius: 10px;
+  background: var(--ground); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums;
+}
+.tyre-input select { width: auto; }
+.tyre-input input::placeholder { color: var(--muted); opacity: 1; }
+.tyre .tyre-label { line-height: 1.25; }
+.tyre-needed-tag { margin-left: 8px; color: var(--blaze); font-size: .875rem; font-weight: 600; }
+.tyre-limit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: end; margin-top: 10px; }
+.tyre-limit .tyre-input { display: contents; }
+.tyre-limit .tyre-label, .tyre-limit .tyre-note { grid-column: 1 / -1; }
+.tyre-limit .tyre-input input { width: 100%; }
+.tyre .tyre-options { gap: 5px; margin-top: 6px; }
+.tyre .tyre-option { flex: 1 1 auto; justify-content: center; padding: 4px 7px; gap: 5px; border-radius: 9px; }
+.tyre .tyre-option input { margin: 0; flex: none; width: 16px; height: 16px; accent-color: var(--sage); }
+.tyre .tyre-option:has(:checked), .tyre-check:has(:checked) {
+  color: var(--ink); background: color-mix(in srgb, var(--sage) 13%, var(--panel)); border-color: var(--sage); font-weight: 600;
+}
+.tyre-limit .tyre-options { gap: 0; margin: 0; padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.tyre .tyre-limit .tyre-option { min-width: 58px; position: relative; font-weight: 600; border: 0; }
+.tyre .tyre-limit .tyre-option:has(:checked) { color: var(--ground); background: var(--sage); }
+.tyre .tyre-limit .tyre-option input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.tyre-limit .tyre-option:has(:focus-visible) { outline: 3px solid var(--blaze); outline-offset: 2px; }
+.tyre-limit .tyre-input input { min-height: 50px; }
+.tyre-widths, .tyre-wheels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tyre-widths { margin-top: 12px; }
+.tyre-widths .tyre-input { gap: 5px 0; }
+.tyre-widths .tyre-input input { width: 100%; padding-right: 2.6em; }
+.tyre-unit { margin-left: -2.35em; pointer-events: none; }
+.tyre-error { color: var(--red); flex: 1 1 100%; }
+.tyre-input input[aria-invalid='true'] { border-color: var(--red); }
+.tyre-field, .tyre .tyre-choice, .tyre-more .tyre-input { margin-top: 10px; }
+.tyre-widths .tyre-field, .tyre-field .tyre-input { margin: 0; }
+.tyre .tyre-choice { margin-bottom: 0; }
+.tyre-from { gap: 4px 8px; }
+.tyre-value { font-weight: 600; }
+.tyre-from .tyre-label { flex-basis: 100%; }
+.tyre .tyre-field .btn, .tyre .tyre-reset {
+  background: transparent; padding: 3px 4px; border: 0; color: var(--blaze); font-weight: 600;
+}
+.tyre .tyre-field > .btn { padding-left: 0; }
+.tyre-actions { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 8px; }
+.tyre-view { flex: 1 1 auto; }
+.tyre-return { width: 100%; margin-top: 5px; font-weight: 600; }
+.tyre .tyre-correct { margin-top: 8px; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.tyre .tyre-note, .tyre .tyre-cap-note, .tyre .tyre-warnings {
+  padding: 8px 10px; border-left: 4px solid var(--amber); border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--amber) 9%, var(--panel));
+}
+.tyre-note { scroll-margin-block: 10px; }
+.tyre-ask { margin-top: 6px; }
+.tyre .tyre-ask button { flex: 1 1 auto; padding: 6px 9px; }
+.tyre .tyre-cap-note { font-weight: 600; }
+.tyre-cap-note .btn { margin: 6px 0; }
+.tyre .tyre-warnings { padding-left: 1.75em; }
+.tyre-warnings li::marker { color: var(--amber); }
+.tyre-result:has(.tyre-wheels) { border-color: var(--sage); }
+#tyre-result-title { scroll-margin-top: 20px; }
+.tyre-wheels { margin: 6px 0 10px; }
+.tyre-wheel { background: color-mix(in srgb, var(--sage) 9%, var(--panel)); border-radius: 12px; padding: 10px; }
+.tyre .tyre-wheel h3 { color: var(--sage); margin: 0; }
+.tyre .tyre-wheel p { margin: 3px 0; }
+.tyre-big { font: 700 clamp(1.6rem, 8.6cqi, 2.25rem)/1.1 var(--font-display); }
+.tyre-psi { font-family: var(--font-mono); }
+.tyre-heat { color: var(--blaze); }
+.tyre-split strong { display: block; }
+.tyre-assumed { border-block: 1px solid var(--line); margin: 10px 0; }
+.tyre-assumed summary { padding: 11px 0; cursor: pointer; font-weight: 600; }
+.tyre .tyre-assumed ul { margin: 0 0 12px; }
+.tyre .tyre-more { position: relative; margin-bottom: 6px; padding: 0 12px; border-radius: 12px; }
+.tyre-more:has(> .info-help) h2 { padding-right: 42px; }
+.tyre-more > .info-help { position: absolute; right: 6px; top: 4px; }
+.tyre .tyre-more h2 button {
+  width: 100%; min-height: 52px; border: 0; color: var(--ink); font: 600 1.0625rem/1.3 var(--font-body);
+  text-align: left; padding: 6px 0; background: transparent; cursor: pointer;
+}
+.tyre-more h2 button::after {
+  content: ''; margin: 0 5px 0 auto; flex: none; width: 7px; height: 7px; border: solid var(--muted);
+  border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.tyre-more h2 button[aria-expanded='true']::after { transform: rotate(225deg); }
+.tyre-more > div:not([hidden]) { padding-bottom: 12px; }
+.tyre .tyre-more .notice { margin: 0 0 12px; font-size: .9375rem; }
+.tyre .tyre-check { margin-top: 8px; }
+.tyre-more .tyre-sram { list-style: none; padding: 0; }
+.tyre .tyre-more .tyre-sram { padding-left: 0; }
+.tyre-picker .tyre-input::before, .tyre-needed h2::before, .tyre-more h2 button::before, .tyre-result > h2::before {
+  content: ''; width: 21px; height: 21px; flex: none; background-color: var(--sage);
+  mask: var(--ty-icon) center / contain no-repeat;
+}
+.tyre-picker { --ty-icon: url(../learn/icons/bike.svg); }
+.tyre-needed, .tyre-more[data-group='tyres'] { --ty-icon: url(../care/icons/tyres.svg); }
+.tyre-result, .tyre-more[data-group='sram'] { --ty-icon: url(../../ui/tools/icons/pressure.svg); }
+.tyre-more[data-group='bars'] { --ty-icon: url(../learn/icons/cockpit.svg); }
+.tyre-more[data-group='rim'] { --ty-icon: url(../care/icons/wheels.svg); }
+.tyre-more[data-group='surface'] { --ty-icon: url(./icons/road.svg); }
+.tyre-more[data-group='heat'] { --ty-icon: url(./icons/heat.svg); }
+.tyre-more[data-group='measured'] { --ty-icon: url(./icons/ruler.svg); }
+@container pressure (max-width: 19rem) {
+  .tyre .tyre-option { padding-inline: 5px; gap: 3px; }
+  .tyre .tyre-choice .tyre-options { gap: 4px; }
+  .tyre-widths, .tyre-wheels { gap: 6px; }
+  .tyre .tyre-wheel { padding: 8px; }
+  .tyre-widths .tyre-label { font-size: .9375rem; }
+}
+@container pressure (max-width: 16rem) {
+  .tyre-widths, .tyre-wheels, .tyre-limit { grid-template-columns: minmax(0, 1fr); }
+  .tyre-limit .tyre-options { flex-wrap: wrap; }
+  .tyre .tyre-option { min-width: 0; }
+}
+@container pressure (min-width: 32rem) {
+  .tyre .card:not(.tyre-more) { padding: 16px 20px; }
+  .tyre-limit { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) auto; align-items: center; }
+  .tyre-limit .tyre-label { grid-column: 1; }
+  .tyre .tyre-limit .tyre-option { min-width: 72px; }
+  .tyre-wheel { padding: 14px; }
+  .tyre .tyre-needed h2 { margin-bottom: 8px; }
+  .tyre-assumed ul { columns: 2; }
+}
+@media (forced-colors: active) {
+  .tyre .tyre-option:has(:checked) { outline: 2px solid Highlight; outline-offset: -2px; }
+}

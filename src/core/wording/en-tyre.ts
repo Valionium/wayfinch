@@ -4,9 +4,9 @@
 
 export const T = {
   // The card at the top (the owner's device check, 5 November 2026): the three things a figure needs, together and marked.
-  tyreNeededTitle: 'Needed for a figure',
-  tyreNeededIntro: 'Enter the printed tyre maximum, tyre width and rim type. The rest is optional.',
-  tyreNeededTag: 'needed',
+  tyreNeededTitle: 'Tyre and rim',
+  tyreNeededIntro: 'Look for the maximum pressure and size on the side of your tyre. Enter the width in millimetres. Check the rim type with the maker if unsure.',
+  tyreNeededTag: 'Required',
   tyreBikeWithout: 'Without a bike',
   // A choice made in Tools, or in the bag planner, while this is open and the rider has already picked or typed here: one line naming
   // where it was made, never a switch.
@@ -29,8 +29,8 @@ export const T = {
  * (tests/unit/core/wording-tyre.test.ts).
  */
 export const TM = {
-  tyreWindow: (lo: string, hi: string): string => `Aim for ${lo} to ${hi} bar. The lower end is the careful end.`,
-  tyreWindowOne: (value: string): string => `Aim for ${value} bar. Lower is the careful side.`,
+  tyreWindow: (lo: string, hi: string): string => `Aim for ${lo}–${hi} bar`,
+  tyreWindowOne: (value: string): string => `Aim for ${value} bar`,
   tyreSplit: (front: string, rear: string): string => `Weight split: ${front}% front, ${rear}% rear.`,
 };
 
