@@ -13,6 +13,7 @@ import { InfoHelp } from '../info-help.tsx';
 import { LANGUAGE_KEY, language } from '../language.ts';
 import { LegalLinks } from '../legal/links.tsx';
 import { screenSignal } from '../nav.ts';
+import { focusSection } from '../section-focus.ts';
 import type { ThemeChoice } from '../theme-apply.ts';
 import { applyTheme, themeChoice } from '../theme-apply.ts';
 import { noteThemeChoice, themeNow } from '../theme-choice.ts';
@@ -77,6 +78,10 @@ function SettingsCard({ services, snap, reload }: { services: YouServices; snap:
   );
 }
 
+const sections = [
+  ['rider', Y.youRiderTitle], ['capacity', Y.youWater], ['you-settings', Y.youSettingsTitle], ['export-import', Y.youData],
+] as const;
+
 export function YouScreen({ services }: { services: YouServices }) {
   const [snap, setSnap] = useState<YouSnapshot | null>(null);
   const reload = useCallback(async (): Promise<void> => { setSnap(await services.load()); }, [services]);
@@ -103,12 +108,21 @@ export function YouScreen({ services }: { services: YouServices }) {
   return (
     <div data-you-loaded>
       {snap.available ? null : <p class="notice" role="status">{Y.youUnavailable}</p>}
-      <BikesCards key={themeChoice.value} />
-      <RiderCards services={services} snap={snap} reload={reload} />
-      <LearnCard services={services} snap={snap} reload={reload} />
-      <SettingsCard services={services} snap={snap} reload={reload} />
-      <DataCard services={services} reload={reload} />
-      <LegalLinks />
+      <nav class="you-sections" aria-label={Y.youSections}>
+        {sections.map(([key, title]) => (
+          <button key={key} type="button" class="btn" onClick={() => focusSection(`.card:has([data-${key}]) > h2`)}>{title}</button>
+        ))}
+      </nav>
+      <div>
+        <BikesCards key={themeChoice.value} />
+        <RiderCards services={services} snap={snap} reload={reload} />
+        <LearnCard services={services} snap={snap} reload={reload} />
+      </div>
+      <div>
+        <SettingsCard services={services} snap={snap} reload={reload} />
+        <DataCard services={services} reload={reload} />
+        <LegalLinks />
+      </div>
     </div>
   );
 }

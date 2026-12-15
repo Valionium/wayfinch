@@ -26,7 +26,7 @@ async function openPlanner(page: Page): Promise<void> {
   await chooseStepOne(page);
 }
 
-/** A page that opens marks no step as the current one until a step is chosen (as on main); choosing step one marks it. */
+/** Return to Ride even when a different step was saved. */
 async function chooseStepOne(page: Page): Promise<void> {
   await page.locator('#crumbs button[data-to="1"]').click();
   await expect(page.locator('#crumbs button[aria-current="step"]')).toHaveCount(1);
@@ -76,6 +76,116 @@ const headerFacts = (page: Page) => page.evaluate(async () => {
     titleLines: Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)),
     themeButtons: [...document.querySelectorAll('button')].filter((b) => /\b(light|dark)\b/i.test(`${b.getAttribute('aria-label') ?? ''} ${b.textContent ?? ''}`) && b.getClientRects().length > 0).length,
   };
+});
+
+test('[LC-WF-STEPS] first visit has one guide, four short pages, and a way back after finishing', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  app = await loadApp(page, { launch: true, path: '/tools/bags/' });
+  await ready(page);
+  const start = page.locator('#walkthroughStart');
+  const guide = page.locator('#walkthroughOpen');
+  await expect(start).toBeVisible();
+  await expect(guide).toBeHidden();
+  await start.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.locator('#walkthroughBox');
+  await expect(dialog).toHaveRole('dialog');
+  for (const step of ['Ride', 'Bags', 'Kit', 'Check']) {
+    await expect(dialog.locator('[aria-current="step"]')).toContainText(step);
+    await expect(dialog.locator('h2')).toBeFocused();
+    await page.evaluate(() => document.fonts.ready);
+    const next = dialog.locator('#walkthroughNext');
+    await expect(next).toBeInViewport({ ratio: 1 });
+    expect(await dialog.locator('.walkthrough-card').evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+    const more = dialog.locator('summary');
+    await more.click();
+    await expect(dialog.locator('.walkthrough-options li').first()).toBeVisible();
+    await more.click();
+    await next.click();
+  }
+  await expect(dialog).toBeHidden();
+  await expect(start).toBeHidden();
+  await expect(guide).toBeFocused();
+  expect(await page.evaluate(() => localStorage.getItem('loadcheck:walkthrough:v1'))).toBe('done');
+  await page.reload({ waitUntil: 'load' });
+  await ready(page);
+  await expect(start).toBeHidden();
+  await page.locator('#crumbs [data-to="3"]').click();
+  await guide.click();
+  await expect(dialog.locator('[aria-current="step"]')).toContainText('Kit');
+  await page.keyboard.press('Escape');
+  await expect(guide).toBeFocused();
+});
+
+test('[LC-WF-STEPS] first visit starts on Ride with place, month and nights in view. Dismissing the guide keeps it available', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  app = await loadApp(page, { launch: true, path: '/tools/bags/' });
+  await ready(page);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator('#crumbs [aria-current="step"]')).toHaveText('Ride');
+  for (const id of ['geoInput', 'month', 'nights']) await expect(page.locator('#' + id)).toBeInViewport({ ratio: 1 });
+  const month = await page.locator('#month').boundingBox();
+  const nights = await page.locator('#nights').boundingBox();
+  expect(Math.abs(month!.y - nights!.y)).toBeLessThan(1);
+  await expect(page.locator('#tellInput')).toBeHidden();
+  await page.locator('#walkthroughSkip').click();
+  await expect(page.locator('#walkthroughInvite')).toBeHidden();
+  await expect(page.locator('#walkthroughOpen')).toBeFocused();
+  expect(await page.evaluate(() => localStorage.getItem('loadcheck:walkthrough:v1'))).toBe('dismissed');
+  await page.locator('#nights').fill('2');
+  await expect(page.locator('#sleepChips')).toBeVisible();
+  const alternate = page.locator('.tellbox summary');
+  await alternate.click();
+  await page.locator('#tellInput').fill('3 days camping');
+  await alternate.click();
+  await alternate.click();
+  await expect(page.locator('#tellInput')).toHaveValue('3 days camping');
+  await expect(page.locator('#nights')).toHaveValue('2');
+  await expect(page.locator('#gpxPick')).toBeVisible();
+});
+
+test('[LC-WF-STEPS] bag choices come before repairs, with no removal controls until a bag is added', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/tools/bags/' });
+  await ready(page);
+  await page.locator('#crumbs [data-to="2"]').click();
+  await expect(page.locator('#rigMode')).toBeHidden();
+  await expect(page.locator('#rigReset')).toBeHidden();
+  await expect(page.locator('#rigBikeDetails')).toBeVisible();
+  const first = page.locator('#quickPick [data-pick="frame"]');
+  await expect(first).toBeVisible();
+  expect((await first.boundingBox())!.y).toBeLessThan((await page.locator('#bikeDetailsOpen').boundingBox())!.y);
+  for (const width of [320, 360]) {
+    await page.setViewportSize({ width, height: 640 });
+    const targets = await page.locator('#quickPick .pick').evaluateAll(nodes => nodes.map(n => {
+      const { top, height, left, right } = n.getBoundingClientRect();
+      return { top, height, left, right };
+    }));
+    expect(targets.length).toBeGreaterThan(2);
+    expect(targets[0]!.top).toBe(targets[1]!.top);
+    expect(targets.every(r => r.height >= 44 && r.left >= 0 && r.right <= width)).toBe(true);
+  }
+  await first.click();
+  await expect(page.locator('#rigMode')).toBeVisible();
+  await expect(page.locator('#rigReset')).toBeEnabled();
+  await expect(page.locator('#rigSvg [data-add="seat"]')).toBeVisible();
+  await expect(page.locator('#bagList')).toContainText('Frame bag');
+  await page.locator('#crumbs [data-to="3"]').click();
+  await page.locator('#crumbs [data-to="2"]').click();
+  await expect(page.locator('#bagList')).toContainText('Frame bag');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('[LC-WF-STEPS] Check points an empty plan to Bags before suggesting that kit be removed', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/tools/bags/' });
+  await ready(page);
+  await page.locator('#crumbs [data-to="4"]').click();
+  await expect(page.locator('#verdictBox .verdict')).toContainText('Add your bags');
+  await expect(page.locator('#verdictBox .meter')).toHaveCount(3);
+  await page.locator('#verdictBox .firstfixes [data-result-jump="bags"]').click();
+  await expect(page.locator('#s2')).toBeVisible();
+  await page.locator('#quickPick [data-pick="frame"]').click();
+  await page.locator('#crumbs [data-to="4"]').click();
+  await expect(page.locator('#verdictBox .verdict')).not.toContainText('Add your bags');
 });
 
 test('[LC-WF-NAME] [LC-WF-STEPS] [LC-WF-FOOT] the header names "Wayfinch · Bag planner", step one is Ride, Check goes "Back to step one", the footer is English', async ({ page }) => {
@@ -151,4 +261,24 @@ test("[LC-WF-OFFLINE] the header's font is the app's own precached file: offline
   });
   expect(held).toEqual({ names: ['/assets/source-sans-3-latin-400-normal.woff2', '/assets/source-sans-3-latin-600-normal.woff2', '/assets/source-sans-3-latin-700-normal.woff2'], all: true });
   await context.setOffline(false);
+});
+
+test('[LC-WF-STEPS] a phone user can go straight from an empty bike to the bag list and add a bag by keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  app = await loadApp(page, { launch: true, path: '/tools/bags/' });
+  await ready(page);
+  await page.locator('#crumbs [data-to="4"]').click();
+  await expect(page.locator('#verdictBox .big')).toHaveText('No bags yet');
+  await page.locator('#verdictBox .firstfixes [data-result-jump="bags"]').click();
+  const list = page.getByRole('button', { name: 'Choose from list', exact: true });
+  await expect(list).toBeInViewport({ ratio: 1 });
+  await list.focus();
+  await page.keyboard.press('Enter');
+  const first = page.locator('#quickPick .pick').first();
+  await expect(first).toBeFocused();
+  await expect(first).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#rigMode')).toBeVisible();
+  await expect(list).toBeHidden();
+  await expect(page.locator('#bagList')).toContainText('Top tube bag');
 });

@@ -2,7 +2,7 @@
 // It reads only the screen and the plain facts beside it, and calls one actions object: it computes no answer and sends
 // nothing. With no position it shows its answers all the same, from the start of today's stage, and says so (AH-FROM-START, the
 // owner's finding K); the Emergency chip stays in every state.
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { CardName } from '../../core/screen/screen.ts';
 import { W } from '../../core/wording/en.ts';
 import type { AheadActions, AheadTrip, AheadView } from './actions.ts';
@@ -20,8 +20,9 @@ import './ahead.css';
 // The top card's button and progress before Get ready offline: a chunk only a rider without it loads (AH-BEFORE-READY).
 const NeedReady = lazy(() => import('./need-ready.tsx').then((m) => m.NeedReady));
 
-// What En route will show, with no route: two lines of a chunk of their own (AH-EMPTY); the button under them is here.
-const EmptyHelp = lazy(() => import('./empty.tsx').then((m) => m.EmptyHelp), () => null);
+// The subtitle and empty-state help load with the tab heading. Neither blocks the route or emergency actions.
+const AheadSubtitle = lazy(() => import('../tab-top.tsx').then((m) => m.AheadSubtitle), () => null);
+const EmptyHelp = lazy(() => import('../tab-top.tsx').then((m) => m.EmptyHelp), () => null);
 
 /** Scrolls `view` (else `id`) to the top and focuses `id`'s button; with no `id`, `view` itself takes the focus. */
 function focusShown(id: string, view?: string): void {
@@ -37,22 +38,25 @@ function focusLater(id: string, view?: string): void {
 }
 
 /**
- * The Emergency link at the very top (owner's finding B, 8 Nov 2026): it jumps to the Emergency chip and opens it, and changes no
- * address (the tabs live in it). The chip's 112 and its call's confirmation are the chip's own, unchanged.
+ * With a route, jump to the emergency panel by the shortcuts. Without one the panel is right here,
+ * so a single button opens it. Neither action changes the tab address.
  */
-function EmergencyLink({ onOpen }: { onOpen: () => void }) {
-  // Scrolled to once the open panel is drawn, its first button (112, which asks first) taking the focus; again on every tap.
+function RideHeader({ onOpen, inlineOpen }: { onOpen: () => void; inlineOpen?: boolean }) {
+  // Focus after the panel has rendered, even when it was already open.
   const [jumps, setJumps] = useState(0);
-  useEffect(() => {
-    if (jumps === 0) return;
-    const el = document.getElementById('chip-emergency');
-    el?.scrollIntoView?.({ block: 'start' });
-    el?.querySelector<HTMLElement>('button')?.focus?.();
-  }, [jumps]);
+  useLayoutEffect(() => { if (jumps) focusShown('chip-emergency'); }, [jumps]);
+  const jump = () => { onOpen(); setJumps((n) => n + 1); };
   return (
-    <p class="ah-emergency-top">
-      <a href="#chip-emergency" class="ah-emergency-link" data-emergency-link onClick={(e) => { e.preventDefault(); onOpen(); setJumps((n) => n + 1); }}>{W.appAheadChipEmergency}</a>
-    </p>
+    <div class="ah-emergency-top">
+      <p class="tab-sub muted" data-tab-sub="ahead"><AheadSubtitle /></p>
+      {inlineOpen === undefined ? (
+        <a href="#chip-emergency" class="btn ah-emergency-link" data-emergency-link onClick={(e) => { e.preventDefault(); jump(); }}>{W.appAheadChipEmergency}</a>
+      ) : (
+        <div class="ah-chips">
+          <button type="button" class="btn ah-emergency-link" data-emergency-link aria-expanded={inlineOpen} aria-controls="chip-emergency" onClick={jump}>{W.appAheadChipEmergency}</button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -135,14 +139,11 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   // Before Get ready offline the card is at the top; after one with a step missing it names those steps with Try again (review
   // of PR 73, I2) under the strip, so the position line, the strip and the first card stay in view (WIDE-FOLD).
   const need = v.beforeReady || v.failedSteps.length > 0 ? (
-    <section class="card ah-need" data-need-ready aria-label={v.beforeReady ? W.appAheadNeedTitle : W.appTripMissingHeading}>
-      {v.beforeReady ? <><h2 class="ah-need-title">{W.appAheadNeedTitle}</h2><p>{W.appAheadNeedBody}</p></> : <h2 class="ah-need-title">{W.appTripMissingHeading}</h2>}
-      <NeedReady actions={actions} failed={v.failedSteps} before={v.beforeReady} />
-    </section>
+    <NeedReady actions={actions} failed={v.failedSteps} before={v.beforeReady} />
   ) : null;
   return (
     <div class="ahead" data-ahead="answers" onKeyDown={onKeyDown}>
-      <EmergencyLink onOpen={() => { actions.freshen(); setChip('emergency'); }} />
+      <RideHeader onOpen={() => { actions.freshen(); setChip('emergency'); }} />
       {topic('weather')}
       <div class="ah-main">
         {v.beforeReady ? need : null}
@@ -177,7 +178,6 @@ const AFTER_READY: ReadonlySet<CardName> = new Set(['water', 'food', 'weather', 
 
 export function AheadScreen({ view, actions }: { view: AheadView; actions: AheadActions }) {
   if (view.kind === 'loading') return <div class="ahead" aria-busy="true" />;
-  // With no route the shell's notice says "Add a route to see what's ahead", and the page what it will show; there is no demo.
   if (view.kind === 'no-route' || view.kind === 'unreadable') return <NoRoute view={view} actions={actions} />;
   return <TripAhead v={view} actions={actions} />;
 }
@@ -186,7 +186,11 @@ function NoRoute({ view, actions }: { view: Extract<AheadView, { kind: 'no-route
   const [open, setOpen] = useState(false);
   return (
     <div class="ahead" data-ahead={view.kind}>
-      <EmergencyLink onOpen={() => setOpen(true)} />
+      <RideHeader inlineOpen={open} onOpen={() => { actions.freshen(); setOpen(true); }} />
+      {open ? <EmergencyPanel card={view.emergency} canShare={view.canShare} actions={actions} position={view.position} onClose={() => {
+        setOpen(false);
+        document.querySelector<HTMLElement>('[data-emergency-link]')?.focus();
+      }} /> : null}
       {view.kind === 'unreadable' ? (
         <>
           <p class="notice" role="alert">{W.appAheadUnreadable}</p>
@@ -194,17 +198,12 @@ function NoRoute({ view, actions }: { view: Extract<AheadView, { kind: 'no-route
         </>
       ) : (
         // What En route is for, before there is a route (owner's finding M, 8 Nov 2026).
-        <div class="ah-empty with-info" data-empty>
+        <div class="card ah-empty" data-empty>
+          <p role="status">{W.appNoRoute}</p>
           <a class="btn btn-primary" href="#/trip">{W.appAheadToTrip}</a>
           <EmptyHelp />
         </div>
       )}
-      <ChipRow shown={['emergency']} open={open ? 'emergency' : null} onOpen={(c) => setOpen(c !== null)} />
-      {open ? (
-        <section class="card ah-chip-panel ah-large" id="chip-emergency" aria-label={W.appAheadChipEmergency}>
-          <EmergencyPanel card={view.emergency} canShare={view.canShare} actions={actions} position={view.position} />
-        </section>
-      ) : null}
     </div>
   );
 }

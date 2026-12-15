@@ -45,6 +45,45 @@ async function openEverything(page: Page): Promise<void> {
   }
 }
 
+test('[AH-EMPTY] one Emergency action and a clear route invitation, even on a small phone', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/#/ahead' });
+  const entry = page.getByRole('button', { name: 'Emergency', exact: true });
+  const add = page.getByRole('link', { name: 'Add a route in Trip', exact: true });
+  await expect(page.getByRole('button', { name: 'What En route shows' })).toBeVisible();
+  await expect(page.getByText('Emergency', { exact: true })).toHaveCount(1);
+  await expect(page.getByText("Add a route to see what's ahead", { exact: true })).toHaveCount(1);
+  const theme = (await page.locator('.theme-btn').boundingBox())!;
+  expect((await entry.boundingBox())!.y).toBeGreaterThanOrEqual(theme.y + theme.height);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator('[data-empty]').evaluate(async (card) => {
+    const art = new Image();
+    art.src = getComputedStyle(card, '::before').backgroundImage.slice(5, -2);
+    await art.decode();
+  });
+  const tabs = page.locator('nav.tabs');
+  for (const action of [entry, add]) {
+    const box = (await action.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.y + box.height).toBeLessThanOrEqual((await tabs.boundingBox())!.y);
+  }
+  await entry.press('Enter');
+  const panel = page.locator('#chip-emergency');
+  await expect(panel.getByRole('button', { name: 'Call 112' })).toBeFocused();
+  await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(entry).toBeFocused();
+  await expect(panel).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/ahead$/);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const title = (await page.locator('h1').boundingBox())!;
+  const feedback = (await page.locator('.app-feedback-link').boundingBox())!;
+  expect(title.y + title.height <= feedback.y || title.x + title.width <= feedback.x).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await add.click();
+  await expect(page.locator('main[data-screen="trip"]')).toBeVisible();
+});
+
 test('En route shows which headings expand, and the arrows change direction', async ({ page }) => {
   await ahead(page);
   const weather = page.locator('[data-card="weather"] .ah-toggle');
@@ -427,6 +466,11 @@ test('[AH-STRIP-LINE] the owner\'s day at 360 and 1280 px: the icons on the line
   expect(await y('[data-strip]')).toBeLessThan(await y('.ah-chips'));
   if (test.info().project.name === 'app-phone') {
     expect(await y('.ah-chips')).toBeLessThan(await y('[aria-controls="ah-ride-details"]'));
+    const tabs = await y('nav.tabs');
+    for (const name of ['Bike shop', 'Pharmacy']) {
+      const box = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
+      expect(box.y + box.height, name).toBeLessThanOrEqual(tabs);
+    }
   }
   await expect(page.locator('#ah-ride-details')).toBeHidden();
   await page.locator(`.ah-icon-sleep[data-km="${end}"]`).click();
@@ -526,7 +570,8 @@ test('[AH-BEFORE-READY] on the real site, Ahead’s Prepare this route saves the
   await servePack(page, 'heidelberg-strasbourg');
   await page.goto(`${app.origin}/#/ahead`);
   const card = page.locator('[data-need-ready]');
-  await expect(card).toContainText('En route needs Prepare this route');
+  await expect(card.getByRole('heading', { name: 'Use En route offline' })).toBeVisible();
+  await expect(card).toContainText('Save water, food, sleep stops and weather.');
   await expect(page.locator('[data-card="water"]')).toContainText('After Prepare this route');
   await card.getByRole('button', { name: 'Prepare this route' }).click();
   await page.locator('.ah-cards > summary').click();

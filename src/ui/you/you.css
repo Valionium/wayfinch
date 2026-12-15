@@ -1,32 +1,66 @@
 /* You (spec section 3.5). Colours come from the tokens of theme.css. */
+.screen[data-screen^='you'] > .app-feedback-link { right: 16px; color: var(--muted); }
+[data-you-loaded] { min-width: 0; overflow-wrap: anywhere; }
+[data-you-loaded] h2 { scroll-margin-top: 16px; }
+[data-you-loaded] .card { padding: 12px; }
+[data-you-loaded] .card-with-info > h2 { min-height: 28px; }
+.you-sections { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.you-sections .btn { flex: 1 1 auto; padding: 6px; font-size: 0.9375rem; font-weight: 600; color: var(--blaze); }
+.you-sections .btn:hover, .you-sections .btn:focus-visible { border-color: currentColor; }
 .you-bikes { list-style: none; margin: 0 0 12px; padding: 0; }
-.you-bike { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.you-bike { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: center; gap: 6px 10px; padding: 10px 0; border-top: 1px solid var(--line); }
 .you-bike:first-child { border-top: 0; }
-.you-bike .bike { margin: 0; flex: 0 0 auto; }
-.you-bike .bike-art .bk { width: auto; height: 64px; max-width: 40vw; }
+.you-bike .bike { margin: 0; min-width: 0; }
+.you-bike .bike-art { width: 100%; max-width: 140px; margin-inline: auto; }
+.you-bike .bike-art .bk { height: auto; }
+.you-bike .bike-tap { min-height: 44px; display: grid; align-items: center; }
+.you-bike .btn { padding-inline: 6px; text-align: center; }
+.you-bike .btn:first-of-type { color: var(--blaze); font-weight: 600; }
+[data-bikes] > .btn { width: 100%; }
 .you-bike-text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
 .you-bike-text strong { overflow-wrap: anywhere; }
-.you-bike-mark { color: var(--sage); font-weight: 600; font-size: 0.875rem; }
+.you-bike-mark { display: inline-flex; gap: 6px; align-items: center; color: var(--sage); font-weight: 600; font-size: 0.875rem; }
+.you-bike-mark::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.you-bike-none .bike { --line: color-mix(in srgb, var(--muted) 65%, var(--panel)); }
+/* The tyre link belongs beside its heading when both fit. */
+[data-you-loaded] section:has(> a[href='#/tools/tyre']) { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding-block: 8px; }
+[data-you-loaded] section:has(> a[href='#/tools/tyre']) > h2 { padding: 0; margin: 0; }
+[data-you-loaded] section:has(> a[href='#/tools/tyre']) > .info-help { position: static; }
+[data-you-loaded] a[href='#/tools/tyre'] { flex-grow: 1; padding-inline: 8px; }
+
+/* Paired inputs share a row only when both will have room. Group labels stay with their fields. */
+[data-rider] { display: flex; flex-wrap: wrap; column-gap: 12px; }
+[data-rider] > * { flex: 1 1 100%; }
+[data-rider] > .field:has(input[type='number']) { flex-basis: 7.5rem; display: flex; flex-direction: column; }
+[data-rider] > .field:has(input[type='number']) > label { flex: 1; }
+[data-rider] > .muted:first-child { margin: 0 0 8px; font-size: 0.9375rem; }
+[data-you-stops]:empty { margin: 0; }
+[data-you-loaded] .field { margin-bottom: 8px; }
+[data-you-loaded] .field:last-child { margin-bottom: 0; }
+[data-you-loaded] .choice { column-gap: 12px; }
+[data-you-loaded] .choice-option { display: inline-flex; font-weight: 400; gap: 6px; }
+[data-you-loaded] .choice-option input { margin: 0; flex: none; }
+[data-you-loaded] .choice-option:has(:checked) { font-weight: 600; }
+[data-you-loaded] input[type='number']::placeholder { color: var(--muted); opacity: 1; }
+[data-capacity] .field { display: flex; gap: 4px 12px; flex-wrap: wrap; align-items: center; }
+[data-capacity] .field input { flex: 1 1 7rem; min-width: 0; }
+[data-learn] > p { margin: 0 0 8px; }
+[data-you-settings] > label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 600; }
+[data-you-settings] select { flex: 1 1 7rem; min-width: 6rem; max-width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid var(--muted); border-radius: 8px; color: var(--ink); background: var(--ground); font: inherit; }
+[data-you-settings] .with-info label { flex: 1 1 8rem; }
 .you-legal { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 [data-learn] form { margin-top: 8px; }
 [data-learn] input[type='number'] { max-width: 10rem; }
 [data-learn] summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 [data-delete], [data-bags-pending] { margin-top: 12px; }
+[data-delete] { border-top: 1px solid var(--line); padding-top: 12px; }
+[data-delete] > .btn { color: var(--red); }
 [data-import-preview] { margin: 8px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; }
 [data-import-preview] ul { margin: 4px 0 8px; padding-left: 1.25rem; }
 /* The import picker is the browser's own file control: its whole box is the target, at least 44 px tall (FLOW-CONTRAST). */
-#you-import { min-height: 44px; max-width: 100%; }
+#you-import { min-height: 44px; max-width: 100%; font: inherit; }
+#you-import::file-selector-button { min-height: 44px; padding-inline: 10px; margin-right: 8px; font: inherit; background: var(--ground); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); cursor: pointer; }
 .you-import-title { font-family: var(--font-display); font-size: 1.125rem; margin: 16px 0 4px; }
 /* No bike yet (wish 17): the small grey typical bike beside the line, then Add a bike. */
-.you-bike-none { margin: 0 0 12px; }
-.you-bike-none p { margin: 0; }
-[data-you-settings] select {
-  min-height: 44px;
-  min-width: 6rem;
-  padding: 6px 10px;
-  border: 1px solid var(--muted);
-  border-radius: 8px;
-  background: var(--ground);
-  color: var(--ink);
-  font: inherit;
-}
+.you-bike-none { margin: 0 0 8px; padding: 4px 0; }
+.you-bike-none p { margin: 0; text-wrap: pretty; }

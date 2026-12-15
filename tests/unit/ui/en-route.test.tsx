@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { emergencyCard } from '../../../src/core/engines/emergency.ts';
 import { buildScreen } from '../../../src/core/screen/screen.ts';
 import { W } from '../../../src/core/wording/en.ts';
-import { TF } from '../../../src/core/wording/en-trip-fields.ts';
+import { OFFLINE, TF } from '../../../src/core/wording/en-trip-fields.ts';
 import { clearCopies } from '../../../src/store/changed.ts';
 import { closeDb, openDb } from '../../../src/store/db.ts';
 import { readInputs } from '../../../src/store/inputs.ts';
@@ -77,7 +77,7 @@ describe('the name (finding M)', () => {
       expect(page, d.name).not.toMatch(/\bAhead\b/);
     }
     expect(readFileSync(join(legal, 'privacy/index.html'), 'utf8')).toContain('Trip, En route, Tools, You');
-    for (const s of [W.appTabAhead, W.appTripOpenAhead, W.appAheadNeedTitle, W.appAheadNeedUntil, W.appTripGoLater, W.appTripGetReadyLater, TF.appTripNextGetReady, TF.appTripDepartureNone]) {
+    for (const s of [W.appTabAhead, W.appTripOpenAhead, W.appAheadNeedTitle, OFFLINE.until, OFFLINE.title, W.appTripGoLater, W.appTripGetReadyLater, TF.appTripNextGetReady, TF.appTripDepartureNone]) {
       expect(s).toContain('En route');
       expect(bannedHits(s)).toEqual([]);
     }
@@ -104,8 +104,9 @@ describe('with no route (finding M)', () => {
     const add = [...empty.querySelectorAll('a')].find((a) => a.textContent === 'Add a route in Trip')!;
     expect(add.getAttribute('href')).toBe('#/trip');
     expect(add.classList.contains('btn-primary')).toBe(true);
-    // Emergency stays under it (AH-NO-ROUTE).
-    expect(empty.compareDocumentPosition(host.querySelector('.ah-chips')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The single emergency action precedes the route invitation (AH-NO-ROUTE).
+    expect(host.querySelector('.ah-chips')!.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(empty.querySelector('[role="status"]')!.textContent).toBe(W.appNoRoute);
   });
 
   test('[AH-EMPTY] a trip that cannot be read shows no empty state: it says so, with Try again', async () => {
@@ -115,11 +116,34 @@ describe('with no route (finding M)', () => {
   });
 });
 
-describe('the Emergency link at the top (finding B)', () => {
-  const link = () => host.querySelector<HTMLAnchorElement>('a[data-emergency-link]');
+describe('the Emergency action at the top (finding B)', () => {
+  for (const kind of ['no-route', 'unreadable'] as const) {
+    test(`[AH-EMERGENCY-LINK] ${kind}: just one entry, Close returns to it and a new tap opens it again`, async () => {
+      const { actions, calls } = fakeActions();
+      await show({ ...noRoute(), kind } as AheadView, { ...actions, freshen: () => { calls.push(['freshen']); } });
+      const entries = [...host.querySelectorAll('a,button')].filter((el) => el.textContent === W.appAheadChipEmergency);
+      expect(entries).toHaveLength(1);
+      const entry = buttonNamed('Emergency', host.querySelector('.ah-chips')!);
+      expect(entries[0]).toBe(entry);
+      expect(entry.getAttribute('aria-expanded')).toBe('false');
+      expect(entry.getAttribute('aria-controls')).toBe('chip-emergency');
+      await click(entry);
+      expect(entry.getAttribute('aria-expanded')).toBe('true');
+      expect(host.querySelector('[href^="tel:"]')).toBeNull();
+      await click(buttonNamed('Close', host.querySelector('#chip-emergency')!));
+      await settle(5);
+      expect(host.querySelector('#chip-emergency')).toBeNull();
+      expect(document.activeElement).toBe(entry);
+      expect(entry.getAttribute('aria-expanded')).toBe('false');
+      await click(entry);
+      expect(host.querySelector('#chip-emergency [data-call]')).not.toBeNull();
+      expect(calls.map(([name]) => name)).toEqual(['freshen', 'freshen']);
+    });
+  }
 
   for (const [name, view] of [['with a route', () => viewOf(rainyStop())], ['with no route', noRoute]] as const) {
     test(`[AH-EMERGENCY-LINK] ${name}: the first thing on En route jumps to Emergency and opens it; 112 still asks first`, async () => {
+      const link = () => host.querySelector(name === 'with a route' ? 'a[data-emergency-link]' : 'button[data-emergency-link]');
       await show(view(), fakeActions().actions);
       const a = link()!;
       expect(a.textContent).toBe(W.appAheadChipEmergency);

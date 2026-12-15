@@ -10,12 +10,14 @@ import { CallButton, telOf } from '../call.tsx';
 import { Basis, Item } from './answer-parts.tsx';
 import { ShareSheet } from './share-sheet.tsx';
 
-export function EmergencyPanel({ card, canShare, actions, position }: { card: EmergencyCard; canShare: boolean; actions: AheadActions; position?: PositionState }) {
+export function EmergencyPanel({ card, canShare, actions, position, onClose }: {
+  card: EmergencyCard; canShare: boolean; actions: AheadActions; position?: PositionState; onClose?: () => void;
+}) {
   const [sharing, setSharing] = useState(false);
   const numbers = card.items.filter((x) => card.numbers.includes(x.label));
   const rest = card.items.filter((x) => !card.numbers.includes(x.label));
   return (
-    <div class="ah-emergency" data-emergency>
+    <section class="card ah-chip-panel ah-large ah-emergency" id="chip-emergency" aria-label={W.appAheadChipEmergency} data-emergency>
       {/* Each call asks first (owner's iPhone check, 6 Nov 2026); the numbers come from the app's own dated table. */}
       {/* The panel's heading, for heading navigation; the call button stands where it was (review of PR 53, M3). */}
       <h2 class="visually-hidden">{W.appAheadChipEmergency}</h2>
@@ -46,6 +48,7 @@ export function EmergencyPanel({ card, canShare, actions, position }: { card: Em
       ) : null}
       <Basis lines={card.basis} />
       <p class="muted">{card.sources.map((s, i) => <span key={s}>{i > 0 ? ' · ' : ''}<a class="btn ah-link" href={s} rel="noopener noreferrer" target="_blank" aria-label={i > 0 ? undefined : W.emergencySourceName}>{i > 0 ? W.emergencyMountainSource : W.emergencySource}</a></span>)}</p>
-    </div>
+      {onClose ? <button type="button" class="btn" onClick={onClose}>{W.appAheadClose}</button> : null}
+    </section>
   );
 }

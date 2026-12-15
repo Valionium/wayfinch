@@ -3,6 +3,10 @@ declare module '*.css?inline' {
   const css: string;
   export default css;
 }
+declare module '*.svg?inline' {
+  const url: string;
+  export default url;
+}
 
 /** Vite's import.meta.glob, as Bike care's pictures use it: each file's built address (src/tools/care/picture.tsx). */
 interface ImportMeta {

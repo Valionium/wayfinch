@@ -49,8 +49,11 @@
   .screen[data-screen='tools'] > h1, .screen[data-screen='tools'] > .notice, .screen[data-screen='tools'] > .bike-line { grid-column: 1 / -1; }
 
   /* You: a form in two columns, with text lines of at most about 70 characters; #/you/legal is You at its legal links. */
-  .screen[data-screen^='you'] { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); column-gap: 32px; align-items: start; align-content: start; }
-  .screen[data-screen^='you'] > h1, .screen[data-screen^='you'] > .notice { grid-column: 1 / -1; }
+  .screen[data-screen^='you'] { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+  [data-you-loaded] { display: flex; flex-wrap: wrap; column-gap: 24px; }
+  [data-you-loaded] > :is(.notice, .you-sections) { width: 100%; }
+  [data-you-loaded] > div { flex: 1 1 18rem; min-width: 0; }
+  [data-you-loaded] .you-sections .btn { flex-grow: 0; padding-inline: 16px; }
   .screen[data-screen^='you'] p, .screen[data-screen^='you'] li { max-width: 70ch; }
 
   /* The tyre calculator keeps a readable line. */

@@ -3,9 +3,10 @@
 import { useRef, useState } from 'preact/hooks';
 import { W } from '../../core/wording/en.ts';
 import { TR } from '../../core/wording/en-trip.ts';
-import { appTripPrepareHelp, TF } from '../../core/wording/en-trip-fields.ts';
+import { appTripJump, appTripPrepareHelp, TF } from '../../core/wording/en-trip-fields.ts';
 import { askForHomeScreen } from '../install.ts';
 import { InfoHelp } from '../info-help.tsx';
+import { focusSection } from '../section-focus.ts';
 import { railSignal } from '../wide/wide.ts';
 import { BeforeYouGo, PrepBeside } from './prep.tsx';
 import { labelOf, NotSaved, RunProgress, usePrepareRun } from './run.tsx';
@@ -79,6 +80,7 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
       {progress ? null : <NotSaved failed={failed} />}
       {line ? <p class="tool-line">{line}</p> : null}
       <p class="tool-line">{W.appTripFlightMode}</p>
+      <button type="button" class="trip-step-change trip-jump" onClick={() => focusSection('.trip-side h2')}>{appTripJump}</button>
       <BeforeYouGo snap={snap} />
     </div>
   );

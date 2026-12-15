@@ -1,9 +1,22 @@
 /* Ahead (spec section 3.2). Colours are section 3.6's tokens only; a status is a colour and a word, a band a fill and a pattern. */
-.ahead { display: flex; flex-direction: column; gap: 0; }
+/* On phones, let Feedback wrap below the heading when text is enlarged. The desktop rail has its own layout. */
+.screen[data-screen='ahead'] > .app-feedback-link { color: var(--muted); }
+@media (max-width: 839px) {
+  .screen[data-screen='ahead'] { display: flex; flex-wrap: wrap; align-content: flex-start; }
+  .screen[data-screen='ahead'] > h1 { padding-right: 0; margin-right: 8px; max-width: calc(100% - 44px); }
+  .screen[data-screen='ahead'] > .app-feedback-link { position: static; margin: -6px 46px 0 auto; align-self: flex-start; }
+  .screen[data-screen='ahead'] > :is(.notice, .card, .ahead) { width: 100%; }
+}
+.ahead { display: flex; flex-direction: column; gap: 0; min-width: 0; }
 .ahead p { margin: 0 0 8px; }
 .ah-position { font-size: 1.125rem; font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.ah-position > span { flex: 1 1 9rem; text-wrap: pretty; overflow-wrap: anywhere; }
+.ah-position[data-position-line] { font-size: 1rem; }
+.ah-position .btn { font-size: 1rem; padding-inline: 6px; }
 .ah-position-controls { margin: 0 0 12px; }
 .ah-position-controls .row { margin: 0 0 8px; }
+.ah-position-controls > .row:first-child { display: flex; flex-wrap: wrap; gap: 8px; }
+.ah-position-controls > .row:first-child > .btn { flex: 1 1 8rem; padding-inline: 6px; }
 .ah-notes { margin: 0 0 12px; padding: 8px 12px 8px 1.75rem; font-size: 0.9375rem; text-wrap: pretty; }
 .ah-notes li + li { margin-top: 4px; }
 
@@ -64,6 +77,10 @@
 #ah-ride-details { margin-top: 8px; }
 .ah-cards:not([open]) > #ah-ride-details { display: none; }
 .ah-card { border-left-width: 6px; }
+.ah-card-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.ah-card-head p { margin: 0; }
+.ah-card[data-card='weather'] { padding-block: 8px; }
+.ah-card .ah-card-title { margin: 0; }
 .ah-status-fine { border-left-color: var(--sage); }
 .ah-status-action { border-left-color: var(--amber); }
 .ah-status-warning { border-left-color: var(--red); }
@@ -95,7 +112,14 @@
 
 /* The chips, and Emergency in large text. */
 .ah-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+/* Up to three even columns. Enlarged text can take a full row. */
+.ah-main .ah-chips:has(:nth-child(2)) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(clamp((100% - 16px) / 3, 8.5rem, 100%), 1fr));
+}
+.ah-chip { padding-inline: 8px; overflow-wrap: anywhere; }
 .ah-chip[aria-expanded='true'] { border-color: var(--blaze); }
+.ah-chip[aria-expanded='true']:not(.ah-chip-emergency) { background: var(--blaze); color: var(--ground); }
 .ah-chip-emergency { border-color: var(--red); color: var(--red); font-weight: 600; }
 .ah-chip-panel ul { list-style: none; padding: 0; margin: 8px 0; }
 .ah-large { font-size: 1.25rem; }
@@ -115,10 +139,20 @@
 /* Before Get ready offline (AH-BEFORE-READY): the card that asks for it, and the cards that wait for it, muted, no status colour. */
 .ah-need { border-left: 6px solid var(--amber); }
 .ah-need-title { font-family: var(--font-display); font-size: 1.25rem; margin: 0 0 4px; }
-.ah-later { border-left-color: var(--line); border-style: dashed; border-left-style: solid; padding-top: 8px; padding-bottom: 8px; }
+.ah-later { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; border-left-color: var(--line); border-style: dashed; border-left-style: solid; padding-block: 8px; }
 .ah-later p { margin: 0; }
 /* The Emergency link at the top (AH-EMERGENCY-LINK) and the bike while no position is kept (AH-FROM-START). */
-.ah-emergency-top { margin: 0 0 8px; text-align: right; }
-.ah-emergency-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--red); font-weight: 600; }
+.ah-emergency-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 12px; }
+.ah-emergency-top .tab-sub, .ah-emergency-top .ah-chips { margin: 0; }
+.ah-emergency-top .tab-sub { flex: 1 1 8rem; }
+.ah-emergency-link { display: inline-flex; align-items: center; gap: 8px; padding-inline: 12px; color: var(--red); border-color: currentColor; font-weight: 600; }
+.ah-emergency-link::before {
+  content: ''; width: 14px; height: 14px; border: 2px solid currentColor; border-radius: 50%;
+  background: linear-gradient(currentColor 0 0) center 3px / 2px 5px no-repeat, radial-gradient(circle at center 10.5px, currentColor 1.2px, transparent 1.4px);
+}
 .bike-faded { opacity: 0.65; }
-.ah-empty { margin: 0 0 12px; }
+.ah-empty { display: grid; grid-template-columns: minmax(0, 1fr) 44px; grid-template-rows: clamp(70px, 24vw, 110px) auto auto; gap: 12px 8px; padding-block: 20px; }
+.ah-empty::before { content: ''; grid-area: 1 / 1 / 2 / -1; background: url('./route.svg') center / contain no-repeat; }
+.ah-empty > p { grid-area: 2 / 1 / 3 / -1; margin: 0; font-size: 1.25rem; font-weight: 700; text-align: center; text-wrap: balance; }
+.ah-empty > a { grid-area: 3 / 1; text-align: center; }
+.ah-empty > .info-help { grid-area: 3 / 2; align-self: center; }

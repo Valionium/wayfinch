@@ -62,7 +62,7 @@ type StepState = 'done' | 'next' | 'later';
 function Step({ name, n, title, state, open, line, change, canOpen, onOpen, children, below, beside }: {
   name: StepName; n: number; title: string; state: StepState; open: boolean; line: string | null; change?: string; canOpen: boolean;
   onOpen: () => void; children?: ComponentChildren; below?: ComponentChildren;
-  /** In the done row, after Change: a second action, its own question opening below the row. */
+  /** The empty trip line, or a folded step's second action after Change. */
   beside?: ComponentChildren;
 }) {
   const no = <span class="visually-hidden">{W.appTripStepNo(n)}</span>;
@@ -77,7 +77,7 @@ function Step({ name, n, title, state, open, line, change, canOpen, onOpen, chil
             ? <h2 tabIndex={-1}>{no}{title}</h2>
             : <h2>{no}<button type="button" class="trip-step-open" onClick={onOpen}>{title}</button></h2>}
           {!open && state === 'done' ? <button type="button" class="trip-step-change" aria-label={`${word}: ${title}`} onClick={onOpen}>{word}</button> : null}
-          {!open && state === 'done' ? beside : null}
+          {open && state === 'done' ? null : beside}
         </div>
         {open ? children : line ? <p class={state === 'done' ? 'trip-step-line' : 'trip-step-line muted'}>{line}</p> : null}
         {below}
@@ -163,8 +163,8 @@ export function TripScreen({ services }: { services: TripServices }) {
       {/* Two panes on a wide screen: the bike, the trip line and the steps; then the route's summary (design §2.2). */}
       <div class="trip-main">
         <TripBike bike={bike} trip={snap ? hasTrip : null} />
-        {line ? <p class="trip-line" data-trip-line><strong>{line.name}</strong>{line.when ? <span>{line.when}</span> : null}
-          {trip ? <button type="button" class="trip-step-change" onClick={() => setDetails(++asks)}>{W.appTripChangeDate}</button> : null}</p> : null}
+        {trip && line ? <p class="trip-line" data-trip-line><strong>{line.name}</strong><span>{line.when}</span>
+          <button type="button" class="trip-step-change" onClick={() => setDetails(++asks)}>{W.appTripChangeDate}</button></p> : null}
         {/* The shell says it already when the browser refuses storage outright; once is enough. */}
         {snap && !snap.available && !degradedSignal.value.includes('storageBlocked') ? <p class="notice" role="status">{W.appStorageBlocked}</p> : null}
         {snap ? <ol class="trip-steps-list" aria-label={W.appTripStepsLabel} ref={list}>
@@ -187,14 +187,14 @@ export function TripScreen({ services }: { services: TripServices }) {
                 {details ? <TripSettings services={services} snap={snap} reload={reload} part="details" /> : null}
               </div>
             )}
-            beside={hasTrip ? <TripSettings services={services} snap={snap} reload={reload} part="remove" /> : null}
+            beside={hasTrip ? <TripSettings services={services} snap={snap} reload={reload} part="remove" /> : <span class="muted" data-trip-line>{line?.name}</span>}
           >
             <AddRoute services={services} snap={snap} reload={reload} dropped={dropped} onDropTaken={() => setDropped(null)} onAdded={(said) => { setAdded(said); setChosen(null); }} />
           </Step>
           <Step
             name="getready" n={2} title={W.appTripGetReadyTitle} state={stateOf('getready', readyDone)} open={openStep === 'getready'} canOpen={hasTrip}
             onOpen={choose('getready')} change={W.appTripUpdateButton} line={runningSignal.value ? W.appTripWorking : readyDone ? savedLine(snap) : W.appTripGetReadyLater}
-            below={hasTrip && snap.nothingSaved ? <p class="notice trip-need" data-need>{W.appAheadNeedTitle}</p> : null} beside={hasTrip ? <GetReady snap={snap} /> : null}
+            below={hasTrip && snap.nothingSaved ? <p class="notice trip-need" data-need>{W.appAheadNeedTitle}</p> : null} beside={readyDone ? <GetReady snap={snap} /> : null}
           >
             {trip ? (
               <GetReady

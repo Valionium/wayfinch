@@ -1590,25 +1590,28 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,[tabindex]:focus-vis
 .packing-warning{border-left:3px solid var(--amber);padding-left:10px}
 .print-checklist{display:none}
 /* Short guide: optional, readable on a phone, and separate from the plan. */
-.guide-launch-row{display:flex;justify-content:flex-end;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:25;background:var(--ground);border-bottom:1px solid var(--line-soft);margin:-16px 0 12px}
-.guide-launch-row button{min-height:44px;padding:8px 0 8px 12px;font-size:13px}
-.guide-launch-row .back-wayfinch{margin-right:auto;display:inline-flex;align-items:center;min-height:44px;padding:8px 12px 8px 0;font-size:13px;color:var(--ink);text-underline-offset:3px}
-.guide-invite{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--line);background:var(--panel);padding:12px;margin:0 0 16px}
-.guide-invite>div{flex:1 1 240px;min-width:0}.guide-invite b{display:block;color:var(--ink);font-size:16px}
-.guide-invite p{font-size:13px;line-height:1.5;color:var(--muted);margin-top:4px}
-.guide-invite button{min-height:44px;padding:8px 12px;font-size:13px}
-.walkthrough-box{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.55)}
-.walkthrough-card{width:100%;max-width:520px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);background:var(--ground);padding:18px;box-shadow:0 12px 38px rgba(0,0,0,.24);min-width:0}
-.walkthrough-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
-.walkthrough-head p{font-family:var(--mono);font-size:12px;color:var(--muted)}
-.walkthrough-head button{min-width:44px;min-height:44px;padding:8px;font-size:23px;line-height:1;color:var(--ink);border:1px solid var(--line);background:var(--panel);cursor:pointer}
-.walkthrough-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:18px}
-.walkthrough-steps button{min-height:44px;padding:7px 3px;font-family:var(--mono);font-size:12px;line-height:1.5;color:var(--muted);background:var(--panel);border:1px solid var(--line);cursor:pointer}
-.walkthrough-steps button[aria-current=step]{color:var(--ink);border-color:var(--blaze);box-shadow:inset 0 -2px var(--blaze)}
-.walkthrough-card h2{font-family:var(--disp);font-size:28px;font-weight:600;line-height:1.2;color:var(--ink);margin-bottom:10px}
-.walkthrough-copy{color:var(--ink);font-size:16px;line-height:1.65;overflow-wrap:anywhere}
-.walkthrough-copy h3,.walkthrough-options h3{font-size:13px;font-family:var(--mono);color:var(--sage);margin:14px 0 6px}
-.walkthrough-copy p{margin:0 0 10px}.walkthrough-options{font-size:14px;line-height:1.6;color:var(--muted)}
+.guide-launch-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;position:sticky;top:0;z-index:25;background:var(--ground);border-bottom:1px solid var(--line-soft);margin:-16px 0 10px;padding-block:3px}
+.guide-launch-row .back-wayfinch,.guide-launch-row button{display:inline-flex;align-items:center;min-height:44px;font:600 16px/1.3 var(--wf-font);color:var(--ink);text-underline-offset:3px}
+.guide-launch-row .back-wayfinch{margin-right:auto}
+.guide-launch-row button{padding:6px 10px;justify-content:center;cursor:pointer;background:transparent;border:0;border-radius:10px}
+.guide-invite{display:flex;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:11px}
+.guide-invite:not(.hidden)+#walkthroughOpen,.adv-page #walkthroughInvite{display:none}
+#walkthroughStart{background:var(--sage);color:var(--ground)}
+#walkthroughSkip{min-width:44px;font-size:22px;color:var(--muted)}
+#walkthroughOpen{gap:7px;color:var(--sage)}
+#walkthroughOpen::before{content:'?';display:grid;place-items:center;font-size:14px;width:19px;height:19px;border:1.5px solid;border-radius:50%}
+.walkthrough-box{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.55)}
+.walkthrough-card{width:100%;max-width:460px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:18px;background:var(--ground);padding:12px 16px 16px;box-shadow:0 12px 38px rgba(0,0,0,.24);min-width:0;font:400 1rem/1.45 var(--wf-font);overflow-wrap:anywhere}
+.walkthrough-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.walkthrough-head p{font-weight:600;color:var(--muted)}
+.walkthrough-head button{min-width:44px;min-height:44px;font:400 24px/1 var(--wf-font);color:var(--ink);border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer}
+.walkthrough-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:16px}
+.walkthrough-steps button{min-height:44px;padding:3px 1px;font:600 1rem/1.25 var(--wf-font);color:var(--muted);background:none;border:0;border-bottom:2px solid var(--line);cursor:pointer}
+.walkthrough-steps button[aria-current=step]{color:var(--ink);border-color:var(--blaze);box-shadow:inset 0 -1px var(--blaze)}
+.walkthrough-card h2{font:700 1.5rem/1.2 var(--wf-font);color:var(--ink);margin-bottom:8px}
+.walkthrough-copy{color:var(--ink)}
+.walkthrough-options{margin-top:6px;color:var(--muted)}
+.walkthrough-options summary{min-height:44px;padding:10px 0;font-weight:600;color:var(--ink);cursor:pointer}
 .walkthrough-options ul{padding-left:20px}.walkthrough-options li{margin:6px 0}
 .bike-dialog-box{position:fixed;inset:0;z-index:1190;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.55)}
 .bike-dialog-card{display:flex;flex-direction:column;width:100%;max-width:720px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);border:1px solid var(--line);background:var(--ground);box-shadow:0 12px 38px rgba(0,0,0,.24);min-width:0;overflow:hidden}
@@ -1771,66 +1774,114 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
    of the planner around or behind it; its title is a plain heading, no box. */
 .adv-page .wrap>:not(.wf-bar):not(#advisorBox):not(.sitefoot):not(link):not(script){display:none!important}
 .adv-page #walkthroughOpen{display:none}
-.advisor-page{max-width:760px;margin:0 auto 24px;min-width:0}
+.adv-page .guide-launch-row{margin:0 auto 10px;max-width:760px;display:flex}
+.adv-page .back-wayfinch,.adv-page [data-page-feedback]{font:600 16px var(--wf-font);color:var(--ink)}
+.wf-bar [data-page-feedback]{display:none}
+.adv-page .wf-bar [data-page-feedback]{display:inline-flex;align-items:center;min-height:44px;color:var(--muted)}
+.advisor-page{max-width:760px;margin:0 auto 24px;min-width:0;font:16px/1.4 var(--wf-font);overflow-wrap:anywhere}
 .advisor-page.hidden{display:none}
-.adv-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin:10px 0 6px}
-.adv-head h2{font-family:var(--disp);font-size:28px;line-height:1.2;color:var(--ink);margin:0}
-.adv-head-actions{display:flex;flex-wrap:wrap;gap:4px 14px}
-.adv-head-actions .linky,#advisorReturnBar button{min-height:44px}
-.adv-glide svg{display:block;width:100%;max-width:320px;height:auto;margin:0 auto 8px}
-.adv-body{min-width:0}
-.adv-body h3{font-size:18px;color:var(--ink);margin:12px 0 8px}.adv-body h4{font-size:15px;color:var(--ink);margin:10px 0}
+.adv-head,.adv-head-actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+.adv-head{justify-content:space-between}
+.adv-head h2{font:700 28px/1.2 var(--wf-font);color:var(--ink)}
+#advisorTitle:focus{outline:none}
+.adv-head-actions .linky,.adv-body .linky{font:600 15px var(--wf-font);text-transform:none;letter-spacing:normal;color:var(--blaze);min-height:44px}
+#advisorReturnBar button{min-height:44px}
+.adv-body{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) min(39%,190px);align-items:center}
+.adv-body>*{grid-column:1/-1;min-width:0}
+.adv-body .adv-glide{grid-area:1/2}
+.adv-glide svg{display:block;width:100%;height:auto}
+.adv-glide,.adv-pic,.adv-drawing,.adv-combo svg{--line:color-mix(in srgb,var(--ink) 44%,var(--panel))}
+.adv-body .adv-bike{grid-area:1/1}
+.adv-bike-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:15px;color:var(--muted)}
+.adv-bike-line select{min-height:44px;max-width:100%;min-width:0;flex:1 1 160px}
+.adv-body h3{font-size:18px;line-height:1.3;color:var(--ink);margin:0 0 10px}
+.adv-body h4{font-size:17px;color:var(--ink);margin:10px 0}
+.adv-step{padding:16px 0;border-top:1px solid var(--line)}
+.adv-step:first-child{margin-top:8px}
+.adv-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}
+.adv-choice{
+  display:flex;align-items:center;gap:8px;min-height:46px;min-width:0;padding:7px 10px;
+  border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;font-size:15px;line-height:1.25;
+}
+.adv-choice input{width:17px;height:17px;flex:none;margin:0;accent-color:var(--blaze);cursor:pointer}
+.adv-choice:has(input:checked){border-color:var(--blaze);box-shadow:inset 0 0 0 1px var(--blaze);background:var(--wash-blaze-2)}
+.adv-choice:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+.adv-choice:has(input:disabled){opacity:.5;cursor:not-allowed}
+.adv-choice.adv-has-pic{display:grid;grid-template-columns:auto 1fr;align-content:center}
+.adv-pic{grid-column:1/-1;grid-row:1}
+.adv-pic svg{display:block;width:100%;max-width:175px;height:auto;margin:auto}
+.adv-note,.adv-hint,.adv-start,.adv-using{font-size:15px;line-height:1.4;color:var(--muted);margin:6px 0}
+.adv-step .adv-note{margin:8px 0 0}
+.adv-hint{margin:0;border-left:3px solid var(--sage);padding:10px 12px;color:var(--ink);background:var(--wash-sage)}
+.adv-plain{font-size:16px;line-height:1.5;color:var(--ink);margin:6px 0}
+.adv-sub{font-weight:600;font-size:16px;margin:14px 0 6px}
+.adv-nights{display:flex;align-items:center;gap:12px;margin:14px 0 0;font-weight:600}
+.adv-nights input{width:5em;min-height:44px;font:inherit}
+.adv-progress{margin:8px 0;font-size:15px;color:var(--ink)}
+/* Results keep the bike, fit and reason together. Only the item-by-item changes need a second tap. */
+.adv-answer{scroll-margin-top:calc(var(--wf-bar-h, 44px) + 8px)}
+.adv-answer:has(h3){border-top:1px solid var(--line);padding-top:18px}
+.adv-answer h3{font-size:24px;margin-bottom:4px}
+.adv-kind{margin:18px 0 0}
+.adv-kind>h4,.adv-kind>h4+.adv-note{display:inline}
+.adv-kind>h4{margin-right:8px}
+.adv-list{list-style:none;display:grid;gap:12px;margin:10px 0 0}
+.adv-card{border:1px solid var(--line);border-radius:14px;background:var(--panel);min-width:0}
+.adv-option{scroll-margin-top:calc(var(--wf-bar-h, 44px) + 8px)}
+.adv-option>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:12px 14px;cursor:pointer;border-radius:14px}
+.adv-option>summary::-webkit-details-marker{display:none}
+.adv-option>summary::after{content:'';flex:none;width:8px;height:8px;border:solid var(--sage);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 4px}
+.adv-option[open]>summary::after{transform:rotate(225deg);margin:4px 4px 0}
+.adv-option>summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.adv-list>.adv-sugg:first-child .adv-card{border-color:var(--sage);box-shadow:inset 0 3px var(--sage)}
+.adv-body .adv-card h5{font-size:17px;line-height:1.25;margin:0}
+.adv-list>.adv-sugg:first-child h5{font-size:19px}
+.adv-description{padding:0 14px 6px}
+.adv-tags{font-weight:600;font-size:14px;color:var(--amber);margin:0 0 6px}
+.adv-drawing svg{display:block;width:100%;max-width:340px;height:auto;margin:0 auto 8px}
+.adv-why{font-size:15px;line-height:1.4;margin:8px 0}
+.adv-why strong{display:block;color:var(--sage);margin-bottom:2px}
+.adv-pack-details{border-top:1px solid var(--line);margin-top:8px}
+.adv-pack-details summary{cursor:pointer;min-height:44px;padding:12px 0;font-weight:600;font-size:15px}
+.adv-moves{list-style:none;font-size:15px;line-height:1.4}
+.adv-moves li{border-top:1px solid var(--line-soft);padding:7px 0}
+.adv-try{display:block;margin:4px 0 8px;min-height:44px}
+.adv-ask{font-size:14px;line-height:1.5;color:var(--muted);margin:12px 0}
+.adv-ask .linky,#trialBar button{min-height:44px}
 .adv-bigger{margin:14px 0 0;padding:4px 12px 12px;border:1px dashed var(--line);border-radius:8px;min-width:0}
 .adv-bigger-show{min-height:44px;margin-top:6px}
 .adv-over{color:var(--ink)}
-.adv-bike{margin:0 0 12px}
-.adv-bike-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
-.adv-bike-line select{min-height:44px;max-width:100%;min-width:0;flex:1 1 180px}
-.adv-step{margin:0 0 16px}
-.adv-choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
-.adv-choice{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:14px;min-width:0}
-.adv-choice input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
-.adv-choice:has(input:checked){outline:2px solid var(--blaze);outline-offset:1px}
-.adv-choice:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
-.adv-choice:has(input:disabled){opacity:.5;cursor:not-allowed}
-.adv-choice.adv-has-pic{flex-direction:column;justify-content:center;text-align:center}
-.adv-pic svg{display:block;width:100%;max-width:150px;height:auto}
-.adv-note,.adv-hint,.adv-start,.adv-using{font-size:14px;line-height:1.5;color:var(--muted);margin:6px 0}
-.adv-plain{font-size:15px;line-height:1.5;color:var(--ink);margin:6px 0}
-.adv-sub{font-weight:600;font-size:14px;margin:10px 0 4px}
-.adv-switch{min-height:44px}
-/* trial bags and the way in (sub-project 13, group 3) */
-.adv-try{display:block;margin-top:10px;min-height:44px}
-.adv-ask{font-size:14px;line-height:1.5;color:var(--muted);margin:12px 0}
-.adv-ask .linky,#trialBar button{min-height:44px}
-.adv-nights{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-weight:600;font-size:14px}
-.adv-nights input{width:6em;min-height:44px}
-.adv-progress{margin:8px 0;font-size:14px;color:var(--ink)}
-.adv-list{list-style:none;display:grid;gap:12px;margin:8px 0 0}
-.adv-card{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--panel);min-width:0}
-.adv-card:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.adv-body .adv-card h5{font-size:17px;margin:0 0 4px}
-.adv-kind{margin:12px 0 0}
-.adv-body .adv-kind>h4,.adv-body .adv-bigger>h4{font-size:16px;margin:14px 0 2px}
+.adv-ahead{margin-top:10px}
+@media(max-width:560px){
+  .adv-styles{grid-template-columns:1fr}
+  .adv-choice.adv-has-pic{grid-template-columns:auto 76px 1fr;padding-block:5px}
+  .adv-pic{grid-area:1/2}
+  .adv-choices[aria-labelledby="advCarryT"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .adv-choices[aria-labelledby="advCarryT"] label{padding-inline:6px;gap:5px}
+  .adv-choices[aria-labelledby="advRidingT"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .adv-choices[aria-labelledby="advRidingT"] label:last-child{grid-column:1/-1}
+}
+@media(min-width:640px){
+  .adv-description{display:grid;grid-template-columns:1fr 40%;align-content:start;column-gap:12px}
+  .adv-description>*{grid-column:1}
+  .adv-card .adv-drawing{grid-area:1/2/4/3;align-self:center}
+  .adv-card .adv-pack-details,.adv-card .adv-try{grid-column:1/-1}
+}
 /* combinations side by side: a row that wraps into its own scroll at 360 px, never the page */
 .adv-combos{list-style:none;display:flex;gap:8px;margin:4px 0 10px;padding:0 0 4px;overflow-x:auto;max-width:100%;min-width:0}
 .adv-combos>li{flex:1 0 140px;max-width:240px;min-width:0}
-.adv-combo{display:flex;flex-direction:column;gap:2px;width:100%;min-height:44px;padding:6px 8px;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.adv-combo{display:flex;flex-direction:column;gap:2px;width:100%;min-height:44px;padding:6px 8px;text-align:left;border:1px solid var(--line-soft);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
 .adv-combo:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .adv-combo svg{display:block;width:100%;height:auto}
 .adv-combo-what{font-weight:600;font-size:13px;line-height:1.3}
 .adv-combo-why,.adv-combo-how{font-size:12px;line-height:1.35;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.adv-tags{font-size:13px;color:var(--amber);margin:0 0 4px}
-.adv-drawing svg{display:block;width:100%;max-width:420px;height:auto;margin:6px auto}
-.adv-why{font-size:14px;line-height:1.5;margin:6px 0}
-.adv-moves{margin:0 0 0 18px;font-size:14px;line-height:1.5}
 @media(max-width:480px){.bike-dialog-box{padding:8px}.bike-dialog-card{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}.bike-dialog-head,.bike-dialog-body{padding:12px}.guide-launch-row{gap:12px}}
-.walkthrough-tip{margin-top:14px;border-left:3px solid var(--sage);padding-left:10px;font-size:14px;line-height:1.6;color:var(--muted)}
-.walkthrough-actions{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:22px}
-.walkthrough-actions button{min-height:44px;padding:9px 14px;font-size:14px;max-width:100%;white-space:normal}
-.walkthrough-actions button:disabled{opacity:.5;cursor:default}
+.walkthrough-tip{margin-top:12px;border-left:3px solid var(--sage);border-radius:0 9px 9px 0;background:var(--panel);padding:8px 10px;font-size:.9375rem;color:var(--ink)}
+.walkthrough-actions{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
+.walkthrough-actions button:is(.go,.kitact){flex:1 1 auto;min-height:46px;margin:0;padding:9px 12px;font:600 1rem/1.3 var(--wf-font);max-width:100%;white-space:normal;letter-spacing:0;text-transform:none;border-radius:10px}
+.walkthrough-actions button:disabled{opacity:.55;cursor:default}
 .guide-invite.hidden,.walkthrough-box.hidden{display:none}
-@media(max-width:380px){.walkthrough-box{padding:10px}.walkthrough-card{padding:14px;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px)}.walkthrough-steps button{font-size:11px}.walkthrough-actions button{flex:1}}
+@media(max-width:380px){.walkthrough-card{padding:8px 12px 12px}.guide-launch-row .back-wayfinch,.guide-launch-row #walkthroughStart{font-size:15px}}
 .packing-offline{border:1px solid var(--line);padding:11px;margin:12px 0;min-width:0}
 .packing-offline h4{margin:0 0 4px}.packing-offline button{min-height:44px;padding:8px 13px;font-size:14px;margin-top:5px;max-width:100%;white-space:normal}
 .packing-offline.ready{border-color:var(--sage)}.packing-offline .offline-detail{font-size:12px;overflow-wrap:anywhere}
@@ -1900,8 +1951,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   .mast p{font-size:13px;letter-spacing:.03em;line-height:1.5}
   .crumbs{flex:1 1 100%;width:100%;justify-content:space-between}
   .crumbs button{flex:1;min-width:0;font-size:14px;padding:10px 5px;letter-spacing:.03em}
-  .guide-launch-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .guide-launch-row button{max-width:100%;padding:8px;white-space:normal;line-height:1.4}
+  .guide-launch-row{gap:4px}
   .row2,.custom-fields,.modebar,.reachgrid,.bike-profile-grid{grid-template-columns:1fr}
   .row2{gap:0}
   .field{margin-bottom:24px}
@@ -1986,6 +2036,117 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   .mast h1{font-size:25px}
   .crumbs button{font-size:16px;padding:10px 4px}
 }
+/* A short first screen for Ride. Only the non-interactive preview is smaller.
+   Bags and Check keep the full drawing and its touch targets. */
+@media screen{
+  .mast{padding-block:12px 0;margin-bottom:16px;border:0;gap:6px}
+  .crumbs{padding:0}
+  .mast .crumbs button{min-height:44px}
+  #planMain,.rigtools button,.rig-legend,#rigFoot,#rigTrip{font-family:var(--wf-font)}
+  #planMain :is(.lede,#stepTitle4){font:700 1.5rem/1.2 var(--wf-font);color:var(--ink);letter-spacing:0;text-transform:none;margin:0 0 4px}
+  #planMain>section>div.eyebrow:first-child{display:none}
+  #planMain :is(#s1,#s2,#s3)>.sub{font:400 1rem/1.4 var(--wf-font);margin:0 0 12px}
+  #planMain .nav button,#tellGo{font:600 1.0625rem/1.3 var(--wf-font);letter-spacing:0;text-transform:none;border-radius:10px;min-height:46px;padding:11px 15px}
+  #planMain .nav{margin-top:14px;padding-top:12px}
+  #planMain .nav .go:not(.ghost){font-weight:700}
+  #planMain .nav .back,#planMain .nav .ghost{background:var(--panel)}
+  #planFitLine{margin:3px 0 10px;font:400 .9375rem/1.35 var(--wf-font)}
+  #planFitLine .linky{color:var(--blaze);padding:4px;text-underline-offset:3px}
+  #planBikeSelect,#rideFields :is(input,select),#kitFind{font:400 1rem/1.3 var(--wf-font);min-width:0;min-height:44px;padding:10px;border-radius:9px}
+  .ride-basics,.pickwrap{padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--sage);border-radius:14px;background:var(--panel);margin-bottom:12px}
+  #rideFields .field{margin-bottom:12px}
+  #rideFields .field>label,#rideFields .fieldlabel,#s3 .findwrap .fieldlabel,.tellbox summary,#s2 .pickhead{font:600 1rem/1.3 var(--wf-font);letter-spacing:0;text-transform:none;color:var(--ink);margin-bottom:5px}
+  #rideFields .hint,#rideFields .datehint,#gpxMsg,.pickhint{font:400 .9375rem/1.4 var(--wf-font);text-transform:none;letter-spacing:0;color:var(--muted)}
+  #rideFields .ride-basics :is(select,input){background:var(--ground);border-color:var(--muted)}
+  /* The two labels share a row even if the day-ride hint wraps. */
+  #rideFields .row2{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;align-items:start}
+  #rideFields .row2>.field{display:contents}
+  #rideFields .row2 label{grid-row:1;align-self:end}
+  #rideFields .row2 label .hint{display:block}
+  #rideFields #nightsSuggestionHint{grid-column:1 / -1}
+  #rideFields :is(#nights,#month){height:46px}
+  #rideFields .nightchoice{gap:4px}
+  #rideFields .nightchoice input{width:100%;flex:1 1 100%}
+  #rideFields #sleepWrap{margin:12px 0 0}
+  #rideFields .chip,#gpxPick,#typicalSet,#advisorAsk,#draftNewRide{font:600 1rem/1.3 var(--wf-font);text-transform:none;letter-spacing:0;min-height:44px;border-radius:9px}
+  #rideFields .tellbox{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 12px;margin:0 0 14px}
+  #rideFields .tellbox summary{margin:0;cursor:pointer;min-height:46px;padding:12px 0}
+  #rideFields .tellbox[open]{padding-bottom:12px}
+  #rideFields #tellInput:focus{outline:2px solid var(--blaze)}
+  #rideFields #tellInput{background:var(--ground)}
+  #rideFields #tellHint{margin-top:8px}
+  .rigtools button,#rigFoot,#rigTrip,.rig-legend{font-size:.9375rem;line-height:1.35;text-transform:none;letter-spacing:0;overflow-wrap:anywhere}
+  .rigtools button{padding:6px 9px;border-radius:9px;font-weight:600;min-height:44px;justify-content:center}
+  #rigTools:has(#rigReset:disabled):has(#rigMode[aria-pressed=false]) :is(#rigReset,#rigMode),
+  #rigTools:not(.hidden):has(#rigReset:disabled)~#rigFoot,#rigFoot:empty,#rigPick{display:none}
+  #rigFoot{gap:4px 8px}
+  #rigFoot b,#rigFoot em.of{font:600 1rem/1.35 var(--wf-font);letter-spacing:0}
+  #rigFoot em.of{font-weight:400;font-size:.9375rem}
+  #rigFoot>span:last-child:not(:has(b)){display:none}
+  #rigBox .rig-legend{line-height:1.4}
+  #s2 .pickhead{display:flex;align-items:center;justify-content:space-between;font-size:1.125rem}
+  #s2 #pickReset{font:600 .9375rem/1.3 var(--wf-font);text-transform:none;float:none;min-height:44px;letter-spacing:0}
+  #plannerCols:has(#rigReset:disabled) #pickReset{display:none}
+  #s2 .picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+  #s2 .pick{background:var(--ground);border-radius:10px;padding:9px;min-height:54px;overflow-wrap:anywhere}
+  #s2 .pick b,#s2 .pick i,#s2 .pick u{font:600 1rem/1.25 var(--wf-font);letter-spacing:0}
+  #s2 .pick i,#s2 .pick u{font-size:.9375rem;font-weight:400;color:var(--muted)}
+  #s2 .pick.has{background:color-mix(in srgb,var(--sage) 10%,var(--panel));border-color:var(--sage)}
+  #s2 .pick.has.full{opacity:1}
+  #s2 .pickn{background:var(--sage);border-radius:8px;right:-4px;top:-7px;font:600 .875rem/1.2 var(--wf-font)}
+  #s2 .pickhint{margin-top:12px}
+  #s2 .bike-profile-card,#bikeKitSummary{border-radius:12px;margin:12px 0}
+  #s2 .bike-profile-card p{margin:4px 0}
+  #s2 #bikeDetailsOpen{font:600 1rem/1.3 var(--wf-font);letter-spacing:0;text-transform:none;min-height:44px;border-radius:9px}
+  #modeBar{border-radius:12px;background:none;gap:8px}
+  #modeBar button{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  #modeBar button[aria-pressed=true]{border-color:var(--sage);background:color-mix(in srgb,var(--sage) 10%,var(--panel))}
+  #modeBar button b,#modeBar button i{font:600 1.0625rem/1.3 var(--wf-font);text-transform:none;letter-spacing:0}
+  #modeBar button i{font-weight:400;font-size:.9375rem}
+  #rigBike{--line:var(--muted)}
+  #rigBike .bk-spokes{opacity:.35}
+  #rigBike .bk-frame:not(.bk-paint),#rigBike .bk-fork:not(.bk-paint){stroke:var(--sage)}
+  #s2 .addbag,#s3 .advtog,#bikeKitSummary .linky,#quickSave,.firstfixes .linky{font:600 1rem/1.3 var(--wf-font);letter-spacing:0;text-transform:none;border-radius:10px;min-height:44px}
+  #s3 .advbar,#s4 .nightsbar,#s4 .verdict,#s4 .firstfixes{border-radius:14px}
+  #s3 .cathead h3,#s4 .firstfixes h3{font:700 1.1875rem/1.3 var(--wf-font);text-transform:none;letter-spacing:0}
+  #s3 .cathead em,#s3 .kititem .kv,#s4 #checkNightsSuggestion{font:400 .9375rem/1.4 var(--wf-font);letter-spacing:0}
+  #s4 .nightsbar{justify-content:space-between;gap:6px;padding:10px 12px}
+  #s4 .nlab,#s4 .meter>span{font:600 1rem/1.3 var(--wf-font);text-transform:none;letter-spacing:0;color:var(--muted)}
+  #s4 .nstep{border-radius:9px;overflow:hidden}
+  #s4 .nstep button:focus-visible{outline-offset:-3px}
+  #s4 .verdict{padding:14px;margin-bottom:12px}
+  #s4 .verdict .big{font:700 1.75rem/1.15 var(--wf-font);letter-spacing:0}
+  #s4 .verdict p{font:400 1rem/1.4 var(--wf-font)}
+  #s4 .meters{margin-top:12px;gap:6px;background:none}
+  #s4 .meter{min-width:0;padding:8px 10px;border-radius:9px;overflow-wrap:anywhere}
+  #s4 .meter>b{font:700 1.25rem/1.3 var(--wf-font);font-variant-numeric:tabular-nums}
+}
+@media screen and (max-width:1099px){
+  #rigTools:has(#rigReset:disabled):has(#rigMode[aria-pressed=false]) #rigPick{display:inline-flex;background:var(--sage);border-color:var(--sage);color:var(--ground)}
+  #quickPick{scroll-margin-top:calc(var(--wf-bar-h,55px) + 52px)}
+  body:not(.lc-small) #plannerCols:has(#s1:not(.hidden)) #rigSvg{max-height:92px}
+  body:not(.lc-small) #plannerCols:has(#s1:not(.hidden)) :is(#rigLegend,#bagLayer,#bottleLayer){display:none}
+  #planFitLine{margin:0 0 8px}
+}
+@media screen and (max-width:640px){
+  .mast{padding-top:10px}
+  .guide-launch-row{margin-bottom:6px}
+  .ride-basics,.pickwrap{padding:11px}
+  #planMain :is(#s1,#s2,#s3)>.sub{margin-bottom:8px}
+  #rigTools button{flex:1 1 auto}
+  #s4 .meters{grid-template-columns:minmax(0,1fr)}
+  #s4 .meter{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 10px;min-height:48px}
+  #s4 .meter>b{order:1;white-space:nowrap}
+}
+@media screen and (max-width:359px){
+  #rideFields .row2{column-gap:8px}
+  #s2 .pick{padding:8px}
+}
+@media screen and (max-width:280px){
+  #rideFields .row2,#s2 .picks{grid-template-columns:minmax(0,1fr)}
+  #rideFields .row2>.field{display:block}
+  #s4 .meter{flex-wrap:wrap}
+}
 </style>
 <!-- a number in the text never becomes a call on the first tap (owner's iPhone check, 6 Nov 2026) -->
 <meta name="format-detection" content="telephone=no">
@@ -2005,17 +2166,21 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
     </div>
     <button class="themebtn" id="themeBtn" aria-label="Switch between light and dark"></button>
     <nav class="crumbs" id="crumbs" aria-label="Steps">
-      <button data-to="1">Ride</button><button data-to="2">Bags</button><button data-to="3">Kit</button><button data-to="4">Check</button>
+      <button data-to="1" aria-current="step">Ride</button><button data-to="2">Bags</button><button data-to="3">Kit</button><button data-to="4">Check</button>
     </nav>
   </header>
   <!-- The one top bar of every tool (owner, 7 Nov 2026): it slides away while scrolling down and comes back on any scroll up. -->
   <link rel="stylesheet" href="/back-bar.css"><script src="/back-bar.js" defer></script>
-  <div class="guide-launch-row wf-bar"><a class="back-wayfinch" id="backToWayfinch" href="/#/tools">← Back to Wayfinch</a><button class="linky" id="walkthroughOpen" type="button" aria-haspopup="dialog" aria-controls="walkthroughBox">Quick walkthrough</button></div>
-  <aside class="guide-invite hidden" id="walkthroughInvite" aria-labelledby="walkthroughInviteTitle">
-    <div><b id="walkthroughInviteTitle">First time here?</b><p>A short guide to Ride, Bags, Kit and Check.</p></div>
-    <button class="kitact" id="walkthroughStart" type="button" aria-haspopup="dialog" aria-controls="walkthroughBox">Show me around</button>
-    <button class="linky" id="walkthroughSkip" type="button">Not now</button>
-  </aside>
+  <div class="guide-launch-row wf-bar">
+    <a class="back-wayfinch" id="backToWayfinch" href="/#/tools">← Back to Wayfinch</a>
+    <a data-page-feedback href="/tools/feedback/?from=%2Ftools%2Fbags%2F%23gear-advisor">Feedback</a>
+    <div class="guide-invite hidden" id="walkthroughInvite">
+      <p class="sr-only" id="walkthroughInviteTitle">A short guide to Ride, Bags, Kit and Check.</p>
+      <button id="walkthroughStart" type="button" aria-describedby="walkthroughInviteTitle" aria-haspopup="dialog" aria-controls="walkthroughBox">Quick guide</button>
+      <button id="walkthroughSkip" type="button" aria-label="Dismiss guide invitation" title="Not now">×</button>
+    </div>
+    <button id="walkthroughOpen" type="button" aria-haspopup="dialog" aria-controls="walkthroughBox">Guide</button>
+  </div>
   <div class="draftbar hidden" id="draftBar" role="status">
     <span id="draftText"></span>
     <button class="linky" id="draftNew">Start a new plan</button>
@@ -2081,6 +2246,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
     <div class="bagpop hidden" id="bagPop"></div>
     <div class="tip hidden" id="rigTip"></div>
     <div class="rigtools hidden" id="rigTools">
+      <button id="rigPick" type="button" aria-controls="quickPick">Choose from list</button>
       <button id="rigMode" aria-pressed="false"><span class="dotm"></span><b>Remove a bag</b></button>
       <button id="rigReset">Reset bags</button>
       <button id="rigBikeDetails" type="button" aria-haspopup="dialog" aria-controls="bikeDetailsBox">Bike details</button>
@@ -2111,7 +2277,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   <section id="s1" aria-labelledby="stepTitle1">
     <div class="eyebrow">Step one</div>
     <h2 class="lede" id="stepTitle1" tabindex="-1">Where and when</h2>
-    <p class="sub">Choose where and when you will ride. <span data-info="How seasonal weather guides the kit">The weather decides half your packing list. The check packs for the cold tenth of nights rather than the average ones.</span></p>
+    <p class="sub">Your ride sets the starting kit list. <span data-info="How seasonal weather guides the kit">The weather decides half your packing list. The check packs for the cold tenth of nights rather than the average ones.</span></p>
     <!-- a trip from Wayfinch is entered once (the owner's ruling of 14 Nov 2026, sweep finding 28): its plan folds this step to one line -->
     <div class="ride-summary" id="rideSummary" hidden>
       <p id="rideSummaryText"></p>
@@ -2119,31 +2285,57 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
     </div>
     <div id="rideFields">
 
-    <div class="tellbox">
-        <label for="tellInput">Describe the trip in one line <span class="hint">the quick way — or fill the fields in below</span></label>
-        <div class="tellrow">
-          <input type="text" id="tellInput" autocomplete="off" aria-describedby="tellHint"
-            placeholder="Describe your own trip…">
-          <button class="micbtn hidden" id="micBtn" aria-label="Speak instead"></button>
-          <button class="go small" id="tellGo">Preview changes</button>
-        </div>
-      <p class="datehint" id="tellHint">Example format: from A to B in X days, camping, frame bag and two panniers. Replace A, B and X with your own places and duration.</p>
-      <div class="tellmsg" id="tellMsg" role="status" aria-live="polite"></div>
-      <div class="tellpreview hidden" id="tellPreview" aria-labelledby="tellPreviewTitle"></div>
-    </div>
-
+    <div class="ride-basics">
     <div class="field">
-      <label for="geoInput">Where are you going</label>
+      <label for="geoInput">Where are you going?</label>
       <div class="geowrap">
-        <input type="text" id="geoInput" placeholder="A town, a valley, a pass — anywhere" autocomplete="off" aria-controls="geoOut" aria-describedby="geoStatus1">
+        <input type="text" id="geoInput" placeholder="Town, valley or pass" autocomplete="off" aria-controls="geoOut" aria-describedby="geoStatus1">
         <div id="geoOut" class="findout hidden"></div>
       </div>
       <div id="geoStatus1" class="sr-only" role="status" aria-live="polite"></div>
       <div class="chosen hidden" id="place1"></div>
       <div class="recents" id="recent1"></div>
     </div>
+    <div class="row2">
+      <div class="field">
+        <label for="month">Month</label>
+        <select id="month"></select>
+      </div>
+      <div class="field">
+        <label for="nights">Nights out <span class="hint">0 for a day ride</span></label>
+        <div class="nightchoice">
+          <input type="number" id="nights" min="0" max="30" aria-describedby="nightsSuggestionHint">
+          <div class="night-suggestion" id="nightsSuggestion"><span>Suggested:</span><b>—</b></div>
+        </div>
+        <p class="datehint" id="nightsSuggestionHint">Choose both ends or upload a GPX for a suggestion. Your chosen number stays unchanged.</p>
+      </div>
+    </div>
+    <div class="field hidden" id="sleepWrap">
+      <span class="fieldlabel" id="sleepLabel">Staying overnight</span>
+      <div class="chips" id="sleepChips" role="group" aria-labelledby="sleepLabel">
+        <button class="chip" data-v="camp" aria-pressed="true">Camping</button>
+        <button class="chip" data-v="mixed" aria-pressed="false">Mixed</button>
+        <button class="chip" data-v="indoor" aria-pressed="false">Accommodation</button>
+      </div>
+    </div>
+    </div>
+
+    <details class="tellbox">
+      <summary>Describe your ride in one sentence</summary>
+      <label class="sr-only" for="tellInput">Describe your ride</label>
+        <div class="tellrow">
+          <input type="text" id="tellInput" autocomplete="off" aria-describedby="tellHint"
+            placeholder="Describe your own trip…">
+          <button class="micbtn hidden" id="micBtn" aria-label="Speak instead"></button>
+          <button class="go small" id="tellGo">Preview changes</button>
+        </div>
+      <p class="datehint" id="tellHint">Try “From Berlin to Dresden in 3 days, camping, frame bag”. Review the changes before applying them.</p>
+      <div class="tellmsg" id="tellMsg" role="status" aria-live="polite"></div>
+      <div class="tellpreview hidden" id="tellPreview" aria-labelledby="tellPreviewTitle"></div>
+    </details>
+
     <div class="field hidden" id="region2Wrap">
-      <label for="geoInput2">Riding on to <span class="hint">optional — with both ends the check follows the whole route</span></label>
+      <label for="geoInput2">Riding on to <span class="hint">optional, for a route estimate</span></label>
       <div class="geowrap">
         <input type="text" id="geoInput2" placeholder="Where the trip ends up" autocomplete="off" aria-controls="geoOut2" aria-describedby="geoStatus2">
         <div id="geoOut2" class="findout hidden"></div>
@@ -2160,36 +2352,12 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
     <div id="climateNote" class="climate-note" aria-live="polite"></div>
     <div id="routePlan" aria-live="polite"></div>
 
-    <div class="row2">
-      <div class="field">
-        <label for="month">Month</label>
-        <select id="month"></select>
-      </div>
-      <div class="field">
-        <label for="nights">Nights out <span class="hint">0 for a day ride</span></label>
-        <div class="nightchoice">
-          <input type="number" id="nights" min="0" max="30" aria-describedby="nightsSuggestionHint">
-          <div class="night-suggestion" id="nightsSuggestion"><span>Suggested:</span><b>—</b></div>
-        </div>
-        <p class="datehint" id="nightsSuggestionHint">Choose both ends or upload a GPX for a suggestion. Your chosen number stays unchanged.</p>
-      </div>
-    </div>
-
     <div class="field">
       <label for="departureDate">Departure date <span class="hint">optional — for a near-term forecast</span></label>
       <input type="date" id="departureDate" aria-describedby="departureDateHint">
       <span class="datehint" id="departureDateHint">Leave blank to plan by month. <span data-info="How the departure forecast affects packing">Forecasts cover up to 16 days from today. Seasonal conditions still guide the kit; a near-term forecast adds warnings for the chosen departure.</span></span>
     </div>
     <div id="forecastNote" class="forecast-note" aria-live="polite"></div>
-
-    <div class="field hidden" id="sleepWrap">
-      <span class="fieldlabel" id="sleepLabel">Staying overnight</span>
-      <div class="chips" id="sleepChips" role="group" aria-labelledby="sleepLabel">
-        <button class="chip" data-v="camp" aria-pressed="true">Camping</button>
-        <button class="chip" data-v="mixed" aria-pressed="false">Mixed</button>
-        <button class="chip" data-v="indoor" aria-pressed="false">Accommodation</button>
-      </div>
-    </div>
 
     </div>
     <div class="fbslot" data-fb="1"></div>
@@ -2203,20 +2371,19 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   <!-- STEP 2 -->
   <section id="s2" class="hidden" aria-labelledby="stepTitle2">
     <div class="eyebrow">Step two</div>
-    <h2 class="lede" id="stepTitle2" tabindex="-1">Your bag cupboard</h2>
-    <p class="sub">List the bags you own and their labelled sizes. You can add a second bag where the bike has another mounting spot. The check will suggest which bags to mount and which can stay at home.</p>
-    <div class="bike-profile-card"><b id="bikeStepSummary">Bike repair details · optional</b><p>Use a bike profile for repair suggestions that match your tyres, brakes and drivetrain.</p><button class="kitact" type="button" id="bikeDetailsOpen" aria-haspopup="dialog" aria-controls="bikeDetailsBox">Repair details</button></div>
+    <h2 class="lede" id="stepTitle2" tabindex="-1">Choose your bags</h2>
+    <p class="sub">Tap a spot on the bike or choose below. You can edit the litres for each bag.</p>
     <div class="recallwrap hidden" id="recallWrap">
       <div class="pickhead">Start from one you have saved</div>
       <div id="recallList"></div>
       <div id="recallDetail"></div>
     </div>
     <div class="pickwrap">
-      <div class="pickhead">Which bags do you have?
+      <div class="pickhead">Bags and bottles
         <button id="pickReset">Reset</button></div>
       <div class="picks" id="quickPick"></div>
-      <p class="pickhint hidden" id="quickHint">Tap them here, or tap the spot on the bike above. Dry bags on straps count — pick the position, not the brand.
-        <button id="typicalSet">Or start from a typical setup</button></p>
+      <p class="pickhint hidden" id="quickHint">For a dry bag, choose where you strap it.
+        <button id="typicalSet">Start with a typical setup</button></p>
     </div>
     <div class="setuphead hidden" id="setupHead">Your setup</div>
     <div id="bagList"></div>
@@ -2225,6 +2392,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
       <button class="addbag" id="addBag">+ Add a bag</button><button class="addbag" id="addBottle">+ Bottle cage</button>
       <span id="bagTotal"></span>
     </div>
+    <div class="bike-profile-card"><b id="bikeStepSummary">Bike repair details · optional</b><p>Match the repair list to your bike.</p><button class="kitact" type="button" id="bikeDetailsOpen" aria-haspopup="dialog" aria-controls="bikeDetailsBox">Repair details</button></div>
     <p class="adv-ask" id="advisorAskLine">Not happy with your bags? <button type="button" class="linky" id="advisorAsk" aria-controls="advisorBox">Ask the Gear advisor</button></p>
     <div class="fbslot" data-fb="2"></div>
     <div class="nav">
@@ -2236,8 +2404,8 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   <!-- STEP 3 -->
   <section id="s3" class="hidden" aria-labelledby="stepTitle3">
     <div class="eyebrow">Step three</div>
-    <h2 class="lede" id="stepTitle3" tabindex="-1">Untick what you don't have</h2>
-    <p class="sub" id="kitStartingList">Start with a typical list for this trip. Tick what you plan to take and untick what you will leave at home. Search to find an item or add your own.</p>
+    <h2 class="lede" id="stepTitle3" tabindex="-1">What are you taking?</h2>
+    <p class="sub" id="kitStartingList">Tick the items you plan to take.</p>
     <!-- chosen before the kit (the owner's ruling of 14 Nov 2026, sweep finding 28), no longer on Check -->
     <div class="modebar" id="modeBar">
       <button data-mode="comfort">
@@ -2255,7 +2423,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
     </div>
     <div class="findwrap">
       <label class="fieldlabel" for="kitFind">Find or add an item</label>
-      <input type="text" id="kitFind" placeholder="Missing something? Type to search — hammock, trowel, brake pads…" autocomplete="off" aria-controls="kitFindOut" aria-describedby="kitFindStatus">
+      <input type="text" id="kitFind" placeholder="Try a hammock or brake pads" autocomplete="off" aria-controls="kitFindOut" aria-describedby="kitFindStatus">
       <div id="kitFindOut" class="findout hidden"></div>
     </div>
     <p class="tellmsg" id="kitFindStatus" role="status" aria-live="polite"></p>
@@ -2325,7 +2493,6 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   </main>
   </div>
   <section id="advisorBox" class="advisor-page hidden" aria-labelledby="advisorTitle">
-    <a data-page-feedback href="/tools/feedback/?from=%2Ftools%2Fbags%2F%23gear-advisor">Feedback</a>
     <div class="adv-head"><h2 id="advisorTitle" tabindex="-1">Gear advisor</h2><div class="adv-head-actions"><button type="button" class="linky hidden" id="advisorToPlan">Back to the Bag planner</button><button type="button" class="linky" id="advisorRestart">Start over</button></div></div>
     <div class="adv-body" id="advisorBody">
       <div class="adv-glide" id="advisorGlide" aria-hidden="true"></div>
@@ -6342,35 +6509,40 @@ const ADVISOR_WORDING = {
   styleBags:{text:'Bikepacking bags only'}, styleBagsFirst:{text:'Bags first, panniers only if needed'}, stylePanniers:{text:'Panniers are fine'},
   noMounts:{text:"Your bike has no rack mounts, so no rack or panniers are offered."},
   rackKept:{text:'Your bike is set to no rack mounts, but your plan has a rack: it stays in these suggestions.'},
-  step2:{text:'2. What should get better (one or both)'},
+  step2:{text:'2. Your goals (choose one or both)'},
   goalHandling:{text:'Better handling'}, goalBackpack:{text:'Get the backpack off'},
-  step3:{text:'3. What you carry'},
+  step3:{text:'3. What are you carrying?'},
   usingPlan:{text:'Using your packing: {n} items, {m} bags'},
   toQuestionnaire:{text:'Answer a few questions instead'}, toPlan:{text:'Use my packing instead'},
-  start:{text:'Starting from a 15 L backpack, holding what it can.'},
+  start:{text:'Starting from a 15 L backpack.'},
   // with no bag plan, why a backpack and what gives a better answer (sweep 14 Nov 2026, #43)
-  startNoPlan:{text:'Starting from a 15 L backpack, holding what it can, since there is no bag plan yet. Plan your bags first for an answer on your own packing.'},
-  riding:{text:'Riding'}, ridingRoad:{text:'Road'}, ridingGravel:{text:'Gravel'}, ridingMtb:{text:'Mountain bike trails'},
+  startNoPlan:{text:'Starting from a 15 L backpack. Add bags in the Bag planner to use your own setup.'},
+  riding:{text:'Where do you ride?'}, ridingRoad:{text:'Road'}, ridingGravel:{text:'Gravel'}, ridingMtb:{text:'Mountain bike trails'},
   ridingTouring:{text:'Touring'}, ridingEveryday:{text:'Everyday'},
   nights:{text:'Nights away'}, sleep:{text:'Nights spent'}, sleepCamp:{text:'Camping'}, sleepIndoor:{text:'Hotels'},
-  carry:{text:'You carry'}, carryLight:{text:'Light'}, carryAverage:{text:'Average'}, carryLot:{text:'A lot'},
-  bike:{text:'Bike'}, noBike:{text:'No bike chosen: the planner assumes a frame with the usual mounts.'}, forBike:{text:'For {name}'},
-  needAll:{text:'Choose all three steps to see what to get.'},
+  carry:{text:'How much do you carry?'}, carryLight:{text:'Light'}, carryAverage:{text:'Average'}, carryLot:{text:'A lot'},
+  bike:{text:'Bike'}, noBike:{text:'Using a standard bike.'}, forBike:{text:'For {name}'},
+  needStyle:{text:'Choose your bags in step 1.'},
+  needGoal:{text:'Choose a goal in step 2.'},
+  needRide:{text:'Choose where you ride in step 3.'},
+  needCarry:{text:'Choose how much you carry in step 3.'},
+  needPlan:{text:'Add bags to your plan or use the questions in step 3.'},
+  panniers:{text:'Panniers are bags that hang on a rack.'},
   statusSome:{text:'{n} suggestions, best first.'}, statusOne:{text:'1 suggestion.'}, statusNothing:{text:'Nothing helps within this style.'},
   statusCannot:{text:'No bag takes more off your back.'}, statusPartial:{text:'This search stopped early.'},
   answerTitle:{text:'What to get'},
   trying:{text:'Trying {n} options…'},
   drawnWith:{text:'Your bike with {what}'}, drawnSwap:{text:'Your bike with {new} instead of your {old}'},
-  whyTitle:{text:'Why it helps:'}, movesTitle:{text:'Where your things move'},
-  backAll:{text:'Takes the {l} L off your back.'}, backSome:{text:'Takes {l} L off your back; {left} L stay there.'},
+  whyTitle:{text:'Why it helps'}, movesTitle:{text:'Where your things move'},
+  backAll:{text:'Moves all {l} L out of your backpack.'}, backSome:{text:'{l} L less in your backpack. {left} L left to carry.'},
   // the room the new bags free in the backpack takes what was left over (sweep 14 Nov 2026, #40): both said, so the figures add up
   backSwap:{text:'Takes {off} L off your back and puts {on} L of other things in its place: {left} L on your back instead of {was} L.'},
-  movesKg:{text:'Moves {kg} kg from {from} to {to}.'}, fitsOver:{text:'Fits everything that was left over.'},
+  movesKg:{text:'Shifts {kg} kg from {from} to {to}.'}, fitsOver:{text:'Fits everything that was left over.'},
   lower:{text:'Puts the weight lower and nearer the middle of the bike.'},
   alreadyGood:{text:'Your bags already suit this; nothing to add.'},
   // both goals at once (the owner's preview check of 8 Nov, D): how they are ranked, in the answer
-  goalBoth:{text:'With both goals, each suggestion is ranked by one score: how much better the handling gets plus how much comes off your back, each as a share of what you have now, counted equally.'},
-  goalBothEmpty:{text:'With both goals and nothing on your back now, the suggestions are ranked as for Better handling.'},
+  goalBoth:{text:'With both goals, better handling and a lighter backpack count equally. We compare each change with your current load.'},
+  goalBothEmpty:{text:'With both goals, only handling counts here. Your backpack is already empty.'},
   cannotReduceBoth:{text:'No bag within this style takes {min} L or more off your back or makes the handling better: {l} L stay on your back.'},
   // the search answers cannot-reduce when nothing takes MIN_GAIN_BACK_L (table.ts, decision 6) or more off the back; {min} is read from it
   cannotReduce:{text:'No bag within this style takes {min} L or more off your back: {l} L stay on your back.'},
@@ -6379,8 +6551,8 @@ const ADVISOR_WORDING = {
   partial:{text:'This search stopped early, after {n} options, so a better one may be missing.'},
   frameNone:{text:"Frame bags aren't offered. {reason}."},
   rackOut:{text:'With bikepacking bags only, your panniers are left out of these suggestions; your rack stays for its top deck.'},
-  minimal:{text:'Minimal'}, minimalIntro:{text:'The fewest new bags that do it.'},
-  ahead:{text:'Looking ahead'}, aheadIntro:{text:'A set that covers more, even if Minimal does it today.'},
+  minimal:{text:'Minimal'}, minimalIntro:{text:'Fewest new bags, best match first.'},
+  ahead:{text:'Looking ahead'}, aheadIntro:{text:'What an extra bag would change.'},
   aheadNone:{text:'No further bag would help much more than Minimal.'},
   // a bigger change (the owner's preview check of 8 Nov, F): beyond the setup choice, shown only on a tap
   bigger:{text:'A bigger change'}, biggerShow:{text:'Show a bigger change'},
@@ -6399,14 +6571,14 @@ const ADVISOR_WORDING = {
   deckOwnPlus:{text:"the {items} on your rack's top deck"}, deckOwnPlusBare:{text:"your rack's top deck"},
   // a seat pack beside a loaded rack top (the owner's ruling of 14 Nov 2026, GA-DECK-SEAT)
   seatDeck:{text:'A seat pack and a loaded rack top share the space behind the saddle: check that everything fits before you go.'},
-  comboTitle:{text:'About the same result, with other bags. Tap one for its details.'},
+  comboTitle:{text:'Compare similar options'},
   howMore:{text:'{first}, and {n} more'}, howNone:{text:'Your things stay where they are.'},
   rackAnd:{text:'Rack and {type}'}, rackDeckWith:{text:'with the {items} on its top deck'},
   withDeck:{text:'{what}, {deck}'},
   loadFailed:{text:'The Gear advisor could not load. Open the bag planner once while online, then try again.'},
   replace:{text:'Replace your {old} with {new}'}, two:{text:'{a}, plus {b}'}, pairOf:{text:'2 × {size}'},
-  moveLine:{text:'{item}: {from} → {to}'}, leftOver:{text:'left over'}, moreMoves:{text:'and {n} more'},
-  gMiddle:{text:'the middle'}, gFork:{text:'the fork'}, gRack:{text:'the rack'}, gBar:{text:'the handlebar'}, gSeat:{text:'the seat pack'}, gBack:{text:'the back'},
+  moveLine:{text:'{item}: {from} → {to}'}, leftOver:{text:'left over'},
+  gMiddle:{text:'the middle'}, gFork:{text:'the fork'}, gRack:{text:'the rack'}, gBar:{text:'the handlebar'}, gSeat:{text:'the seat pack'}, gBack:{text:'your back'},
   typeTop:{text:'Top tube bag'}, typeFrame:{text:'Frame bag'}, typeFork:{text:'Fork cages'}, typeBar:{text:'Handlebar roll'},
   typeSeat:{text:'Seat pack'}, typeRack:{text:'Panniers'}, typePack:{text:'Backpack'}, typeBottle:{text:'Bottle cage'},
   typeForkOne:{text:'Fork cage'}, typeRackOne:{text:'Pannier'},
@@ -6416,7 +6588,7 @@ const ADVISOR_WORDING = {
   trialFirst:{text:'Keep or remove the bag you are trying first.'},
   trialConflict:{text:'Not kept yet: this plan was changed in another tab, so this tab is not saving.'},
   trialUpdate:{text:'Keep or remove the bag you are trying first, then apply the update.'},
-  tryNeedsPlan:{text:'To try a bag in the Bag planner, use your own packing: add your bags there first.'},
+  tryNeedsPlan:{text:'To try a bag in the Bag planner, use your own packing.'},
   // the "fits better" line above the results (wish 17, design of 9 Nov 2026, section 5), around Add your bike
   fitTypical:{text:'Sizes for a typical frame.'}, fitTypicalAfter:{text:'for bag sizes that fit it.'},
 };
@@ -6450,9 +6622,14 @@ function loadAdvisor(){
 const advisorHasPlan = () => gearBags().length > 0;
 const advisorNoMounts = () => !!S.bikeProfile && S.bikeProfile.rackMounts === 'no';
 function advisorPlanCounts(){ return { n:activeKit().length, m:gearBags().reduce((t, b) => t + countOf(b), 0) }; }
-function advisorComplete(){
-  if(!ADVISOR.style || !ADVISOR.goal) return false;
-  return ADVISOR.source === 'plan' ? advisorHasPlan() : !!(ADVISOR.q && ADVISOR.q.riding && ADVISOR.q.carry);
+// Use the same first unanswered question for the visible hint, the live status and the search.
+function advisorMissing(){
+  const { style, goal, source, q } = ADVISOR;
+  if(!style) return advisorWord('needStyle');
+  if(!goal) return advisorWord('needGoal');
+  if(source === 'plan') return advisorHasPlan() ? '' : advisorWord('needPlan');
+  if(!q?.riding) return advisorWord('needRide');
+  return q.carry ? '' : advisorWord('needCarry');
 }
 const advisorList = xs => xs.length <= 1 ? (xs[0] || '') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
 const advisorRange = (a, b) => a === b ? `${a} L` : `${a}–${b} L`;
@@ -6609,20 +6786,20 @@ function advisorDrawnName(s, input){
 // One suggestion's card: what to get, its tags, the bike drawn with it, why it helps and where things move.
 // What one suggestion shows, read once: its bike view (for the card and its sketch) and where things move.
 function advisorShown(s, input){ return { view:advisorBagView(advisorTrialBags(s, input), s.decks, input), moves:advisorMoves(s, input) }; }
-function advisorCardHtml(s, input, i, shown0 = advisorShown(s, input)){
+function advisorCardHtml(s, input, i, shown0 = advisorShown(s, input), expanded = i === 0){
   const tags = s.tags.length ? `<p class="adv-tags">${s.tags.map(htmlEsc).join(' · ')}</p>` : '';
   const art = bikeDrawing(S.bikeProfile, shown0.view, { theme:bikeTheme(), idPrefix:'adv' + i }, true);
-  const moves = shown0.moves, shown = moves.slice(0, 8);
-  if(moves.length > shown.length) shown.push(advisorWord('moreMoves', { n:moves.length - shown.length }));
-  return `<article class="adv-card" tabindex="0" aria-labelledby="advS${i}"><h5 id="advS${i}">${htmlEsc(advisorWhat(s, input))}</h5>${tags}`
+  const moves = shown0.moves;
+  return `<article class="adv-card" aria-labelledby="advS${i}"><details class="adv-option"${expanded ? ' open' : ''}>`
+    + `<summary aria-labelledby="advS${i}"><h5 id="advS${i}">${htmlEsc(advisorWhat(s, input))}</h5></summary><div class="adv-description">${tags}`
     + (advisorSeatDeck(s, input) ? `<p class="adv-note">${htmlEsc(advisorWord('seatDeck'))}</p>` : '')
+    + `<div class="adv-why"><strong>${advisorWord('whyTitle')}</strong>${advisorWhy(s, input).map(line => `<p>${htmlEsc(line)}</p>`).join('')}</div>`
     // the drawing is named by its bag; the bike image inside, which names only the bike, is hidden
     + `<div class="adv-drawing" role="img" aria-label="${htmlEsc(advisorDrawnName(s, input))}">${art ? art.svg.replace(/^<svg\b/, '<svg aria-hidden="true"') : ''}</div>`
-    + `<p class="adv-why"><strong>${advisorWord('whyTitle')}</strong> ${advisorWhy(s, input).map(htmlEsc).join(' ')}</p>`
-    + (shown.length ? `<p class="adv-sub">${advisorWord('movesTitle')}</p><ul class="adv-moves">${shown.map(l => `<li>${htmlEsc(l)}</li>`).join('')}</ul>` : '')
+    + (moves.length ? `<details class="adv-pack-details"><summary>${advisorWord('movesTitle')} (${moves.length})</summary><ul class="adv-moves">${moves.map(l => `<li>${htmlEsc(l)}</li>`).join('')}</ul></details>` : '')
     // Try in Bag planner, on the rider's own packing and with no trial on already (decision 7)
     + (!input.fromQuestionnaire && !TRIAL ? `<button type="button" class="kitact adv-try" data-try="${i}" aria-describedby="advS${i}">${advisorWord('tryIn')}</button>` : '')
-    + '</article>';
+    + '</div></details></article>';
 }
 function advisorSuggestionHtml(s, input, i, shown){ return `<li class="adv-sugg">${advisorCardHtml(s, input, i, shown)}</li>`; }
 // Combinations that reach about the same result, side by side (the owner's ruling on PR 61): the planner's own bike drawing of each,
@@ -6663,7 +6840,7 @@ function advisorBiggerHtml(answer, input){
   if(!B) body += `<button type="button" class="kitact adv-bigger-show" id="advBigger">${advisorWord('biggerShow')}</button>`;
   else if(B.done && !B.s) body = `<p class="adv-plain">${advisorWord(answer.kind === 'nothing-helps' ? 'biggerNoneFit' : 'biggerNone')}</p>`;
   else if(B.done) body = `<p class="adv-note adv-over">${htmlEsc(advisorWord('biggerOver', { choice, what:advisorWord(advisorOverKey(B.s, input)) }))}</p>`
-    + `<div class="adv-sugg adv-ahead">${advisorCardHtml(B.s, input, advisorCards(answer).length - 1)}</div>`;
+    + `<div class="adv-sugg adv-ahead">${advisorCardHtml(B.s, input, advisorCards(answer).length - 1, advisorShown(B.s, input), true)}</div>`;
   return `<section class="adv-bigger" aria-labelledby="advBigT"><h4 id="advBigT" tabindex="-1">${advisorWord('bigger')}</h4>${body}</section>`;
 }
 // What a bigger change goes beyond: under Bikepacking bags only its panniers or its rack; under Bags first, panniers though bags do it.
@@ -6675,13 +6852,13 @@ function advisorOverKey(s, input){
 function advisorAnswerHtml(answer, input){
   const notes = [];
   if(ADVISOR.again && ADVISOR.answer === answer) notes.push(advisorWord(TRIAL ? 'changedTrial' : 'again'));
-  if(input.fromQuestionnaire) notes.push(advisorWord(advisorHasPlan() ? 'start' : 'startNoPlan'));
+  if(input.fromQuestionnaire) notes.push(advisorWord('start'));
   if(input.style === 'bags' && input.bags.some(b => b.pos === 'rack')) notes.push(advisorWord('rackOut'));
   if(advisorNoMounts() && advisorRackFitted(input)) notes.push(advisorWord('rackKept'));
   if(answer.frameReason) notes.push(advisorWord('frameNone', { reason:answer.frameReason }));
   if(answer.partial) notes.push(advisorWord('partial', { n:answer.tried }));
   if(answer.kind === 'suggestions' && input.goal === 'both') notes.push(advisorWord(advisorBase(input).result.backL > 0.005 ? 'goalBoth' : 'goalBothEmpty'));
-  if(answer.kind === 'suggestions') notes.push(...(input.fromQuestionnaire ? [advisorWord('tryNeedsPlan')] : TRIAL ? [advisorWord('trialFirst')] : []));
+  if(answer.kind === 'suggestions' && !input.fromQuestionnaire && TRIAL) notes.push(advisorWord('trialFirst'));
   let body = '';
   if(answer.kind === 'suggestions') body = advisorTwoKindsHtml(answer, input);
   else if(answer.kind === 'already-good') body = `<p class="adv-plain">${advisorWord('alreadyGood')}</p>`;
@@ -6696,6 +6873,7 @@ function advisorAnswerHtml(answer, input){
     } else lines.push(advisorWord('closestNone'));
     body = lines.map(l => `<p class="adv-plain">${htmlEsc(l)}</p>`).join('') + advisorBiggerHtml(answer, input);   // F: beyond the setup
   }
+  if(input.fromQuestionnaire && answer.kind === 'suggestions') body += `<p class="adv-note">${advisorWord('tryNeedsPlan')}</p>`;
   return `<h3 id="advisorAnswerTitle">${advisorWord('answerTitle')}</h3>${notes.map(n => `<p class="adv-note">${htmlEsc(n)}</p>`).join('')}${body}`;
 }
 
@@ -6736,7 +6914,7 @@ function advisorStepsHtml(){
   }
   return `<section class="adv-step" aria-labelledby="advStep1"><h3 id="advStep1">${advisorWord('step1')}</h3>`
     + `<div class="adv-choices adv-styles" role="radiogroup" aria-labelledby="advStep1">${styles}</div>`
-    + (noMounts ? `<p class="adv-note" id="advNoMounts">${advisorWord('noMounts')}</p>` : '') + '</section>'
+    + `<p class="adv-note"${noMounts ? ' id="advNoMounts"' : ''}>${advisorWord(noMounts ? 'noMounts' : 'panniers')}</p></section>`
     + `<section class="adv-step" aria-labelledby="advStep2"><h3 id="advStep2">${advisorWord('step2')}</h3><div class="adv-choices" role="group" aria-labelledby="advStep2">${goals}</div></section>`
     + `<section class="adv-step" aria-labelledby="advStep3"><h3 id="advStep3">${advisorWord('step3')}</h3>${carried}</section>`;
 }
@@ -6757,12 +6935,13 @@ function advisorStatus(answer){
 }
 function renderAdvisorAnswer(){
   const box = $('advisorAnswer'); if(!box) return;
+  const missing = advisorMissing();
   box.innerHTML = ADVISOR.error ? `<p class="adv-note">${htmlEsc(ADVISOR.error)}</p>`
     // shown once and read once: a screen reader hears it from the status line (sweep 14 Nov 2026, #41)
-    : !advisorComplete() ? `<p class="adv-hint" aria-hidden="true">${advisorWord('needAll')}</p>`
+    : missing ? `<p class="adv-hint" aria-hidden="true">${missing}</p>`
     : ADVISOR.answer ? advisorAnswerHtml(ADVISOR.answer, ADVISOR.input) : '';
   const status = $('advisorStatus');
-  if(status) status.textContent = ADVISOR.error || (!advisorComplete() ? advisorWord('needAll') : ADVISOR.answer ? advisorStatus(ADVISOR.answer) : '');
+  if(status) status.textContent = ADVISOR.error || missing || (ADVISOR.answer ? advisorStatus(ADVISOR.answer) : '');
   renderFitLines();
 }
 /* ---- The "fits better" lines (wish 17, design of 9 Nov 2026, section 5): while no bike is saved and the plan has none, one quiet
@@ -6777,7 +6956,7 @@ function renderFitLines(){
   const none = FIT_LINES_READY && !BIKE_PROFILES.length && !S.bikeProfile;
   for(const [id, add, before, after, then] of FIT_LINES){
     const line = $(id); if(!line) continue;
-    const show = none && (id !== 'advisorFitLine' || !ADVISOR.error && advisorComplete() && !!ADVISOR.answer);
+    const show = none && (id !== 'advisorFitLine' || !ADVISOR.error && !advisorMissing() && !!ADVISOR.answer);
     if(show && !line.dataset.filled){
       line.innerHTML = `${htmlEsc(before())} <button class="linky" type="button" id="${add}" aria-haspopup="dialog" aria-controls="bikeDetailsBox">${htmlEsc(bikeWord('fitAdd'))}</button> ${htmlEsc(after())}`;
       line.dataset.filled = '1';
@@ -6864,7 +7043,7 @@ async function runAdvisor(){
   ADVISOR.answer = null; ADVISOR.input = null; ADVISOR.error = ''; ADVISOR.bigger = null; ADVISOR.stale = false; ADVISOR.sig = null;
   advisorProgress(null);
   renderAdvisorAnswer();
-  if(!ADVISOR.open || !advisorComplete()) return;
+  if(!ADVISOR.open || advisorMissing()) return;
   let mod;
   try { mod = await loadAdvisor(); } catch(e){ if(id === ADVISOR_RUN){ ADVISOR.error = advisorWord('loadFailed'); renderAdvisorAnswer(); } return; }
   if(id !== ADVISOR_RUN) return;
@@ -7106,8 +7285,12 @@ function initialiseAdvisor(){
     const sw = event.target.closest?.('#advSource'); if(sw) setAdvisor('source', sw.dataset.source);
     // a combination's sketch brings its card, the details (the owner's ruling on PR 61)
     const combo = event.target.closest?.('.adv-combo');
-    const card = combo && $(combo.dataset.card)?.closest('.adv-card');
-    if(card){ card.scrollIntoView({ block:'start', behavior:'smooth' }); card.focus({ preventScroll:true }); }
+    const option = combo && $(combo.dataset.card)?.closest('.adv-option');
+    if(option){
+      option.open = true;
+      option.scrollIntoView({ block:'start' });
+      option.querySelector('summary').focus({ preventScroll:true });
+    }
     const tryIt = event.target.closest?.('.adv-try');
     if(tryIt) startTrial(advisorCards(ADVISOR.answer)[+tryIt.dataset.try]);
   });
@@ -11682,7 +11865,7 @@ function renderKit(){
   const starterMethod=S.nights===0
     ? 'Overnight clothes, toiletries and camping kit are left unticked for a day ride.'
     : (S.nights<=2?'Extra camp clothes, a wash kit and cooking equipment are optional for this short trip. ':'')+'Starting selections use your nights, accommodation or camping choice and bike details. Weather-dependent kit is reviewed in the packing check.';
-  $('kitStartingList').innerHTML=`${htmlEsc(starterTitle)}. ${infoHelp('How the starting kit is chosen',`<p>${htmlEsc(starterMethod)} Your own choices are kept when the trip changes.</p>`)} Tick what you plan to take and untick what you will leave at home. Search to find an item or add your own.`;
+  $('kitStartingList').innerHTML=`${htmlEsc(starterTitle)}. ${infoHelp('How the starting kit is chosen',`<p>${htmlEsc(starterMethod)} Your own choices are kept when the trip changes.</p>`)} Keep only the items you plan to take.`;
   $('advBtn').setAttribute('aria-pressed', S.adv);
   $('advBtn').textContent = S.adv ? 'Hide sizes' : 'Set my own sizes';
   const tweaks = Object.keys(S.custom).length;
@@ -11919,13 +12102,15 @@ function renderResult(){
   const tight = !over && Math.abs(d) < 1.2;
   const fix = over ? fixSuggestion() : null;
   $('verdictBox').innerHTML = `<div class="verdict">
-    <div class="big ${over?'over':(tight?'tight':'fits')}">${over ? d + ' litres over' : (tight ? 'It fits, but only just' : 'It fits')}</div>
+    <div class="big ${over?'over':(tight?'tight':'fits')}">${over ? (gearBags().length ? d + ' litres over' : 'No bags yet') : (tight ? 'It fits, but only just' : 'It fits')}</div>
     <p>${over
-      ? 'Some kit needs to be removed, worn or carried in another suitable position. Review the suggestions below; if essentials still do not fit, you may need more carrying space.'
+      ? (!gearBags().length
+        ? 'Add your bags in the Bags step to check how much of your kit fits.'
+        : 'Review the suggestions below. If the essentials still don’t fit, you may need more space.')
       : tight
       ? (S.mode === 'light'
-        ? `This is the minimum setup: ${bagCount(holding)} carrying everything, with ${Math.abs(d)} L to spare. Tight is the point here — nothing is mounted that does not earn it. If that sounds unpleasant on a long trip, choose Comfortable at the start of Kit. <button class="linky retry" type="button" data-result-jump="comfort">Go to Comfortable in Kit</button>`
-        : `Only ${Math.abs(d)} L spare across ${bagCount(holding)}, and that margin is spread thin rather than sitting in one usable gap. Expect to repack twice on the first morning.`)
+        ? `The minimum setup uses ${bagCount(holding)} with ${Math.abs(d)} L to spare. For more room, choose Comfortable at the start of Kit. <button class="linky retry" type="button" data-result-jump="comfort">Go to Comfortable in Kit</button>`
+        : `Only ${Math.abs(d)} L spare across ${bagCount(holding)}. That space may be split between bags.`)
       : (() => { const owned = usableUnits().length, empty = mountedEmptySentence(slots);
           return `Your kit goes into ${holding} of your ${owned} bag${owned>1?'s':''} — ${mounted} L mounted, ${Math.abs(d)} L spare.${empty ? ' ' + empty : ''}`; })()}</p>
     <div class="meters">
@@ -15775,43 +15960,46 @@ function bindRouteMap(profile){
 const WALKTHROUGH_KEY='loadcheck:walkthrough:v1';
 const WALKTHROUGH_CARDS=[
   {label:'Ride',title:'Tell us about the ride',
-   copy:'Choose your main place, month and number of nights. For a day ride, enter 0 nights. If you are staying overnight, choose camping, accommodation or a mixture.\n\nThese choices prepare a starting kit list and check seasonal weather for your trip.',
-   optional:['Describe the trip in one line, then review the suggested changes before applying them.',
-     'Add an end place or upload a GPX for distance and suggested daily stages.',
-     'Add a departure date for a near-term forecast; leave it blank to plan by month.'],
-   tip:'Suggested nights help you plan the ride. Your chosen number stays unchanged until you change it.'},
-  {label:'Bags',title:'Show your carrying space',
-   copy:'Add the bags and bottle cages you own using the bike picture or the bag list. Enter the litres printed on each bag; use the suggested value if you do not know it.\n\nThe check estimates usable space and suggests which bags to mount and which can stay at home.',
-   optional:['Add an inside length to check whether long, rigid items fit.',
-     'Save bike repair details to make the repair checklist more relevant. You can leave unknown details blank.'],
-   tip:'Usable space is lower than the label to allow for seams, closures and awkward shapes. You can check the estimate with your real bags later.'},
-  {label:'Kit',title:'Choose what you will carry',
-   copy:'The list starts with gear suited to your trip. Tick what you will carry and untick what you will leave at home. Set quantities where needed, then choose how many days of food to carry between shopping stops.\n\nYour manual choices are kept when the trip changes.',
-   optional:['Search to find another item or add an item of your own.',
-     'Use Set my own sizes to replace typical packed volumes and weights with yours.'],
-   tip:'Start with the list you need. You can adjust individual sizes later; you do not need to measure every item to run the check.'},
-  {label:'Check',title:'Review the result, then pack',
-   copy:'Start with Fix these first. Review missing gear, anything that does not fit and the weather notes. Open a bag to see its contents. Expand Packing checklist to tick items as they go in; its summary shows your progress.\n\nSave a named plan if you want to reuse it on another trip. Press an encircled i beside a result to read how it was estimated.',
-   optional:['Print the checklist, or choose Make available offline while connected and wait for Ready on this device.'],
-   tip:'The result is a packing estimate. Check the suggested arrangement with your actual bags and gear before setting off.'}
+   copy:'Choose a place and month. Enter 0 nights for a day ride. For overnight trips, choose where you’ll sleep.',
+   tip:'These choices give you a starting kit list.',
+   optional:['Describe your ride in one sentence and review the changes before applying them.',
+     'Add a destination or GPX track for distance and suggested nights. You can enter your own number.',
+     'Add a departure date for a forecast, or leave it blank to plan by month.']},
+  {label:'Bags',title:'Add the bags you own',
+   copy:'Tap a dashed spot on the bike or choose a bag below it. Enter the litres on its label or keep the suggested size.',
+   tip:'Add your bottle cages too. The check works out which bags you need.',
+   optional:['Usable space allows for seams, closures and awkward shapes.',
+     'Add the inside length to check long, rigid items.',
+     'Add bike details for a repair list that matches your bike.']},
+  {label:'Kit',title:'Choose what to take',
+   copy:'Tick the items you’ll carry. Untick anything you’ll leave at home. Set quantities and days of food between shops.',
+   tip:'Your choices stay in the list when the ride changes.',
+   optional:['Search for an item or add your own.',
+     'Choose Set my own sizes to enter packed volumes and weights. You can use the estimates to start.']},
+  {label:'Check',title:'Check the fit and pack',
+   copy:'Read “Fix these first” and the weather notes. Open a bag to see what goes in it. Tick items off in Packing checklist.',
+   tip:'The plan is an estimate. Try packing your bags before you leave.',
+   optional:['Tap an info button to see how a result was estimated.',
+     'Save a named plan to reuse it, or print the checklist.',
+     'While connected, choose Make available offline and wait for Ready on this device.']}
 ];
 let WALKTHROUGH_INDEX=0,WALKTHROUGH_SEEN=false;
 try{WALKTHROUGH_SEEN=['dismissed','done'].includes(window.localStorage.getItem(WALKTHROUGH_KEY));}catch(error){}
 function rememberWalkthrough(done=false){
   WALKTHROUGH_SEEN=true;
-  try{if(deletedSinceLoad())return;const before=readLocalRaw(WALKTHROUGH_KEY),value=done?'done':'dismissed';window.localStorage.setItem(WALKTHROUGH_KEY,value);stampKey(WALKTHROUGH_KEY,value,before);}catch(error){}
   $('walkthroughInvite').classList.add('hidden');
+  try{if(deletedSinceLoad())return;const before=readLocalRaw(WALKTHROUGH_KEY),value=done?'done':'dismissed';window.localStorage.setItem(WALKTHROUGH_KEY,value);stampKey(WALKTHROUGH_KEY,value,before);}catch(error){}
 }
 function renderWalkthrough(){
   const root=$('walkthroughBox'),card=WALKTHROUGH_CARDS[WALKTHROUGH_INDEX];
   root.innerHTML=`<section class="walkthrough-card">
-    <div class="walkthrough-head"><p>Quick walkthrough · ${WALKTHROUGH_INDEX+1} of ${WALKTHROUGH_CARDS.length}</p><button type="button" id="walkthroughClose" aria-label="Close walkthrough">×</button></div>
-    <nav class="walkthrough-steps" aria-label="Walkthrough steps">${WALKTHROUGH_CARDS.map((step,index)=>`<button type="button" data-guide-index="${index}" aria-label="Guide step ${index+1}: ${step.label}"${index===WALKTHROUGH_INDEX?' aria-current="step"':''}>${index+1} · ${step.label}</button>`).join('')}</nav>
+    <div class="walkthrough-head"><p>Guide · ${WALKTHROUGH_INDEX+1} of ${WALKTHROUGH_CARDS.length}</p><button type="button" id="walkthroughClose" aria-label="Close walkthrough">×</button></div>
+    <nav class="walkthrough-steps" aria-label="Walkthrough steps">${WALKTHROUGH_CARDS.map((step,index)=>`<button type="button" data-guide-index="${index}" aria-label="Guide step ${index+1}: ${step.label}"${index===WALKTHROUGH_INDEX?' aria-current="step"':''}>${step.label}</button>`).join('')}</nav>
     <h2 id="walkthroughTitle" tabindex="-1">${htmlEsc(card.title)}</h2>
-    <div class="walkthrough-copy" id="walkthroughCopy"><h3>Core task</h3>${card.copy.split('\n\n').map(paragraph=>`<p>${htmlEsc(paragraph)}</p>`).join('')}</div>
-    <section class="walkthrough-options" aria-labelledby="walkthroughOptionalTitle"><h3 id="walkthroughOptionalTitle">Optional</h3><ul>${card.optional.map(item=>`<li>${htmlEsc(item)}</li>`).join('')}</ul></section>
+    <p class="walkthrough-copy" id="walkthroughCopy">${htmlEsc(card.copy)}</p>
     <p class="walkthrough-tip">${htmlEsc(card.tip)}</p>
-    <div class="walkthrough-actions"><button class="kitact" type="button" id="walkthroughBack"${WALKTHROUGH_INDEX===0?' disabled':''}>Back</button><button class="go small" type="button" id="walkthroughNext">${WALKTHROUGH_INDEX===WALKTHROUGH_CARDS.length-1?'Finish guide':'Next: '+WALKTHROUGH_CARDS[WALKTHROUGH_INDEX+1].label}</button></div>
+    <details class="walkthrough-options"><summary>More tips</summary><ul>${card.optional.map(item=>`<li>${htmlEsc(item)}</li>`).join('')}</ul></details>
+    <div class="walkthrough-actions"><button class="kitact" type="button" id="walkthroughBack"${WALKTHROUGH_INDEX===0?' disabled':''}>Back</button><button class="go small" type="button" id="walkthroughNext">${WALKTHROUGH_INDEX===WALKTHROUGH_CARDS.length-1?'Finish guide':'Next · '+WALKTHROUGH_CARDS[WALKTHROUGH_INDEX+1].label}</button></div>
     </section>`;
   $('walkthroughClose').onclick=()=>closeWalkthrough();
   $('walkthroughBack').onclick=()=>showWalkthroughCard(WALKTHROUGH_INDEX-1);
@@ -15825,7 +16013,8 @@ function showWalkthroughCard(index){
 }
 function openWalkthrough(){
   const root=$('walkthroughBox');if(!root.classList.contains('hidden'))return;
-  const active=document.activeElement,returnFocus=$('walkthroughInvite').contains(active)?$('walkthroughOpen'):active;
+  // The invitation disappears on close, leaving the permanent guide button in the same bar.
+  const returnFocus=$('walkthroughOpen');
   closeBagPop();
   if(!$('legalBox').classList.contains('hidden'))closeLegal();
   WALKTHROUGH_INDEX=Math.max(0,Math.min(3,S.step-1));renderWalkthrough();root.classList.remove('hidden');
@@ -16395,6 +16584,11 @@ $('sleepChips').querySelectorAll('.chip').forEach(ch => ch.onclick = () => {
   renderClimate();renderResult();drawRig();
 });
 $('addBag').onclick = () => addBag('top');
+$('rigPick').onclick = () => {
+  const list=$('quickPick');
+  list.querySelector('.pick:not(:disabled)')?.focus({preventScroll:true});
+  list.scrollIntoView({block:'start'});
+};
 $('rigMode').onclick = () => {
   S.editMode = S.editMode === 'remove' ? 'add' : 'remove';
   $('rigMode').setAttribute('aria-pressed', S.editMode === 'remove');
@@ -16734,7 +16928,7 @@ $('tellGo').onclick = async () => {
     $('tellMsg').textContent = 'Preview ready. Your plan has not changed.';
     $('tellPreviewTitle').focus();
   } catch(e){
-    if(currentTripPreview(id,v)) $('tellMsg').textContent = 'Could not build the preview. Try again or use the fields below. Your plan is unchanged.';
+    if(currentTripPreview(id,v)) $('tellMsg').textContent = 'Could not build the preview. Try again or use the fields above. Your plan is unchanged.';
   } finally {
     if(id === TRIP_SEARCH_ID){ TRIP_SEARCH_CONTROLLER = null; $('tellGo').disabled = false; }
   }

@@ -75,7 +75,7 @@ test('[TY-UI-LAST] the Tools tab shows the last tyre figures and the bag plan li
   await page.goto(`${app.origin}/#/tools`);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByText('3 bags · 10.2 kg')).toBeVisible();
-  await expect(page.getByText('Not worked out yet')).toBeVisible();
+  await expect(page.getByText('Calculate front and rear pressure')).toBeVisible();
   await page.getByRole('link', { name: /Open Tyre pressure/ }).click();
   await expect(page.locator('#tyre-bike')).toHaveValue(bike.id);
   await page.getByRole('textbox', { name: /Tyre maximum/ }).fill('6');

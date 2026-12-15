@@ -49,6 +49,7 @@ export function RiderCards({ services, snap, reload }: { services: YouServices; 
         {profile.ebike ? <p>{Y.youEbikeNote}</p> : null}
       </InfoHelp>}>
         <div data-rider>
+          {snap.available ? <p class="muted">{Y.youAutoSave}</p> : null}
           <NumberField id="you-weight" label={Y.youWeight} value={profile.weightKg} step="0.5" min={20} max={350} placeholder="75" onCommit={(v) => saveProfile('weightKg', v)} problem={problem('weightKg')} />
           <NumberField
             id="you-kph" label={Y.youFlatKph} value={settings.flatKph === DEFAULT_SETTINGS.flatKph ? null : settings.flatKph} step="0.5" min={15} max={40} placeholder={String(DEFAULT_SETTINGS.flatKph)}

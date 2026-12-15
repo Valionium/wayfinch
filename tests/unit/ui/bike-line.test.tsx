@@ -119,7 +119,8 @@ describe('the bike line in Tools', () => {
   // No bike at all: the typical bike's line, with no select (wish 17, owner's answers of 9 Nov 2026; it was no line).
   test('[TB-LINE] no bike: the typical bike line, no select; one: the select too, so Without a bike can be picked; three: a select labelled Bike with three bikes and No bike, the current one selected', async () => {
     await mountTools(world([], null));
-    expect(line()!.textContent).toBe(`${W.tyreBikeLabel}: ${HN.hintToolsTypical} · ${HN.hintToolsAdd}`);
+    expect(line()!.querySelector('span')?.textContent).toBe(`${W.tyreBikeLabel}: ${HN.hintToolsTypical}`);
+    expect(line()!.querySelector('a')?.textContent).toBe(HN.hintToolsAdd);
     expect(lineSelect()).toBeNull();
     render(null, host);
     await mountTools(world([A], A));
@@ -303,7 +304,7 @@ describe('Tools loads as its own chunk', () => {
     // Then the whole screen: the line and the six cards (bags, tyre pressure, Bike care: sub-project 12; the Gear advisor's: sub-project 13, group 3;
     // Find a bike type: the Bike finder of 14 Nov 2026; How a bike is built, last: the owner's wish of 14 Nov 2026).
     await vi.waitFor(() => expect(cards().length).toBe(6));
-    expect(cards()[3]!.querySelector('h2')?.textContent).toBe('Gear advisor');
+    expect(cards()[1]!.querySelector('h2')?.textContent).toBe('Gear advisor');
     expect(cards()[4]!.querySelector('h2')?.textContent).toBe('Find a bike type');
     expect(cards()[5]!.querySelector('h2')?.textContent).toBe('How a bike is built');
     expect(root.querySelector('.bike-line select')).not.toBeNull();

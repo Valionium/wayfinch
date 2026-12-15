@@ -5,6 +5,13 @@ import { feedbackLink, tabOf } from './nav.ts';
 import type { ScreenName } from './nav.ts';
 import { ThemeButton } from './theme-button.tsx';
 
+// En route can show its help as soon as the subtitle arrives, with no second download.
+export { EmptyHelp } from './ahead/empty.tsx';
+
+export function AheadSubtitle() {
+  return <>{SUB.ahead}</>;
+}
+
 export function TabTop({ name }: { name: ScreenName }) {
   const tab = tabOf(name);
   return (
@@ -13,7 +20,7 @@ export function TabTop({ name }: { name: ScreenName }) {
       <a class="skip-link" href="#/" onClick={(e) => { e.preventDefault(); document.querySelector<HTMLElement>('nav.tabs [aria-current="page"]')?.focus(); }}>{SKIP}</a>
       {tab === 'you' ? null : name === tab ? <ThemeButton /> : null}
       <a class="app-feedback-link" href={feedbackLink(name)} onClick={(event) => { event.currentTarget.href = feedbackLink(name, location.hash); }}>Feedback</a>
-      {tab === 'tools' || tab === 'you' ? null : <p class="tab-sub muted" data-tab-sub={tab}>{SUB[tab]}</p>}
+      {tab === 'trip' ? <p class="tab-sub muted" data-tab-sub={tab}>{SUB.trip}</p> : null}
     </>
   );
 }

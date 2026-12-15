@@ -52,6 +52,6 @@ test('[PREP-LINE] the line under the button says what it fetches and why; the ta
   expect(TR.appAbRouteHint).toBe('For a rough plan of a longer trip, start with two towns.');
   for (const hint of [TR.appTripChooseHint, TR.appAbRouteHint]) expect(bannedHits(hint, true)).toEqual([]);
   expect(SUB.trip).toBe('Plan before you ride');
-  expect(SUB.ahead).toBe('While you ride: the next water, food, sleep and weather');
+  expect(SUB.ahead).toBe('Stops and weather');
   for (const s of [TR.appTripPrepareLine, SUB.trip, SUB.ahead]) expect(bannedHits(s, true), s).toEqual([]);
 });

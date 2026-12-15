@@ -128,14 +128,14 @@ test('[WIDE-PANES] Ahead: weather at the top, position, strip and chips in the m
   expect((await box(page.locator('.trip-main [data-step="route"]'))).x).toBeLessThan(summary.x);
 
   await page.goto(`${app!.origin}/#/tools`);
-  const cards = page.locator('main[data-screen="tools"] > .card');
+  const cards = page.locator('main[data-screen="tools"] .tool-entry');
   // Tools is a chunk of its own (TB-TOOLS-LAZY): its bag card shows at once, the tyre card, the Bike care card (sub-project 12) and the
   // Gear advisor's (sub-project 13, group 3) when the chunk has loaded, Find a bike type (the Bike finder of 14 Nov 2026), and How a bike is
-  // built last (the owner's wish of 14 Nov 2026). Two columns: bags and tyre pressure side by side, Bike care below the bags.
+  // built last (the owner's wish of 14 Nov 2026). Two columns: the two packing tools side by side, tyre pressure below the bags.
   await expect(cards).toHaveCount(6);
   expect(await cards.count()).toBe(6);
   await expect(cards.nth(4).locator('h2')).toHaveText('Find a bike type');
-  await expect(cards.nth(3).locator('h2')).toHaveText('Gear advisor');
+  await expect(cards.nth(1).locator('h2')).toHaveText('Gear advisor');
   const [a, b, c] = [await box(cards.nth(0)), await box(cards.nth(1)), await box(cards.nth(2))];
   expect(Math.abs(a.y - b.y)).toBeLessThan(2);
   expect(b.x).toBeGreaterThan(a.x + a.width - 1);
@@ -276,6 +276,11 @@ test('[APP-SCREENS-FULL] [WIDE-PANES] at 1280 x 720 #/you/legal is You in its tw
   const layout = () => page.locator('main.screen').evaluate((m) => ({ display: getComputedStyle(m).display, columns: getComputedStyle(m).gridTemplateColumns, width: m.getBoundingClientRect().width }));
   const you = await layout();
   expect(you.display).toBe('grid');
+  const left = await box(page.locator('[data-bikes]'));
+  const right = await box(page.locator('[data-you-settings]'));
+  expect(right.x).toBeGreaterThan(left.x + left.width);
+  expect(Math.abs(left.y - right.y)).toBeLessThan(3);
+  expect(right.x + right.width).toBeGreaterThan(1200);
   await page.goto(`${app!.origin}/#/you/legal`);
   await expect(page.locator('main[data-screen="you/legal"] [data-you-loaded]')).toBeVisible();
   expect(await layout()).toEqual(you);

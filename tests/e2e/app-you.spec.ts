@@ -102,9 +102,11 @@ test('[YOU-RIDER] You opens as its own screen with the rider, water, learning, b
   await expect(page.getByText('82 kg').first()).toBeVisible();
 });
 
-test('[YOU-EXPORT-UI] Export downloads a JSON file named by the day, with the rider details in it', async ({ page }) => {
+test('[YOU-EXPORT-UI] Export downloads a JSON file named by the day, with rider details and the saved bike', async ({ page }) => {
   const saved = await savedWeight(page);
   app = await loadApp(page);
+  const bike = { id: 'bike_g', name: 'Green gravel', look: { colour: '#2e7d32', bars: 'drop', ebike: false } };
+  await page.evaluate((b) => localStorage.setItem('loadcheck:bikeProfiles', JSON.stringify([b])), bike);
   await tab(page, 'You').click();
   await expect(page.locator('[data-you-loaded]')).toBeVisible();
   await page.getByLabel('Your weight (kg)').fill('82');
@@ -116,6 +118,7 @@ test('[YOU-EXPORT-UI] Export downloads a JSON file named by the day, with the ri
   expect(file.suggestedFilename()).toMatch(/^wayfinch-data-\d{4}-\d{2}-\d{2}\.json$/);
   const body = JSON.parse(await (await import('node:fs/promises')).readFile((await file.path())!, 'utf8')) as { app: string; profile: { weightKg: number | null } };
   expect(body).toMatchObject({ app: 'copilot', profile: { weightKg: 82 } });
+  expect(body).toMatchObject({ bagPlanner: { bikeProfiles: [{ id: bike.id, name: bike.name }] } });
 });
 
 test('[PRIV-LEGAL-REACH] the imprint, the privacy notice and the licences are two taps from every tab: the tab, You, the link', async ({ page }) => {

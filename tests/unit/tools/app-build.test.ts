@@ -510,7 +510,8 @@ test("[HINT-COLOUR-FIRST] the colour dots add nothing to the first screen: at or
 test("[PREP-FIRST] Prepare this route adds nothing to the first screen: at or below main's figure; the subtitles and the line are lazy", () => {
   const figures = measure(on);
   const first = figures.firstFiles.map((f) => text(on, f)).join('\n');
-  expect(first.includes('While you ride: the next water, food, sleep and weather')).toBe(false);
+  expect(first.includes('Stops and weather')).toBe(false);
+  expect(first.includes('Use En route offline')).toBe(false);
   expect(first.includes('Plan before you ride')).toBe(false);
   expect(first.includes('a town-to-town route is enough')).toBe(false);
   expect(first.includes('keeps them on your phone, so En route works without signal')).toBe(false);

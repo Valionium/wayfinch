@@ -326,7 +326,7 @@ test('[GA-SCREEN] the answer is not a live region: one short status line says wh
   const p=page({setup:R2,bike:GRAVEL});
   const status=()=>p.context.document.getElementById('advisorStatus').textContent;
   p.run('openAdvisor()');
-  assert.equal(status(),'Choose all three steps to see what to get.');
+  assert.equal(status(),'Choose a goal in step 2.');
   await ask(p,{style:'bags',goal:'handling'});
   const n=p.json('ADVISOR.answer.items.length');
   assert.equal(status(),`${n} suggestions, best first.`);
@@ -382,20 +382,20 @@ test('[GA-WHY-AGREE] the why lines agree with the moves: litres off the back are
   }
   assert.ok(onto>0,'the sweep\'s case: left-over kit goes into the backpack');
   // #43: with no bag plan, the start says why it is a 15 L backpack and what gives a better answer
-  assert.ok(textOf(view(p).steps).includes('Starting from a 15 L backpack, holding what it can, since there is no bag plan yet. Plan your bags first for an answer on your own packing.'));
+  assert.ok(textOf(view(p).steps).includes('Starting from a 15 L backpack. Add bags in the Bag planner to use your own setup.'));
   // with a plan, the questionnaire is the rider's choice: the start says only what it is
   const q=page({setup:R2,bike:GRAVEL});
   q.run('openAdvisor()');q.run(`setAdvisor('source','questionnaire')`);
-  assert.ok(textOf(view(q).steps).includes('Starting from a 15 L backpack, holding what it can.'));
+  assert.ok(textOf(view(q).steps).includes('Starting from a 15 L backpack.'));
   assert.ok(!textOf(view(q).steps).includes('no bag plan yet'));
 });
 
-// #41: "Choose all three steps to see what to get." was read twice by a screen reader: the status line, then the same words beside it.
-test('[GA-SCREEN] "Choose all three steps" is shown once and read once: the visible hint is hidden from screen readers, which hear the status line (sweep 14 Nov 2026, #41)',()=>{
+// #41: "Choose a goal in step 2." was read twice by a screen reader: the status line, then the same words beside it.
+test('[GA-SCREEN] "Choose a goal in step 2" is shown once and read once: the visible hint is hidden from screen readers, which hear the status line (sweep 14 Nov 2026, #41)',()=>{
   const p=page({setup:R2,bike:GRAVEL});
   p.run('openAdvisor()');
-  assert.equal(p.context.document.getElementById('advisorStatus').textContent,'Choose all three steps to see what to get.');
-  assert.ok(/<p class="adv-hint" aria-hidden="true">Choose all three steps to see what to get\.<\/p>/.test(view(p).answer));
+  assert.equal(p.context.document.getElementById('advisorStatus').textContent,'Choose a goal in step 2.');
+  assert.ok(/<p class="adv-hint" aria-hidden="true">Choose a goal in step 2\.<\/p>/.test(view(p).answer));
 });
 
 test('[GA-ANSWER] a bike whose rack mounts are Not sure (no field, as sub-project 11 stores it) and no rack fitted: every rack or pannier shown says "if your bike has rack mounts"',async()=>{
@@ -467,7 +467,7 @@ test('[GA-ANSWER] two kinds of answer, each labelled: "Minimal" over the fewest 
   const heads=[...html.matchAll(/<h4[^>]*>([\s\S]*?)<\/h4>/g)].map(m=>textOf(m[1]));
   assert.deepEqual(heads,['Minimal','Looking ahead'],'two labelled parts, in that order');
   const [minimal,later]=html.split(/<h4[^>]*>Looking ahead<\/h4>/);
-  assert.ok(textOf(minimal).includes('The fewest new bags that do it.'));
+  assert.ok(textOf(minimal).includes('Fewest new bags, best match first.'));
   assert.equal(minimal.split('<li class="adv-sugg"').length-1,a.items.length,'Minimal holds the suggestions');
   const aheadWhat=p.json('advisorWhat(ADVISOR.answer.ahead,ADVISOR.input)');
   assert.ok(textOf(later).includes(aheadWhat),'Looking ahead holds its set: '+aheadWhat);
@@ -1071,13 +1071,13 @@ test('[GA-BOTH] both goals ticked are one goal, both: the search runs on it, bot
   assert.equal(p.json('ADVISOR.answer.kind'),'suggestions');
   const text=textOf(view(p).answer);
   // R2 carries nothing on the back: both read as Better handling, and the line says so, not "how much comes off your back" (review of PR 81, M2)
-  assert.ok(text.includes('With both goals and nothing on your back now, the suggestions are ranked as for Better handling.'),'how they are ranked, with an empty back');
+  assert.ok(text.includes('With both goals, only handling counts here. Your backpack is already empty.'),'how they are ranked, with an empty back');
   assert.ok(!text.includes('comes off your back'),'no word of the back when nothing is on it');
   // with a backpack in the plan: the one combined score
   const q=page({setup:BAGS,bike:FULL});
   await ask(q,{style:'bags',goal:'both'});
   assert.equal(q.json('ADVISOR.answer.kind'),'suggestions');
-  assert.ok(textOf(view(q).answer).includes('With both goals, each suggestion is ranked by one score: how much better the handling gets plus how much comes off your back, each as a share of what you have now, counted equally.'),'how they are ranked');
+  assert.ok(textOf(view(q).answer).includes('With both goals, better handling and a lighter backpack count equally. We compare each change with your current load.'),'how they are ranked');
   // one goal again: the line goes
   await ask(p,{goal:'handling'});
   assert.ok(!textOf(view(p).answer).includes('With both goals'),'one goal: no line');
@@ -1152,7 +1152,7 @@ test('[GA-RETURN] after Try in Bag planner, Back to the Gear advisor brings its 
   assert.equal(p.json('ADVISOR.goal'),null,'the answers go');
   assert.equal(p.json('ADVISOR.answer'),null);
   assert.equal(p.json('ADVISOR.style'),'bags-first','the default setup again');
-  assert.ok(/Choose all three steps/.test(textOf(view(p).answer)));
+  assert.ok(/Choose a goal in step 2/.test(textOf(view(p).answer)));
 });
 
 test('[GA-RETURN] the plan changed during the trial (review of PR 81, I1): 2 nights made 6, then Remove, then back: the same answers searched again, with the line; during the trial the answer kept says the plan changed',async()=>{

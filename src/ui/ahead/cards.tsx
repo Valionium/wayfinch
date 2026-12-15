@@ -45,14 +45,16 @@ export function TopicCard({ name, open, onToggle, later, v, actions, onShelter }
   const asksWater = name === 'water' && (answer.title === W.waterConfirm || answer.title === W.waterConfirmAtEnd);
   return (
     <section class={`card ah-card ah-status-${answer.status}`} id={`card-${name}`} data-card={name}>
-      <p class="ah-topic">{TOPIC[name]}</p>
+      <div class="ah-card-head">
+        <p class="ah-topic">{TOPIC[name]}</p>
+        <p class="ah-meta">
+          <StatusBadge status={answer.status} />
+          {stamp ? <span class="ah-stamp">{stamp}</span> : null}
+        </p>
+      </div>
       <h2 class="ah-card-title">
         <button type="button" class="ah-toggle" aria-expanded={open} aria-controls={body} onClick={onToggle}>{answer.title}</button>
       </h2>
-      <p class="ah-meta">
-        <StatusBadge status={answer.status} />
-        {stamp ? <span class="ah-stamp">{stamp}</span> : null}
-      </p>
       {/* A forecast over 12 hours old is labelled on the card itself, not only in its basis (section 8, rule 3). */}
       {answer.freshness.stale ? <p class="ah-stale" data-stale>{W.weatherStale}</p> : null}
       {answer.detail ? <p class="ah-card-detail"><Detail text={answer.detail} /></p> : null}

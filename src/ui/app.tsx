@@ -56,9 +56,8 @@ const TABS: { name: TabName; label: string }[] = [
   { name: 'you', label: W.appTabYou },
 ];
 
-// What the tab is for, under its heading, and the colour mode button over its corner: loaded after the first screen (tab-top.tsx).
-// Until it loads, the line keeps its room (an empty line, which only Trip's and En route's CSS shows), so what is below it does not move when its words arrive.
-const TabTop = lazy(() => import('./tab-top.tsx').then((m) => m.TabTop), ({ name }) => <p class="tab-sub" data-tab-sub={name} />);
+// En route puts its subtitle beside Emergency. Trip reserves its own line until the words arrive.
+const TabTop = lazy(() => import('./tab-top.tsx').then((m) => m.TabTop), ({ name }) => name === 'trip' ? <p class="tab-sub" data-tab-sub="trip" /> : null);
 
 /** The moved card, loaded only for a rider it is due to: a chunk of its own, so the first screen stays within its budget. */
 function MovedCardSlot() {
@@ -83,7 +82,8 @@ function Screen({ name }: { name: ScreenName }) {
     <main class="screen" id="main" data-screen={name}>
       <h1>{TABS.find((t) => t.name === tab)!.label}</h1>
       <TabTop name={name} />
-      {kindsOnScreen(degradedSignal.value, tab).map((kind) => <Degraded key={kind} kind={kind} />)}
+      {/* En route groups the no-route notice with its action. Other notices still precede the screen. */}
+      {kindsOnScreen(degradedSignal.value, tab).map((kind) => tab === 'ahead' && kind === 'noRoute' ? null : <Degraded key={kind} kind={kind} />)}
       <MovedCardSlot />
       {name === 'ahead' && <AheadHost />}
       {name === 'trip' && <TripScreen services={tripServices} />}
