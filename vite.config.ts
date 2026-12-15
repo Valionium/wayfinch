@@ -41,6 +41,8 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'shell', tags: ['$initial'] },
+            // The tools share the bike picker and its hints. Bundle their small modules together to avoid separate downloads.
+            { name: 'bike-picker', test: /[/\\](?:ui[/\\](?:tools[/\\]bike-(?:choice|line|link)|bike[/\\](?:fit-line|hint-seen))|tools[/\\]tyre[/\\]choice|core[/\\]wording[/\\]en-(?:care-link|tools))\.tsx?$/ },
             // En route always loads the offline preparation progress with its button.
             { name: 'offline-progress', test: /[/\\]ui[/\\](?:trip[/\\]run|ahead[/\\]need-ready)\.tsx$/ },
             // The GPX picker, saved routes and A-to-B form open together in Trip's Route step.
