@@ -23,6 +23,39 @@ async function fakeWaitingWorker(page: Page): Promise<void> {
   });
 }
 
+test('[UPDATE-BAR-VISIBLE] a tall waiting banner leaves the whole action notice below it even with a slow network', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await fakeWaitingWorker(page);
+  let releaseHeightChunk!: () => void;
+  const heightChunk = new Promise<void>((resolve) => { releaseHeightChunk = resolve; });
+  await page.route('**/bar-h-*.js', async (route) => {
+    await heightChunk;
+    await route.continue();
+  });
+  try {
+    app = await loadApp(page, { launch: true, path: '/#/tools' });
+    await expect(page.getByRole('button', { name: PROMPT, exact: true })).toBeVisible();
+    // Simulate extra safe-area space and an error arriving while an update is waiting.
+    await page.addStyleTag({ content: '.update-bar { padding-top: 48px; }' });
+    await page.evaluate(() => {
+      const notice = document.createElement('span');
+      notice.className = 'action-notice';
+      notice.dataset.notice = 'This route could not be saved.';
+      notice.dataset.error = 'true';
+      document.querySelector('main.screen')!.append(notice);
+    });
+    const notice = page.locator('.action-notice');
+    const banner = page.locator('.update-bar');
+    await expect.poll(async () => {
+      const bar = (await banner.boundingBox())!;
+      return (await notice.boundingBox())!.y - bar.y - bar.height;
+    }).toBeGreaterThanOrEqual(8);
+    await expect(notice).toBeInViewport({ ratio: 1 });
+  } finally { releaseHeightChunk(); }
+});
+
+
 const SIZES: [number, number][] = [[320, 640], [360, 640], [839, 700], [840, 700], [1280, 720], [1600, 900]];
 
 for (const [width, height] of SIZES) {
