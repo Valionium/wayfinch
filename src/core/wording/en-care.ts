@@ -24,12 +24,18 @@ export const C = {
   careRoadHeading: 'Fixes on the road',
   careRoadCheckFirst: 'Check first',
   careRideOn: 'Ride on?',
-  careRoadCarry: 'What to carry for this',
-  careWhere: 'What is it, where is it?',
+  careRoadCarry: 'What you need',
+  careWhere: 'Find these parts on the bike',
   careLessUsual: (type: string) => `less usual on a ${type} bike`,
   careCarryTitle: 'What to carry',
   careSearchLabel: 'Search',
-  careSearchHint: 'For example squeak, chain or bleed',
+  careSearchHint: 'Tasks and repairs',
+  careRoadSearch: 'Find a repair',
+  careClearSearch: 'Clear search',
+  careClearPart: 'Clear filter',
+  careSchedule: 'Maintenance',
+  careExpand: 'Expand all',
+  careCollapse: 'Collapse all',
   careFiltersLabel: 'Parts',
   // Only what is Not sure, by Bike details' own field names (sweep 2 of 15 Nov 2026, #4): tellUsLine below puts them together
   careTellUs: (what: string): string => `Tell us your ${what} in Bike details to hide what doesn't apply`,
@@ -52,7 +58,8 @@ export const C = {
   careUnsure: 'If unsure, a shop.',
   careTagIf: 'if you have',
   careFound: (n: number): string => (n === 1 ? '1 task' : `${n} tasks`),
-  careFoundBoth: (tasks: number, cards: number): string => `${tasks === 1 ? '1 task' : `${tasks} tasks`}, ${cards === 1 ? '1 roadside repair' : `${cards} roadside repairs`}`,
+  careRepairs: (n: number): string => (n === 1 ? '1 roadside repair' : `${n} roadside repairs`),
+  careFoundBoth: (tasks: number, cards: number): string => [tasks ? C.careFound(tasks) : '', C.careRepairs(cards)].filter(Boolean).join(', '),
   // The step view (care pictures design of 7 November 2026, section 2)
   careStepsClose: 'Close',
   careStepsAll: 'All steps',
@@ -73,7 +80,7 @@ export const PARTS: Part[] = ['chain', 'brakes', 'tyres', 'gears', 'wheels', 'su
 
 export const SECTION_LABEL: Record<Section, string> = {
   ride: 'After every ride', wet: 'After rain or mud', week: 'Every week', month: 'Every month', 'half-year': 'Every 6 months', year: 'Every year',
-  notice: 'When you notice…',
+  notice: 'Signs of trouble',
 };
 /** The sections in design 3.1's order. */
 export const SECTIONS: Section[] = ['ride', 'wet', 'week', 'month', 'half-year', 'year', 'notice'];

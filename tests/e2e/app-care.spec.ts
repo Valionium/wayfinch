@@ -31,6 +31,64 @@ async function seed(page: Page, bikes: unknown[], chosen: string | null): Promis
 }
 // Since the review of PR 72 (I4) a task or card in the list is one button that opens its full-screen step view at once.
 const task = (page: Page, id: string) => page.locator(`.care-task[data-id="${id}"]`);
+const expandSchedule = (page: Page) => page.getByRole('button', { name: 'Expand all', exact: true }).click();
+
+test('[BC-SCREEN] [BC-FILTER] browse by interval, search all intervals and return to the same group', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/#/tools/care' });
+  const week = page.getByRole('button', { name: /Every week.*10 tasks/ });
+  await expect(week).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.care-task:visible')).toHaveCount(0);
+  await expect(page.locator('.care-task')).toHaveCount(50);
+  await expect(page.getByRole('group', { name: 'Parts' })).toBeHidden();
+  await expect(page.locator('.care-period')).toHaveCount(7);
+  const last = page.locator('.care-period').last();
+  const nav = page.locator('nav.tabs');
+  if (page.viewportSize()!.width === 360) {
+    await page.evaluate(() => document.fonts.ready);
+    const lastBox = (await last.boundingBox())!;
+    expect(lastBox.y + lastBox.height).toBeLessThanOrEqual((await nav.boundingBox())!.y);
+  }
+  await week.focus();
+  await page.keyboard.press('Enter');
+  await expect(week).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.care-task:visible')).toHaveCount(10);
+  await task(page, 'tyres-pressure').locator('button').click();
+  await page.keyboard.press('Escape');
+  await expect(task(page, 'tyres-pressure').locator('button')).toBeFocused();
+  const search = page.getByRole('searchbox', { name: 'Search' });
+  await search.fill('lube');
+  await expect(task(page, 'chain-lube')).toBeVisible();
+  await search.fill('');
+  await expect(week).toHaveAttribute('aria-expanded', 'true');
+  await expect(task(page, 'chain-lube')).toBeHidden();
+  await page.getByRole('button', { name: 'Parts' }).click();
+  await page.getByRole('button', { name: 'Tyres', exact: true }).click();
+  await expect(page.locator('.care-task:visible')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Tyres', exact: true }).click();
+  await expect(week).toHaveAttribute('aria-expanded', 'true');
+  await expandSchedule(page);
+  await expect(page.locator('.care-task:visible')).toHaveCount(50);
+  await page.getByRole('button', { name: 'Collapse all' }).click();
+  await expect(page.locator('.care-task:visible')).toHaveCount(0);
+  await last.click();
+  await expect(page.locator('.care-task:visible').first()).toBeInViewport({ ratio: 1 });
+});
+
+test('[BC-ROAD] [BC-ROAD-SEARCH] find a repair on the road and jump to the kit list by keyboard', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/#/tools/care' });
+  await page.getByRole('tab', { name: 'Roadside repairs' }).click();
+  const search = page.getByRole('searchbox', { name: 'Find a repair' });
+  await search.fill('puncture');
+  await expect(page.locator('.care-road')).toHaveCount(2);
+  await search.fill('no-such-repair');
+  await expect(page.getByText('Nothing matches.')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear search', exact: true }).click();
+  await expect(search).toBeFocused();
+  await expect(page.locator('.care-road')).toHaveCount(12);
+  await page.getByRole('button', { name: 'What to carry' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'What to carry' })).toBeFocused();
+});
 const errorsOf = (page: Page): string[] => {
   const errors: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -46,6 +104,7 @@ test('[BC-FROM-YOU] Care for this bike in You opens Bike care with that bike cho
   await expect(page).toHaveURL(/#\/tools\/care$/);
   await expect(page.getByRole('heading', { name: 'Bike care', level: 2 })).toBeVisible();
   await expect(page.locator('#tools-bike')).toHaveValue('bike_b');
+  await expandSchedule(page);
   await expect(task(page, 'brakes-pads-disc')).toBeVisible();
   await expect(task(page, 'tyres-sealant-topup')).toBeVisible();
   await expect(task(page, 'brakes-pads-rim')).toHaveCount(0);
@@ -54,6 +113,7 @@ test('[BC-FROM-YOU] Care for this bike in You opens Bike care with that bike cho
   await page.goto(`${app.origin}/#/you`);
   await page.getByRole('link', { name: 'Care for this bike Gravel' }).click();
   await expect(page.locator('#tools-bike')).toHaveValue('bike_a');
+  await expandSchedule(page);
   await expect(task(page, 'brakes-pads-rim')).toBeVisible();
   await expect(task(page, 'brakes-pads-disc')).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -63,6 +123,7 @@ test('[BC-BIKE-GONE] the chosen bike deleted in another tab: the list refits to 
   const errors = errorsOf(page);
   app = await loadApp(page, { launch: true, path: '/#/tools/care' });
   await seed(page, [A, B], 'bike_b');
+  await expandSchedule(page);
   await expect(task(page, 'brakes-pads-disc')).toBeVisible();
   // The bag planner, in another tab, deletes Trail.
   const other = await page.context().newPage();
@@ -79,6 +140,7 @@ test("[BC-BIKE-GONE] switching bike on the Care screen's own bike line refits th
   const errors = errorsOf(page);
   app = await loadApp(page, { launch: true, path: '/#/tools/care' });
   await seed(page, [A, B], 'bike_a');
+  await expandSchedule(page);
   await expect(task(page, 'brakes-pads-rim')).toBeVisible();
   await expect(task(page, 'brakes-pads-disc')).toHaveCount(0);
   await page.selectOption('#tools-bike', 'bike_b');
@@ -90,6 +152,8 @@ test("[BC-BIKE-GONE] switching bike on the Care screen's own bike line refits th
 test('[BC-SCREEN] every task, at the project size and at 200% text: no sideways scroll; a task opens its steps, numbered in All steps', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/#/tools/care' });
   await seed(page, [U], null);
+  await expandSchedule(page);
+  await page.getByRole('button', { name: 'Parts', exact: true }).click();
   await expect(page.locator('.care-task').first()).toBeVisible();
   for (const zoom of ['100%', '200%']) {
     await page.evaluate((z) => { document.documentElement.style.fontSize = z; }, zoom);
@@ -116,6 +180,8 @@ test('[BC-SCREEN] every task, at the project size and at 200% text: no sideways 
 test('[BC-SCREEN] Tab reaches every tab, filter, task and link; each task opens with Enter and Space', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/#/tools/care' });
   await seed(page, [U], null);
+  await expandSchedule(page);
+  await page.getByRole('button', { name: 'Parts', exact: true }).click();
   await expect(page.locator('.care-task')).toHaveCount(50);
   await page.getByRole('link', { name: 'Tools', exact: true }).first().focus();
   const reached: string[] = [];
@@ -142,8 +208,10 @@ test('[BC-SCREEN] Tab reaches every tab, filter, task and link; each task opens 
   await task(page, ids[1]!).locator('.care-open').focus();
   await page.keyboard.press('Space');
   await expect(page.getByRole('dialog')).toBeVisible();
-  // Tab straight after Escape moves on from the task just closed: the focus was already back on it, not on the page body
+  // The next focus target after the last task of a group is the next interval, then its first task.
   await page.keyboard.press('Escape');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: /After rain or mud/ })).toBeFocused();
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => (document.activeElement?.closest('.care-task') as HTMLElement | null)?.dataset.id)).toBe(ids[2]);
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -165,6 +233,8 @@ test('[BC-SCREEN] Bike care opens offline after one visit, and works there', asy
   await goOffline(page);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Bike care', level: 2 })).toBeVisible();
+  await expandSchedule(page);
+  await page.getByRole('button', { name: 'Parts', exact: true }).click();
   await expect(task(page, 'brakes-pads-disc')).toBeVisible();
   await page.getByRole('group', { name: 'Parts' }).getByRole('button', { name: 'Brakes' }).click(); // tasks are buttons now too
   await expect(page.locator('.care-task')).toHaveCount(7);
@@ -238,6 +308,11 @@ test('[BC-ROAD-SEARCH] "puncture" in the Care tab lists the puncture cards under
   const errors = errorsOf(page);
   app = await loadApp(page, { launch: true, path: '/#/tools/care' });
   await seed(page, [U], null);
+  // A previous search on the road must not hide a repair opened from the Care tab.
+  await roadTab(page).click();
+  await page.getByRole('searchbox', { name: 'Find a repair' }).fill('chain');
+  await expect(card(page, 'puncture-tubeless')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Care', exact: true }).click();
   await page.getByLabel('Search').fill('Punctures');
   await expect(page.getByRole('heading', { name: 'Roadside repairs', level: 3 })).toBeVisible();
   await expect(page.locator('.care-road-hit')).toHaveCount(2);
@@ -283,6 +358,21 @@ const openSteps = async (page: Page, id: string, name: string) => {
   await card(page, id).locator('.care-open').click();
   await expect(page.getByRole('dialog', { name })).toBeVisible();
 };
+
+test('[BC-STEPS-LAYOUT] a long title leaves room to read a step at 320 px with double-size text', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  app = await loadApp(page, { launch: true, path: '/#/tools/care' });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await page.getByRole('button', { name: /Every week/ }).click();
+  await task(page, 'brakes-pads-disc').locator('button').click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('.care-steps-count')).toHaveText('Step 1 of 5');
+  const body = (await dialog.locator('.care-steps-body').boundingBox())!;
+  expect(body.height).toBeGreaterThan(240);
+  await expect(dialog.locator('.care-step-t')).toBeInViewport({ ratio: 1 });
+  expect(await dialog.evaluate((d) => d.scrollWidth)).toBeLessThanOrEqual(320);
+});
 
 test('[BC-STEPS-LAYOUT] the step view fills the screen; on a phone the picture sits above the text, from 720 px beside it; the bottom bar never covers the text; no sideways scroll at 200% text', async ({ page }) => {
   const errors = errorsOf(page);
@@ -469,13 +559,13 @@ test('[BV-LABELS] in a real browser, on every roadside card at the project size 
   expect(errors).toEqual([]);
 });
 
-test('[BV-BUTTON] by keyboard: "What is it, where is it?" opens the view, focus on its title; Tab reaches the zoom buttons and every part, Enter presses one; Escape gives the focus back to the button', async ({ page }) => {
+test('[BV-BUTTON] by keyboard: "Find these parts on the bike" opens the view, focus on its title; Tab reaches the zoom buttons and every part, Enter presses one; Escape gives the focus back to the button', async ({ page }) => {
   const errors = errorsOf(page);
   app = await loadApp(page, { launch: true, path: '/#/tools/care' });
   await seed(page, [U], null);
   await openSteps(page, 'chain-broken', 'Broken chain');
   const where = page.locator('.care-where');
-  await expect(where).toContainText('What is it, where is it?');
+  await expect(where).toContainText('Find these parts on the bike');
   await where.focus();
   await page.keyboard.press('Enter');
   const sheet = page.getByRole('dialog', { name: 'Where to find: Broken chain' });
@@ -657,6 +747,7 @@ test('[BC-FIT-LINE] brakes, brake fluid and shifting set in You\'s bike details 
   await page.goto(`${app.origin}/#/tools/care`);
   await expect(page.getByRole('heading', { name: 'Bike care', level: 2 })).toBeVisible();
   await expect(page.locator('.care-fit')).toHaveCount(0);
+  await expandSchedule(page);
   await expect(task(page, 'brakes-pads-rim')).toBeVisible();
   // You, Edit: the bag planner's Bike details, its Brakes and gears tile, shown at once (owner, 14 Nov 2026: the brakes are the bike's)
   await page.goto(`${app.origin}/#/you`);
@@ -681,6 +772,7 @@ test('[BC-FIT-LINE] brakes, brake fluid and shifting set in You\'s bike details 
   await expect(page).toHaveURL(/#\/tools\/care$/);
   const line = page.locator('.care-fit');
   await expect(line).toContainText('Showing what fits your bike: hydraulic disc brakes (mineral oil), electronic gears.');
+  await expandSchedule(page);
   await expect(task(page, 'brakes-hydraulic-bleed')).toBeVisible();
   await expect(task(page, 'gears-electronic-battery')).toBeVisible();
   await expect(task(page, 'brakes-pads-rim')).toHaveCount(0);

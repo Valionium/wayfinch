@@ -96,6 +96,7 @@ async function openCard(id: string): Promise<HTMLButtonElement> {
 }
 async function openTask(id: string): Promise<HTMLButtonElement> {
   const opener = host.querySelector<HTMLButtonElement>(`.care-task[data-id="${id}"] .care-open`)!;
+  if (opener.closest('[hidden]')) await click(opener.closest('section')!.querySelector('button')!);
   await click(opener);
   await settle();
   return opener;
@@ -260,7 +261,7 @@ test('[BC-PIC-NONE] a step with no picture shows its text alone, with no empty f
   for (let i = 0; i <= at; i += 1) await click(button(C.careStepsNext)!);
   await settle();
   expect(page()).toContain(c.steps[at]);
-  // (the "What is it, where is it?" button's small bike, bike view design 2.1, is no picture)
+  // (the "Find these parts on the bike" button's small bike, bike view design 2.1, is no picture)
   expect(dialog()!.querySelectorAll('.care-step figure, .care-step [role="img"], .care-step svg:not(.care-where-bike)').length).toBe(0);
   expect(dialog()!.querySelector('.care-step')!.classList.contains('care-step-pic')).toBe(false);
   // and the before-you-start page has none either
@@ -345,6 +346,7 @@ test('[BC-SCREEN] the step view writes nothing to the bike store: opening, movin
 test('[BC-STEPS-OPEN] a tap on a roadside card or a Care task in the list opens its step view at once; the list item is one button, its words only in the step view (I4)', async () => {
   await mount();
   const item = host.querySelector<HTMLElement>('.care-task[data-id="brakes-pads-disc"]')!;
+  await click(item.closest('section')!.querySelector('button')!);
   expect(item.tagName).not.toBe('DETAILS');
   const open = item.querySelector<HTMLButtonElement>('.care-open')!;
   expect(open.getAttribute('aria-haspopup')).toBe('dialog');
@@ -532,7 +534,7 @@ test('[BC-STEPS-AWAKE] the page showing again while the first ask is still open 
 });
 
 // ---- The bike view (design of 9 November 2026; the parts guide of care pictures design 4 grown into it): a part's name in a step, or the
-// "What is it, where is it?" button under every step, opens it over the step view ----
+// "Find these parts on the bike" button under every step, opens it over the step view ----
 const sheet = () => document.querySelector<HTMLDialogElement>('dialog.part-sheet');
 const partLink = (text: string) => [...dialog()!.querySelectorAll<HTMLButtonElement>('.care-step .care-part')].find((b) => b.textContent === text) ?? null;
 const sheetButton = (name: string) => [...sheet()!.querySelectorAll('button')].find((b) => b.textContent === name || b.getAttribute('aria-label') === name) ?? null;
@@ -684,7 +686,7 @@ test('[PG-WHEEL-LINKS] on screen: a card\'s and a task\'s first mention of the w
   expect([...dialog()!.querySelectorAll('.care-step .care-part')].map((b) => b.textContent)).toEqual(['wheel', 'dropouts']);
 });
 
-test('[BV-BUTTON] "What is it, where is it?" sits under the text on every screen of a card, the card\'s parts below it; it opens the view with no part tapped, focus on its title, and gives the focus back', async () => {
+test('[BV-BUTTON] "Find these parts on the bike" sits under the text on every screen of a card, the card\'s parts below it; it opens the view with no part tapped, focus on its title, and gives the focus back', async () => {
   await mount();
   const c = card('puncture-tube');
   await openCard(c.id);
