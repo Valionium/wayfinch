@@ -5,6 +5,7 @@ import { HN } from '../../core/wording/en-hint.ts';
 import { bikeDetailsHref } from './link.ts';
 import type { BackScreen } from './link.ts';
 
-export function FitLine({ before, after, back }: { before: string; after: string; back: BackScreen }) {
-  return <p class="muted fit-line" data-fit-line>{before} <a href={bikeDetailsHref('new', back)}>{HN.hintAdd}</a> {after}</p>;
+export function FitLine({ before, after, back, compact }: { before: string; after: string; back: BackScreen; compact?: boolean }) {
+  const detail = compact ? 'visually-hidden' : undefined;
+  return <p class="muted fit-line" data-fit-line><span class={detail}>{before} </span><a href={bikeDetailsHref('new', back)}>{HN.hintAdd}</a><span class={detail}> {after}</span></p>;
 }

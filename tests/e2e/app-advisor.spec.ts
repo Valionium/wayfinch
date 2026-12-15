@@ -270,8 +270,9 @@ test('[GA-STEPS] in the browser: each choice is a labelled radio of at least 44 
   for (const name of ['Bikepacking bags only', 'Bags first, panniers only if needed', 'Panniers are fine', 'Better handling', 'Get the backpack off']) {
     // the setups are radios; the two goals checkboxes, as both can be chosen together (the owner's D)
     await expect(box.getByRole(/^(Better handling|Get the backpack off)$/.test(name) ? 'checkbox' : 'radio', { name })).toHaveCount(1);
-    const h = await box.locator('label.adv-choice', { hasText: name }).evaluate((el) => el.getBoundingClientRect().height);
-    expect(h, name).toBeGreaterThanOrEqual(44);
+    const label = box.locator('label.adv-choice', { hasText: name });
+    // Loading the advisor's default choices can redraw these labels.
+    await expect.poll(async () => (await label.boundingBox())?.height ?? 0, { message: name }).toBeGreaterThanOrEqual(44);
   }
   await box.locator('label.adv-choice', { hasText: 'Bikepacking bags only' }).click();
   await expect(box.locator('#advisorAnswer')).toHaveText('Choose all three steps to see what to get.');

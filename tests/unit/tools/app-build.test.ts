@@ -245,6 +245,15 @@ test("[BK-PAINT-LAZY] the look extras are their own chunk: no pattern, texture o
   expect(text(on, 'index.html')).not.toContain(chunk[0]!);
 });
 
+test('[BL-OPEN] part descriptions travel as one offline file outside the scripts', () => {
+  const all = files(on);
+  const phrase = 'Where you sit. It clamps onto the top of the seatpost';
+  const words = all.filter((f) => f.startsWith('assets/') && f.endsWith('.json') && text(on, f).includes(phrase));
+  expect(words).toHaveLength(1);
+  expect(buildJson(on).files).toHaveProperty([`/${words[0]}`]);
+  expect(all.filter((f) => f.endsWith('.js') && text(on, f).includes(phrase))).toEqual([]);
+});
+
 test("[BW-LAZY] How it works is a chunk of its own, loaded on its press: not in the first screen's JavaScript, nor in the learn page's chunk", () => {
   const figures = measure(on);
   const first = figures.firstFiles.map((f) => text(on, f)).join('\n');

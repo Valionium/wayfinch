@@ -11,7 +11,7 @@ import { careDetails, careFluid, fitBike, fitted, softTag } from '../../core/car
 import { pictureDetails } from '../../core/care/pictures.ts';
 import { byType, riderType } from '../../core/care/type-order.ts';
 import { searchCare } from '../../core/care/search.ts';
-import type { CareDetails, CareKey, CareTask, Conditions, Fitted, Part, RoadCard } from '../../core/care/types.ts';
+import type { CareDetails, CareKey, CareTask, Conditions, Fitted, Part, RoadCard, Section } from '../../core/care/types.ts';
 import { C, CARE_TASKS, CARRY, fitWords, KIND_TAG, PART_LABEL, PARTS, ROAD_CARDS, SECTION_LABEL, SECTIONS, TAG_LABEL, taskName, tellUsLine } from '../../core/wording/en-care.ts';
 import { bikeDetailsHref } from '../../ui/bike/link.ts';
 import { choiceVersion } from '../../ui/tools/bike-choice.ts';
@@ -91,7 +91,7 @@ function CareFit({ words, all, onToggle }: { words: string[]; all: boolean; onTo
 
 function RoadItem({ card, details, onSteps, other = null }: { card: Fitted<RoadCard>; details: CareDetails; onSteps: OnSteps; other?: Other }) {
   return (
-    <div class={`care-road${other ? ' care-other-type' : ''}`} data-id={card.id}>
+    <div class={`care-road${other ? ' care-other-type' : ''}`} data-id={card.id} data-part={card.part}>
       <button type="button" class="care-open" aria-haspopup="dialog" onClick={(e) => onSteps({ kind: 'road', item: card }, e.currentTarget)}>
         <span class="care-name">{card.problem}</span> <Tags item={card} details={details} /><Unusual type={other} />
       </button>
@@ -152,6 +152,10 @@ export function CareScreen({ services }: { services: TyreServices }) {
   const [tab, setTab] = useState<Tab>(carryAsked ? 'road' : 'care');
   const [query, setQuery] = useState('');
   const [part, setPart] = useState<Part | null>(null);
+  const [partsOpen, setPartsOpen] = useState(false);
+  const [expanded, setExpanded] = useState<Section[]>([]);
+  const [roadQuery, setRoadQuery] = useState('');
+  const roadSearch = useRef<HTMLInputElement>(null);
   const [openCard, setOpenCard] = useState<string | null>(null);
   const searchBox = useRef<HTMLInputElement>(null);
   const [steps, setSteps] = useState<StepSource | null>(null);
@@ -182,8 +186,13 @@ export function CareScreen({ services }: { services: TyreServices }) {
   const tell = bike ? tellUsLine(own) : null;
   const fit = fitted(CARE_TASKS, details, rim);
   const shown = searchCare(query, part ? fit.filter((t) => t.part === part) : fit, searchText);
+  // Matches are always visible. Clearing the search restores the rider's schedule exactly as it was.
+  const filtering = part !== null || query.trim() !== '';
+  const groups = SECTIONS.map((id) => ({ id, tasks: shown.filter((t) => t.section === id) })).filter((g) => g.tasks.length);
+  const allOpen = groups.every((g) => expanded.includes(g.id));
   // The Care search also finds Roadside cards (decision 2): only while something is typed, as the bike and the part filter allow.
   const allCards = fitted(ROAD_CARDS, details);
+  const roadMatches = tab === 'road' ? searchCare(roadQuery, allCards, cardText) : [];
   const cardHits = query.trim() === '' ? [] : searchCare(query, part ? allCards.filter((c) => c.part === part) : allCards, cardText);
   const carryList = fitted(CARRY, details);
 
@@ -208,6 +217,13 @@ export function CareScreen({ services }: { services: TyreServices }) {
     choose(TABS[to]!.id);
   };
   const clearBoth = (): void => { setQuery(''); setPart(null); searchBox.current?.focus(); };
+  const togglePeriod = (id: Section, open: boolean): void => {
+    setExpanded(open ? expanded.filter((s) => s !== id) : [...expanded, id]);
+    // When the last row is near the bottom navigation, make its first task visible without moving focus.
+    if (!open) window.requestAnimationFrame(() => {
+      document.querySelector(`#care-${id} .care-open`)?.scrollIntoView?.({ block: 'nearest' });
+    });
+  };
 
   return (
     <div class="care" data-tick={tick}>
@@ -226,50 +242,84 @@ export function CareScreen({ services }: { services: TyreServices }) {
         ))}
       </div>
       <div role="tabpanel" id="care-panel-care" aria-labelledby="care-tab-care" hidden={tab !== 'care'}>
-        <label class="care-search-label" for="care-search">{C.careSearchLabel}</label>
-        <input ref={searchBox} id="care-search" class="care-search" type="search" autocomplete="off" placeholder={C.careSearchHint} value={query}
-          onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)} />
-        <div class="care-filters" role="group" aria-label={C.careFiltersLabel}>
+        <div class="care-bar">
+          <label class="visually-hidden" for="care-search">{C.careSearchLabel}</label>
+          <input ref={searchBox} id="care-search" class="care-search" type="search" autocomplete="off" placeholder={C.careSearchHint} value={query}
+            onInput={(e) => setQuery(e.currentTarget.value)} />
+          <button type="button" class="btn care-parts" aria-expanded={partsOpen} aria-controls="care-parts" onClick={() => setPartsOpen(!partsOpen)}>
+            {part && !partsOpen ? PART_LABEL[part] : C.careFiltersLabel}
+          </button>
+        </div>
+        <div id="care-parts" class="care-filters" role="group" aria-label={C.careFiltersLabel} hidden={!partsOpen}>
           {PARTS.map((p) => (
             <button key={p} type="button" class="btn care-filter" aria-pressed={part === p} onClick={() => setPart(part === p ? null : p)}>{PART_LABEL[p]}</button>
           ))}
         </div>
-        {tell && bike ? <p class="muted care-tell"><a href={bikeDetailsHref(bike.id, 'care', tell.look ? 'look' : undefined)}>{tell.text}</a></p> : null}
-        <p class="visually-hidden" role="status">{cardHits.length > 0 ? C.careFoundBoth(shown.length, cardHits.length) : C.careFound(shown.length)}</p>
+        <div class="care-list-head">
+          {filtering ? null : <strong>{C.careSchedule}</strong>}
+          <span class={filtering ? 'muted' : 'visually-hidden'} role="status">{cardHits.length > 0 ? C.careFoundBoth(shown.length, cardHits.length) : C.careFound(shown.length)}</span>
+          {filtering ? (
+            <button type="button" onClick={clearBoth}>{!part ? C.careClearSearch : query.trim() ? C.careClear : C.careClearPart}</button>
+          ) : (
+            <button type="button" onClick={() => setExpanded(allOpen ? [] : SECTIONS)}>{allOpen ? C.careCollapse : C.careExpand}</button>
+          )}
+        </div>
         {shown.length === 0 && cardHits.length === 0 ? (
-          <p class="care-none">{C.careNothing} <button type="button" class="btn" onClick={clearBoth}>{C.careClear}</button></p>
+          <p class="care-none">{C.careNothing}</p>
         ) : null}
-        {SECTIONS.map((s) => {
-          const inSection = shown.filter((t) => t.section === s);
-          return inSection.length === 0 ? null : (
-            <section key={s} class="care-section">
-              <h3>{SECTION_LABEL[s]}</h3>
-              {byType(inSection, type, details).map(({ item: t, usual }) => (
-                <TaskItem key={t.id} task={t} name={taskName(t, fitBike(t, own, ownRim).show ? own : details)} details={details} onSteps={openSteps} other={usual ? null : type} />
-              ))}
-            </section>
-          );
-        })}
+        <div class={filtering ? 'care-matches' : 'care-schedule'}>
+          {groups.map(({ id, tasks }) => {
+            const open = filtering || expanded.includes(id);
+            return (
+              <section key={id} class="care-section" data-period={id}>
+                <h3>{filtering ? SECTION_LABEL[id] : (
+                  <button type="button" class="care-period" aria-expanded={open} aria-controls={`care-${id}`}
+                    onClick={() => togglePeriod(id, open)}>
+                    <span>{SECTION_LABEL[id]}</span>
+                    <span class="care-total">{C.careFound(tasks.length)}</span>
+                  </button>
+                )}</h3>
+                <div id={`care-${id}`} hidden={!open}>
+                  {byType(tasks, type, details).map(({ item: t, usual }) => (
+                    <TaskItem key={t.id} task={t} name={taskName(t, fitBike(t, own, ownRim).show ? own : details)} details={details} onSteps={openSteps} other={usual ? null : type} />
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
         {cardHits.length > 0 ? (
           <section class="care-section care-road-results">
             <h3>{C.careTabRoad}</h3>
             <ul class="care-hits">
               {cardHits.map((c) => (
                 <li key={c.id}>
-                  <button type="button" class="btn care-road-hit" onClick={() => { setOpenCard(c.id); setTab('road'); }}>{c.problem}</button> <Tags item={c} details={details} />
+                  <button type="button" class="btn care-road-hit" onClick={() => { setRoadQuery(''); setOpenCard(c.id); setTab('road'); }}>{c.problem}</button> <Tags item={c} details={details} />
                 </li>
               ))}
             </ul>
           </section>
         ) : null}
+        {tell && bike ? <p class="muted care-tell"><a href={bikeDetailsHref(bike.id, 'care', tell.look ? 'look' : undefined)}>{tell.text}</a></p> : null}
       </div>
       <div role="tabpanel" id="care-panel-road" aria-labelledby="care-tab-road" hidden={tab !== 'road'}>
         {tab === 'road' ? (
           <>
+            <div class="care-bar">
+              <input ref={roadSearch} type="search" class="care-search" autocomplete="off" placeholder={C.careRoadSearch} aria-label={C.careRoadSearch}
+                value={roadQuery} onInput={(e) => setRoadQuery(e.currentTarget.value)} />
+              <button type="button" class="btn care-kit" onClick={() => { carryTitle.current?.focus(); carryTitle.current?.scrollIntoView?.(); }}>{C.careCarryTitle}</button>
+            </div>
             <h3 class="visually-hidden">{C.careRoadHeading}</h3>
-            {byType(allCards, type, details).map(({ item: c, usual }) => (
-              <RoadItem key={c.id} card={c} details={details} onSteps={openSteps} other={usual ? null : type} />
-            ))}
+            <span class="visually-hidden" role="status">{C.careRepairs(roadMatches.length)}</span>
+            <div class="care-repairs">
+              {byType(roadMatches, type, details).map(({ item: c, usual }) => (
+                <RoadItem key={c.id} card={c} details={details} onSteps={openSteps} other={usual ? null : type} />
+              ))}
+            </div>
+            {roadMatches.length ? null : (
+              <p class="care-none">{C.careNothing} <button type="button" class="btn" onClick={() => { setRoadQuery(''); roadSearch.current?.focus(); }}>{C.careClearSearch}</button></p>
+            )}
             <section class="care-section">
               <h3 tabIndex={-1} ref={carryTitle}>{C.careCarryTitle}</h3>
               <ul class="care-carry">

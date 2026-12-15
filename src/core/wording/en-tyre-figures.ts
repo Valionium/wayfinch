@@ -8,5 +8,5 @@ export const TZ = {
   tyreRefuseHeight: (what: string): string => `${what} is not a usable height (−400 to 9000 m).`,
   tyreFrontBackBar: (value: string): string => `${value} bar`,
   tyrePsiValue: (value: string): string => `${value} psi`,
-  tyreAssumedList: (list: string): string => `Not set yet, so assumed: ${list}. Set them for a better figure.`,
+  tyreAssumedList: (count: string): string => `Assumed values (${count})`,
 };

@@ -10,8 +10,8 @@ export const HN = {
   hintAdd: 'Add your bike',
   hintFitTyre: 'No saved bike, so nothing is filled in.',
   hintFitTyreAfter: 'and its tyre sizes fill in here.',
-  hintFitCare: 'For any bike: everything shows.',
-  hintFitCareAfter: 'and only what fits it shows.',
+  hintFitCare: 'All bikes.',
+  hintFitCareAfter: 'to filter the list.',
   // the card's colour dots (design section 4.2): the group's name; each dot is named by its swatch
   hintTryColour: 'Try a colour',
 };

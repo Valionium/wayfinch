@@ -64,7 +64,8 @@ function Before({ source }: { source: StepSource }) {
     return (
       <>
         <p><strong>{C.careRoadCheckFirst}:</strong> {c.checkFirst}</p>
-        <p><strong>{C.careRoadCarry}:</strong> {c.carry.map((id) => CARRY.find((x) => x.id === id)?.name).filter(Boolean).join('; ')}</p>
+          <strong>{C.careRoadCarry}</strong>
+          <ul class="care-kit-list">{c.carry.map((id) => <li key={id}>{CARRY.find((x) => x.id === id)!.name}</li>)}</ul>
       </>
     );
   }
@@ -249,6 +250,7 @@ export function StepView({ source, bike = null, addHref = null, onClose }: {
 
   const onStep = at >= 1 && at <= steps.length;
   const label = onStep ? C.careStepsCount(at, steps.length) : at === 0 ? C.careStepsBefore : end!.title;
+  const heading = onStep ? stepTitle(source.item.id, shownSteps[at - 1]!) : label;
   const pics = onStep ? pictures[at - 1]! : [];
   const hasPic = pics.some((p) => pictureReady(p.id));
 
@@ -259,7 +261,7 @@ export function StepView({ source, bike = null, addHref = null, onClose }: {
         <button type="button" class="care-steps-icon" aria-label={C.careStepsClose} onClick={() => close(false)}>✕</button>
         <div class="care-steps-where">
           <span id={titleId} class="care-steps-name">{name}</span>
-          {all ? null : <span class="care-steps-count">{label}</span>}
+          {all || !onStep ? null : <span class="care-steps-count">{label}</span>}
         </div>
         <button type="button" class="btn care-steps-all" aria-pressed={all} onClick={toggleAll}>{C.careStepsAll}</button>
       </div>
@@ -287,7 +289,7 @@ export function StepView({ source, bike = null, addHref = null, onClose }: {
           <div key={at} class={`care-step${hasPic ? ' care-step-pic' : ''}`}>
             <Pictures shown={pics} view={`s${at}`} />
             <div class="care-step-words">
-              <h2 ref={head} tabIndex={-1} class="care-step-h">{onStep ? stepTitle(source.item.id, shownSteps[at - 1]!) ?? C.careStepN(at) : label}</h2>
+              <h2 ref={head} tabIndex={-1} class={heading ? 'care-step-h' : 'care-step-h visually-hidden'}>{heading ?? C.careStepN(at)}</h2>
               {at === 0 ? <Before source={source} /> : onStep ? <StepText id={source.item.id} at={shownSteps[at - 1]!} text={steps[at - 1]!} onPart={openPart} /> : end!.body}
               <WhereButton parts={parts} onPart={openPart} />
             </div>

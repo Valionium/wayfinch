@@ -522,7 +522,11 @@ describe('re-check findings, on the screen', () => {
       // The three things, in this order, each marked; nothing else in the card asks for input.
       const marked = [...needed.querySelectorAll('[data-needed]')].map((el) => el.getAttribute('data-needed'));
       expect(marked).toEqual(['max', 'front', 'rear', 'rim']);
-      for (const el of needed.querySelectorAll('[data-needed]')) expect(el.querySelector('.tyre-needed-tag')?.textContent, el.getAttribute('data-needed')!).toBe(T.tyreNeededTag);
+      for (const el of needed.querySelectorAll('[data-needed]')) expect(el.querySelector('.tyre-label')?.textContent, el.getAttribute('data-needed')!).toBeTruthy();
+      expect(needed.querySelectorAll('.tyre-needed-tag')).toHaveLength(1);
+      expect(needed.querySelector('[data-needed="max"] .tyre-needed-tag')?.textContent).toBe(T.tyreNeededTag);
+      expect(needed.querySelector('#tyre-max')?.hasAttribute('required')).toBe(true);
+      expect(needed.textContent).not.toContain('*');
       expect(needed.querySelector('#tyre-max')).not.toBeNull();
       expect(needed.querySelectorAll('input[name="tyre-rimtype"]').length).toBe(3);
       expect(needed.textContent).toContain(TS.tyreFrontWidthLabel);
@@ -530,7 +534,7 @@ describe('re-check findings, on the screen', () => {
       // No other field is marked, and none of the three is asked for anywhere else.
       expect(screen.querySelectorAll('[data-needed]').length).toBe(4);
       expect(screen.querySelectorAll('input[name="tyre-rimtype"]').length).toBe(3);
-      expect([...screen.querySelectorAll('.tyre-label')].filter((l) => l.textContent?.startsWith(TS.tyreFrontWidthLabel)).length).toBe(1);
+      expect([...screen.querySelectorAll('.tyre-label')].filter((l) => l.textContent === TS.tyreFrontWidthLabel)).toHaveLength(1);
       // Then the answer, then everything optional.
       expect(cards[1]!.classList.contains('tyre-result')).toBe(true);
       const optional = cards.slice(2).map((c) => c.querySelector('h2')?.textContent);

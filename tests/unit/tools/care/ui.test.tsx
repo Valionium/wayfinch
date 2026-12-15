@@ -50,7 +50,7 @@ const mount = async (mem: Mem) => { await act(() => { render(<CareScreen service
 // Since the review of PR 72 (I4) a task or card in the list is one button that opens its step view; its words are there.
 const tasks = () => [...host.querySelectorAll<HTMLElement>('.care-task')];
 const taskIds = () => tasks().map((d) => d.dataset.id!);
-const headings = () => [...host.querySelectorAll('h3')].map((h) => h.textContent);
+const headings = () => [...host.querySelectorAll('h3')].map((h) => (h.querySelector('.care-period span') ?? h).textContent);
 const tab = (name: string) => [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((t) => t.textContent === name)!;
 const filter = (part: string) => [...host.querySelectorAll<HTMLButtonElement>('.care-filters button')].find((b) => b.textContent === part)!;
 const search = () => host.querySelector<HTMLInputElement>('#care-search')!;
@@ -107,6 +107,9 @@ test('[BC-TABS] with no bike every task shows, each an h3 section in design orde
   const order = SECTIONS.filter((s) => CARE_TASKS.some((t) => t.section === s)).map((s) => SECTION_LABEL[s]);
   expect(headings()).toEqual(order);
   const disc = tasks().find((d) => d.dataset.id === 'brakes-pads-disc')!;
+  expect(disc.closest('[hidden]')).not.toBeNull();
+  await click(host.querySelector<HTMLElement>('.care-list-head button')!);
+  expect(disc.closest('[hidden]')).toBeNull();
   expect(disc.querySelector('.care-open')!.textContent).toContain('Check the disc brake pads and replace if worn');
   expect(disc.querySelector('.care-open .muted')!.textContent).toBe('if you have disc brakes');
   // opened: signs, its steps, tools and time, who, and the shop line for a critical task
@@ -545,7 +548,7 @@ test('[BC-TAGS-ONCE] a task listed under Every month says it is monthly, not onl
   expect(lube.section).toBe('month');
   expect(lube.name).toMatch(/monthly/);
   await mount(world([]));
-  const month = [...host.querySelectorAll('.care-section')].find((s) => s.querySelector('h3')!.textContent === SECTION_LABEL.month)!;
+  const month = [...host.querySelectorAll('.care-section')].find((s) => s.querySelector('h3 button span')!.textContent === SECTION_LABEL.month)!;
   expect(month.querySelector('.care-task[data-id="chain-lube"] .care-name')!.textContent).toBe(lube.name);
 });
 

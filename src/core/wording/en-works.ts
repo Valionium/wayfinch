@@ -13,8 +13,8 @@ export const TOPIC_NAMES: Readonly<Record<WorkTopic, string>> = {
 /** Each topic's steps, one entry per step of WORK_STEPS (works.ts). */
 export const TOPIC_STEPS: Readonly<Record<WorkTopic, readonly string[]>> = {
   cranks: [
-    'The bottom bracket is a pair of bearings at the frame\'s lowest point. An axle, the spindle, runs through them and joins the two cranks.',
-    'The cranks point opposite ways, so one pedal is up when the other is down. A push on a pedal turns its crank round, like a lever.',
+    'The bottom bracket is a pair of bearings that let the cranks turn. An axle runs through both and joins the cranks.',
+    'Push one pedal down and the other rises. Each crank acts like a lever, turning the axle as you pedal.',
     'On most bikes the chainring is fixed to the right crank, so each turn of the cranks turns it once. Its teeth pull the chain, or on some bikes a belt.',
     'Each pedal screws into its crank and turns on its own bearings. The left pedal\'s thread runs the other way, so pedalling does not unscrew it.',
     'On an e-bike with the motor at the cranks, the motor takes the bottom bracket\'s place. The cranks turn in it, and it adds its push to yours.',

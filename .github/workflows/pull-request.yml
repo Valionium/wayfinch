@@ -54,7 +54,7 @@ jobs:
 
   # The browser tests in parts side by side (plan Task 23: over 6 minutes in one; three parts grew to 9-12 minutes and were
   # cut off at their limit with no failing test), and the budgets alone, so nothing else runs on the machine while they are timed.
-  # The two phone projects (processor slowed to a quarter) have four parts of their own with one worker, so no second test shares
+  # The two phone projects (processor slowed to a quarter) have five parts of their own with one worker, so no second test shares
   # the machine (the owner's choice of 15 November 2026: a slowed page that shared it sometimes stopped answering for a minute);
   # every other project runs in two parts with two workers.
   # The check a merge needs stays `browser`, which waits for every part in this matrix.
@@ -67,7 +67,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['1/2', '2/2', 'phone 1/4', 'phone 2/4', 'phone 3/4', 'phone 4/4', 'budgets']
+        part: ['1/2', '2/2', 'phone 1/5', 'phone 2/5', 'phone 3/5', 'phone 4/5', 'phone 5/5', 'budgets']
     env:
       WAYFINCH_SHARDED: '1'
     steps:

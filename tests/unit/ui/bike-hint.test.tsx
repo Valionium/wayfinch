@@ -348,7 +348,7 @@ describe('the places seen and the "fits better" lines', () => {
   test('[FIT-LINE] Bike care with no saved bike: the line in the bike line\'s place; a saved bike, its bike line and no fits line', async () => {
     go('tools/care');
     await act(() => { render(<CareScreen services={services(memory({ 'loadcheck:bikeProfiles': '[]' }))} />, host); });
-    expect(fitLines().map((l) => l.textContent)).toEqual(['For any bike: everything shows. Add your bike and only what fits it shows.']);
+    expect(fitLines().map((l) => l.textContent)).toEqual(['All bikes. Add your bike to filter the list.']);
     expect(fitLines()[0]!.querySelector('a')!.getAttribute('href')).toBe('/tools/bags/#bike-details=new&back=care');
     render(null, host);
     await act(() => { render(<CareScreen services={services(memory({ 'loadcheck:bikeProfiles': JSON.stringify([BIKE]), 'loadcheck:bikeProfile': JSON.stringify(BIKE) }))} />, host); });

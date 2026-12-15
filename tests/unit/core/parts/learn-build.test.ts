@@ -53,6 +53,7 @@ test('[BL-STEPS] each step says in one short line how its parts attach, as this 
   expect(line(hub, 'ebike')).toContain('hub');
   for (const t of [...Object.values(STEP_LINES), ...Object.values(STEP_NAMES), LN.step(3, 8, 'Wheels'), LN.back, LN.next, LN.again, LN.explore, LN.build, LN.modes, LN.built]) {
     expect(bannedHits(t), t).toEqual([]);
+    expect(t.split(/\s+/).length, t).toBeLessThanOrEqual(22);
     expect(t.split(/(?<=\.)\s/).length, t).toBeLessThanOrEqual(1);
   }
 });
