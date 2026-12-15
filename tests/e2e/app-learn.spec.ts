@@ -28,6 +28,76 @@ const errorsOf = (page: Page): string[] => {
 };
 const storage = (page: Page) => page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
 const part = (page: Page, id: string) => page.locator(`.bl-part[data-part="${id}"]`);
+const expand = (page: Page) => page.getByRole('button', { name: 'Expand all' }).click();
+const labels = (page: Page) => page.getByRole('button', { name: 'Labels', exact: true });
+
+test('[BL-TAP] Explore starts with a clear drawing, a direct tap names just one part and the labels switch keeps the selection', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/#/tools?learn' });
+  await expect(page.locator('.bl-hint')).toBeInViewport();
+  await expect(page.locator('.bl-label')).toHaveCount(0);
+  await expect(labels(page)).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('.bl-bike .bk-saddle').first().click({ force: true });
+  await expect(page.locator('.bl-name')).toHaveText('Saddle');
+  await expect(page.locator('.bl-does')).toBeInViewport();
+  await expect(page.locator('.bl-label')).toHaveCount(1);
+  await labels(page).click();
+  await expect(page.locator('.bl-label')).toHaveCount(10);
+  await expect(page.locator('.bl-label-hot')).toHaveAttribute('data-part', 'saddle');
+  await labels(page).click();
+  await expect(page.locator('.bl-label')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Close part details' }).click();
+  await expect(page.locator('.bl-label')).toHaveCount(0);
+  await expect(labels(page)).toBeFocused();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('.bl-bike .bk-saddle').first().click({ force: true });
+  await expect(page.locator('.bl-layer')).toHaveCSS('animation-name', 'none');
+});
+
+test('[BL-OPEN] if the part descriptions fail the drawing still works and Try again restores the words', async ({ page }) => {
+  await page.addInitScript(() => {
+    const fetch = window.fetch;
+    window.fetch = (input, init) => String(input).includes('en-learn-parts') && !sessionStorage.getItem('allow-words')
+      ? Promise.resolve(new Response('unavailable', { status: 503 })) : fetch(input, init);
+  });
+  app = await loadApp(page, { launch: true, path: '/#/tools?learn' });
+  await page.locator('.bl-bike .bk-saddle').first().click({ force: true });
+  await expect(page.locator('.bl-name')).toHaveText('Saddle');
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await page.evaluate(() => sessionStorage.setItem('allow-words', '1'));
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('.bl-does')).toContainText('Where you sit.');
+});
+
+test('[BL-LIST] search reaches folded parts, follows the bike and restores open groups and keyboard focus', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/#/tools?learn' });
+  const search = page.getByRole('searchbox', { name: 'Find a part' });
+  await expect(page.locator('.bl-group button[aria-expanded="false"]')).toHaveCount(6);
+  await page.getByRole('button', { name: /^Wheels/ }).click();
+  await expect(part(page, 'hub')).toBeVisible();
+  await expect(part(page, 'chain')).toBeHidden();
+  await search.fill('  CHAIN ');
+  await expect(part(page, 'chain')).toBeVisible();
+  await expect(part(page, 'hub')).toBeHidden();
+  await part(page, 'chain').click();
+  await expect(page.locator('.bl-label-hot')).toHaveAttribute('data-part', 'chain');
+  await expect(page.locator('.bl-does')).toBeInViewport();
+  await page.getByRole('button', { name: 'Close part details' }).click();
+  await expect(part(page, 'chain')).toBeFocused();
+  await search.fill('cassette');
+  await expect(part(page, 'cassette')).toHaveText('Rear gears');
+  await search.fill('hub gears');
+  await expect(page.locator('.bl-list')).toContainText('No parts found');
+  await page.getByLabel('Bike to show').selectOption('city');
+  await expect(part(page, 'hub-gears')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(search).toBeFocused();
+  await expect(part(page, 'hub')).toBeVisible();
+  await expect(part(page, 'chain')).toBeHidden();
+  await expand(page);
+  await expect(part(page, 'chain')).toBeVisible();
+  await page.getByRole('button', { name: 'Collapse all' }).click();
+  await expect(part(page, 'hub')).toBeHidden();
+});
 
 /** Clicks the drawing at a part's point: where its label's leader ends. */
 async function tapOnDrawing(page: Page, id: string): Promise<void> {
@@ -54,6 +124,7 @@ test('[BL-OPEN] Tools has a How a bike is built card; it opens the page, title f
   await expect(page.getByLabel('Bike to show')).toHaveValue('own');
   await expect(page.locator('.bl-bike .bk-paint').first()).toHaveAttribute('stroke', '#c0392b');
   // a road bike: two chainrings, so a front derailleur; drop bars, so bar tape and no grips
+  await expand(page);
   await expect(part(page, 'front-derailleur')).toBeVisible();
   await expect(part(page, 'bar-tape')).toBeVisible();
   await expect(part(page, 'grips')).toHaveCount(0);
@@ -68,6 +139,8 @@ test('[BL-TAP] a tap on the drawing names the part, says what it does and what i
   // no bike saved: the typical gravel bike, and a way to add one
   await expect(page.getByLabel('Bike to show')).toHaveValue('gravel');
   await expect(page.getByRole('link', { name: 'Add your bike' })).toBeVisible();
+  await expand(page);
+  await labels(page).click();
   await tapOnDrawing(page, 'saddle');
   await expect(page.locator('.bl-name')).toHaveText('Saddle');
   await expect(page.locator('.bl-does')).toContainText('Where you sit.');
@@ -91,6 +164,7 @@ test('[BL-LIST] every part is a button by group; the keyboard picks one, says it
   for (const g of ['Frame and fork', 'Wheels', 'Drivetrain', 'Brakes', 'Cockpit', 'Saddle']) await expect(page.getByRole('heading', { name: g, level: 4 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'E-bike', level: 4 })).toHaveCount(0);
   const hub = part(page, 'hub');
+  await expand(page);
   await hub.focus();
   await page.keyboard.press('Enter');
   await expect(hub).toBeFocused();
@@ -107,6 +181,7 @@ test('[BL-LIST] every part is a button by group; the keyboard picks one, says it
 test('[BL-SWITCH] the type switch draws a typical bike of each kind with its own parts; an e-bike adds the motor, a city bike hub gears', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/#/tools?learn' });
   const pick = page.getByLabel('Bike to show');
+  await expand(page);
   await pick.selectOption('ebike');
   await expect(page.getByRole('heading', { name: 'E-bike', level: 4 })).toBeVisible();
   await part(page, 'motor').click();
@@ -124,6 +199,7 @@ test('[BL-SWITCH] the type switch draws a typical bike of each kind with its own
 
 test('[BL-ZOOM] the zoom buttons zoom in on the picked part and back to the whole bike', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/#/tools?learn' });
+  await expand(page);
   await part(page, 'derailleur').click();
   await page.getByRole('button', { name: 'Zoom in' }).click();
   await page.getByRole('button', { name: 'Zoom in' }).click();
@@ -136,6 +212,7 @@ test('[BL-ZOOM] the zoom buttons zoom in on the picked part and back to the whol
 // Sweep 2 of 15 Nov 2026, #7: a zoom made in Explore does not carry into Build-up, where it cut the crank off the drivetrain step.
 test('[BL-ZOOM] a zoom in Explore is not carried into Build-up, nor back: each mode opens on the whole bike', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/#/tools?learn' });
+  await expand(page);
   await part(page, 'derailleur').click();
   await page.getByRole('button', { name: 'Zoom in' }).click();
   await page.getByRole('button', { name: 'Zoom in' }).click();
@@ -158,7 +235,9 @@ test('[BL-PHONE] at 320 px and in this project\'s size and theme: no sideways sc
   await expect(page.locator('.bl-canvas')).toBeVisible();
   const phone = (page.viewportSize()?.width ?? 0) < 600;
   if (phone) await page.setViewportSize({ width: 320, height: 640 });
+  await expand(page);
   await part(page, 'chainring').click();
+  await expect(page.locator('.bl-does')).toContainText('toothed ring');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const small = await page.evaluate(() => [...document.querySelectorAll('.bl button, .bl select, .bl a')]
     .filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => e.getBoundingClientRect())
@@ -173,6 +252,7 @@ test('[BL-FOCUS] the focus never falls to the page: after a Connects-to button, 
   await page.getByRole('link', { name: 'Open How a bike is built' }).click();
   await expect(page.getByRole('heading', { name: 'How a bike is built', level: 2 })).toBeFocused();
   const onBody = () => page.evaluate(() => document.activeElement === document.body || document.activeElement === null);
+  await expand(page);
   await part(page, 'saddle').click();
   await page.locator('.bl-links').getByRole('button', { name: 'Seatpost' }).focus();
   await page.keyboard.press('Enter');
@@ -207,6 +287,7 @@ test('[BL-OWN] a saved bike with no brakes or gears told is shown with disc brak
   await expect(page.locator('.bl-shows')).toContainText('gears aren\'t set, so this shows derailleur gears');
   await expect(page.locator('.bl-shows').getByRole('link', { name: 'Set them in Bike details' })).toHaveAttribute('href', /bike-details=bike_n/);
   await expect(page.getByRole('heading', { name: 'Brakes', level: 4 })).toBeVisible();
+  await expand(page);
   await expect(part(page, 'brake-lever')).toBeVisible();
   await expect(part(page, 'derailleur')).toBeVisible();
 });
@@ -219,6 +300,7 @@ test('[BL-OWN] a single speed is drawn and named as one; brakes set as Other are
   await expect(page.locator('.bl-shows')).toContainText('set as Other');
   await expect(page.locator('.bl-shows')).not.toContainText('aren\'t set');
   await expect(page.locator('.bl-shows').getByRole('link')).toHaveCount(0);
+  await expand(page);
   await expect(part(page, 'chain')).toBeVisible();
   for (const id of ['derailleur', 'cassette', 'shifter', 'gear-cable']) await expect(part(page, id)).toHaveCount(0);
   await expect(page.locator('.bl-bike .bk-mech')).toHaveCount(0);
@@ -228,6 +310,7 @@ test('[BL-FOCUS] the Tools tab from the page shows Tools from its top, the focus
   app = await loadApp(page, { launch: true, path: '/#/tools' });
   await page.getByRole('link', { name: 'Open How a bike is built' }).click();
   await expect(page.getByRole('heading', { name: 'How a bike is built', level: 2 })).toBeFocused();
+  await expand(page);
   await part(page, 'saddle').scrollIntoViewIfNeeded();
   await page.locator('nav.tabs a', { hasText: 'Tools' }).click();
   await expect(page.getByRole('link', { name: 'Open How a bike is built' })).toBeFocused();
@@ -239,6 +322,8 @@ test('[BL-FOCUS] the Tools tab from the page shows Tools from its top, the focus
 const CLEAR = 'rgba(0, 0, 0, 0)';
 test('[BL-NO-FLASH] a tap on the drawing flashes no box: no tap highlight on the drawing or anything in it; the keyboard\'s focus ring is on the part button, never the drawing', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/#/tools?learn' });
+  await expand(page);
+  await labels(page).click();
   await expect(page.locator('.bl-label').first()).toBeVisible();
   const flash = await page.evaluate(() => ['.bl-canvas', '.bl-svg', '.bl-art', '.bl-bike', '.bl-label', '.bl-tap', '.bl-label text']
     .map((s) => { const el = document.querySelector(s); return `${s} ${el ? getComputedStyle(el).getPropertyValue('-webkit-tap-highlight-color') : 'missing'}`; }));

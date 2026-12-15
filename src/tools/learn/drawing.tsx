@@ -53,6 +53,8 @@ export type DrawingProps = {
   picked: LearnId | null; marked: readonly LearnId[];
   /** The parts named on the drawing. */
   labelled: readonly LearnId[];
+  labelsOn: boolean;
+  onLabels: () => void;
   /** The drawing's name for screen readers. */
   name: string;
   onPick: (id: LearnId) => void;
@@ -62,14 +64,19 @@ export type DrawingProps = {
 
 type Zoom = { z: number; centre: P };
 
-export function LearnDrawing({ bike, art, picked, marked, labelled, name, onPick, upto = 'ebike' }: DrawingProps) {
+export function LearnDrawing({ bike, art, picked, marked, labelled, labelsOn, onLabels, name, onPick, upto = 'ebike' }: DrawingProps) {
   const { anchors } = art;
   const svg = upto === 'ebike' ? art.svg : stageMarkup(art.svg, upto);
   const built = (id: LearnId): boolean => STEPS.indexOf(stepOf(id)) <= STEPS.indexOf(upto);
   const k = anchors.scale / 0.11;
   const extras = extrasMarkup(bike, anchors, upto);
   const drawn = svg + extras;
-  const spots = partsOf(bike).filter(built).flatMap((id): [LearnId, Spot][] => { const s = learnSpot(bike, anchors, id); return s ? [[id, s]] : []; });
+  const spots = partsOf(bike).filter(built).flatMap((id): [LearnId, Spot][] => {
+    const spot = learnSpot(bike, anchors, id);
+    if (!spot) return [];
+    // The full bike points to the fork. Only the rear dropouts exist on a bare frame.
+    return [[id, id === 'dropouts' && upto === 'frame' ? { ...spot, at: anchors.points.rear } : spot]];
+  });
   const spotOf = (id: LearnId): Spot | undefined => spots.find(([x]) => x === id)?.[1];
   const whole = wholeBox(anchors);
   const box = useRef<HTMLDivElement>(null);
@@ -92,7 +99,7 @@ export function LearnDrawing({ bike, art, picked, marked, labelled, name, onPick
   }, []);
 
   const size = labelSize(width);
-  const named = [...new Set([...(picked ? [picked] : []), ...labelled])].flatMap((id): [LearnId, Spot][] => {
+  const named = [...new Set([...(picked ? [picked] : []), ...(labelsOn ? labelled : [])])].flatMap((id): [LearnId, Spot][] => {
     const s = spotOf(id);
     return s && inBox(view, s.at, 1) ? [[id, s]] : [];
   });
@@ -182,7 +189,7 @@ export function LearnDrawing({ bike, art, picked, marked, labelled, name, onPick
         <svg class="bl-svg" viewBox={`0 0 ${width} ${H}`} width={width} height={H} aria-hidden="true" focusable="false">
           <svg class="bl-art" x={inset} y={layout.top} width={width - 2 * inset} height={areaH} viewBox={`${r2(view.x)} ${r2(view.y)} ${r2(view.w)} ${r2(view.h)}`}>
             <g class="bl-bike" dangerouslySetInnerHTML={{ __html: inner }} />
-            <g class="bl-layer" dangerouslySetInnerHTML={{ __html: layer }} />
+            <g key={picked ?? upto} class="bl-layer" dangerouslySetInnerHTML={{ __html: layer }} />
           </svg>
           <g class="bl-leaders">
             {layout.labels.filter((l, i, all) => all.findIndex((m) => m.to[0] === l.to[0] && m.to[1] === l.to[1]) === i).map((l) => (
@@ -210,10 +217,13 @@ export function LearnDrawing({ bike, art, picked, marked, labelled, name, onPick
           })}
         </svg>
       </div>
-      <div class="bl-zoom" role="group" aria-label={LN.zoomGroup}>
-        <button type="button" ref={outBtn} class="btn bl-zoom-btn" aria-label={LN.zoomOut} disabled={zoom.z <= 1} onClick={() => zoomBy(1 / 1.5)}>−</button>
-        <button type="button" class="btn bl-zoom-btn bl-whole" disabled={zoom.z <= 1} onClick={() => { setZoom({ z: 1, centre: centreNow }); inBtn.current?.focus(); }}>{LN.whole}</button>
-        <button type="button" ref={inBtn} class="btn bl-zoom-btn" aria-label={LN.zoomIn} disabled={zoom.z >= MAX_ZOOM} onClick={() => zoomBy(1.5)}>+</button>
+      <div class="bl-controls">
+        <button type="button" class="bl-labels" aria-pressed={labelsOn} onClick={onLabels}>{LN.labels}</button>
+        <div class="bl-zoom" role="group" aria-label={LN.zoomGroup}>
+          <button type="button" ref={outBtn} class="btn bl-zoom-btn" aria-label={LN.zoomOut} disabled={zoom.z <= 1} onClick={() => zoomBy(1 / 1.5)}>−</button>
+          <button type="button" class="btn bl-zoom-btn bl-whole" aria-label={LN.whole} title={LN.whole} disabled={zoom.z <= 1} onClick={() => { setZoom({ z: 1, centre: centreNow }); inBtn.current?.focus(); }} />
+          <button type="button" ref={inBtn} class="btn bl-zoom-btn" aria-label={LN.zoomIn} disabled={zoom.z >= MAX_ZOOM} onClick={() => zoomBy(1.5)}>+</button>
+        </div>
       </div>
       {close ? <p class="muted bl-zoomhint">{LN.zoomHint}</p> : null}
     </div>

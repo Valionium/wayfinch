@@ -24,6 +24,15 @@ async function openWorks(page: Page): Promise<void> {
   await expect(step(page)).toHaveText('Step 1 of 5: Cranks and bottom bracket');
 }
 
+test('[BW-PHONE] opening a lesson on a small phone keeps its switch, first explanation and Next visible', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openWorks(page);
+  await expect(works(page)).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.bw-text')).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => page.evaluate(() => document.querySelector('.bl-next')!.getBoundingClientRect().bottom
+    <= document.querySelector('nav.tabs')!.getBoundingClientRect().top)).toBe(true);
+});
+
 test('[BW-OPEN] How it works is a third switch beside Explore and Build-up: a press keeps the focus on it, its own chunk loads, step 1 marks its parts', async ({ page }) => {
   const chunks: string[] = [];
   page.on('request', (r) => { if (/\/assets\/.+\.js$/.test(r.url())) chunks.push(r.url()); });

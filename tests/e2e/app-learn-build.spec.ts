@@ -26,7 +26,17 @@ test('[BL-BUILD] Build-up goes frame to saddle with Back and Next, each step add
   await expect(drawn(page, 'bk-frame').first()).toBeAttached();
   await expect(drawn(page, 'bk-fork')).toHaveCount(0);
   await expect(drawn(page, 'bk-tyre')).toHaveCount(0);
+  // With no fork yet, the dropouts marker must be on the rear stays, never floating at the future front wheel.
+  expect(await page.evaluate(() => {
+    const stay = document.querySelector<SVGPathElement>('.bl-bike .bk-stays')!;
+    const marker = document.querySelector<SVGCircleElement>('.bl-layer .bl-ring.bl-hot')!;
+    return stay.isPointInStroke(new DOMPoint(marker.cx.baseVal.value, marker.cy.baseVal.value));
+  })).toBe(true);
   await expect(page.locator('.bl-build .bl-part[data-part="down-tube"]')).toBeVisible();
+  await page.locator('.bl-build .bl-part[data-part="frame"]').click();
+  await expect(page.locator('.bl-links').getByRole('button', { name: 'Dropouts' })).toBeVisible();
+  await expect(page.locator('.bl-links').getByRole('button', { name: 'Bottom bracket' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Close part details' }).click();
   // the parts list is Explore's; here the step's own parts
   await expect(page.locator('.bl-list')).toHaveCount(0);
   const next = page.getByRole('button', { name: 'Next' });
@@ -39,6 +49,8 @@ test('[BL-BUILD] Build-up goes frame to saddle with Back and Next, each step add
   await expect(drawn(page, 'bk-tyre')).toHaveCount(2);
   await expect(page.locator('.bl-line')).toContainText('thru-axle');
   await expect(page.locator('.bl-layer .bl-hot').first()).toBeAttached();
+  await expect(page.locator('.bl-label')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Labels' }).click();
   await expect(page.locator('.bl-label[data-part="tyre"]')).toBeAttached();
   await expect(drawn(page, 'bk-chain')).toHaveCount(0);
   await next.click();
@@ -68,6 +80,36 @@ test('[BL-BUILD] Build-up goes frame to saddle with Back and Next, each step add
   await page.getByRole('button', { name: 'Explore' }).click();
   await expect(drawn(page, 'bk-saddle')).toHaveCount(1);
   await expect(page.locator('.bl-list')).toBeVisible();
+});
+
+test('[BL-BUILD-PHONE] stepping keeps the picture, explanation and Next together above the phone navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openBuild(page);
+  const next = page.locator('.bl-next');
+  for (let i = 0; i < 4; i++) {
+    await next.click();
+    await expect(page.locator('.bl-canvas')).toBeInViewport({ ratio: 0.9 });
+    await expect(page.locator('.bl-line')).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => page.evaluate(() => document.querySelector('.bl-next')!.getBoundingClientRect().bottom
+      <= document.querySelector('nav.tabs')!.getBoundingClientRect().top)).toBe(true);
+  }
+});
+
+test('[BL-PHONE] 320 px at double text fits each mode, even with a long bike type and part names', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  app = await loadApp(page, { launch: true, path: '/#/tools?learn=full' });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await page.getByRole('button', { name: 'Expand all' }).click();
+  await page.locator('.bl-part[data-part="bottom-bracket"]').click();
+  for (const mode of ['Explore', 'Build-up', 'How it works']) {
+    if (mode !== 'Explore') {
+      await page.getByRole('button', { name: mode, exact: true }).click();
+      await page.locator('.bl-next').click();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    expect(await page.locator('.bl button:visible').evaluateAll((buttons) =>
+      buttons.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent))).toEqual([]);
+  }
 });
 
 test('[BL-BUILD] the arrow keys turn the steps while the focus is in the build-up; an e-bike has its motor step, and leaving it falls back to the last step', async ({ page }) => {

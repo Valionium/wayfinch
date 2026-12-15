@@ -26,7 +26,7 @@ export function TopicPick({ topic, onTopic }: { topic: WorkTopic; onTopic: (t: W
 
 export type StepsProps = {
   bike: LearnBike; topic: WorkTopic; at: number; picked: LearnId | null;
-  onPick: (id: LearnId) => void; onTurn: (to: number) => void;
+  onPick: (id: LearnId, button: HTMLButtonElement) => void; onTurn: (to: number) => void;
   backRef: Ref<HTMLButtonElement>; nextRef: Ref<HTMLButtonElement>;
 };
 
@@ -36,21 +36,24 @@ export function WorksSteps({ bike, topic, at, picked, onPick, onTurn, backRef, n
   const parts = stepMarked(bike, topic, at);
   return (
     <section class="bl-build bw-works" aria-labelledby="bw-step">
-      <h3 id="bw-step" class="bl-step bw-step">{worksHeading(topic, at)}</h3>
+      <progress max={stepCount(topic)} value={at + 1} aria-hidden="true" />
+      <h3 id="bw-step" class="bl-step bw-step">
+        {LN.stepNumber(at + 1, stepCount(topic))}<span class="visually-hidden">: {TOPIC_NAMES[topic]}</span>
+      </h3>
       <p class="bl-line bw-text">{TOPIC_STEPS[topic][at]}</p>
       {miss ? <p class="muted bw-none">{LW.none(miss.part, miss.kind)}</p> : null}
       {topic === 'pressure' && last ? <p class="bw-tyre"><a href={LW.tyreHref}>{LW.tyreLink}</a></p> : null}
-      {parts.length ? (
-        <ul class="bl-parts" aria-label={LN.stepParts}>
-          {parts.map((p) => (
-            <li key={p}><button type="button" class="btn bl-part" data-part={p} aria-pressed={p === picked} onClick={() => onPick(p)}>{nameOf(p)}</button></li>
-          ))}
-        </ul>
-      ) : null}
       <div class="bl-steps">
         <button type="button" ref={backRef} class="btn bl-back" disabled={at === 0} onClick={() => onTurn(at - 1)}>{LN.back}</button>
         <button type="button" ref={nextRef} class="btn btn-primary bl-next" onClick={() => onTurn(last ? 0 : at + 1)}>{last ? LN.again : LN.next}</button>
       </div>
+      {parts.length ? (
+        <ul class="bl-parts" aria-label={LN.stepParts}>
+          {parts.map((p) => (
+            <li key={p}><button type="button" class="btn bl-part" data-part={p} aria-pressed={p === picked} onClick={(e) => onPick(p, e.currentTarget)}>{nameOf(p)}</button></li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 }
