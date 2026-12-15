@@ -505,6 +505,60 @@ test('[AH-STRIP] a tap on a strip icon, and Back to today at the top, leave the 
   expect(await focused()).toEqual({ tag: 'BUTTON', card: 'daylight', toggle: true });
 });
 
+test('[AH-STRIP-GROUP] the +N badge reveals tappable stops beside the timeline before any card opens', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  const inputs = ownersDay();
+  await page.clock.install({ time: inputs.now });
+  app = await loadApp(page, { launch: true, testHooks: true });
+  await drawCase(page, inputs);
+  const strip = page.locator('[data-strip]');
+  const group = strip.locator('.ah-icon-more').first();
+  const badge = group.locator('.ah-icon-n');
+  const stops = strip.getByRole('group', { name: 'Stops in this group' });
+  const details = page.locator('#ah-ride-details');
+
+  // Put the badge just above the tab bar, as it was in the phone recording.
+  await group.evaluate((el) => {
+    const bottom = document.querySelector('nav.tabs')!.getBoundingClientRect().top;
+    window.scrollBy(0, el.getBoundingClientRect().bottom - bottom + 8);
+  });
+  const target = (await group.boundingBox())!;
+  const count = (await badge.boundingBox())!;
+  expect(count.x + count.width).toBeLessThanOrEqual(target.x + target.width);
+  expect(count.y + count.height).toBeLessThanOrEqual(target.y + target.height);
+  await page.mouse.click(count.x + count.width - 2, count.y + count.height - 2);
+  await expect(group).toHaveAttribute('aria-expanded', 'true');
+  await expect(details).toBeHidden();
+  const choices = stops.getByRole('button');
+  expect(await choices.count()).toBe(Number(await badge.textContent()) + 1);
+  await expect(strip.locator('.ah-strip-line')).toBeInViewport({ ratio: 1 });
+  for (const choice of await choices.all()) {
+    const rect = (await choice.boundingBox())!;
+    expect(rect.height).toBeGreaterThanOrEqual(44);
+    expect(rect.y + rect.height).toBeLessThanOrEqual((await page.locator('nav.tabs').boundingBox())!.y);
+  }
+
+  await group.press('Enter');
+  await expect(group).toHaveAttribute('aria-expanded', 'false');
+  await expect(stops).toBeHidden();
+  await group.press('Enter');
+  await expect(stops).toBeVisible();
+  await expect(group).toBeFocused();
+  // Reach the water stop with Tab from the group button, then open its detail with Enter.
+  const waterStop = stops.getByRole('button', { name: /^Water at km / }).first();
+  const canTabThrough = await strip.getByRole('button').count();
+  for (let i = 0; i < canTabThrough; i++) {
+    await page.keyboard.press('Tab');
+    if (await waterStop.evaluate((el) => el === document.activeElement)) break;
+  }
+  await expect(waterStop).toBeFocused();
+  await page.keyboard.press('Enter');
+  const water = page.locator('[data-card="water"] .ah-toggle');
+  await expect(water).toHaveAttribute('aria-expanded', 'true');
+  await expect(water).toBeFocused();
+});
+
+
 test('[AH-STRIP-LINE] an icon over a rain band: the band shows above and below it and can still be tapped', async ({ page }) => {
   test.skip(!['app-phone', 'app-laptop'].includes(test.info().project.name), 'both widths in the phone and laptop projects');
   const inputs = rainyStop();

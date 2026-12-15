@@ -806,6 +806,7 @@ export const W = {
   appAheadIconSleep: (km: string): string => `Sleep place at km ${km}`,
   appAheadIconCover: (km: string): string => `Cover at km ${km}`,
   appAheadIconMore: (n: number): string => `+${n}`,
+  appAheadGroupedStops: 'Stops in this group',
   appAheadBandLikely: 'Rain likely',
   appAheadBandPossible: 'Rain possible',
   appAheadBandThunder: 'Thunderstorm',
