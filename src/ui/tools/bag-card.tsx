@@ -1,32 +1,43 @@
 // The Bag planner card of Tools: the bike drawing and the plan line. It is in the first screen, shown while the rest of Tools loads, so the
 // bike is drawn when the browser reveals the page and glides back from the bag planner (LC-GLIDE); the full Tools screen (a chunk of
 // its own, tools.tsx) shows the same card. Reads only; the bag planner's own storage is never written.
+import type { ComponentChildren } from 'preact';
 import type { BikeRecord } from '../../core/bike/normalise.ts';
 import { W } from '../../core/wording/en.ts';
 import type { TyreServices } from '../../tools/tyre/services.ts';
 import { BikeDrawing } from '../bike/drawing.tsx';
 import { bikeSource } from '../bike/live.ts';
-import { Card } from '../card.tsx';
 import { savedDay } from '../saved-day.ts';
+import './tools.css';
 
 /**
  * `chosen` is the bike the rider chose in Tools' bike line, which the full Tools screen works out (its chunk carries the choice): the
  * card draws it at once, though the plan moves to it only when the bag planner next opens, with its Undo line (owner, 7 Nov 2026).
  * Its bags are the plan's, on the plan's bike: a summary naming another bike draws none. Without it, the plan's bike; null is "Without a
- * bike", the grey standard bike, with `note` saying so (owner, 7 Nov 2026). `line`, from the full Tools screen, also counts the bottles in the
+ * bike", the grey standard bike, with the bike line saying so (owner, 7 Nov 2026). `line`, from the full Tools screen, also counts the bottles in the
  * plan's cages (the owner's ruling of 14 Nov 2026, sweep #26); while that screen loads, the line counts the bags only.
  */
-export function BagCard({ services, chosen, note, line }: { services: TyreServices; chosen?: BikeRecord | null | undefined; note?: string | undefined; line?: string | undefined }) {
+export function BagCard({ services, chosen, line, children }: {
+  services: TyreServices;
+  chosen?: BikeRecord | null | undefined;
+  line?: string | undefined;
+  children?: ComponentChildren;
+}) {
   const sum = services.host().summary;
   const saved = sum ? savedDay(sum.at) : null;
   const bike = bikeSource.value;
   return (
-    <Card title={W.tyreBagCardTitle} help={saved ? W.tyreBagCardAge(saved) : undefined}>
-      <BikeDrawing bike={chosen === undefined ? bike.bike : chosen} summary={bike.summary} known={bike.known} back="tools" caption={false} />
-      {note ? <p class="muted tools-no-bike">{note}</p> : null}
-      <p class="tool-line">{sum ? line ?? W.tyreBagCardLine(sum.bagCount, sum.carriedKg) : W.tyreBagCardNone}</p>
-      <a class="btn btn-primary" href="/tools/bags/">{W.tyreCardOpen}<span class="visually-hidden"> {W.tyreBagCardTitle}</span></a>
-    </Card>
+    <section class="card tool-pack">
+      <div class="tool-ride">
+        <BikeDrawing bike={chosen === undefined ? bike.bike : chosen} summary={bike.summary} known={bike.known} back="tools" caption={false} />
+        {children}
+      </div>
+      <div class="tool-entry">
+        <h2><a href="/tools/bags/" aria-label={W.tyreCardOpen + ' ' + W.tyreBagCardTitle}>{W.tyreBagCardTitle}</a></h2>
+        <p class="tool-line">{sum ? line ?? W.tyreBagCardLine(sum.bagCount, sum.carriedKg) : W.tyreBagCardNone}</p>
+        {saved ? <p>{W.tyreBagCardAge(saved)}</p> : null}
+      </div>
+    </section>
   );
 }
 
@@ -45,12 +56,11 @@ function drawnLast(): BikeRecord | null | undefined {
   return undefined;
 }
 
-/** Tools while its chunk loads: the bag card, and room for the bike line (a saved bike's, or with no bike at all the typical bike's, wish 17), so nothing moves when it arrives. */
+/** Reserve space for the bike picker while Tools loads. */
 export function ToolsFirst({ services }: { services: TyreServices }) {
   return (
-    <>
-      {bikeSource.value.bikes.length > 0 || !bikeSource.value.bike ? <p class="bike-line" aria-hidden="true" /> : null}
-      <BagCard services={services} chosen={drawnLast()} />
-    </>
+    <BagCard services={services} chosen={drawnLast()}>
+      <p class="bike-line" aria-hidden="true" />
+    </BagCard>
   );
 }

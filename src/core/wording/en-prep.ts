@@ -6,13 +6,13 @@ export const PR = {
   prepHelp: 'About the checklist',
   prepIntro: 'Your own list for this route. Ticks stay on this phone.',
   prepKit: 'Pack a repair kit that fits your bike. Bike care lists one under Roadside repairs, What to carry.',
-  prepCharge: "Charge what runs on a battery: lights, phone, power bank, and the bike's own if it has one. Switch the lights on once.",
+  prepCharge: 'Charge your lights, phone, power bank and any bike battery. Test the lights.',
   prepForecast: 'The day before you leave, prepare this route again for a fresh forecast.',
-  prepTell: 'Tell someone your route, where you plan to stop and when you expect to be back.',
+  prepTell: 'Share your route, stops and expected return time with someone.',
   prepNight: "Check where you sleep the first night: open that night, and booked if it takes bookings.",
   // the place Trip holds for night 1, named (sweep 2 of 15 Nov 2026, #6)
   prepNightAt: (name: string): string => `Check where you sleep the first night (${name}): open that night, and booked if it takes bookings.`,
-  prepInCare: 'In Bike care',
+  prepInCare: 'Bike care',
   prepInCareLabel: (what: string): string => `In Bike care: ${what}`,
   prepNotKept: 'That tick could not be kept on this phone. It shows until you leave this screen.',
 };

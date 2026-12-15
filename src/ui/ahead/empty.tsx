@@ -1,4 +1,4 @@
-// The no-route explanation is in its own chunk. The Add a route in Trip action is available before the help loads.
+// The Add a route in Trip action is available before the help loads with the subtitle.
 import { E } from '../../core/wording/en-enroute.ts';
 import { InfoHelp } from '../info-help.tsx';
 

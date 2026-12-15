@@ -1,4 +1,5 @@
 /* Trip (spec section 3.3). The bike comes first and stays at most 120 px tall with its caption (section 3.3). */
+.screen[data-screen='trip'] > .app-feedback-link { color: var(--muted); }
 .trip-bike { margin: 0 0 12px; }
 /* No clipping: a long caption once lost its first and last lines at 360 px. It fits the 120 px by its size instead (below). */
 .trip-bike .bike { display: flex; align-items: center; gap: 12px; margin: 0; }
@@ -41,14 +42,14 @@ progress { width: 100%; accent-color: var(--blaze); }
 .card h3 { font-family: var(--font-display); font-size: 1.125rem; margin: 12px 0 4px; }
 
 /* The guided Trip (design of 8 Nov 2026): the trip line, then the four steps on one line of dots. */
-.trip-line { display: flex; flex-direction: column; gap: 2px; margin: 0 0 12px; }
-.trip-line strong { font-family: var(--font-display); font-size: 1.375rem; line-height: 1.15; overflow-wrap: anywhere; }
-.trip-line .trip-step-change { align-self: flex-start; margin-left: -4px; }
+.trip-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin: 0 0 8px; }
+.trip-line strong { flex-basis: 100%; font-family: var(--font-display); font-size: 1.375rem; line-height: 1.15; overflow-wrap: anywhere; }
+.trip-step-head [data-trip-line] { font-size: 0.9375rem; }
 /* A change of nights says once that the stops are chosen afresh (review of PR 101, M4); empty, the line takes no room. */
 [data-nights-stops]:empty, [data-plan-stops]:empty { margin: 0; }
 .trip-steps-list { list-style: none; margin: 0 0 12px; padding: 0; }
-.trip-step { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 10px; position: relative; }
-.trip-step::before { content: ''; position: absolute; left: 13px; top: 30px; bottom: 0; width: 2px; background: var(--line); }
+.trip-step { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 10px; position: relative; padding-inline-start: 8px; }
+.trip-step::before { content: ''; position: absolute; left: 21px; top: 30px; bottom: 0; width: 2px; background: var(--line); }
 .trip-step:last-child::before { display: none; }
 .trip-dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; border: 2px solid var(--line); background: var(--ground); color: var(--muted); position: relative; z-index: 1; box-sizing: border-box; margin-top: 8px; }
 .trip-step-done .trip-dot { background: var(--sage); border-color: var(--sage); color: var(--panel); }
@@ -59,7 +60,7 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-step-later .trip-step-head h2 { color: var(--muted); }
 .trip-step-open, .trip-step-change { min-height: 44px; min-width: 44px; padding: 0 4px; background: none; border: 0; font: inherit; cursor: pointer; }
 .trip-step-open { color: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
-.trip-step-change { color: var(--blaze); font-weight: 600; font-family: var(--font-body); font-size: 0.9375rem; white-space: nowrap; }
+.trip-step-change { color: var(--blaze); font-weight: 600; font-family: var(--font-body); font-size: 0.9375rem; }
 .trip-step-line { margin: 0; overflow-wrap: anywhere; }
 /* The route kept above Use another route: a long name with no spaces wraps (review of PR 177, m-1). */
 [data-route-kept] { overflow-wrap: anywhere; }
@@ -67,9 +68,25 @@ progress { width: 100%; accent-color: var(--blaze); }
    or removed): Trip never scrolls sideways for it (TRIP-ROUTE-NAME). */
 [data-summary] .tool-line strong, .trip-added, [data-replace] p, #trip-remove-goes { overflow-wrap: anywhere; }
 .trip-details { border-top: 1px solid var(--line); margin: 8px 0 0; padding: 4px 0 0; }
-.trip-details .trip-step-change { white-space: normal; text-align: left; }
+.trip-details .trip-step-change { text-align: left; }
+.trip-details > .with-info { justify-content: space-between; }
+.trip-details > .with-info .trip-step-change { display: inline-flex; align-items: center; gap: 10px; }
+.trip-details .field { margin-bottom: 8px; }
+.trip-details .field > .choice-option { display: inline-flex; font-weight: 400; }
+.trip-details .choice-option input { margin-inline: 0; }
+.trip-step[data-open='true'] { margin-bottom: 12px; border-radius: 12px; padding: 4px 12px 0 8px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.trip-step[data-open='true']::before { bottom: -12px; }
+.trip-step[data-open='true'] .trip-step-head { margin-bottom: 4px; }
+.trip-step[data-open='true'] .trip-step-body { padding-bottom: 6px; }
+.trip-step-body, .trip-step-head > * { overflow-wrap: anywhere; }
 [data-step='getready'] { scroll-margin-top: 12px; }
-.trip-added { font-weight: 600; }
+.trip-added > p { margin: 0; }
+[data-getready] > .tool-line { color: var(--muted); font-size: 0.9375rem; }
+[data-getready] > div:first-child > .with-info > .btn { flex: 1 1 auto; }
+.trip-side h2 { scroll-margin-top: 16px; }
+.trip-jump { display: inline-flex; gap: 8px; align-items: center; padding: 0; }
+.trip-jump::before { content: ''; width: 20px; height: 20px; background: currentColor; mask: url('./profile.svg') center / contain no-repeat; flex: none; }
+@media (min-width: 840px) { .trip-jump { display: none; } }
 .trip-main > .gap { margin: 0 0 12px; }
 /* Remove this trip, in the done Route row after Change: its wrapper adds no box, so the button is a flex item of the row and its
    confirm step (and any problem) takes a full row of its own below. A quieter look than Change: muted, not the accent. */
@@ -90,18 +107,25 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-stop-list li { padding: 4px 0; border-top: 1px solid var(--line); }
 .trip-need { margin: 8px 0 0; }
 
-/* The first-run card: typical bike and heading, followed by colours and actions. */
-.trip-bike.bike-hint { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px 0 6px; }
-.bike-hint h2 { font-family: var(--font-display); font-size: 1.375rem; line-height: 1.1; margin: 0; overflow-wrap: anywhere; }
-.bike-hint .bike-hint-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; border-top: 1px solid var(--line); padding: 0 0 0 6px; margin: 2px 0 0; font-size: 0.9375rem; line-height: 1.35; }
+/* The colour preview is optional. Keep the route choices together above the phone tabs. */
+.trip-bike.bike-hint { display: grid; grid-template-columns: minmax(0, 1fr) 220px; align-items: center; max-width: 24rem; margin-bottom: 6px; }
+.bike-hint .bike { grid-row: 1 / 3; --line: color-mix(in srgb, var(--muted) 65%, var(--ground)); }
+.bike-hint .bike-tap { min-width: 0; width: 100%; }
+.bike-hint .bike-art .bk { width: 100%; max-width: none; height: auto; }
+.bike-hint h2 { font-size: 1.125rem; line-height: 1.2; margin: 0; text-align: center; overflow-wrap: anywhere; }
+.bike-hint .bike-hint-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; padding-inline: 8px; font-size: 0.9375rem; line-height: 1.35; }
 .bike-hint-acts a, .bike-hint-acts > button:not(.info-help) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; }
 .bike-hint-acts a { color: var(--blaze); font-weight: 600; }
-.bike-hint-acts > button:not(.info-help) { background: none; border: 0; color: var(--muted); font: inherit; font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 2px; padding: 0 6px; cursor: pointer; }
+.bike-hint-acts > button:not(.info-help) { margin-left: auto; background: none; border: 0; color: var(--muted); font: inherit; text-decoration: underline; text-underline-offset: 2px; padding: 0 6px; cursor: pointer; }
 .bike-hint-done { margin: 4px 0 0; font-size: 0.9375rem; }
 /* Try a colour (wish 17, design section 4.2): the row is kept from the first frame, so nothing moves when the dots arrive */
-.bike-hint-dots { grid-column: 1 / -1; min-height: 44px; margin: -10px 0 -2px; }
+.bike-hint-dots { min-height: 44px; }
 /* On a 320 px phone the dots give way: the card keeps its height of before, so Choose a GPX file stays clear of the tab bar (review of PR 111) */
-@media (max-width: 339px) { .bike-hint-dots { display: none; } }
+@media (max-width: 339px) {
+  .trip-bike.bike-hint { grid-template-columns: 35% minmax(0, 1fr); }
+  .bike-hint .bike { grid-row: 1; }
+  .bike-hint-dots { display: none; }
+}
 .bike-hint-try { display: flex; flex-wrap: wrap; }
 .bike-hint-try button { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: none; border: 0; border-radius: 50%; cursor: pointer; }
 .bike-hint-try span { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--muted); }
@@ -118,9 +142,15 @@ progress { width: 100%; accent-color: var(--blaze); }
 /* Plan from A to B (sweep of 14 Nov 2026, #8): the pick prompt is always in the page, empty until the hits come; what is sent is one tap away;
    a busy Search stays focusable (aria-disabled) and looks it. */
 .ab-picking:empty { margin: 0; }
-[data-add-route] > .with-info { margin-bottom: 8px; }
-.trip-ab-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; }
-.trip-ab-toggle::after {
+[data-add-route] > .with-info .file-pick { min-width: 0; padding-inline: 8px; justify-content: center; text-align: center; }
+#gpx-meaning, #gpx-android { margin: 6px 0; font-size: 0.9375rem; }
+[data-plan-ab] > :is(h3, h4) { margin: 0 0 8px; font: inherit; }
+.trip-ab-toggle { display: flex; align-items: center; gap: 10px; width: 100%; padding-inline: 12px; font-weight: 600; text-align: left; }
+.trip-ab-toggle::before { content: ''; width: 20px; height: 20px; flex: none; background: currentColor; mask: url('./waypoints.svg') center / contain no-repeat; }
+.trip-saved-routes .trip-ab-toggle::before { mask-image: url('./bookmark.svg'); }
+.trip-ab-toggle::after { margin-left: auto; }
+.trip-ab-toggle[aria-expanded='true'] { color: var(--blaze); border-color: currentColor; }
+.trip-ab-toggle::after, .trip-details .trip-step-change::after {
   content: '';
   width: 0.45em;
   height: 0.45em;
@@ -129,9 +159,18 @@ progress { width: 100%; accent-color: var(--blaze); }
   border-width: 0 2px 2px 0;
   transform: translateY(-0.15em) rotate(45deg);
 }
-.trip-ab-toggle[aria-expanded='true']::after { transform: translateY(0.15em) rotate(225deg); }
-.trip-route-or { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+.trip-ab-toggle[aria-expanded='true']::after, .trip-details .trip-step-change[aria-expanded='true']::after { transform: translateY(0.15em) rotate(225deg); }
+.trip-route-or { display: flex; align-items: center; gap: 12px; margin: 4px 0 8px; }
 .trip-route-or::before, .trip-route-or::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+#trip-ab-form { margin: 12px 0; }
+#trip-ab-form .field { margin-bottom: 8px; }
+#trip-ab-form .row { margin-top: 0; }
+#trip-ab-form .row input { flex: 1 1 8rem; min-width: 0; max-width: none; }
+#trip-ab-form .row button { padding-inline: 12px; }
+#trip-ab-form .info-help { display: flex; gap: 8px; width: auto; max-width: 100%; text-align: left; font-size: 0.9375rem; }
+#trip-ab-form .info-help::before { flex: none; }
+#trip-ab-form .info-help::after { content: attr(aria-label); }
+.trip-saved-routes .hits { margin-top: 8px; }
 .trip-prepare-result { max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - 12px); overflow: auto; }
 [data-plan-ab] .btn[aria-disabled='true'] { opacity: 0.6; cursor: progress; }
 /* Days that end where you can sleep (TRIP-DAY-STOPS): Change stop, its choices and Undo, each a full-size target. */

@@ -4,14 +4,18 @@
 
 export const Y = {
   youLoading: 'Loading what is kept on this phone',
-  youUnavailable: 'This browser would not open its storage, so nothing can be read or kept here.',
+  youUnavailable: 'This browser can’t read or save your data.',
+  youSections: 'Profile sections',
+  youWater: 'Water',
+  youData: 'Data',
 
   // ---- Rider ----
   youRiderTitle: 'Rider',
   youRiderHelp: 'Rider settings',
   youWeight: 'Your weight (kg)',
-  youFlatKph: 'Usual flat speed (km/h)',
-  youRiderDefaults: 'Defaults: 75 kg for water and tyre pressure, 25 km/h on flat roads. Changes save automatically.',
+  youFlatKph: 'Flat speed (km/h)',
+  youRiderDefaults: 'Empty fields use 75 kg for water and tyre pressure and 25 km/h on flat roads.',
+  youAutoSave: 'Changes save automatically.',
   youThirstLegend: 'How thirsty do you usually get?',
   youThirstLess: 'Less',
   youThirstAverage: 'Average',
@@ -25,7 +29,7 @@ export const Y = {
 
   // ---- Water you can carry ----
   youCapacityTitle: 'Water you can carry',
-  youCapacity: 'Water you can carry (L)',
+  youCapacity: 'Capacity (L)',
   youCapacityHint: 'Used if the bag plan has no water saved.',
   youCapacityPlan: (litres: string): string => `Your bag plan carries ${litres} L in its bottles.`,
 
@@ -66,7 +70,7 @@ export const Y = {
 
   // ---- Bikes ----
   youBikesTitle: 'Your bikes',
-  youBikesNone: 'No bike yet. Add yours: its colour, tyres and bars. The Bag planner, Tyre pressure and Bike care then fit it.',
+  youBikesNone: 'Your bike helps tailor bag fit, tyre pressure and care.',
   youBikeUnnamed: 'Unnamed bike',
   youBikeInPlan: 'In your plan',
   youBikeInPlanNotSaved: 'In your plan, not saved',
@@ -74,7 +78,7 @@ export const Y = {
   youBikeAdd: 'Add your bike',
   youTyreTitle: 'Tyre details',
   youTyreBody: "Each bike's tyre and rim details are set in the tyre tool.",
-  youTyreOpen: 'Open the tyre tool',
+  youTyreOpen: 'Open tool',
 
   // ---- Settings ----
   youSettingsTitle: 'Settings',

@@ -45,8 +45,10 @@ export default defineConfig({
             { name: 'bike-picker', test: /[/\\](?:ui[/\\](?:tools[/\\]bike-(?:choice|line|link)|bike[/\\](?:fit-line|hint-seen))|tools[/\\]tyre[/\\]choice|core[/\\]wording[/\\]en-(?:care-link|tools))\.tsx?$/ },
             // The tab heading and page-return listeners both follow the shared theme after the shell renders.
             { name: 'tab-top', test: /[/\\]ui[/\\](?:tab-top\.tsx|page-return\.ts|theme-choice\.ts)$/ },
-            // En route always loads the offline preparation progress with its button.
-            { name: 'offline-progress', test: /[/\\]ui[/\\](?:trip[/\\]run|ahead[/\\]need-ready)\.tsx$/ },
+            // Trip and You already load this chunk for shared trip wording. Keep their heading jumps here too.
+            { name: 'offline-progress', test: /[/\\]ui[/\\](?:(?:trip[/\\]run|ahead[/\\]need-ready)\.tsx|section-focus\.ts)$/ },
+            // The route summary and the stop planner both use the overnight search and stage boundaries.
+            { name: 'trip-stages', test: /[/\\]core[/\\](?:engines[/\\]day-beds|route[/\\]day-stops)\.ts$/ },
             // The GPX picker, saved routes and A-to-B form open together in Trip's Route step.
             { name: 'trip-route', test: /[/\\](?:ui[/\\]trip[/\\](?:add-route\.tsx|plan\.tsx|read-gpx\.ts)|store[/\\]saved-routes\.ts)$/ },
           ],

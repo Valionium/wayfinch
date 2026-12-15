@@ -6,6 +6,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { W } from '../../../src/core/wording/en.ts';
 import { appTripProgress, appTripStepPlaces } from '../../../src/core/wording/en-trip.ts';
+import { OFFLINE } from '../../../src/core/wording/en-trip-fields.ts';
 import type { StepReport } from '../../../src/data/prepare.ts';
 import { browserAhead } from '../../../src/ui/shell-actions.ts';
 import type { AheadActions, AheadTrip } from '../../../src/ui/ahead/actions.ts';
@@ -38,9 +39,9 @@ describe('Ahead before Prepare this route', () => {
     await until(() => host.querySelector('[data-need-ready] button') !== null, 'the card');
     const need = host.querySelector<HTMLElement>('[data-need-ready]')!;
     expect(host.querySelector('.ah-main')!.firstElementChild).toBe(need);
-    expect(need.textContent).toContain(W.appAheadNeedTitle);
-    expect(need.textContent).toContain(W.appAheadNeedBody);
-    expect(need.textContent).toContain(W.appAheadNeedUntil);
+    expect(need.querySelector('h2')!.textContent).toBe('Use En route offline');
+    expect(need.textContent).toContain(OFFLINE.body);
+    expect(need.textContent).toContain(OFFLINE.until);
     expect(buttonNamed(W.appTripGetReadyButton, need)).toBeDefined();
     // The strip: its line and the bike, no icons, and why.
     const strip = host.querySelector('[data-strip]')!;
@@ -61,7 +62,7 @@ describe('Ahead before Prepare this route', () => {
     expect([...host.querySelectorAll('[data-card]')].map((c) => c.getAttribute('data-card'))).toEqual(['weather', 'water', 'food', 'daylight', 'climbing', 'sleep']);
     // The Emergency chip stays, as in every state; the other chips are answered from saved places too.
     expect([...host.querySelectorAll('.ah-chips button')].map((b) => b.textContent)).toEqual([W.appAheadChipEmergency]);
-    for (const s of [W.appAheadNeedTitle, W.appAheadNeedBody, W.appAheadNeedUntil, W.appAheadAfterReady, W.appAheadStopsAfter]) expect(bannedHits(s)).toEqual([]);
+    for (const s of [W.appAheadNeedTitle, ...Object.values(OFFLINE), W.appAheadAfterReady, W.appAheadStopsAfter]) expect(bannedHits(s)).toEqual([]);
   });
 
   test('[AH-BEFORE-READY] its Prepare this route is the same prepare as Trip\'s, with the same progress, and Ahead reads again once it ends', async () => {
@@ -117,6 +118,7 @@ describe('What the review of PR 73 found', () => {
     expect(card.textContent).toContain(W.appTripMissingHeading);
     expect(card.textContent).toContain(W.appPrepStorageFull(6, 14));
     expect(card.textContent).not.toContain(W.appAheadNeedTitle);
+    expect(card.textContent).not.toContain(OFFLINE.title);
     expect(buttonNamed(W.appTripRetryButton, card)).toBeDefined();
     // The cards answer as usual: only the steps missing are named.
     expect(host.querySelector('[data-card="water"] .ah-toggle')).not.toBeNull();

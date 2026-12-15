@@ -135,7 +135,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
         {old ? <h3 id="trip-another">{words.appTripReplaceHeading}</h3> : null}
         <div data-add-route>
           <div class="with-info">
-            <label class="btn file-pick">
+            <label class="btn btn-primary file-pick">
               {words.appTripPickGpx}
               <input type="file" aria-describedby={android ? 'gpx-meaning gpx-android' : 'gpx-meaning'} accept={android ? '.gpx,application/gpx+xml,application/x-gpx+xml,application/xml,text/xml' : undefined} onChange={(e) => void onFile(e.currentTarget)} />
             </label>

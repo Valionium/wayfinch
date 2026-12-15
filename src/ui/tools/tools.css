@@ -1,0 +1,108 @@
+.card.tool-pack {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.tool-ride {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 76px;
+  margin-bottom: 8px;
+}
+.tool-ride .bike { width: 43%; max-width: 13rem; margin: 0; }
+.tool-ride .bike:only-child { margin-inline: auto; }
+.tool-ride .bike-art { --line: color-mix(in srgb, var(--ink) 45%, var(--panel)); }
+.tool-ride .bike-line {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  flex-direction: column;
+  align-items: start;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.tool-ride .bike-line label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.tool-ride .bike-line select { width: 100%; background: var(--panel); color: var(--ink); }
+.tool-ride .bike-line a { text-decoration: none; font-size: 1rem; }
+.tools-no-bike { width: 100%; margin: 4px 0 12px; }
+.tool-entry {
+  --tone: var(--blaze);
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  min-height: 64px;
+  padding: 8px 32px 8px 58px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.tool-entry h2 { font-size: 1.125rem; line-height: 1.25; margin: 0; }
+.tool-entry a { color: var(--ink); text-decoration: none; }
+.tool-entry a::before { content: ''; position: absolute; inset: 0; }
+.tool-entry a::after {
+  content: '';
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-top: 2px solid var(--muted);
+  border-right: 2px solid var(--muted);
+  transform: translateY(-50%) rotate(45deg);
+}
+.tool-entry a:focus-visible { outline: none; }
+.tool-entry:has(:focus-visible) { z-index: 1; outline: 3px solid var(--blaze); }
+.tool-entry:active, .tool-entry:has(a:hover) { background: color-mix(in srgb, var(--tone) 6%, var(--panel)); }
+.tool-entry p { margin: 2px 0 0; font-size: 0.9375rem; color: var(--muted); line-height: 1.25; }
+.tool-entry::before, .tool-entry::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  background: var(--tone);
+  pointer-events: none;
+}
+.tool-entry::before { border-radius: 10px; opacity: 0.1; }
+.tool-entry::after { mask: var(--symbol) center / 22px 22px no-repeat; }
+.tool-entry:has([href="#/tools/tyre"]), .tool-entry:has([href="#/tools/care"]) { --tone: var(--sage); }
+.tool-entry:has([href^="#/tools?"]) { --tone: var(--ice); }
+
+@media (max-width: 839px) {
+  .card.tool-pack, .tool-entry:has([href="#/tools/tyre"]), .tool-entry:has([href="#/tools?finder"]) { margin-bottom: 0; }
+  .tool-pack .tool-entry, .tool-entry:has([href="#/tools/tyre"]), .tool-entry:has([href="#/tools?finder"]) { border-radius: 14px 14px 0 0; }
+  .tool-entry:has([href*="#gear-advisor"]), .tool-entry:has([href="#/tools/care"]), .tool-entry:has([href="#/tools?learn"]) {
+    border-radius: 0 0 14px 14px;
+    border-top: 0;
+  }
+}
+@media (min-width: 840px) {
+  .tool-pack .tool-entry { border-radius: 12px; }
+  .card.tool-entry { align-self: stretch; }
+  .tool-ride { min-height: 6rem; }
+  .tool-pack + .tool-entry { align-self: end; }
+}
+
+.tool-pack .tool-entry {
+  --symbol: url(./icons/pack.svg);
+}
+.tool-entry:has([href*="#gear-advisor"]) {
+  --symbol: url(./icons/advisor.svg);
+}
+.tool-entry:has([href="#/tools/tyre"]) {
+  --symbol: url(./icons/pressure.svg);
+}
+.tool-entry:has([href="#/tools/care"]) {
+  --symbol: url(./icons/care.svg);
+}
+.tool-entry:has([href="#/tools?finder"]) {
+  --symbol: url(./icons/finder.svg);
+}
+.tool-entry:has([href="#/tools?learn"]) {
+  --symbol: url(./icons/learn.svg);
+}

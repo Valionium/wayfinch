@@ -1,4 +1,5 @@
 // Sweep of 14 Nov 2026 (49, 50): focus on You never falls to the page body, and the import has its own heading.
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { loadApp, removeBuilds } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
@@ -10,6 +11,50 @@ test.use({ actionTimeout: 15_000 });
 expect.configure({ timeout: 15_000 });
 
 const bodyFocused = (page: import('@playwright/test').Page) => page.evaluate(() => document.activeElement === document.body || document.activeElement === null);
+
+test('[YOU-FOCUS] shortcuts reach rider, water, settings and data on a short phone, even past a bike library', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  app = await loadApp(page, { launch: true, path: '/#/you' });
+  const library = readFileSync(new URL('../../contracts/bike-library/sample.json', import.meta.url), 'utf8');
+  await page.evaluate((rows) => { localStorage.setItem('loadcheck:bikeProfiles', rows); }, library);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.you-bike-text').first()).toBeVisible();
+  const nav = page.getByRole('navigation', { name: 'Profile sections' });
+  const before = page.url();
+  for (const [label, heading] of [['Rider', 'Rider'], ['Water', 'Water you can carry'], ['Settings', 'Settings'], ['Data', 'Your data']] as const) {
+    const button = nav.getByRole('button', { name: label, exact: true });
+    await expect(button).toBeVisible();
+    const box = (await button.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    await button.press('Enter');
+    const target = page.getByRole('heading', { name: heading, exact: true });
+    await expect(target).toBeFocused();
+    await expect(target).toBeInViewport();
+    await expect(page).toHaveURL(before);
+  }
+});
+
+test('[YOU-RIDER] the two ride inputs fit the first view, GPX language is touch-sized and doubled text wraps', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  app = await loadApp(page, { launch: true, path: '/#/you' });
+  await expect(page.locator('[data-rider]')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const tabs = (await page.locator('nav.tabs').boundingBox())!;
+  for (const field of ['#you-weight', '#you-kph']) {
+    const box = (await page.locator(field).boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(tabs.y);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  const language = page.getByLabel('Language for GPX import');
+  expect((await language.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await language.selectOption('de');
+  await expect(page.getByLabel('Sprache für den GPX-Import')).toHaveValue('de');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await expect(page.getByLabel('Your weight (kg)')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
 
 test('[YOU-FOCUS] the delete question takes the focus as it opens; Keep my data gives it back to the button', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/#/you' });

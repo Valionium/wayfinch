@@ -58,9 +58,9 @@ export function BikesCards() {
                   <div class="you-bike-text">
                     <strong>{bike.name || Y.youBikeUnnamed}</strong>
                     {mark ? <span class="you-bike-mark">{mark}</span> : null}
-                    <a class="btn" href={bikeDetailsHref(bike.id, 'you')}>{Y.youBikeEdit}<span class="visually-hidden"> {bike.name || Y.youBikeUnnamed}</span></a>
-                    <a class="btn" href={toolHref('tools/care', bike.id)}>{CL.careForBike}<span class="visually-hidden"> {bike.name || Y.youBikeUnnamed}</span></a>
                   </div>
+                  <a class="btn" href={bikeDetailsHref(bike.id, 'you')}>{Y.youBikeEdit}<span class="visually-hidden"> {bike.name || Y.youBikeUnnamed}</span></a>
+                  <a class="btn" href={toolHref('tools/care', bike.id)}>{CL.careForBike}<span class="visually-hidden"> {bike.name || Y.youBikeUnnamed}</span></a>
                 </li>
               ))}
             </ul>

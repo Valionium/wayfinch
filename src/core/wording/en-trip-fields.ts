@@ -6,6 +6,12 @@
 
 export const appAbHelp = 'Choosing start and end points';
 export const appTripPrepareHelp = 'What gets saved for offline use?';
+export const appTripJump = 'Route profile and days';
+export const OFFLINE = {
+  title: 'Use En route offline',
+  body: 'Save water, food, sleep stops and weather.',
+  until: 'Until then, En route uses only your route data.',
+};
 
 export const TF = {
   appTripDeparture: 'Departure date',
@@ -27,7 +33,7 @@ export const TF = {
   appTripStopNight: (name: string | null, night: number, was?: boolean): string => `${name ?? 'No stop'} (${was ? 'was ' : ''}night ${night})`,
   appTripDayUneven: (day: number, km: string, long: boolean): string => `day ${day} (${km} km) is much ${long ? 'longer' : 'shorter'} than an even day`,
   // the line after a route is added, only Add a route's chunk says it (moved word for word from en.ts to keep the first screen at main's figure)
-  appTripNextGetReady: 'Next: Prepare this route to use En route offline.',
+  appTripNextGetReady: 'Save stops and weather for En route offline.',
   appTripPace: 'Pace',
   appTripFlatKph: 'Flat speed, unloaded (km/h)',
   appTripStay: 'Stay type',

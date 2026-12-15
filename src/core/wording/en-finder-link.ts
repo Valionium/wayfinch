@@ -3,5 +3,5 @@
 
 export const FL = {
   finderCardTitle: 'Find a bike type',
-  finderCardBody: 'A few questions about your riding, then the bike types that fit and what to look for.',
+  finderCardBody: 'A few questions about your riding',
 };

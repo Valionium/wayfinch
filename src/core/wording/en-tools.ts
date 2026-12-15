@@ -2,6 +2,8 @@
 // 2, 8 Nov 2026). They follow the same rules as en.ts: the banned-words test reads this object too (tests/unit/core/wording-tools.test.ts).
 
 export const TL = {
+  toolsCare: 'Maintenance and roadside repairs',
+  toolsLearn: 'Explore how the parts work',
   // Tools' Bag planner card after "Without a bike" (owner, 7 Nov 2026): the Bag planner moves to its standard bike at its next open.
   toolsNoBike: 'No bike chosen. The Bag planner uses a standard bike.',
   // The one top bar of every tool and the legal pages (owner's list, items 8 and 9): the same words everywhere, static pages included.

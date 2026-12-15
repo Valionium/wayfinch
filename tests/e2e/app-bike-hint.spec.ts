@@ -170,7 +170,7 @@ test('[FIT-LINE] the Bag planner and the Gear advisor with no bike: a line under
     applyTripKitDefaults(); openAdvisor(document.getElementById('rigBikeDetails'));`);
   const advisor = page.locator('#advisorBox');
   const fit = page.locator('#advisorFitLine');
-  await expect(advisor.locator('#advisorAnswer')).toHaveText('Choose all three steps to see what to get.');
+  await expect(advisor.locator('#advisorAnswer')).toHaveText('Choose a goal in step 2.');
   await expect(fit).toBeHidden();
   await advisor.locator('label.adv-choice', { hasText: 'Bikepacking bags only' }).click();
   await advisor.locator('label.adv-choice', { hasText: 'Better handling' }).click();

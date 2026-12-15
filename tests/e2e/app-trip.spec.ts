@@ -103,6 +103,55 @@ test('[BK-WHERE-TRIP] Trip draws the bike with its bags and caption at its top, 
   await expect(page.locator('#bikeDetailsBack')).toHaveAttribute('href', '/#/trip');
 });
 
+test('[TRIP-ROUTE-CHOICE] first visit on a short phone: all three ways to add a route clear the tabs and each search sits beside its field', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  app = await loadApp(page);
+  const add = page.locator('[data-add-route]');
+  const plan = add.getByRole('button', { name: 'Plan from A to B' });
+  await expect(page.locator('.bike-hint-try')).toBeVisible();
+  await expect(plan).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [360, 320]) {
+    await page.setViewportSize({ width, height: 640 });
+    const tabs = (await page.locator('nav.tabs').boundingBox())!;
+    for (const target of [add.locator('label.file-pick'), plan, add.getByRole('button', { name: 'Saved routes' })]) {
+      const box = (await target.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.y).toBeGreaterThan(0);
+      expect(box.y + box.height, `${width} px: ${await target.innerText()}`).toBeLessThanOrEqual(tabs.y);
+    }
+    await plan.click();
+    for (const label of ['Start', 'End']) {
+      const field = page.getByLabel(label, { exact: true });
+      const input = (await field.boundingBox())!;
+      const submit = (await field.locator('..').getByRole('button').boundingBox())!;
+      expect(submit.x).toBeGreaterThanOrEqual(input.x + input.width);
+      expect(Math.abs(input.y - submit.y)).toBeLessThan(1);
+    }
+    await plan.click();
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
+});
+
+test('[TRIP-SUMMARY] the phone shortcut above the checklist takes focus to the route profile and days without leaving Trip', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  app = await loadApp(page);
+  await page.locator('input[type=file]').setInputFiles(await gpx('heidelberg-strasbourg'));
+  const step = page.locator('[data-getready]');
+  await expect(step.locator('[data-prep]')).toBeVisible();
+  const skip = step.getByRole('button', { name: 'Route profile and days' });
+  await expect(skip).toBeVisible();
+  const box = (await skip.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.y + box.height).toBeLessThanOrEqual((await step.locator('[data-prep]').boundingBox())!.y);
+  const before = page.url();
+  await skip.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Your route', exact: true })).toBeFocused();
+  await expect(page.locator('[data-summary] svg[role=img]')).toBeInViewport();
+  await expect(page.locator('[data-summary] li').first()).toBeInViewport();
+  await expect(page).toHaveURL(before);
+});
+
 test('[TRIP-GPX] a real GPX file becomes the route: figures, profile and days show, and they are still there after a reload', async ({ page }) => {
   const problems = watch(page);
   app = await loadApp(page);

@@ -16,7 +16,7 @@ export const GA = {
   advisorCannotReduce: 'No bag here takes more off your back.',
   // ---- Tools' Gear advisor card (Task 9): in Tools' own lazy chunk, so the first screen carries none of it ----
   advisorCardTitle: 'Gear advisor',
-  advisorCardLine: 'Which bag to get next, for your riding and your bike: types and sizes, never brands.',
+  advisorCardLine: 'Choose a bag type and size',
   // ---- a size range: "6–8 L", or "6 L" when only one size is valid ----
   advisorRange: (from: number, to: number): string => (from === to ? `${from} L` : `${from}–${to} L`),
 } as const;

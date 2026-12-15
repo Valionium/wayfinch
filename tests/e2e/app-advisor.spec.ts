@@ -266,7 +266,7 @@ test('[GA-STEPS] in the browser: each choice is a labelled radio of at least 44 
   await gravel(page);
   await page.evaluate("openAdvisor(document.getElementById('rigBikeDetails'))");
   const box = page.locator('#advisorBox');
-  await expect(box.locator('#advisorAnswer')).toHaveText('Choose all three steps to see what to get.');
+  await expect(box.locator('#advisorAnswer')).toHaveText('Choose a goal in step 2.');
   for (const name of ['Bikepacking bags only', 'Bags first, panniers only if needed', 'Panniers are fine', 'Better handling', 'Get the backpack off']) {
     // the setups are radios; the two goals checkboxes, as both can be chosen together (the owner's D)
     await expect(box.getByRole(/^(Better handling|Get the backpack off)$/.test(name) ? 'checkbox' : 'radio', { name })).toHaveCount(1);
@@ -275,7 +275,7 @@ test('[GA-STEPS] in the browser: each choice is a labelled radio of at least 44 
     await expect.poll(async () => (await label.boundingBox())?.height ?? 0, { message: name }).toBeGreaterThanOrEqual(44);
   }
   await box.locator('label.adv-choice', { hasText: 'Bikepacking bags only' }).click();
-  await expect(box.locator('#advisorAnswer')).toHaveText('Choose all three steps to see what to get.');
+  await expect(box.locator('#advisorAnswer')).toHaveText('Choose a goal in step 2.');
   await box.locator('label.adv-choice', { hasText: 'Better handling' }).click();
   await expect(page.locator('#advisorAnswer h3')).toHaveText('What to get', { timeout: 30_000 });
 });
@@ -380,6 +380,37 @@ test('[GA-TRY] [GA-TRIAL-NO-TRACE] [GA-KEEP] [GA-REMOVE] in the browser: Try in 
 });
 
 // ---- The way in from Tools, and back (sub-project 13, group 3, Task 9) ----
+
+test('[GA-TOOLS-CARD] [GA-SCREEN] a new rider can find both packing tools and see exactly which choice is missing', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/#/tools' });
+  const advisor = page.getByRole('link', { name: 'Open Gear advisor' });
+  await expect(advisor).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('link', { name: 'Open Bag planner' })).toBeInViewport({ ratio: 1 });
+  await advisor.click();
+  const box = page.locator('#advisorBox');
+  const hint = box.locator('.adv-hint');
+  await expect(hint).toHaveText('Choose a goal in step 2.');
+  await box.locator('label.adv-choice', { hasText: 'Better handling' }).click();
+  await expect(hint).toHaveText('Choose where you ride in step 3.');
+  await box.locator('label.adv-choice', { hasText: 'Road' }).click();
+  await expect(hint).toHaveText('Choose how much you carry in step 3.');
+  await box.locator('label.adv-choice', { hasText: 'Light' }).click();
+  const first = box.locator('.adv-card').first();
+  await expect(first.locator('.adv-why')).toBeVisible();
+  const moves = first.locator('.adv-moves');
+  await expect(moves).toBeHidden();
+  await first.locator('.adv-pack-details summary').focus();
+  await page.keyboard.press('Enter');
+  await expect(moves).toBeVisible();
+  await expect(moves.locator('li')).toHaveCount(15);
+  await page.keyboard.press('Space');
+  await expect(moves).toBeHidden();
+  const next = box.locator('.adv-card').nth(1);
+  await expect(next.locator('.adv-why')).toBeHidden();
+  await next.locator('.adv-option > summary').click();
+  await expect(next.locator('.adv-why')).toBeVisible();
+  await expect(first.locator('.adv-why')).toBeVisible();
+});
 
 test('[GA-TOOLS-CARD] [GA-BACK] [GA-PAGE] Tools\' Gear advisor card opens the advisor in the bag planner, as its own page; the one top bar lands on Tools', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/#/tools' });
@@ -489,7 +520,7 @@ test('[GA-BOTH] in the browser: both goals ticked together, the answer says how 
   await expect(box.getByRole('checkbox', { name: 'Better handling' })).toBeChecked();
   await expect(box.getByRole('checkbox', { name: 'Get the backpack off' })).toBeChecked();
   // the gravel plan carries nothing on the back: both read as Better handling, and the line says so (review of PR 81, M2)
-  await expect(page.locator('#advisorAnswer')).toContainText('With both goals and nothing on your back now, the suggestions are ranked as for Better handling.', { timeout: 30_000 });
+  await expect(page.locator('#advisorAnswer')).toContainText('With both goals, only handling counts here. Your backpack is already empty.', { timeout: 30_000 });
   expect(await page.evaluate('ADVISOR.input.goal')).toBe('both');
   await box.locator('label.adv-choice', { hasText: 'Better handling' }).click();
   await expect.poll(() => page.evaluate('ADVISOR.goal')).toBe('backpack');
@@ -539,7 +570,7 @@ test('[GA-RETURN] in the browser: after Try in Bag planner, Back to the Gear adv
   await expect(box.getByRole('button', { name: 'Try in Bag planner' }).first()).toBeVisible();
   // Start over: the answers and the way back go
   await page.getByRole('button', { name: 'Start over' }).click();
-  await expect(page.locator('#advisorAnswer')).toHaveText('Choose all three steps to see what to get.');
+  await expect(page.locator('#advisorAnswer')).toHaveText('Choose a goal in step 2.');
   await expect(box.getByRole('checkbox', { name: 'Better handling' })).not.toBeChecked();
   await page.getByRole('button', { name: 'Back to the Bag planner' }).click();
   await expect(back).toBeHidden();

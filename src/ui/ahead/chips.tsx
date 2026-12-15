@@ -30,12 +30,7 @@ export function ChipRow({ shown, open, onOpen }: { shown: ChipKey[]; open: ChipK
 
 export function ChipPanel({ chip, screen, canShare, actions, onClose, position }: { chip: ChipKey; screen: Screen; canShare: boolean; actions: AheadActions; onClose: () => void; position?: PositionState }) {
   if (chip === 'emergency') {
-    return (
-      <section class="card ah-chip-panel ah-large" id="chip-emergency" aria-label={CHIP_LABEL.emergency}>
-        <EmergencyPanel card={screen.chips.emergency} canShare={canShare} actions={actions} position={position} />
-        <button type="button" class="btn" onClick={onClose}>{W.appAheadClose}</button>
-      </section>
-    );
+    return <EmergencyPanel card={screen.chips.emergency} canShare={canShare} actions={actions} position={position} onClose={onClose} />;
   }
   const a = screen.chips[chip];
   return (

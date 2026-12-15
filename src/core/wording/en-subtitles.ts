@@ -6,5 +6,5 @@ export const SKIP = 'Skip to the tabs';
 
 export const SUB = {
   trip: 'Plan before you ride',
-  ahead: 'While you ride: the next water, food, sleep and weather',
+  ahead: 'Stops and weather',
 };

@@ -1,9 +1,7 @@
-// Ahead before Get ready offline (guided Trip design §2.3): the top card's own Get ready offline button (its title and why are in
-// ahead.tsx). The button is Trip's very prepare, through the actions object, with the same progress (run.tsx); once
-// it ends Ahead reads again. A chunk of its own: only a rider who has not run Get ready offline loads it.
+// En route shares Trip's prepare action and progress. Only riders who need to prepare or retry load this card.
 import { W } from '../../core/wording/en.ts';
 import { TR } from '../../core/wording/en-trip.ts';
-import { appTripPrepareHelp } from '../../core/wording/en-trip-fields.ts';
+import { appTripPrepareHelp, OFFLINE } from '../../core/wording/en-trip-fields.ts';
 import { InfoHelp } from '../info-help.tsx';
 import { NotSaved, RunProgress, usePrepareRun } from '../trip/run.tsx';
 import type { AheadActions } from './actions.ts';
@@ -13,7 +11,9 @@ export function NeedReady({ actions, failed, before = true }: { actions: AheadAc
   const run = usePrepareRun(actions.getReady, () => actions.retry());
   const missing = run.reports ? run.reports.filter((s) => !s.ok) : failed;
   return (
-    <>
+    <section class="card ah-need" data-need-ready aria-labelledby="ah-need-title">
+      <h2 class="ah-need-title" id="ah-need-title">{before ? OFFLINE.title : W.appTripMissingHeading}</h2>
+      {before ? <p>{OFFLINE.body}</p> : null}
       <div class="with-info">
         {/* While a run is going (here or on Trip), a tap joins it: never a second run (review of PR 73, I1). */}
         <button type="button" class="btn btn-primary" onClick={() => void run.go()} aria-busy={run.progress ? 'true' : undefined}>
@@ -21,12 +21,12 @@ export function NeedReady({ actions, failed, before = true }: { actions: AheadAc
         </button>
         <InfoHelp title={appTripPrepareHelp}>
           <p>{TR.appTripPrepareLine}</p>
-          {before ? <p>{W.appAheadNeedUntil}</p> : null}
+          {before ? <p>{OFFLINE.until}</p> : null}
         </InfoHelp>
       </div>
       <RunProgress run={run} />
-      {/* Without the card's own title (no longer before Get ready), "Not saved" is its title, in ahead.tsx. */}
+      {/* After a partial run "Not saved" is already the card's heading. */}
       {run.progress ? null : <NotSaved failed={missing} head={before} />}
-    </>
+    </section>
   );
 }

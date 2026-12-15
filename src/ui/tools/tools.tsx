@@ -1,5 +1,4 @@
-// The Tools tab (spec section 3.4): the bag planner, with the rider's bike and its bags (section 3.7), and the tyre calculator, each
-// with its last result; then the Gear advisor (sub-project 13), which runs inside the bag planner page. It reads Load Check's summary and bikes and the tyre tool's own storage, and writes nothing.
+// The Tools tab pairs packing, maintenance and learning tools. It reads the planner and tyre results for this visit.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { CL } from '../../core/wording/en-care-link.ts';
 import { GA } from '../../core/wording/en-advisor.ts';
@@ -11,13 +10,12 @@ import { TL } from '../../core/wording/en-tools.ts';
 import { LL } from '../../core/wording/en-learn-link.ts';
 import { FL } from '../../core/wording/en-finder-link.ts';
 import { readStore } from '../../tools/tyre/storage.ts';
-import type { LastResult } from '../../tools/tyre/storage.ts';
+import type { SummaryInfo } from '../../tools/tyre/model.ts';
 import type { TyreServices } from '../../tools/tyre/services.ts';
 import type { LoadSummary } from '../../core/types.ts';
 import { noteSeen } from '../bike/hint-seen.ts';
 import { bikeDetailsHref } from '../bike/link.ts';
 import { bikeSource, refreshBikeSource } from '../bike/live.ts';
-import { Card } from '../card.tsx';
 import { BagCard, DRAWN_KEY } from './bag-card.tsx';
 import { BikeLine } from './bike-line.tsx';
 import { choiceVersion } from './bike-choice.ts';
@@ -70,8 +68,8 @@ const ADVISOR_HREF = '/tools/bags/#gear-advisor&back=tools';
 const trimBar = (n: number): string => String(Number(n.toFixed(2)));
 
 /** The bag card's line once this screen is here: with the bottles in the plan's cages, as the load summary has them; none, the card's own. */
-function bagLine(services: TyreServices, full: LoadSummary | null): string | undefined {
-  const sum = services.host().summary, bottles = full && !('empty' in full) ? full.water.bottles.length : 0;
+function bagLine(sum: SummaryInfo | null, full: LoadSummary | null): string | undefined {
+  const bottles = full && !('empty' in full) ? full.water.bottles.length : 0;
   return sum && bottles ? TK.tyreBagCardBottles(sum.bagCount, bottles, sum.carriedKg) : undefined;
 }
 function ToolsCards({ services }: { services: TyreServices }) {
@@ -97,10 +95,11 @@ function ToolsCards({ services }: { services: TyreServices }) {
   }, []);
   const host = services.host();
   const read = readStore(services.storage);
-  const entries = read.ok ? Object.entries(read.store.entries).flatMap(([key, e]) => (e.last ? [{ key, last: e.last }] : [])) : [];
-  // The plan's bike first (the tool opens on it); otherwise the newest. The bike's name is on the card, so it never passes for another's.
-  const pick = (host.planBikeId ? entries.find((e) => e.key === host.planBikeId) : undefined) ?? entries.sort((a, b) => b.last.at.localeCompare(a.last.at))[0];
-  const last: LastResult | null = pick?.last ?? null;
+  // Prefer the plan's result, then the most recent. Always name the bike it came from.
+  const entries = read.ok ? read.store.entries : {};
+  const last = (host.planBikeId ? entries[host.planBikeId]?.last : null)
+    ?? Object.values(entries).map((entry) => entry.last).filter((result) => !!result)
+      .sort((a, b) => b.at.localeCompare(a.at))[0];
   // The bag card draws the chosen bike at once: a saved bike the rider picked, the plan moving to it at the bag planner's next open
   // (owner, 7 Nov 2026). "Without a bike" moves the plan to the standard bike there (TB-PAGE-NO-BIKE): the card draws it grey, and says
   // so. A plan-only bike changes nothing there (TB-PAGE-FOLLOWS), so the card keeps the plan's bike.
@@ -117,26 +116,31 @@ function ToolsCards({ services }: { services: TyreServices }) {
   });
   return (
     <>
-      {/* With no bike at all, the typical bike's line in its place (wish 17); a plan-only bike keeps no line, as before. */}
-      <BikeLine services={services} tick={tick} none={source.bike ? null : (
-        <p class="bike-line" data-hint-line><span>{W.tyreBikeLabel}: {HN.hintToolsTypical} · <a href={bikeDetailsHref('new', 'tools')}>{HN.hintToolsAdd}</a></span></p>
-      )} />
-      {/* the bottles in the plan's cages count beside its bags (the owner's ruling of 14 Nov 2026, sweep #26) */}
-      <BagCard services={services} chosen={chosen} note={chosen === null ? TL.toolsNoBike : undefined} line={bagLine(services, source.summary)} />
-      <Card title={TK.tyreCardTitle}>
-        <p class="tool-line">{last ? TK.tyreCardLast(trimBar(last.frontBar), trimBar(last.rearBar)) : W.tyreCardNone}</p>
-        {last?.bike ? <p class="muted">{TK.tyreCardBike(last.bike)}</p> : null}
-        <a class="btn btn-primary" href="#/tools/tyre">{W.tyreCardOpen}<span class="visually-hidden"> {TK.tyreCardTitle}</span></a>
-      </Card>
+      <BagCard services={services} chosen={chosen} line={bagLine(host.summary, source.summary)}>
+        <BikeLine services={services} tick={tick} none={source.bike ? null : (
+          <p class="bike-line" data-hint-line>
+            <span>{W.tyreBikeLabel}: {HN.hintToolsTypical}</span>
+            <a href={bikeDetailsHref('new', 'tools')}>{HN.hintToolsAdd}</a>
+          </p>
+        )} />
+        {chosen === null ? <p class="muted tools-no-bike">{TL.toolsNoBike}</p> : null}
+      </BagCard>
       {[
-        { title: CL.careCardTitle, href: '#/tools/care', label: CL.careCardOpen },
-        { title: GA.advisorCardTitle, href: ADVISOR_HREF, help: GA.advisorCardLine, onClick: () => noteSeen('g') },
-        { title: FL.finderCardTitle, href: FINDER_HREF, help: FL.finderCardBody },
-        { title: LL.learnCardTitle, href: LEARN_HREF },
-      ].map(({ title, href, help, label, onClick }) => (
-        <Card key={href} title={title} help={help}>
-          <a class="btn btn-primary" href={href} onClick={onClick}>{label ?? W.tyreCardOpen}<span class="visually-hidden"> {title}</span></a>
-        </Card>
+        { title: GA.advisorCardTitle, href: ADVISOR_HREF, line: GA.advisorCardLine, onClick: () => noteSeen('g') },
+        {
+          title: TK.tyreCardTitle, href: '#/tools/tyre',
+          line: last ? TK.tyreCardLast(trimBar(last.frontBar), trimBar(last.rearBar)) : W.tyreCardNone,
+          bike: last?.bike ? TK.tyreCardBike(last.bike) : undefined,
+        },
+        { title: CL.careCardTitle, href: '#/tools/care', line: TL.toolsCare },
+        { title: FL.finderCardTitle, href: FINDER_HREF, line: FL.finderCardBody },
+        { title: LL.learnCardTitle, href: LEARN_HREF, line: TL.toolsLearn },
+      ].map(({ title, href, line, bike, onClick }) => (
+        <section key={href} class="card tool-entry">
+          <h2><a href={href} aria-label={W.tyreCardOpen + ' ' + title} onClick={onClick}>{title}</a></h2>
+          {line ? <p>{line}</p> : null}
+          {bike ? <p>{bike}</p> : null}
+        </section>
       ))}
     </>
   );

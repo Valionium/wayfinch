@@ -360,7 +360,8 @@ describe('the places seen and the "fits better" lines', () => {
     go('tools');
     await act(() => { render(<ToolsScreen services={services(memory({ 'loadcheck:bikeProfiles': '[]' }))} />, host); });
     const line = host.querySelector<HTMLElement>('.bike-line[data-hint-line]')!;
-    expect(line.textContent).toBe('Bike: a typical gravel bike · Add your bike');
+    expect(line.querySelector('span')?.textContent).toBe('Bike: a typical gravel bike');
+    expect(line.querySelector('a')?.textContent).toBe('Add your bike');
     expect(line.querySelector('a')!.getAttribute('href')).toBe('/tools/bags/#bike-details=new&back=tools');
     render(null, host);
     localStorage.setItem('loadcheck:bikeProfile', JSON.stringify(BIKE));
@@ -376,7 +377,7 @@ describe('the places seen and the "fits better" lines', () => {
     expect(none.querySelector('svg.bk')).not.toBeNull();
     expect(none.querySelector('.bk-paint')).toBeNull();
     expect(none.textContent).toBe(Y.youBikesNone);
-    expect(Y.youBikesNone).toBe('No bike yet. Add yours: its colour, tyres and bars. The Bag planner, Tyre pressure and Bike care then fit it.');
+    expect(Y.youBikesNone).toBe('Your bike helps tailor bag fit, tyre pressure and care.');
     expect([...host.querySelectorAll('a')].some((a) => a.textContent === Y.youBikeAdd)).toBe(true);
   });
 });

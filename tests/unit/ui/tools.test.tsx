@@ -31,7 +31,7 @@ test('[GA-TOOLS-CARD] Tools shows a Gear advisor card linking /tools/bags/#gear-
   expect(c!.textContent).toContain(GA.advisorCardLine);
   const link = c!.querySelector('a') as HTMLAnchorElement;
   expect(link.getAttribute('href')).toBe('/tools/bags/#gear-advisor&back=tools');
-  expect(link.textContent).toBe(`${W.tyreCardOpen} ${GA.advisorCardTitle}`);
+  expect(link.getAttribute('aria-label')).toBe(`${W.tyreCardOpen} ${GA.advisorCardTitle}`);
 });
 
 test('[GA-TOOLS-CARD] the card is in Tools\' lazy chunk only: the first screen\'s part of Tools shows no such card, and en.ts holds none of its words', async () => {
