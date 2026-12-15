@@ -134,7 +134,7 @@ export function PlanAB({ services, onRoute, ends, under }: {
   };
 
   return (
-    <div data-plan-ab>
+    <div data-plan-ab lang="en">
       <Heading><button type="button" class="btn trip-ab-toggle" aria-expanded={open} aria-controls="trip-ab-form" onClick={() => setOpen(!open)}>{TR.appAbTitle}</button></Heading>
       <div id="trip-ab-form" hidden={!open}>
         <PlaceChoice id="ab-from" label={TR.appAbFrom} services={services} chosen={picked.from} onChoose={choose('from')} />

@@ -14,6 +14,9 @@
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
+  "file_handlers": [
+    { "action": "/#/trip", "accept": { "application/gpx+xml": [".gpx"], "application/x-gpx+xml": [".gpx"] } }
+  ],
   "shortcuts": [
     { "name": "Bag planner", "url": "/tools/bags/" },
     { "name": "Tyre pressure", "url": "/#/tools/tyre" }

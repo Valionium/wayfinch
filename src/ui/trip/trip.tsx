@@ -8,6 +8,7 @@ import { shortIsoDay, W } from '../../core/wording/en.ts';
 import { onChanged } from '../../store/changed.ts';
 import { bikeSource } from '../bike/live.ts';
 import { ActionNotice } from '../card.tsx';
+import { incomingGpx } from '../nav.ts';
 import { degradedSignal, noteTripFacts } from '../degraded.ts';
 import { installOffer, promptInstall } from '../install.ts';
 import { InfoHelp } from '../info-help.tsx';
@@ -98,7 +99,7 @@ export function TripScreen({ services }: { services: TripServices }) {
   // The message after a route was added, which goes on to Get ready offline.
   const [added, setAdded] = useState<string | null>(null);
   // A GPX dropped anywhere on Trip (spec 3.8) goes to the Route step, which asks before it replaces a route (review of PR 73, I3).
-  const [dropped, setDropped] = useState<File | null>(null);
+  const [dropped, setDropped] = useState<File | 'unreadable' | null>(null);
   // The step the rider opened by a tap, whose heading takes the focus once it shows.
   const focusTo = useRef<StepName | null>(null);
   // Trip details: 0 folded, -1 opened by its own button, or the number of the Change date tap on the trip line that opened it (sweep of
@@ -109,9 +110,13 @@ export function TripScreen({ services }: { services: TripServices }) {
   const zone = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = zone.current;
-    const take = (e: Event): void => { const f = (e as CustomEvent<File>).detail; if (f) { setChosen('route'); setDropped(f); } };
-    el?.addEventListener('filedrop', take);
-    return () => el?.removeEventListener('filedrop', take);
+    const take = (file: File | 'unreadable'): void => { setChosen('route'); setDropped(file); };
+    const drop = (e: Event): void => { const file = (e as CustomEvent<File>).detail; if (file) take(file); };
+    const stop = incomingGpx.subscribe((file) => {
+      if (file) { incomingGpx.value = null; take(file); }
+    });
+    el?.addEventListener('filedrop', drop);
+    return () => { stop(); el?.removeEventListener('filedrop', drop); };
   }, []);
   useEffect(() => {
     if (!focusTo.current) return;

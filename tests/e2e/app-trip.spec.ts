@@ -152,6 +152,51 @@ test('[TRIP-GPX] a real GPX file becomes the route: figures, profile and days sh
   expect(problems).toEqual([]);
 });
 
+test('[TRIP-GPX] Android offers a document filter and a fallback, and an external GPX uses the same replacement confirmation', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 15) Chrome/145.0 Mobile Safari/537.36' });
+    type Launch = { files: { getFile: () => Promise<File> }[] };
+    const pending: Launch[] = [];
+    let consume: ((launch: Launch) => void) | undefined;
+    Object.defineProperty(window, 'launchQueue', { value: { setConsumer(fn: (launch: Launch) => void) {
+      consume = fn;
+      pending.splice(0).forEach(fn);
+    } } });
+    window.addEventListener('test-open-file', (event) => {
+      const { name, text } = (event as CustomEvent<{ name: string; text: string }>).detail;
+      const launch = { files: [{ getFile: async () => new File([text], name, { type: 'application/gpx+xml' }) }] };
+      if (consume) consume(launch);
+      else pending.push(launch);
+    });
+  });
+  app = await loadApp(page);
+  const primary = page.getByLabel('Choose a GPX file', { exact: true });
+  await expect(primary).toHaveAttribute('accept', /application\/gpx\+xml/);
+  await expect(page.getByText('A GPX file contains your exact route.')).toBeVisible();
+  await page.getByRole('button', { name: 'How do I get a GPX file?' }).click();
+  const fallback = page.getByLabel('Browse all files', { exact: true });
+  expect(await fallback.getAttribute('accept')).toBeNull();
+  await fallback.setInputFiles(await gpx('loop'));
+  await page.keyboard.press('Escape');
+  const summary = page.locator('[data-summary]');
+  await expect(summary).toContainText('Fixture: Heilbronn loop');
+
+  await page.getByRole('navigation').getByRole('link', { name: 'You' }).click();
+  await page.getByLabel('Language for GPX import').selectOption('de');
+  await page.reload();
+  await expect(page.getByLabel('Sprache für den GPX-Import')).toHaveValue('de');
+
+  const next = await gpx('heidelberg-strasbourg');
+  await page.evaluate((detail) => window.dispatchEvent(new CustomEvent('test-open-file', { detail })), { name: next.name, text: next.buffer.toString() });
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trip');
+  await expect(page.getByText('Eine GPX-Datei enthält deinen genauen Streckenverlauf.')).toBeVisible();
+  const confirm = page.getByRole('alertdialog', { name: 'Deine Strecke ersetzen?' });
+  await expect(confirm).toBeVisible();
+  await expect(summary).toContainText('Fixture: Heilbronn loop');
+  await confirm.getByRole('button', { name: 'Strecke ersetzen' }).click();
+  await expect(summary).toContainText('Fixture: Heidelberg to Strasbourg');
+});
+
 // The owner's device check of 5 November: the link opened #/you/legal, which showed only the heading "You".
 test('[TRIP-ATTRIBUTION] Licences under the route opens the licences page, in flight mode too; #/you/legal shows You at its legal links', async ({ page }) => {
   const problems = watch(page);

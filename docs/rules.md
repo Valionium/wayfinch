@@ -738,7 +738,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 
 ## App: Add a route and the summary
 
-- the 165 km fixture as a file: distance, climbing, profile, daily stages shown; same figures as planStages [TRIP-GPX]
+- the 165 km fixture as a file: distance, climbing, profile, daily stages shown; same figures as planStages. A GPX opened from another app uses the same importer and asks before replacing an existing route [TRIP-GPX]
 - each GpxError reason: its own plain message; the old route stays [TRIP-GPX-BAD]
 - a second route asks first; Cancel keeps everything [TRIP-REPLACE-ASKS]
 - §3.3's example form; heights looked up credited to Copernicus [TRIP-SUMMARY]
@@ -1342,7 +1342,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - it adds nothing to the first screen's JavaScript: at or below main's figure, 145,036 bytes gzipped (d6f88eb, merged in after the review; 145,054 at the branch point d7289d1); its confirm step, its words and the store's removal are chunks of their own (§4.5) [TRIP-REMOVE-FIRST]
 - "Get ready offline" is called "Prepare this route" wherever a rider reads it (Trip's step and button, En route's cards and their button, notes, You, the privacy page); its ids, keys and function names stay; no wording module or the privacy page says "Get ready" (§3.3) [PREP-NAME]
 - under the Prepare this route button one line says what it fetches and why; Trip's heading has "Plan before you ride" and En route's "While you ride: the next water, food, sleep and weather" under it; the Route step introduces Wayfinch's trip support, GPX for the exact route and A to B for a rough plan of a longer trip between two towns; their words are in lazy modules (§3.3) [PREP-LINE]
-- The GPX picker has a folded guide below the supported planner examples. It explains what a GPX file contains, how to export one from Komoot, the Strava website or the Ride with GPS app, where to find it on a phone, and how to select it in Wayfinch [TRIP-GPX-HELP]
+- Beside the GPX picker, say that a GPX file contains the exact route. The folded guide explains how to export one from Komoot, Strava or Ride with GPS and where to find it. Android's filtered picker has an unfiltered fallback in the guide [TRIP-GPX-HELP]
 - The Route step shows GPX import, Plan from A to B and Saved routes together, with a visible “or” before the alternatives [TRIP-ROUTE-CHOICE]
 - On a phone, tapping Prepare this route scrolls to the preparation step and respects reduced motion. Progress, missing data and the flight-mode reminder are visible. The info buttons show storage, completed steps and how the checklist is kept. After a run that saved data, a dismissible viewport notice names the saved and missing items, points to Your route and links to En route. Closing it returns focus to the preparation button [TRIP-PREP-RESULT]
 - they add nothing to the first screen's JavaScript: at or below main's figure at the branch point, 144,741 bytes gzipped (4f9cddc) (§4.5) [PREP-FIRST]

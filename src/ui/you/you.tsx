@@ -10,6 +10,7 @@ import { onChanged } from '../../store/changed.ts';
 import { Card } from '../card.tsx';
 import { useFollowing } from '../follow.ts';
 import { InfoHelp } from '../info-help.tsx';
+import { LANGUAGE_KEY, language } from '../language.ts';
 import { LegalLinks } from '../legal/links.tsx';
 import { screenSignal } from '../nav.ts';
 import type { ThemeChoice } from '../theme-apply.ts';
@@ -22,6 +23,21 @@ import { LearnCard } from './learn.tsx';
 import { RiderCards } from './rider.tsx';
 import type { YouServices, YouSnapshot } from './services.ts';
 import './you.css';
+
+function LanguageChoice() {
+  return (
+    <label class="field" lang={language.value}>
+      <span>{language.value === 'de' ? 'Sprache für den GPX-Import' : 'Language for GPX import'}</span>
+      <select value={language.value} onChange={(e) => {
+        language.value = e.currentTarget.value === 'de' ? 'de' : 'en';
+        try { localStorage.setItem(LANGUAGE_KEY, language.value); } catch { /* use it for this visit */ }
+      }}>
+        <option value="en" lang="en">English</option>
+        <option value="de" lang="de">Deutsch</option>
+      </select>
+    </label>
+  );
+}
 
 function SettingsCard({ services, snap, reload }: { services: YouServices; snap: YouSnapshot; reload: () => Promise<void> }) {
   const { settings } = snap;
@@ -38,6 +54,7 @@ function SettingsCard({ services, snap, reload }: { services: YouServices; snap:
   return (
     <Card title={Y.youSettingsTitle}>
       <div data-you-settings>
+        <LanguageChoice />
         <Choice
           name="theme" legend={Y.youThemeLegend} value={themeChoice.value} onPick={(v) => save('theme', v)}
           options={[['auto', Y.youThemeAuto], ['light', Y.youThemeLight], ['dark', Y.youThemeDark]]}

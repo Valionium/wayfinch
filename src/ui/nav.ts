@@ -19,6 +19,7 @@ export const defaultScreen = (tripRunning: boolean): ScreenName => (tripRunning 
 
 const hasWindow = typeof location !== 'undefined';
 export const screenSignal = signal<ScreenName>(screenFromHash(hasWindow ? location.hash : '', defaultScreen(false)));
+export const incomingGpx = signal<File | 'unreadable' | null>(null);
 
 export function go(name: ScreenName): void {
   screenSignal.value = name;
