@@ -52,8 +52,8 @@ test('[YOU-IMPORT-HEAD] the import has its own heading after the export, whose n
   await expect(dialog).toBeHidden();
   await help.click();
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText('The file includes rider details, trip, settings, water learning and tyre details.');
-  await expect(dialog).toContainText('Bikes, bag setups, the bag plan, positions and hilly water reports stay out of it.');
+  await expect(dialog).toContainText('The file includes your trip, rider details, settings, water learning, tyre details, bikes, bag setups and working bag plan.');
+  await expect(dialog).toContainText('Positions and hilly water reports stay on this phone.');
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(help).toBeFocused();
 });

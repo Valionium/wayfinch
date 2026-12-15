@@ -12961,7 +12961,7 @@ function storageNote(){
 }
 
 /* ---- Also delete bag planner data (spec 7.1 Contract 3; AGENTS.md "Contract for C-DELETE") ----
-   The co-pilot stores copilot:delete-request:v1 = {app, kind, v:1, id, createdAt} and opens #copilot-delete=<id>.
+   The co-pilot stores copilot:delete-request:v1 = {app, kind, v:1, id, createdAt}. You applies it in a background frame.
    Before the draft is restored, a stored valid request not applied yet removes, key by key, every loadcheck:* value
    saved before createdAt, and nothing saved later. The draft, setups and reports carry their own times. Everything
    else this page saves is stamped in loadcheck:saved-at:v1 when it is written (bikes and setups one by one); a value
@@ -14752,7 +14752,7 @@ function readImportFile(f){
   rd.onerror = () => { if($('impMsg')) $('impMsg').textContent = 'Could not read that file. Choose the JSON export again.'; };
   rd.readAsText(f);
 }
-async function importAll(text){
+async function importAll(text, backup){
   if(FREE_PLAY) return FREE_PLAY_WORDS.waits.import;
   if(typeof text !== 'string' || text.length > MAX_IMPORT_BYTES || importByteLength(text) > MAX_IMPORT_BYTES) return IMPORT_SIZE_MESSAGE;
   let d; try { d = JSON.parse(text); } catch(e){ return 'That did not parse as JSON.'; }
@@ -14767,7 +14767,7 @@ async function importAll(text){
   const draft=normalisePlan(d.draft);
   const settings=normaliseSettings(d.settings) || normaliseSettings(d.draft && d.draft.settings) ||
     (dataNumber(d.packEff,0.7,1) !== null ? {packEff:dataNumber(d.packEff,0.7,1)} : null);
-  if(!setups.length && !feedback.length && !bikeProfiles.length && !draft && !settings) return 'No setups, bike profiles, reports, working plan, or settings in there.';
+  if(!backup && !setups.length && !feedback.length && !bikeProfiles.length && !draft && !settings) return 'No setups, bike profiles, reports, working plan, or settings in there.';
   const bikeMerge=mergeImportedBikeProfiles(bikeProfiles);
   const remapBikeSnapshot=plan=>{
     if(plan?.bikeProfile && bikeMerge.remapped.has(plan.bikeProfile.id))
@@ -14806,18 +14806,20 @@ async function importAll(text){
     if(copy && !FEEDBACK.some(report => report.setupId === id)) copy.feedback=null;
   }
   SETUPS.sort((a,b) => String(b.saved||'').localeCompare(String(a.saved||'')));
-  const setupsSaved=await store.set(SETUP_KEY, SETUPS);
-  const reportsSaved=await store.set(FEEDBACK_KEY, FEEDBACK);
+  const setupsSaved=(!backup || addedSetups) ? await store.set(SETUP_KEY, SETUPS) : true;
+  const reportsSaved=(!backup || addedReports) ? await store.set(FEEDBACK_KEY, FEEDBACK) : true;
   const bikesSaved=rawBikeProfiles.length ? await bikeStoreSet(BIKE_PROFILE_KEY,BIKE_PROFILES) : true;
+  const invalid=Math.min(rawSetups.length,MAX_SAVED_SETUPS)-setups.length+rawFeedback.length-feedback.length+(d.draft && !draft ? 1 : 0)+
+    Math.min(rawBikeProfiles.length,MAX_BIKE_PROFILES)-bikeProfiles.length;
+  const bikeAtLimit=Math.max(0,rawBikeProfiles.length-MAX_BIKE_PROFILES)+bikeMerge.atLimit;
+  if(backup) return backup({draft,besideNote:readBesideNote(d.draft?.besideNote),settings,bikeIds:bikeMerge.remapped,
+    complete:setupsSaved && reportsSaved && bikesSaved && !invalid && !atLimit && !bikeAtLimit});
   IMPORTED_DRAFT = draft;
   IMPORTED_SETTINGS = settings;
   SETUP_ACTION = null;
   renderRecall();
   renderResult();
   renderBikeProfiles(false);
-  const invalid=Math.min(rawSetups.length,MAX_SAVED_SETUPS)-setups.length+rawFeedback.length-feedback.length+(d.draft && !draft ? 1 : 0)+
-    Math.min(rawBikeProfiles.length,MAX_BIKE_PROFILES)-bikeProfiles.length;
-  const bikeAtLimit=Math.max(0,rawBikeProfiles.length-MAX_BIKE_PROFILES)+bikeMerge.atLimit;
   return `Added ${addedSetups} setups and ${addedReports} reports.${rawBikeProfiles.length ? ` Added ${bikeMerge.added} bike profiles.` : ''}${bikeMerge.conflicts ? ` Kept ${bikeMerge.conflicts} changed bike profiles as imported copies; your existing bikes are preserved.` : ''}${conflicts ? ` Kept ${conflicts} changed setups as imported copies, preserving your existing versions.` : ''}${invalid ? ` Skipped ${invalid} invalid or oversized entries.` : ''}${
     atLimit ? ` Skipped ${atLimit} setups beyond the library limit of ${MAX_GENERAL_SETUPS} general and ${MAX_TRIP_SETUPS} trip setups, ${MAX_SAVED_SETUPS} in all. Your existing entries are kept.` : ''}${
     bikeAtLimit ? ` Skipped ${bikeAtLimit} bike profiles beyond the ${MAX_BIKE_PROFILES}-profile library limit. Your existing bikes are kept.` : ''}${
@@ -16524,6 +16526,17 @@ window.routeCheck = () => {
 window.applyCalibration = applyCalibration;
 
 (async () => {
+  if(backupFrame()){
+    window.wayfinchBackup=Promise.resolve({
+      exportData:exportBackup,importData:importBackup,
+      deleteData(id){
+        if(validDeleteRequest(readLocalJson(DELETE_REQUEST_KEY))?.id!==id) return false;
+        applyDeleteRequest();
+        return readLocalJson(DELETE_APPLIED_KEY)?.id===id;
+      },
+    });
+    return;
+  }
   // Contract 3: a stored delete request is applied before anything is read, so the draft is never restored first.
   if(applyDeleteRequest()){ WALKTHROUGH_SEEN=false; MAX_WEIGHT_SKIPPED=false; }
   clearStoredRiderWeight();
@@ -16573,6 +16586,47 @@ window.applyCalibration = applyCalibration;
   openFeedbackStep();
   receiveHandoff();
 })();
+
+// You uses the planner's own file readers and storage through a same-origin frame.
+async function exportBackup(){
+  const setups=await storedSetups(), bikes=await store.get(BIKE_PROFILE_KEY), saved=await store.get(DRAFT_KEY);
+  const bike=normaliseBikeProfile(await store.get(BIKE_PROFILE_CURRENT_KEY));
+  const draft=normalisePlan(saved) || (bike ? {...captureDraft(),bikeProfile:bike} : null);
+  const note=readBesideNote(saved?.besideNote);
+  const packEff=dataNumber(await store.get('loadcheck:packEff'),0.7,1);
+  return JSON.stringify({app:'load-check',version:2,setups,
+    bikeProfiles:Array.isArray(bikes) ? bikes.map(normaliseBikeProfile).filter(Boolean) : [],
+    draft:draft && note ? {...draft,besideNote:note} : draft,settings:{packEff}});
+}
+async function importBackup(text,chosenBike){
+  if(pendingBackupDelete()) return {complete:false};
+  SETUPS=await storedSetups();
+  const reports=await store.get(FEEDBACK_KEY);
+  FEEDBACK=Array.isArray(reports) ? reports.map(normaliseReport).filter(Boolean) : [];
+  await loadBikeProfileData();
+  await store.get(DRAFT_KEY);
+  const result=await importAll(text,async ({draft,besideNote,settings,bikeIds,complete})=>{
+    if(foreignDraft() || deletedSinceLoad()) return {complete:false};
+    const bikeId=bikeIds.get(chosenBike) ?? chosenBike;
+    const savedSettings=!settings || !Object.hasOwn(settings,'packEff') || await store.set('loadcheck:packEff',settings.packEff);
+    if(!draft) return {complete:complete && savedSettings,bikeId};
+    if(!restorePlan({...draft,besideNote},true,false)) return {complete:false};
+    S.packEff=settings?.packEff ?? null;
+    DRAFT_READY=true;
+    await flushDraft();
+    const bikeSaved=await BIKE_PROFILE_WRITES;
+    return {complete:complete && savedSettings && bikeSaved && DRAFT_SAVE_STATUS.state==='saved',bikeId};
+  });
+  return dataObject(result) ? result : {complete:false};
+}
+function pendingBackupDelete(){
+  const request=validDeleteRequest(readLocalJson(DELETE_REQUEST_KEY));
+  return request && readLocalJson(DELETE_APPLIED_KEY)?.id!==request.id;
+}
+function backupFrame(){
+  try { return location.hash==='#wayfinch-backup' && parent!==window && parent.location.origin===location.origin; }
+  catch(e){ return false; }
+}
 
 window.addEventListener('hashchange', openFeedbackStep);
 followThemeChoice();

@@ -82,6 +82,45 @@ test('[C-DELETE-FRAGMENT] #copilot-delete= with no stored request deletes nothin
   for (const [k, v] of Object.entries(kept)) if (!['loadcheck:summary:v1', 'loadcheck:saved-at:v1'].includes(k)) expect(await page.evaluate((key) => localStorage.getItem(key), k), k).toBe(v);
 });
 
+test('[YOU-EXPORT-UI] You backs up and restores bike details, saved setups and the working bags after background deletion', async ({ page }, testInfo) => {
+  await plannerWithPlan(page);
+  await page.evaluate(`(async () => {
+    S.bikeProfile = normaliseBikeProfile({id:'bike_e2e',name:'Tourer',brakes:'hydraulic-disc',frontTyre:'42-622',look:{colour:'#123456'}});
+    await bikeStoreSet('loadcheck:bikeProfiles',[S.bikeProfile]);
+    await persistBikeProfileSelection();
+    const setup=normaliseSetup({...captureDraft(),id:'setup_e2e',name:'Weekend',kind:'general',
+      predicted:{mounted:32,kit:22,spare:10,spilled:0,kg:5}});
+    await store.set('loadcheck:setups',[setup]);
+    await flushDraft();
+  })()`);
+  await openFresh(page, '/#/you');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export my data' }).click();
+  const file = testInfo.outputPath('backup.json');
+  await (await download).saveAs(file);
+  const backup = JSON.parse(readFileSync(file, 'utf8'));
+  expect(backup.bagPlanner.bikeProfiles[0]).toMatchObject({ name: 'Tourer', brakes: 'hydraulic-disc', frontTyre: '42-622', look: { colour: '#123456' } });
+  expect(backup.bagPlanner.setups[0].name).toBe('Weekend');
+  expect(backup.bagPlanner.draft.bags).toHaveLength(3);
+
+  await page.getByRole('button', { name: 'Delete Wayfinch data from this phone' }).click();
+  await page.getByRole('checkbox', { name: 'Also delete bag planner data' }).check();
+  await page.getByRole('button', { name: 'Delete now', exact: true }).click();
+  await expect(page.getByText('Deleted from this phone.')).toBeVisible();
+  await expect(page).toHaveURL(/#\/you$/);
+  expect(await page.evaluate(() => localStorage.getItem('loadcheck:bikeProfiles'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('loadcheck:draft'))).toBeNull();
+
+  await page.getByLabel('Choose a saved Wayfinch file').setInputFiles(file);
+  await page.getByRole('button', { name: 'Import this file' }).click();
+  await expect(page.locator('[data-imported]')).toContainText('Imported.');
+  await expect(page.getByText('Tourer', { exact: true }).first()).toBeVisible();
+  await openFresh(page, '/tools/bags/');
+  await ready(page);
+  const restored = await page.evaluate('({bike:S.bikeProfile,bags:S.bags,setups:SETUPS.map(({name})=>name)})');
+  expect(restored).toMatchObject({ bike: { name: 'Tourer', brakes: 'hydraulic-disc', frontTyre: '42-622', look: { colour: '#123456' } }, setups: ['Weekend'], bags: backup.bagPlanner.draft.bags });
+});
+
 /** What the emergency switch leaves behind (tools/emergency-worker.js): no registration and none of the site's caches. Data stays. */
 async function switchedOff(page: Page): Promise<void> {
   await page.evaluate(async () => {

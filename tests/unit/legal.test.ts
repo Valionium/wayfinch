@@ -239,7 +239,7 @@ describe('the legal pages on a phone: only markup and style changed', () => {
   // Taken from the files as they were on 6 November 2026, before the phone fixes (body text, whitespace single-spaced). The three
   // pages' wording must not change by a character in that work. When the owner edits the wording, replace the hash with the new one.
   const TEXT_HASH: Record<string, string> = {
-    privacy: '09607ea939ef9aa629b545fcae1b2e696d8471f0f1eac9d4199a9d1f11358840',
+    privacy: '0c89455ea0dca1e1697c061207891b5159e6601dfe880ff69d8eabb34871b32f', // Owner-approved backup wording, 15 December 2026.
     licences: 'e046795857c1368139c9261c051a94bd34b73442c0d1dc401835d345810c8b4f',
     imprint: '600d647d43c99cc6ad200f4e0f65adaadbcd723980b9b947d2a87df61e9cc064',
   };

@@ -24,6 +24,7 @@ import { loadRiderKg, riderKg } from '../../../src/ui/rider-kg.ts';
 import { browserTripServices } from '../../../src/ui/trip/services.ts';
 import { TripScreen } from '../../../src/ui/trip/trip.tsx';
 import { browserYouServices } from '../../../src/ui/you/services.ts';
+import type { BagBackup } from '../../../src/ui/you/bag-backup.ts';
 import type { YouServices } from '../../../src/ui/you/services.ts';
 import { YouScreen } from '../../../src/ui/you/you.tsx';
 import { flatRoute, pointAtKm, testTrip } from '../../fixtures/build.ts';
@@ -56,11 +57,17 @@ async function until(check: () => boolean, what: string, ms = 20_000): Promise<v
   }
 }
 const text = () => host.textContent ?? '';
-const went: string[] = [];
+const deleteRequests: string[] = [];
 const saved: { name: string; text: string }[] = [];
 
+const bagPlanner: BagBackup = {
+  exportData: async () => JSON.stringify({ app: 'load-check', version: 2, bikeProfiles: JSON.parse(localStorage.getItem('loadcheck:bikeProfiles') ?? '[]') }),
+  importData: async () => ({ complete: true }),
+  deleteData: (id) => { deleteRequests.push(id); return false; },
+};
+
 function services(over: Partial<YouServices> = {}): YouServices {
-  return { ...browserYouServices(() => NOW, (href) => { went.push(href); }), save: (name, content) => { saved.push({ name, text: content }); }, ...over };
+  return { ...browserYouServices(() => NOW, async (use) => use(bagPlanner)), save: (name, content) => { saved.push({ name, text: content }); }, ...over };
 }
 
 async function show(svc: YouServices = services()): Promise<YouServices> {
@@ -387,7 +394,7 @@ describe('Export and import (spec sections 3.5 and 4.4)', () => {
     await vi.waitFor(async () => { expect((await readProfile()).thirst).toBe('more'); expect((await readProfile()).weightKg).toBe(82); }, { timeout: 20_000 });
   }
 
-  test('[YOU-EXPORT-UI] export hands a file to the browser, with the rider\'s own data and none of the bag planner\'s', async () => {
+  test('[YOU-EXPORT-UI] export hands a file with rider details and the Bag planner backup to the browser', async () => {
     saved.length = 0;
     putBikes(bikes[0]!.id);
     await fullPhone();
@@ -398,7 +405,7 @@ describe('Export and import (spec sections 3.5 and 4.4)', () => {
     const file = JSON.parse(saved[0]!.text) as { app: string; kind: string; profile: { weightKg: number }; trip: { route: { name: string } } };
     expect(file).toMatchObject({ app: 'copilot', kind: 'export', profile: { weightKg: 82 } });
     expect(saved[0]!.text).not.toContain('loadcheck');
-    expect(saved[0]!.text).not.toContain(bikes[0]!.name);
+    expect(file).toMatchObject({ bagPlanner: { bikeProfiles: bikes } });
   });
 
   test('[YOU-EXPORT-UI] import shows what arrives first; Import brings it in, and a route new to this phone asks Trip for Get ready', async () => {
@@ -481,7 +488,7 @@ describe('Delete (spec section 3.5, Contract 3)', () => {
   });
 
   test('[YOU-DELETE-UI] Delete now removes the co-pilot\'s data and leaves the bag planner\'s, and sends no request', async () => {
-    went.length = 0;
+    deleteRequests.length = 0;
     putBikes(bikes[0]!.id);
     await saveTrip(testTrip());
     await show();
@@ -490,7 +497,7 @@ describe('Delete (spec section 3.5, Contract 3)', () => {
     await click(button(Y.youDeleteConfirm));
     await until(() => text().includes(Y.youDeleted), 'the deletion');
     expect(localStorage.getItem('copilot:delete-request:v1')).toBeNull();
-    expect(went).toEqual([]);
+    expect(deleteRequests).toEqual([]);
     expect(localStorage.getItem('loadcheck:bikeProfiles')).not.toBeNull();
     await until(() => field('you-weight').value === '', 'the screen to show the deleted weight');
     expect(riderKg()).toBeNull();
@@ -498,8 +505,8 @@ describe('Delete (spec section 3.5, Contract 3)', () => {
     expect((await readProfile()).weightKg).toBeNull();
   });
 
-  test('[YOU-DELETE-UI] "Also delete bag planner data" stores copilot:delete-request:v1, opens the bag planner with its id, and shows the pending line until it is applied', async () => {
-    went.length = 0;
+  test('[YOU-DELETE-UI] a background deletion that could not finish leaves a pending request and a fallback link in You', async () => {
+    deleteRequests.length = 0;
     putBikes(bikes[0]!.id);
     await show();
     await click(button(Y.youDelete));
@@ -511,7 +518,8 @@ describe('Delete (spec section 3.5, Contract 3)', () => {
     expect(request).toMatchObject({ app: 'copilot', kind: 'delete-request', v: 1 });
     expect(request.id).toMatch(/^[0-9a-f]{32}$/);
     expect(Number.isFinite(Date.parse(request.createdAt))).toBe(true);
-    expect(went).toEqual([`/tools/bags/#copilot-delete=${request.id}`]);
+    expect(deleteRequests).toEqual([request.id]);
+    expect(text()).not.toContain(Y.youDeleted);
     expect(host.querySelector('[data-bags-pending]')!.textContent).toContain(Y.youBagsPending);
     expect(host.querySelector<HTMLAnchorElement>('[data-bags-pending] a')!.getAttribute('href')).toBe(`/tools/bags/#copilot-delete=${request.id}`);
     // The bag planner has not applied it yet, so its data is still here (this app never writes a loadcheck key).
@@ -701,7 +709,7 @@ describe("Flat or hilly? on the post-ride report (owner ruling small)", () => {
 
   test("[YOU-TERRAIN] the export note and the empty-rides line of the import preview both say that hilly reports stay on this phone, and a hilly result shows no caution and no schedule", async () => {
     await show();
-    expect(text()).toContain('hilly water reports stay out of it');
+    expect(text()).toContain('hilly water reports stay on this phone');
     expect(Y.youImportRides(0)).toContain('hilly reports stay on this phone');
     await click(button(Y.youRideOpen));
     await type(field('ride-hours'), '5');
