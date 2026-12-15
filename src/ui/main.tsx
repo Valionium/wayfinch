@@ -3,7 +3,6 @@ import { render } from 'preact';
 import './theme.css';
 import { App } from './app.tsx';
 import { watchDegraded } from './degraded.ts';
-import { startAutoWeather } from './auto-weather.ts';
 import { loadRiderKg, reloadRiderKg } from './rider-kg.ts';
 import { onChanged } from '../store/changed.ts';
 import { readLocalSettings } from '../store/settings-local.ts';
@@ -30,8 +29,7 @@ void watchDegraded({
   online: () => navigator.onLine,
   addOnlineListener: (cb) => { window.addEventListener('online', cb); window.addEventListener('offline', cb); },
 });
-startAutoWeather();
-// After the first screen: the one theme's rule, what the page missed while away, and the handoff's cleanup (page-return.ts).
+// After the first screen: the theme rule, returning to the page, weather refresh and handoff cleanup.
 void import('./page-return.ts');
 void openOnFirstScreen(browserTripServices(), location.hash.replace(/^#\/?/, '') !== '');
 // Only a --test-hooks build has this; in any other the condition is false and the hook is not built in.

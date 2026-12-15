@@ -1,9 +1,10 @@
 // The app's shell: the update bar, the current screen and the four tabs (spec section 3.1).
 // The screens are placeholders until their groups arrive; the shell already opens on Trip when no trip runs.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { FunctionComponent } from 'preact';
 import { W } from '../core/wording/en.ts';
 import { AheadScreen } from './ahead/ahead.tsx';
+import { trackHeight } from './bar-h.ts';
 import { browserAhead, browserDeps } from './shell-actions.ts';
 import { browserServices } from '../tools/tyre/services.ts';
 import { lazy } from './lazy.tsx';
@@ -96,9 +97,14 @@ function Screen({ name }: { name: ScreenName }) {
 }
 
 function UpdateBar({ updater }: { updater: Updater }) {
-  if (!updater.ready.value) return null;
+  const ready = updater.ready.value;
+  const bar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (ready && bar.current) return trackHeight(bar.current);
+  }, [ready]);
+  if (!ready) return null;
   return (
-    <div class="update-bar" ref={(el) => { if (el) void import('./bar-h.ts').then((m) => m.trackHeight(el)); }}>
+    <div class="update-bar" ref={bar}>
       <button type="button" class="btn btn-primary" onClick={updater.apply}>{W.appUpdateReady}</button>
       {updater.note.value && <p role="status">{updater.note.value}</p>}
     </div>
