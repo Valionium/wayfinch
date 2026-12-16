@@ -597,6 +597,7 @@ describe('What an import says before it replaces (review of PR 37)', () => {
   test('[YOU-EXPORT-UI] a file with a dated section older than the phone\'s, or none, is called older or undated; the same data needs no confirm', async () => {
     await show();
     await type(field('you-weight'), '82');
+    await vi.waitFor(async () => { expect((await readProfile()).weightKg).toBe(82); }, { timeout: 20_000 });
     const mine = JSON.parse(await exported()) as { profile: { updatedAt: string | null } };
     const older = JSON.parse(JSON.stringify(mine)) as typeof mine;
     older.profile.updatedAt = '2026-06-03T10:00:00.000Z';
