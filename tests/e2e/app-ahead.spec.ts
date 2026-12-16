@@ -473,6 +473,31 @@ test('[AH-FOOD-AVAILABILITY-DE] German Food explains a missing departure date of
   await expect(food).toHaveAttribute('lang', 'de');
 });
 
+test('[AH-SLEEP-AVAILABILITY-DE] German Sleep distinguishes missing place data from no mapped open accommodation offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  const inputs = rainyStop();
+  await page.clock.install({ time: inputs.now });
+  app = await loadApp(page, { launch: true, testHooks: true });
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await drawCase(page, inputs);
+  await page.locator('.ah-cards > summary').click();
+  const selector = '[data-card="sleep"] .ah-toggle';
+  const sleep = page.locator(selector);
+  await expect(sleep).toContainText('Camping Rheinaue');
+  await expect(sleep).toHaveAttribute('lang', 'en');
+  await drawCase(page, rainyStop({ spots: [] }), selector);
+  await expect(sleep).toHaveText('Hier ist kein geöffneter Schlafplatz verzeichnet');
+  await expect(sleep).toHaveAttribute('lang', 'de');
+  await drawCase(page, rainyStop({ spots: [], savedKm: [] }), selector);
+  await expect(sleep).toHaveText('Hier sind keine Ortsdaten gespeichert');
+  await expect(sleep).toHaveAttribute('lang', 'de');
+});
+
 /** Where the strip's line, track, marker, icons and bands are on the page. */
 const stripGeometry = (page: Page) => page.evaluate(() => {
   const box = (el: Element) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; };

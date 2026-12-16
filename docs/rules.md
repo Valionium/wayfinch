@@ -815,6 +815,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - Update weather runs refreshWeather('tap'); messages as Task 11; offline message [AH-WEATHER-UPDATE]
 - With German selected, Daylight’s arrival headline uses the same stage distance, rounded arrival time and sunlight judgement as the English headline, including offline [AH-DAYLIGHT-ARRIVAL-DE]
 - With German selected, Food’s fixed availability and missing-data headings are in German offline. Headings without a German translation keep their English language tag [AH-FOOD-AVAILABILITY-DE]
+- With German selected, Sleep’s fixed availability and missing-data headings are in German offline. Headings without a German translation keep their English language tag [AH-SLEEP-AVAILABILITY-DE]
 - The weather headline follows the selected language. German uses the same storm and rain windows, route distances, times, forecast limits and status as English [WX-HEADLINE-DE]
 - the button appears when offersPlanTomorrow, and Back to today undoes it; on the last stage, with no ride tomorrow, Back to today still stands at the top and in the Daylight card, with the focus as on any other planned day [AH-PLAN-TOMORROW]
 - a stored flatKph out of range (old data): every affected card reads "can't be worked out", no thrown error, Emergency stands; shell shows the settings link [AH-BAD-SPEED]
