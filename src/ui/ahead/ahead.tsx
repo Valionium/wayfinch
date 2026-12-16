@@ -11,7 +11,6 @@ import { ChipPanel, ChipRow, CHIP_ORDER } from './chips.tsx';
 import { EmergencyPanel } from './emergency.tsx';
 import type { ChipKey } from './chips.tsx';
 import { PositionControls, PositionLine } from './position-line.tsx';
-import { ShareSheet } from './share-sheet.tsx';
 import { RouteStrip } from './strip.tsx';
 import { fillText, useGermanTripText } from '../language.ts';
 import { lazy } from '../lazy.tsx';
@@ -20,6 +19,7 @@ import './ahead.css';
 
 // The top card's button and progress before Get ready offline: a chunk only a rider without it loads (AH-BEFORE-READY).
 const NeedReady = lazy(() => import('./need-ready.tsx').then((m) => m.NeedReady));
+const ProgressShare = lazy(() => import('./progress-share.tsx').then((m) => m.ProgressShare));
 
 // The subtitle and empty-state help load with the tab heading. Neither blocks the route or emergency actions.
 const AheadSubtitle = lazy(() => import('../tab-top.tsx').then((m) => m.AheadSubtitle), () => null);
@@ -77,6 +77,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   }, [open]);
   const [chip, setChip] = useState<ChipKey | null>(null);
   const [sharing, setSharing] = useState(false);
+  const shareFrom = useRef<HTMLButtonElement | null>(null);
   // Folded at every width, as on a phone (the owner's ruling of 14 Nov 2026, sweep item 23); on a computer no position is asked for (spec 9.2).
   const rail = railSignal.value;
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -153,11 +154,13 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
       <div class="ah-main">
         {v.beforeReady ? need : null}
         {v.notice ? <p class="notice" role="status">{v.notice}</p> : null}
-        <PositionLine v={v} line={german && v.readout ? german.positionLine(v.readout) : s.positionLine} say={say} lang={lang} onShare={() => { actions.freshen(); setSharing(true); }} />
+        <PositionLine v={v} line={german && v.readout ? german.positionLine(v.readout) : s.positionLine} say={say} lang={lang}
+          onShare={(button) => { shareFrom.current = button; actions.freshen(); setSharing(true); }} />
         {sharing && s.shareText !== null ? (
-          <ShareSheet
-            id="progress" title={W.appAheadShare} text={s.shareText} mapText={s.shareMapText} mapLink={v.mapLink} old={v.shareOld}
-            canShare={v.canShare} actions={actions} onClose={() => setSharing(false)}
+          <ProgressShare
+            text={s.shareText} mapText={s.shareMapText} mapLink={v.mapLink} old={v.shareOld}
+            copy={copy} age={german?.saved.words} canShare={v.canShare} actions={actions}
+            onClose={() => { setSharing(false); shareFrom.current?.focus(); }}
           />
         ) : null}
         <PositionControls v={v} actions={actions} say={say} lang={lang} pickerOpen={pickerOpen} onPicker={setPicker} pickerUse={pickerUse} onPickerUsed={pickerUsed} onFixKept={fixKept} rail={rail} />
