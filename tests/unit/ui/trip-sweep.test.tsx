@@ -7,6 +7,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { W } from '../../../src/core/wording/en.ts';
+import { HO } from '../../../src/core/wording/en-handoff.ts';
 import { TF } from '../../../src/core/wording/en-trip-fields.ts';
 import type { StepName, StepReport } from '../../../src/data/prepare.ts';
 import { clearCopies } from '../../../src/store/changed.ts';
@@ -129,8 +130,8 @@ describe('Bags shows a bag plan (sweep #5)', () => {
     expect(step('bags').textContent).not.toContain(W.appTripBagsLater);
     await click(buttonIn(step('bags'), W.appTripStepChange));
     expect(openSteps()).toEqual(['bags']);
-    await until(() => step('bags').textContent?.includes(W.appHandoffButton) === true, 'the packing action');
-    expect(step('bags').textContent).toContain(W.appHandoffButton);
+    await until(() => step('bags').textContent?.includes(HO.appHandoffButton) === true, 'the packing action');
+    expect(step('bags').textContent).toContain(HO.appHandoffButton);
     // Prepared: Bags is done too, so Go is the step to do.
     const trip = (await readTrip())!;
     await savePrepared(trip.route.id, { at: NOW, steps: allOk(), build: { id: 'b', builtAt: '2026-10-28', countries: {} }, forecastFetchedAt: null, baselineYears: null });

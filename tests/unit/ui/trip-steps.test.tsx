@@ -12,6 +12,7 @@ import { BD } from '../../../src/core/wording/en-beds.ts';
 import { pointAtRouteKm } from '../../../src/core/geo/project.ts';
 import { placeAt } from '../../fixtures/places.ts';
 import { showKm } from '../../../src/core/wording/en.ts';
+import { HO } from '../../../src/core/wording/en-handoff.ts';
 import { appTripProgress, appTripStepPlaces } from '../../../src/core/wording/en-trip.ts';
 import { W } from '../../../src/core/wording/en.ts';
 import { TF } from '../../../src/core/wording/en-trip-fields.ts';
@@ -150,8 +151,8 @@ describe('Trip as four steps (guided Trip design §2.2)', () => {
     // The order is a suggestion: Bags opens before Prepare this route.
     await click(buttonIn(step('bags'), W.appTripStepBags));
     expect(openSteps()).toEqual(['bags']);
-    await until(() => step('bags').textContent?.includes(W.appHandoffButton) === true, 'the packing action');
-    expect(step('bags').textContent).toContain(W.appHandoffButton);
+    await until(() => step('bags').textContent?.includes(HO.appHandoffButton) === true, 'the packing action');
+    expect(step('bags').textContent).toContain(HO.appHandoffButton);
     const full = [...step('bags').querySelectorAll('a')].find((a) => a.textContent === W.appTripOpenBagPlanner)!;
     expect(full.getAttribute('href')).toBe('/tools/bags/');
     expect(step('getready').querySelector('[data-getready]')).toBeNull();
