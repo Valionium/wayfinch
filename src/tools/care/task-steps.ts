@@ -17,6 +17,7 @@ export const cachedCareSupplies = (id: string): CareTaskSupplies | null => taskS
 
 function isTaskSupplies(item: CareTaskSupplies | undefined): item is CareTaskSupplies {
   return typeof item?.signs === 'string' && typeof item.tools === 'string'
+    && (item.why === undefined || (typeof item.why === 'string' && item.why.trim() !== ''))
     && (item.minutes === null || (Array.isArray(item.minutes) && item.minutes.length === 2 && item.minutes.every(Number.isFinite)));
 }
 

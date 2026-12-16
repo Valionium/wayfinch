@@ -591,11 +591,16 @@ test('[BC-OFFLINE-SEARCH] all Bike care aliases are in a precached data file out
 });
 
 test('[BC-OFFLINE-SUPPLIES] routine materials are in the precached instructions and outside JavaScript', () => {
-  const phrase = 'brake cleaner, clean rag, clean gloves';
+  const phrases = ['brake cleaner, clean rag, clean gloves', "wrong oil or overfill can damage the hub"];
   const all = files(on).filter((f) => f.startsWith('assets/'));
   const words = all.filter((f) => /^assets\/en-care-steps-[\w-]+\.json$/.test(f));
   expect(words).toHaveLength(1);
-  expect(text(on, words[0]!)).toContain(phrase);
+  const instructions = text(on, words[0]!);
+  const scripts = all.filter((f) => f.endsWith('.js')).map((f) => text(on, f)).join('\n');
   expect(buildJson(on).files).toHaveProperty([`/${words[0]}`]);
-  expect(all.filter((f) => f.endsWith('.js') && text(on, f).includes(phrase))).toEqual([]);
+  for (const phrase of phrases) {
+    expect(instructions).toContain(phrase);
+    expect(scripts).not.toContain(phrase);
+  }
+  expect(scripts).toContain('do not open the motor or battery');
 });

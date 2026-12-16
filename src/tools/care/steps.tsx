@@ -24,7 +24,7 @@ export const ALL_STEPS_KEY = 'copilot:careAllSteps:v1';
 
 export type StepSource =
   | { kind: 'road'; item: RoadCardOverview & { steps?: string[] } }
-  | { kind: 'task'; item: CareTaskOverview & Partial<CareTaskSupplies> & { steps?: string[]; note?: string | null } };
+  | { kind: 'task'; item: CareTaskOverview & Partial<Omit<CareTaskSupplies, 'why'>> & { steps?: string[]; note?: string | null } };
 
 const readAll = (): boolean => { try { return localStorage.getItem(ALL_STEPS_KEY) === '1'; } catch { return false; } };
 const writeAll = (on: boolean): void => { try { localStorage.setItem(ALL_STEPS_KEY, on ? '1' : '0'); } catch { /* storage blocked: this visit only */ } };
@@ -85,7 +85,7 @@ function Before({ source, say, supplies }: { source: StepSource; say: Translate;
       {supplies ? <p><strong>{say(C.careSigns)}:</strong> <span lang="en">{supplies.signs}</span></p> : null}
       {t.alsoWet ? <p lang="en">{C.careAlsoWet}</p> : null}
       {supplies ? <p><strong>{say(C.careTools)}:</strong> <span lang="en">{supplies.tools}{supplies.minutes ? ` · ${C.careTime(supplies.minutes[0], supplies.minutes[1])}` : ''}</span></p> : null}
-      <p><strong>{say(C.careWho)}:</strong> <span lang="en">{t.why ?? WHO_LABEL[t.who]}</span></p>
+      <p><strong>{say(C.careWho)}:</strong> <span lang="en">{t.why ?? supplies?.why ?? WHO_LABEL[t.who]}</span></p>
     </>
   );
 }

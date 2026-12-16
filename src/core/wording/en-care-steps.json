@@ -521,7 +521,8 @@
       "minutes": [
         3,
         3
-      ]
+      ],
+      "why": "Yourself to check; replace yourself or a shop"
     },
     "brakes-pads-disc": {
       "signs": "squeal, grinding noise, weak braking, lever pulls far, about 1.5 mm of pad left",
@@ -601,7 +602,8 @@
       "minutes": [
         5,
         5
-      ]
+      ],
+      "why": "Yourself to check; shop to replace"
     },
     "ebike-battery-care": {
       "signs": "range is falling; battery warm or swollen; long storage coming",
@@ -630,7 +632,8 @@
       "minutes": [
         10,
         10
-      ]
+      ],
+      "why": "Yourself or shop"
     },
     "wheels-hubs-check": {
       "signs": "rough or grinding wheel, side play at the axle, oil spots at the hub",
@@ -659,7 +662,8 @@
     "susp-lowers-service": {
       "signs": "fork feels gritty, leaks oil, or has 50+ hours",
       "tools": "shop tools",
-      "minutes": null
+      "minutes": null,
+      "why": "Shop (needs fork tools, correct oil and seals)"
     },
     "gears-hub-oil": {
       "signs": "gears slip, stiff shifting, or the interval is up",
@@ -667,7 +671,8 @@
       "minutes": [
         30,
         30
-      ]
+      ],
+      "why": "Yourself with the maker's kit, or a shop (wrong oil or overfill can damage the hub)"
     },
     "gears-cables-replace": {
       "signs": "sticky shifting that cleaning does not fix; rust or fraying",
@@ -675,17 +680,20 @@
       "minutes": [
         40,
         40
-      ]
+      ],
+      "why": "Yourself or shop"
     },
     "susp-fork-service": {
       "signs": "100-200 riding hours, or 6 months",
       "tools": "shop tools",
-      "minutes": null
+      "minutes": null,
+      "why": "Shop (needs tools, oil and seal kits)"
     },
     "susp-shock-service": {
       "signs": "20 riding hours, 50-200 riding hours by part, or 6 months",
       "tools": "shop tools",
-      "minutes": null
+      "minutes": null,
+      "why": "Yourself to check every 20 h; shop to service"
     },
     "ebike-service": {
       "signs": "error codes, range drop, or the dealer's date has come",
@@ -756,7 +764,8 @@
       "minutes": [
         20,
         20
-      ]
+      ],
+      "why": "Yourself or shop"
     },
     "chain-deep-clean": {
       "signs": "gritty chain, rear gears caked, sticky shifting",
@@ -772,12 +781,14 @@
       "minutes": [
         15,
         15
-      ]
+      ],
+      "why": "Yourself or shop"
     },
     "gears-electronic-adjust": {
       "signs": "slow shift, noise, skips between gears, or a shifter does nothing",
       "tools": "charger, the maker's app",
-      "minutes": null
+      "minutes": null,
+      "why": "Yourself or shop"
     },
     "wheels-wobble": {
       "signs": "rim hits the brake or frame; wheel is bent",
@@ -803,7 +814,8 @@
     "ebike-range-drop": {
       "signs": "range falls, power cuts, or battery warm",
       "tools": "charger",
-      "minutes": null
+      "minutes": null,
+      "why": "Shop (battery test needs maker tools)"
     }
   }
 }
