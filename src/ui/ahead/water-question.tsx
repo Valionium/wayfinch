@@ -5,6 +5,7 @@ import type { TargetedInputEvent } from 'preact';
 import { parseDecimal } from '../../core/number.ts';
 import { W } from '../../core/wording/en.ts';
 import { WE } from '../../core/wording/en-water-entry.ts';
+import { ActionNotice } from '../card.tsx';
 import type { LocalizedWords } from '../language.ts';
 import type { AheadActions } from './actions.ts';
 
@@ -55,7 +56,7 @@ export function WaterQuestion({ stillAboutL, actions, quick = false, copy: { say
           <button type="button" class="btn" onClick={fromCustom}>{say(WE.appAheadWaterSet)}</button>
         </div>}
       </fieldset>
-      {problem ? <p class="field-problem" role="alert" id="ah-water-error">{say(problem)}</p> : null}
+      {problem ? <p class="field-problem" role="alert" id="ah-water-error">{say(problem)}{problem === W.appStoreNotKept ? <ActionNotice text={say(problem)} error /> : null}</p> : null}
     </div>
   );
 }

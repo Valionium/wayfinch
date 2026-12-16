@@ -56,8 +56,8 @@ export default defineConfig({
             { name: 'ride-forms', test: /[/\\](?:ui[/\\]ahead[/\\](?:manual-picker|progress-share|water-question)|core[/\\]wording[/\\]en-position-picker)\.tsx?$/ },
             // The route summary and the stop planner both use the overnight search and stage boundaries.
             { name: 'trip-stages', test: /[/\\]core[/\\](?:engines[/\\]day-beds|route[/\\]day-stops)\.ts$/ },
-            // The GPX picker, saved routes and A-to-B form open together in Trip's Route step.
-            { name: 'trip-route', test: /[/\\](?:ui[/\\]trip[/\\](?:add-route\.tsx|plan\.tsx|read-gpx\.ts)|store[/\\]saved-routes\.ts)$/ },
+            // Keep the Route step’s GPX picker, saved routes, A-to-B form and missing-height support together.
+            { name: 'trip-route', test: /[/\\](?:ui[/\\]trip[/\\](?:add-route\.tsx|plan\.tsx|read-gpx\.ts)|store[/\\]saved-routes\.ts|data[/\\]heights\.ts)$/ },
           ],
         },
       },
