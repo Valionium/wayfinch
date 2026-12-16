@@ -4,7 +4,7 @@
 import type { BikeRecord } from '../../core/bike/normalise.ts';
 import type { EmergencyCard } from '../../core/engines/emergency.ts';
 import type { Km } from '../../core/types.ts';
-import type { Screen } from '../../core/screen/screen.ts';
+import type { PositionReadout, Screen } from '../../core/screen/screen.ts';
 import type { Prepare } from '../trip/run.tsx';
 
 /** What the last tap on Update position (or the manual picker) led to. Texts are the wording file's, set by the shell. */
@@ -49,6 +49,7 @@ export type AheadTrip = {
   beforeReady: boolean;
   /** The prepared route starts today in its start zone, and the rider has not yet set a position. */
   departureChecklist: boolean;
+  readout: PositionReadout | null;
   /** The steps the last Get ready offline did not save, with their reasons: the top card names them (review of PR 73, I2). */
   failedSteps: { step: string; ok: boolean; note: string | null }[];
 };
