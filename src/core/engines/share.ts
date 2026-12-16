@@ -18,6 +18,14 @@ export type ShareFacts = {
   addMapLink: boolean; now: Date; routeZones: ZoneSpan[]; planTomorrow?: PlanTomorrow | null;
 };
 
+type ProgressKey = Exclude<Extract<keyof typeof W, `shareProgress${string}`>, 'shareProgressMap'>;
+export type ProgressWording = Pick<typeof W, ProgressKey> & {
+  stamp?: (at: Date, zone: string) => string;
+  shortDay?: typeof shortIsoDay;
+  about?: typeof formatAbout;
+  mapLabel?: string;
+};
+
 const SETTLEMENT_KM = 5;
 const CLAIM_KM = 3;
 const EPS = 1e-9;
@@ -50,14 +58,14 @@ export function townNear(places: Place[], matches: RouteMatch[], km: Km): string
 }
 
 type Quality = { prefix: 'at' | 'around' | 'near'; tail: string; inner: string };
-function qualityOf(p: Position): Quality {
+function qualityOf(p: Position, words: ProgressWording): Quality {
   // A distance or accuracy that is no number cannot show the position is on the route: it reads approximate.
   const unreadable = !Number.isFinite(p.offRouteM) || !Number.isFinite(p.accuracyM);
   const off = !unreadable && isOffRoute(p);
   const approximate = unreadable || (p.source !== 'manual' && p.approximate);
-  if (off && approximate) return { prefix: 'near', tail: W.shareProgressTailOffApproximate, inner: W.shareProgressInnerOffApproximate };
-  if (off) return { prefix: 'near', tail: W.shareProgressTailOff, inner: W.shareProgressInnerOff };
-  if (approximate) return { prefix: 'around', tail: W.shareProgressTailApproximate, inner: W.shareProgressInnerApproximate };
+  if (off && approximate) return { prefix: 'near', tail: words.shareProgressTailOffApproximate, inner: words.shareProgressInnerOffApproximate };
+  if (off) return { prefix: 'near', tail: words.shareProgressTailOff, inner: words.shareProgressInnerOff };
+  if (approximate) return { prefix: 'around', tail: words.shareProgressTailApproximate, inner: words.shareProgressInnerApproximate };
   if (p.source === 'manual') return { prefix: 'around', tail: '', inner: '' };
   return { prefix: 'at', tail: '', inner: '' };
 }
@@ -67,7 +75,12 @@ const coordinate = (x: number): string => {
   return v.toFixed(3);
 };
 
-export function progressText(f: ShareFacts): string | null {
+function englishStamp(at: Date, zone: string): string {
+  const local = wallClock(at, zone);
+  return W.timeDayAt(W.timeShortDay(weekdayOf(at, zone), local.day, W.timeMonth(local.month - 1)), formatHm(at, zone));
+}
+
+export function progressText(f: ShareFacts, words: ProgressWording = W): string | null {
   const { ride, trip, position } = f;
   const route = trip.route;
   const length = route.lengthKm;
@@ -84,30 +97,30 @@ export function progressText(f: ShareFacts): string | null {
   const lengthText = String(Math.round(length));
   const zoneKm = held(position ? position.km : ride.startKm);
   const tz = routeZoneAt(f, zoneKm);
-  const w = wallClock(stampAt, tz);
-  const stamp = W.timeDayAt(W.timeShortDay(weekdayOf(stampAt, tz), w.day, W.timeMonth(w.month - 1)), formatHm(stampAt, tz));
+  const stamp = words.stamp ? words.stamp(stampAt, tz) : englishStamp(stampAt, tz);
+  const about = words.about ?? formatAbout;
 
   const stopWhere = (km: Km): string => {
     const town = townNear(f.settlements, f.matches, km);
-    return town === null ? W.shareProgressStopAt(kmText(km)) : W.shareProgressStopNear(town, kmText(km));
+    return town === null ? words.shareProgressStopAt(kmText(km)) : words.shareProgressStopNear(town, kmText(km));
   };
   const planStop = (km: Km): string => {
     let arrival: string | null = null;
     if (trip.departureDate !== null) {
       const a = f.schedule.atKm(km);
-      if (validDate(a)) arrival = formatAbout(a, routeZoneAt(f, km));
+      if (validDate(a)) arrival = about(a, routeZoneAt(f, km));
     }
-    return W.shareProgressPlanStop(stopWhere(km), arrival);
+    return words.shareProgressPlanStop(stopWhere(km), arrival);
   };
   const leaving = (): string | null => {
     if (trip.departureDate === null || !validDate(ride.departure)) return null;
-    return formatAbout(ride.departure, routeZoneAt(f, held(ride.startKm)));
+    return about(ride.departure, routeZoneAt(f, held(ride.startKm)));
   };
-  const plainKm = (km: Km): string => W.shareProgressKmOfLength(kmText(km), lengthText);
-  const sentenceKm = (km: Km, q: Quality): string => W.shareProgressAtKm(q.prefix, kmText(km), lengthText, q.tail);
-  const innerKm = (km: Km, q: Quality): string => (q.prefix === 'at' ? plainKm(km) : W.shareProgressAtKm(q.prefix, kmText(km), lengthText, q.inner));
+  const plainKm = (km: Km): string => words.shareProgressKmOfLength(kmText(km), lengthText);
+  const sentenceKm = (km: Km, q: Quality): string => words.shareProgressAtKm(q.prefix, kmText(km), lengthText, q.tail);
+  const innerKm = (km: Km, q: Quality): string => (q.prefix === 'at' ? plainKm(km) : words.shareProgressAtKm(q.prefix, kmText(km), lengthText, q.inner));
   const fromKm = (km: Km, q: Quality): string => (q.prefix === 'at' ? plainKm(km) : sentenceKm(km, q));
-  const tomorrow = (): string[] => (ride.tomorrowKm !== null && Number.isFinite(ride.tomorrowKm) ? [W.shareProgressTomorrow(stopWhere(ride.tomorrowKm))] : []);
+  const tomorrow = (): string[] => (ride.tomorrowKm !== null && Number.isFinite(ride.tomorrowKm) ? [words.shareProgressTomorrow(stopWhere(ride.tomorrowKm))] : []);
 
   // What the message names, and so what a map link may point at: the position, or a point of the route.
   let body: string;
@@ -115,24 +128,24 @@ export function progressText(f: ShareFacts): string | null {
   const namedKm = (km: Km): { lat: number; lon: number } => pointAtRouteKm(route, held(km));
 
   if (ride.phase === 'route-end') {
-    body = W.shareProgressReachedEnd(townNear(f.settlements, f.matches, length), lengthText);
+    body = words.shareProgressReachedEnd(townNear(f.settlements, f.matches, length), lengthText);
     named ??= namedKm(length);
   } else if (atEnd) {
-    body = W.shareProgressStoppedAtEnd(townNear(f.settlements, f.matches, length), lengthText);
+    body = words.shareProgressStoppedAtEnd(townNear(f.settlements, f.matches, length), lengthText);
     named ??= namedKm(length);
   } else if (ride.phase === 'riding') {
-    const q = qualityOf(position!);
-    body = [W.shareProgressWhere(sentenceKm(position!.km, q), townNear(f.settlements, f.matches, position!.km)), planStop(ride.stopKm)].join(' ');
+    const q = qualityOf(position!, words);
+    body = [words.shareProgressWhere(sentenceKm(position!.km, q), townNear(f.settlements, f.matches, position!.km)), planStop(ride.stopKm)].join(' ');
   } else if (ride.phase === 'after-ride') {
-    const q = qualityOf(position!);
+    const q = qualityOf(position!, words);
     const today = ridingDate(f.now, routeZoneAt(f, 0));
     const plan = f.planTomorrow;
     const chosen = !!plan && plan.date === today && !plan.backToTodayAt;
     const claimed = chosen || route.stages.some((s) => Math.abs(s.endKm - position!.km) <= CLAIM_KM + EPS);
     const town = townNear(f.settlements, f.matches, position!.km);
     const first = claimed
-      ? W.shareProgressStopped(town === null ? sentenceKm(position!.km, q) : W.shareProgressNearTown(town, innerKm(position!.km, q)))
-      : W.shareProgressWhere(sentenceKm(position!.km, q), town);
+      ? words.shareProgressStopped(town === null ? sentenceKm(position!.km, q) : words.shareProgressNearTown(town, innerKm(position!.km, q)))
+      : words.shareProgressWhere(sentenceKm(position!.km, q), town);
     body = [first, ...tomorrow()].join(' ');
   } else {
     // Before the trip and before the day's ride: the ride's start, which is the position only when the ride starts there.
@@ -140,19 +153,19 @@ export function progressText(f: ShareFacts): string | null {
       && Math.abs(held(ride.startKm) - held(adjusted(position, length).aheadFromKm)) < 1e-6;
     let from: string;
     if (atPosition) {
-      const q = qualityOf(position!);
+      const q = qualityOf(position!, words);
       const town = townNear(f.settlements, f.matches, position!.km);
-      from = town === null ? fromKm(position!.km, q) : W.shareProgressNearTown(town, innerKm(position!.km, q));
+      from = town === null ? fromKm(position!.km, q) : words.shareProgressNearTown(town, innerKm(position!.km, q));
     } else {
       const town = townNear(f.settlements, f.matches, held(ride.startKm));
-      from = town === null ? plainKm(ride.startKm) : W.shareProgressNearTown(town, plainKm(ride.startKm));
+      from = town === null ? plainKm(ride.startKm) : words.shareProgressNearTown(town, plainKm(ride.startKm));
       named = namedKm(ride.startKm);
     }
-    const on = ride.phase === 'before-trip' && trip.departureDate !== null ? shortIsoDay(ride.date) : null;
-    body = [W.shareProgressStarting(on, from, leaving()), planStop(ride.stopKm)].join(' ');
+    const on = ride.phase === 'before-trip' && trip.departureDate !== null ? (words.shortDay ?? shortIsoDay)(ride.date) : null;
+    body = [words.shareProgressStarting(on, from, leaving()), planStop(ride.stopKm)].join(' ');
   }
 
-  const message = W.shareProgressMessage(stamp, body);
+  const message = words.shareProgressMessage(stamp, body);
   if (!f.addMapLink || named === null || !Number.isFinite(named.lat) || !Number.isFinite(named.lon)) return message;
-  return `${message}\n${W.shareProgressMap(coordinate(named.lat), coordinate(named.lon))}`;
+  return `${message}\n${W.shareProgressMap(coordinate(named.lat), coordinate(named.lon), words.mapLabel)}`;
 }

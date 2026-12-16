@@ -817,12 +817,12 @@ test('[AH-SHARE-LANGUAGE] German controls preserve edits and restore focus offli
   await expect(dialog.getByRole('heading', { name: 'Fortschritt teilen' })).toBeFocused();
   await expect(dialog.getByText(/^Deine Position ist von \d+:\d+ Uhr \(vor 40 Min\.?\)/)).toBeVisible();
   const message = dialog.getByRole('textbox', { name: 'Deine Nachricht' });
-  await expect(message).not.toHaveValue('');
-  await expect(message).toHaveAttribute('lang', 'en');
+  await expect(message).toHaveValue(/^.+ Uhr: .*\bkm \d+ von \d+/);
+  await expect(message).toHaveAttribute('lang', 'de');
   const map = dialog.getByRole('checkbox', { name: /Kartenlink hinzufügen/ });
   await message.fill('Ich mache hier kurz Pause.');
   await map.check();
-  await expect(message).toHaveValue(/^Ich mache hier kurz Pause\.\n.*openstreetmap\.org/);
+  await expect(message).toHaveValue(/^Ich mache hier kurz Pause\.\nKarte: https:\/\/www\.openstreetmap\.org/);
   await map.uncheck();
   await expect(message).toHaveValue('Ich mache hier kurz Pause.');
   await dialog.getByRole('button', { name: 'Kopieren' }).click();
