@@ -234,23 +234,38 @@ export type LimitCheck =
   | { status: 'ask'; question: string; asPsi: Limit; alt: Limit }
   | { status: 'rejected'; reason: string };
 
+export type LimitWording = Pick<typeof TC, 'tyreLimitNotNumber' | 'tyreDidYouMeanBar' | 'tyreLimitTooHighBar' |
+  'tyreLimitTooHighPsi' | 'tyreLimitBelowMin'> & Pick<typeof TZ, 'tyreDidYouMean'> & Pick<typeof TN, 'tyreLimitTooLow'>;
+
+const ENGLISH_LIMITS: LimitWording = {
+  tyreLimitNotNumber: TC.tyreLimitNotNumber,
+  tyreDidYouMean: TZ.tyreDidYouMean,
+  tyreDidYouMeanBar: TC.tyreDidYouMeanBar,
+  tyreLimitTooHighBar: TC.tyreLimitTooHighBar,
+  tyreLimitTooHighPsi: TC.tyreLimitTooHighPsi,
+  tyreLimitTooLow: TN.tyreLimitTooLow,
+  tyreLimitBelowMin: TC.tyreLimitBelowMin,
+};
+
 /**
  * A limit as typed. A bar value above 10 is first queried as a likely psi value; a maximum still above 11 bar (160 psi) after that, or
  * below the minimum, is rejected. `keepAsBar` is the rider's answer "no, bar".
  */
-export function checkLimit(value: number, unit: Unit, o: { keepAsBar?: boolean; keepAsPsi?: boolean; min?: Limit | null }): LimitCheck {
-  if (!Number.isFinite(value) || value <= 0) return { status: 'rejected', reason: TC.tyreLimitNotNumber };
+export function checkLimit(
+  value: number, unit: Unit, o: { keepAsBar?: boolean; keepAsPsi?: boolean; min?: Limit | null }, words = ENGLISH_LIMITS,
+): LimitCheck {
+  if (!Number.isFinite(value) || value <= 0) return { status: 'rejected', reason: words.tyreLimitNotNumber };
   if (unit === 'bar' && value > LIMIT_BAR.queryAbove && !o.keepAsBar) {
-    return { status: 'ask', question: TZ.tyreDidYouMean(String(value)), asPsi: { value, unit: 'psi' }, alt: { value, unit: 'psi' } };
+    return { status: 'ask', question: words.tyreDidYouMean(String(value)), asPsi: { value, unit: 'psi' }, alt: { value, unit: 'psi' } };
   }
   // The other way round: a number that small in psi is far likelier to be bar.
   if (unit === 'psi' && value < LIMIT_PSI.queryBelow && !o.keepAsPsi) {
-    return { status: 'ask', question: TC.tyreDidYouMeanBar(String(value)), asPsi: { value, unit: 'psi' }, alt: { value, unit: 'bar' } };
+    return { status: 'ask', question: words.tyreDidYouMeanBar(String(value)), asPsi: { value, unit: 'psi' }, alt: { value, unit: 'bar' } };
   }
-  if (unit === 'bar' && value > LIMIT_BAR.max) return { status: 'rejected', reason: TC.tyreLimitTooHighBar(String(value)) };
-  if (unit === 'psi' && value > LIMIT_PSI.max) return { status: 'rejected', reason: TC.tyreLimitTooHighPsi(String(value)) };
-  if (limitBar({ value, unit }) < LIMIT_BAR.min) return { status: 'rejected', reason: TN.tyreLimitTooLow };
-  if (o.min && limitBar({ value, unit }) < limitBar(o.min)) return { status: 'rejected', reason: TC.tyreLimitBelowMin };
+  if (unit === 'bar' && value > LIMIT_BAR.max) return { status: 'rejected', reason: words.tyreLimitTooHighBar(String(value)) };
+  if (unit === 'psi' && value > LIMIT_PSI.max) return { status: 'rejected', reason: words.tyreLimitTooHighPsi(String(value)) };
+  if (limitBar({ value, unit }) < LIMIT_BAR.min) return { status: 'rejected', reason: words.tyreLimitTooLow };
+  if (o.min && limitBar({ value, unit }) < limitBar(o.min)) return { status: 'rejected', reason: words.tyreLimitBelowMin };
   return { status: 'ok', limit: { value, unit } };
 }
 
