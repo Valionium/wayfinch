@@ -29,7 +29,8 @@ jobs:
 
   unit-property:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Allow for package setup and the 1,000-case simulation after the full unit suite.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
