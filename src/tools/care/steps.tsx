@@ -9,17 +9,18 @@ import { pictureDetails, picturesFor, type Shown } from '../../core/care/picture
 import { resolveBikeSpec } from '../../core/bike/spec.ts';
 import { cardParts, linkSegments, STEP_PARTS } from '../../core/parts/links.ts';
 import type { PartId } from '../../core/parts/guide.ts';
-import type { CareTask, RoadCard } from '../../core/care/types.ts';
+import type { CareTaskOverview, RoadCard } from '../../core/care/types.ts';
 import { riderType } from '../../core/care/type-order.ts';
 import { C, CARRY, taskName, WHO_LABEL } from '../../core/wording/en-care.ts';
 import { partsLine } from '../../core/wording/en-part-names.ts';
 import { IF_WORDS, KIND_WORDS, SWITCH_WORDS } from '../../core/wording/en-care-pictures.ts';
 import { loadPictures, Picture, pictureReady, stepTitle } from './picture.tsx';
+import { cachedTaskSteps, loadTaskSteps } from './task-steps.ts';
 
 /** The All steps choice, remembered on the phone: '1' or '0'. A copilot:* key, so Delete co-pilot data removes it. */
 export const ALL_STEPS_KEY = 'copilot:careAllSteps:v1';
 
-export type StepSource = { kind: 'road'; item: RoadCard } | { kind: 'task'; item: CareTask };
+export type StepSource = { kind: 'road'; item: RoadCard } | { kind: 'task'; item: CareTaskOverview & { steps?: string[] } };
 
 const readAll = (): boolean => { try { return localStorage.getItem(ALL_STEPS_KEY) === '1'; } catch { return false; } };
 const writeAll = (on: boolean): void => { try { localStorage.setItem(ALL_STEPS_KEY, on ? '1' : '0'); } catch { /* storage blocked: this visit only */ } };
@@ -173,6 +174,9 @@ export function StepView({ source, bike = null, addHref = null, onClose }: {
   const head = useRef<HTMLHeadingElement>(null);
   const [at, setAt] = useState(0);
   const [all, setAll] = useState(readAll);
+  const [instructions, setInstructions] = useState(() => source.item.steps ?? cachedTaskSteps(source.item.id));
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, retry] = useState(0);
   const [, setReady] = useState(0);
   // The bike view: its own chunk, loaded with the first tap on a part name or the button (or before, while Bike care was idle); the name
   // or button tapped gets focus back when it closes. `part` is the tapped part, 'card' for the button (no part tapped yet), else null.
@@ -186,12 +190,12 @@ export function StepView({ source, bike = null, addHref = null, onClose }: {
   };
   const closePart = (): void => { setPart(null); partFrom.current?.focus(); };
   // the steps that show for this bike, as indexes into the card's steps: pictures and part names keep their own step's index
-  const shownSteps = stepsShown(source.item.id, source.item.steps.length, careDetails(bike), pictureDetails(bike).rimBrake);
+  const shownSteps = stepsShown(source.item.id, instructions?.length ?? 0, careDetails(bike), pictureDetails(bike).rimBrake);
   // each step's words for the bike: its fluid and its gear shifting where a step says what the bike has (owner's wish of 14 November 2026)
   const facts = { fluid: careFluid(bike), shifting: careDetails(bike).shifting };
-  const texts = source.item.steps.map((t, i) => stepWords(source.item.id, i, t, facts));
+  const texts = (instructions ?? []).map((t, i) => stepWords(source.item.id, i, t, facts));
   const steps = shownSteps.map((i) => texts[i]!);
-  const end = endOf(source);
+  const end = instructions ? endOf(source) : null;
   const last = end ? steps.length + 1 : steps.length;
   const name = source.kind === 'road' ? source.item.problem : taskName(source.item, careDetails(bike));
   const titleId = `care-steps-title-${source.item.id}`;
@@ -222,10 +226,24 @@ export function StepView({ source, bike = null, addHref = null, onClose }: {
     // Only a pop that leaves this view's own entry closes it (a late popstate of the hash change before it opened does not).
     const onPop = (): void => { if ((history.state as { careSteps?: string } | null)?.careSteps !== source.item.id) closeRef.current(true); };
     window.addEventListener('popstate', onPop);
+    return () => { window.removeEventListener('popstate', onPop); };
+  }, []);
+  useEffect(() => {
+    if (instructions !== null) return;
+    let alive = true;
+    void loadTaskSteps(source.item.id).then((steps) => {
+      if (!alive) return;
+      if (steps) setInstructions(steps);
+      else setLoadFailed(true);
+    });
+    return () => { alive = false; };
+  }, [instructions, attempt, source.item.id]);
+  useEffect(() => {
+    if (instructions === null) return;
     let alive = true;
     void loadPictures(pictures.flat().map((p) => p.id)).then(() => { if (alive) setReady((n) => n + 1); });
-    return () => { alive = false; window.removeEventListener('popstate', onPop); };
-  }, []);
+    return () => { alive = false; };
+  }, [instructions]);
   useEffect(() => { head.current?.focus(); }, [at, all]);
   useAwake(source.kind === 'road');
 
@@ -272,6 +290,9 @@ export function StepView({ source, bike = null, addHref = null, onClose }: {
       )}
       <p class="visually-hidden" aria-live="polite">{all ? '' : label}</p>
       <div class="care-steps-body">
+        {instructions === null ? (
+          <p class="notice" role={loadFailed ? 'alert' : 'status'}>{loadFailed ? C.careStepsFailed : C.careStepsLoading}</p>
+        ) : null}
         {all ? (
           <div class="care-step care-step-list">
             <h2 ref={head} tabIndex={-1} class="care-step-h">{C.careStepsAll}</h2>
@@ -297,7 +318,15 @@ export function StepView({ source, bike = null, addHref = null, onClose }: {
         )}
       </div>
       <div class="care-steps-nav">
-        {all ? <button type="button" class="btn btn-primary" onClick={() => close(false)}>{C.careStepsDone}</button> : (
+        {instructions === null ? (
+          loadFailed
+            ? <button type="button" class="btn btn-primary" onClick={() => {
+              head.current?.focus();
+              setLoadFailed(false);
+              retry((n) => n + 1);
+            }}>{C.careStepsRetry}</button>
+            : <button type="button" class="btn btn-primary" disabled>{C.careStepsNext}</button>
+        ) : all ? <button type="button" class="btn btn-primary" onClick={() => close(false)}>{C.careStepsDone}</button> : (
           <>
             {at > 0 ? <button type="button" class="btn care-steps-back" onClick={() => go(at - 1)}>{C.careStepsBack}</button> : null}
             {at < last

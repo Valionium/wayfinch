@@ -246,10 +246,49 @@ test('[BC-SCREEN] Bike care opens offline after one visit, and works there', asy
   await expect(page.getByText('Nothing matches.')).toBeVisible();
   await page.getByRole('button', { name: 'Clear search and filter' }).click();
   await expect(page.locator('.care-task')).toHaveCount(35);
+  await task(page, 'brakes-lever-test').getByRole('button').click();
+  const guide = page.getByRole('dialog', { name: 'Test both brakes' });
+  await guide.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(guide).toContainText('Roll the bike and squeeze each lever.');
+  await page.keyboard.press('Escape');
+  await expect(guide).toHaveCount(0);
   // the Roadside tab and the carry list work offline too
   await page.getByRole('tab', { name: 'Roadside repairs' }).click();
   await expect(page.locator('.care-road[data-id="puncture-tubeless"]')).toBeVisible();
   await expect(page.locator('.care-carry li[data-id="carry-plug-kit"]')).toBeVisible();
+});
+
+test.describe('A routine instructions download that fails', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('[BC-CHUNK] a routine task opens its dialog and retries a failed instructions request', async ({ page }) => {
+    let requests = 0;
+    await page.route('**/assets/en-care-steps-*.json', async (route) => {
+      requests++;
+      if (requests === 1) await route.fulfill({ status: 503 });
+      else await route.continue();
+    });
+
+    app = await loadApp(page, { launch: true, path: '/#/tools/care' });
+    await expandSchedule(page);
+    const opener = task(page, 'brakes-lever-test').getByRole('button');
+    expect(requests).toBe(0);
+    await opener.click();
+    const guide = page.getByRole('dialog', { name: 'Test both brakes' });
+    await expect(guide.getByRole('alert')).toHaveText('The instructions could not open.');
+    await expect(guide.getByRole('heading', { name: 'Before you start' })).toBeVisible();
+    await expect(guide.getByRole('button', { name: 'Next', exact: true })).toHaveCount(0);
+
+    await guide.getByRole('button', { name: 'Try again' }).press('Enter');
+    await expect(guide.getByRole('heading', { name: 'Before you start' })).toBeFocused();
+    await guide.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(guide).toContainText('Roll the bike and squeeze each lever.');
+    await page.keyboard.press('Escape');
+    await expect(opener).toBeFocused();
+    await opener.press('Enter');
+    await expect(guide.getByRole('button', { name: 'Next', exact: true })).toBeEnabled();
+    expect(requests).toBe(2);
+  });
 });
 
 // ---- Roadside repairs and What to carry (sub-project 12, group 3) ----
