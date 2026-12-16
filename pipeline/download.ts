@@ -29,19 +29,32 @@ export function curlArgs(userAgent: string, limits: CurlLimits = CURL_LIMITS): s
   ];
 }
 
-/** Resolve one origin for both the extract and its checksum. GWDG is the mirror used by Geofabrik for Germany. */
-export async function resolveExtract(geofabrik: string, lookup: (url: string) => Promise<string>): Promise<string> {
+type ExtractFiles = { url: string; checksumUrl: string; metropolitanRegions?: true };
+
+const OSM_FRANCE = 'https://download.openstreetmap.fr/extracts/europe/france';
+const OSM_FRANCE_LATEST = `${OSM_FRANCE}-latest.osm.pbf`;
+
+/** Resolve the extract and its publisher's checksum as a pair before starting the download. */
+export async function resolveExtract(geofabrik: string, lookup: (url: string) => Promise<string>): Promise<ExtractFiles> {
   const primary = `https://download.geofabrik.de/${geofabrik}-latest.osm.pbf`;
-  let resolved: string;
+  let url: string;
   try {
-    resolved = await lookup(primary);
+    url = await lookup(primary);
   } catch (error) {
+    if (geofabrik === 'europe/france') {
+      console.warn('Geofabrik France did not answer. Trying the OpenStreetMap France extract.');
+      url = await lookup(OSM_FRANCE_LATEST);
+      if (url !== OSM_FRANCE_LATEST && url !== `${OSM_FRANCE}.osm.pbf`) {
+        throw new Error(`unexpected OSM France download address ${url}`);
+      }
+      return { url, checksumUrl: `${OSM_FRANCE}.osm.pbf.md5`, metropolitanRegions: true };
+    }
     if (geofabrik !== 'europe/germany') throw error;
     console.warn('Geofabrik Germany did not answer. Trying the GWDG mirror.');
-    resolved = await lookup('https://ftp.gwdg.de/pub/misc/openstreetmap/download.geofabrik.de/germany-latest.osm.pbf');
+    url = await lookup('https://ftp.gwdg.de/pub/misc/openstreetmap/download.geofabrik.de/germany-latest.osm.pbf');
   }
-  if (!/^https:\/\/\S+\.osm\.pbf$/.test(resolved)) throw new Error(`unexpected download address ${resolved}`);
-  return resolved;
+  if (!/^https:\/\/\S+\.osm\.pbf$/.test(url)) throw new Error(`unexpected download address ${url}`);
+  return { url, checksumUrl: `${url}.md5` };
 }
 
 /** The small address lookup and the checksum file: same rules, but a short time limit. */

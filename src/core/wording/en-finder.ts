@@ -2,12 +2,15 @@
 // card's two lines are in en-finder-link.ts). Types only, never brands, models or prices. Short on purpose: the chunk has a share of the lazy
 // total. Under the banned-words test (tests/unit/core/finder/rank.test.ts).
 import type { AnswerKey, FinderType, Question, QUESTIONS } from '../finder/rank.ts';
+import resultDetails from './en-finder-details.json';
+
+export const FN_QUESTIONS_LEFT = { one: '1 question left.', many: '%1 questions left.' } as const;
 
 export const FN = {
   title: 'Find a bike type',
   intro: 'Five questions, then the bike types that fit and what to look for. Types only, never brands or models.',
   show: 'Show bike types',
-  left: (n: number): string => (n === 1 ? '1 question left.' : `${n} questions left.`),
+  left: (n: number): string => (n === 1 ? FN_QUESTIONS_LEFT.one : FN_QUESTIONS_LEFT.many.replace('%1', String(n))),
   updated: 'The bike types are updated for your answers.',
   again: 'Start again',
   results: 'Bike types for your answers',
@@ -15,6 +18,9 @@ export const FN = {
   why: 'Why it fits',
   mind: 'Keep in mind:',
   look: 'Look for',
+  detailsLoading: 'Loading bike details…',
+  detailsFailed: "The bike details couldn't be opened.",
+  retry: 'Try again',
   learn: 'See its parts in How a bike is built',
   frame: 'Frame size: check each maker\'s size chart.',
   add: 'Add your bike in Bike details',
@@ -111,20 +117,7 @@ export const FN_WHY: Readonly<Record<AnswerKey, Partial<Record<FinderType, strin
 };
 
 /** The one Keep in mind line: the answer that counts most against a listed type (every negative point in the table has its line). */
-export const FN_MIND: Readonly<Record<AnswerKey, string>> = {
-  'rides:commute': 'Heavier and slower for trips in town.',
-  'rides:touring': 'Rack mounts are rare on this type.',
-  'rides:bikepacking': 'Less suited to bikepacking off-road.',
-  'ground:paved': 'Knobbly tyres roll slower on paved roads.',
-  'ground:mixed': 'Very wide tyres roll slower on paved parts.',
-  'ground:gravel': 'Less suited to loose gravel and trails.',
-  'ground:trails': 'Rough trails want more grip and suspension.',
-  'ground:soft': 'Sand and snow want wider tyres.',
-  'carry:little': 'Heavier than you need for little kit.',
-  'carry:days': 'Little room for racks or big bags.',
-  'pace:speed': 'Heavier and slower than sportier types.',
-  'pace:comfort': 'A low, stretched position.',
-};
+export const FN_MIND: Readonly<Record<AnswerKey, string>> = resultDetails.mind;
 
 /** Each line's label, by its key in lookFor (rank.ts). */
 export const FN_LOOK_LABEL = {
@@ -133,45 +126,8 @@ export const FN_LOOK_LABEL = {
 
 export type LookWords = { tyres: string; mounts: string; mountsDays: string; gears: string; brakes: string; suspension?: string; motor?: string; motorToo?: string };
 
-const DISC = 'Disc brakes.';
-const HYDRAULIC = 'Hydraulic disc brakes.';
-const ONE_BY = 'One chainring, a wide cassette.';
-
 /** What to look for on each type. Tyre widths in mm (and inches where riders meet them so); no models or brands. */
-export const FN_LOOK: Readonly<Record<FinderType, LookWords>> = {
-  road: {
-    tyres: '25–32 mm.', mounts: 'Two bottle mounts; mudguard mounts for wet days.', mountsDays: 'Rack mounts are rare: check for them.',
-    gears: 'Two chainrings or a wide cassette for hills.', brakes: 'Disc or rim; discs stop better in the wet.',
-  },
-  gravel: {
-    tyres: '38–50 mm, room for wider.', mounts: 'Bottle and mudguard mounts.', mountsDays: 'Rack and fork cage mounts, room for a frame bag.',
-    gears: 'Low gears for climbs.', brakes: DISC,
-  },
-  touring: {
-    tyres: '35–50 mm, sturdy for a load.', mounts: 'Rack, mudguard and bottle mounts.', mountsDays: 'Mounts for front and rear racks.',
-    gears: 'A wide range with very low gears.', brakes: 'Strong brakes for a loaded bike.',
-  },
-  city: {
-    tyres: '35–47 mm, often with puncture protection.', mounts: 'A rack, mudguards and lights, often fitted.', mountsDays: 'A sturdy rack for panniers.',
-    gears: 'Hub gears: little care.', brakes: 'Rim, roller or disc brakes.',
-  },
-  mtb: {
-    tyres: '2.2–2.6 inch (about 56–66 mm).', mounts: 'A bottle mount inside the frame.', mountsDays: 'Room for a frame bag; fork cage mounts.',
-    gears: ONE_BY, brakes: HYDRAULIC, suspension: 'A fork with about 100–140 mm of travel.',
-  },
-  full: {
-    tyres: '2.3–2.6 inch (about 58–66 mm).', mounts: 'A bottle mount inside the frame, where it has room.',
-    mountsDays: 'Little room for a frame bag: check the frame.', gears: ONE_BY, brakes: HYDRAULIC, suspension: 'A fork and a rear shock.',
-  },
-  fat: {
-    tyres: '3.8–5 inch (about 97–127 mm).', mounts: 'Bottle mounts; fork cargo mounts on many.', mountsDays: 'Fork cargo mounts, room for a frame bag.',
-    gears: 'Low gears for soft ground.', brakes: DISC,
-  },
-  ebike: {
-    tyres: '40–55 mm.', mounts: 'A rack and mudguards, often fitted.', mountsDays: 'A sturdy rack: check its load limit.',
-    gears: 'Hub or derailleur gears.', brakes: 'Hydraulic disc brakes for the weight.', motor: 'At the cranks for hills; a battery for your longest day.',
-  },
-};
+export const FN_LOOK: Readonly<Record<FinderType, LookWords>> = resultDetails.look;
 
 /** With a motor wanted, every other type says it is also made with one. */
 export const FN_MOTOR_TOO = 'This type is also made with a motor.';

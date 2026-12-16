@@ -8,6 +8,8 @@ import { trackHeight } from './bar-h.ts';
 import { browserAhead, browserDeps } from './shell-actions.ts';
 import { browserServices } from '../tools/tyre/services.ts';
 import { lazy } from './lazy.tsx';
+import { language } from './language.ts';
+import type { AppLanguage } from './language.ts';
 import { movedCardDue } from './moved-due.ts';
 import { riderKg } from './rider-kg.ts';
 import { Degraded } from './card.tsx';
@@ -50,12 +52,13 @@ if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', takeBikeLink);
 }
 
-const TABS: { name: TabName; label: string }[] = [
-  { name: 'ahead', label: W.appTabAhead },
-  { name: 'trip', label: W.appTabTrip },
-  { name: 'tools', label: W.appTabTools },
-  { name: 'you', label: W.appTabYou },
-];
+const TABS: Record<TabName, Record<AppLanguage, string>> = {
+  ahead: { en: W.appTabAhead, de: 'Unterwegs' },
+  trip: { en: W.appTabTrip, de: 'Tour' },
+  tools: { en: W.appTabTools, de: 'Werkzeuge' },
+  you: { en: W.appTabYou, de: 'Du' },
+};
+const TAB_ORDER = Object.keys(TABS) as TabName[];
 
 // En route puts its subtitle beside Emergency. Trip reserves its own line until the words arrive.
 const TabTop = lazy(() => import('./tab-top.tsx').then((m) => m.TabTop), ({ name }) => name === 'trip' ? <p class="tab-sub" data-tab-sub="trip" /> : null);
@@ -77,11 +80,11 @@ function AheadHost() {
 }
 
 // #/you/legal (an address some riders may have kept) is You, scrolled to its legal links: no screen name ever shows only a heading.
-function Screen({ name }: { name: ScreenName }) {
+function Screen({ name, lang }: { name: ScreenName; lang: AppLanguage }) {
   const tab = tabOf(name);
   return (
     <main class="screen" id="main" data-screen={name}>
-      <h1>{TABS.find((t) => t.name === tab)!.label}</h1>
+      <h1 lang={lang}>{TABS[tab][lang]}</h1>
       <TabTop name={name} />
       {/* En route groups the no-route notice with its action. Other notices still precede the screen. */}
       {kindsOnScreen(degradedSignal.value, tab).map((kind) => tab === 'ahead' && kind === 'noRoute' ? null : <Degraded key={kind} kind={kind} />)}
@@ -113,16 +116,17 @@ function UpdateBar({ updater }: { updater: Updater }) {
 
 export function App({ updater = null }: { updater?: Updater | null }) {
   const current = screenSignal.value;
+  const lang = language.value;
   const active = tabOf(current);
   return (
     <div class="shell">
       <div>
         {updater && <UpdateBar updater={updater} />}
-        <Screen name={current} />
+        <Screen name={current} lang={lang} />
       </div>
-      <nav class="tabs" aria-label={W.appNavLabel}>
-        {TABS.map((tab) => (
-          <a key={tab.name} class="tab" href={`#/${tab.name}`} aria-current={tab.name === active ? 'page' : undefined}>{tab.label}</a>
+      <nav class="tabs" lang={lang} aria-label={lang === 'de' ? 'Hauptnavigation' : W.appNavLabel}>
+        {TAB_ORDER.map((tab) => (
+          <a key={tab} class="tab" href={`#/${tab}`} aria-current={tab === active ? 'page' : undefined}>{TABS[tab][lang]}</a>
         ))}
       </nav>
     </div>

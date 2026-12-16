@@ -53,6 +53,37 @@ test('[BL-TAP] Explore starts with a clear drawing, a direct tap names just one 
   await expect(page.locator('.bl-layer')).toHaveCSS('animation-name', 'none');
 });
 
+test('[BL-PART-LESSON] a selected part opens its mechanics lesson and returns to the drawing offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  const de = test.info().project.name === 'app-phone-light';
+  if (de) await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  await page.setViewportSize({ width: 320, height: 640 });
+  app = await loadApp(page);
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await goOffline(page);
+  await page.goto(`${app.origin}/#/tools?learn`, { waitUntil: 'domcontentloaded' });
+
+  const search = page.getByRole('searchbox', { name: de ? 'Teil suchen' : 'Find a part' });
+  await search.fill(de ? 'Kette' : 'Chain');
+  await part(page, 'chain').click();
+  const partName = page.locator('#bl-part-name');
+  await expect(partName).toHaveText(de ? 'Kette' : 'Chain');
+  await page.getByRole('button', { name: de ? 'Passende Lektion öffnen' : 'Open the matching lesson' }).click();
+  const mode = page.getByRole('button', { name: de ? 'So funktioniert es' : 'How it works', exact: true });
+  await expect(mode).toBeFocused();
+  await expect(page.locator('.bw-topic select')).toHaveValue('chain');
+  const step = page.locator('#bw-step');
+  await expect(step).toContainText(de ? 'Schritt 1 von 5' : 'Step 1 of 5');
+  await page.getByRole('button', { name: de ? 'Weiter' : 'Next', exact: true }).click();
+  await expect(step).toContainText(de ? 'Schritt 2 von 5' : 'Step 2 of 5');
+  await page.getByRole('button', { name: de ? 'Zurück zum ausgewählten Teil' : 'Back to the selected part' }).click();
+  await expect(partName).toBeFocused();
+  await expect(partName).toHaveText(de ? 'Kette' : 'Chain');
+  await expect(page.locator('.bl-label-hot')).toHaveAttribute('data-part', 'chain');
+  await expect(page).toHaveURL(/#\/tools\?learn$/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('[BL-OPEN] if the part descriptions fail the drawing still works and Try again restores the words', async ({ page }) => {
   await page.addInitScript(() => {
     const fetch = window.fetch;
@@ -63,8 +94,18 @@ test('[BL-OPEN] if the part descriptions fail the drawing still works and Try ag
   await page.locator('.bl-bike .bk-saddle').first().click({ force: true });
   await expect(page.locator('.bl-name')).toHaveText('Saddle');
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await page.getByRole('button', { name: 'Build-up', exact: true }).click();
+  const next = page.getByRole('button', { name: 'Next', exact: true });
+  await next.click();
+  await expect(page.locator('.bl-step')).toHaveText('Step 2 of 7: Fork and headset');
+  await expect(page.locator('.bl-bike .bk-fork').first()).toBeAttached();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   await page.evaluate(() => sessionStorage.setItem('allow-words', '1'));
   await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(next).toBeFocused();
+  await expect(page.locator('.bl-line')).toContainText('head tube');
+  await page.getByRole('button', { name: 'Explore', exact: true }).click();
+  await page.locator('.bl-bike .bk-saddle').first().click({ force: true });
   await expect(page.locator('.bl-does')).toContainText('Where you sit.');
 });
 
@@ -341,4 +382,82 @@ test('[BL-NO-FLASH] a tap on the drawing flashes no box: no tap highlight on the
     return { visible: b.matches(':focus-visible'), button: getComputedStyle(b).outlineStyle, canvas: getComputedStyle(c).outlineStyle, stop: c.tabIndex };
   });
   expect(ring).toEqual({ visible: true, button: 'solid', canvas: 'none', stop: -1 });
+});
+
+test('[BL-LANGUAGE] German Tools opens the drawing, part search and build steps on a narrow phone offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => { localStorage.setItem('copilot:language:v1', 'de'); });
+  app = await loadApp(page, { launch: true });
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.getByRole('link', { name: 'Werkzeuge' }).click();
+  await page.getByRole('link', { name: 'Fahrradteile erklärt öffnen' }).click();
+  await expect(page.getByRole('heading', { name: 'Fahrradteile erklärt', level: 2 })).toBeFocused();
+  await expect(page.locator('.bl')).toHaveAttribute('lang', 'de');
+  await expect(page.getByLabel('Fahrrad auswählen')).toHaveValue('gravel');
+  await page.locator('.bl-bike .bk-saddle').first().click({ force: true });
+  await expect(page.locator('.bl-name')).toHaveText('Sattel');
+  await expect(page.locator('.bl-does')).toContainText('Hier sitzt du.');
+  await expect(page.locator('.bl-label-hot')).toContainText('SATTEL');
+  await page.getByRole('button', { name: 'Teiledetails schließen' }).click();
+  await expect(page.getByRole('button', { name: 'Beschriftungen' })).toBeFocused();
+
+  await page.getByRole('searchbox', { name: 'Teil suchen' }).fill('Kette');
+  await part(page, 'chain').click();
+  await expect(page.locator('.bl-does')).toContainText('überträgt die Kette die Kraft');
+  const gears = page.locator('.bl-links').getByRole('button', { name: 'Kassette', exact: true });
+  await gears.click();
+  await expect(page.getByRole('heading', { name: 'Kassette' })).toBeFocused();
+  await expect(page.locator('.bl-label-hot')).toHaveAttribute('data-part', 'cassette');
+  await page.getByRole('button', { name: 'Aufbau', exact: true }).click();
+  await expect(page.locator('.bl-step')).toHaveText('Schritt 1 von 7: Rahmen');
+  await expect(page.locator('.bl-bike .bk-tyre')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await expect(page.locator('.bl-step')).toHaveText('Schritt 2 von 7: Gabel und Steuersatz');
+  await expect(page.locator('.bl-line')).toContainText('dreht sich im Steuerrohr');
+  await expect(page.locator('.bl-bike .bk-fork').first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('[BL-WHEEL-MOTION] the existing front spokes follow scrolling and stay still with reduced motion', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  app = await loadApp(page, { launch: true, path: '/#/tools?learn' });
+  await expand(page);
+  await page.evaluate(() => document.fonts.ready);
+  const spokes = page.locator('.bl-bike .bl-roll');
+  await expect(spokes).toHaveCount(1);
+  const supports = await page.evaluate(() => CSS.supports('animation-timeline', 'scroll(root block)'));
+  if (!supports) {
+    await expect(spokes).toHaveCSS('transform', 'none');
+    return;
+  }
+  const position = await spokes.evaluate((el) => {
+    const tyre = el.parentElement!.querySelectorAll('circle.bk-tyre');
+    const front = tyre[tyre.length - 1]!;
+    return {
+      origin: getComputedStyle(el).transformOrigin.split(' ').map(Number.parseFloat),
+      centre: [Number(front.getAttribute('cx')), Number(front.getAttribute('cy'))],
+    };
+  });
+  expect(position.origin[0]).toBeCloseTo(position.centre[0]!, 1);
+  expect(position.origin[1]).toBeCloseTo(position.centre[1]!, 1);
+  const matrix = () => spokes.evaluate((el) => getComputedStyle(el).transform);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(spokes).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+  const down = () => page.evaluate(() => window.scrollTo(0, 120));
+  await down();
+  await expect.poll(matrix).not.toBe('matrix(1, 0, 0, 1, 0, 0)');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(spokes).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await down();
+  await expect(spokes).toHaveCSS('transform', 'none');
+  await page.locator('.bl-bike .bk-saddle').first().click({ force: true });
+  await expect(page.locator('.bl-name')).toHaveText('Saddle');
+  await expect(spokes).toHaveCount(0);
 });

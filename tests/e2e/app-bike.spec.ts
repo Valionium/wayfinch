@@ -81,6 +81,16 @@ test('[BK-NO-REQUEST] drawing and redrawing the bike sends nothing', async ({ pa
   app = await loadApp(page, { launch: true });
   await seeded(page, SEED);
   await expect(page.locator('svg.bk')).toBeVisible();
+  const cards = page.locator('.card.tool-entry');
+  await expect(cards).toHaveCount(5);
+  // The bike is painted before Tools' icons finish loading. Start measuring once the initial Tools visit is ready.
+  await cards.evaluateAll((elements) => Promise.all(elements.map(async (el) => {
+    const url = getComputedStyle(el, '::after').maskImage.match(/^url\("(.+)"\)$/)?.[1];
+    if (!url) throw new Error('Missing Tools icon');
+    const icon = new Image();
+    icon.src = url;
+    await icon.decode();
+  })));
   page.on('request', (r) => sent.push(`${r.method()} ${r.url()}`));
   for (const colour of ['#c62f2a', '#1d1d1f', '#f4f4f2']) {
     await page.evaluate((c) => {

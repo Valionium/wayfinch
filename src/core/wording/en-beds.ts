@@ -5,7 +5,7 @@
 export const BD = {
   appTripBedsAfter: 'Prepare the route to find overnight stops.',
   // Days that end where you can sleep (TRIP-DAY-STOPS, the owner's ruling of 9 Nov 2026).
-  appTripDayTo: (day: number, km: string, name: string): string => `Day ${day} · ${km} km to ${name}`,
+  appTripDayTo: (day: number | string, km: string, name: string): string => `Day ${day} · ${km} km to ${name}`,
   appTripStopBy: (town: string): string => `by ${town}`,
   appTripStopNone: (windowKm: string): string => `No stop mapped within ${windowKm} km. Using the planned end.`,
   appTripStopSplit: 'No stop chosen. Split by effort.',
@@ -15,12 +15,12 @@ export const BD = {
   appTripStopClosed: 'Closed this night. Choose another stop.',
   appTripStopGone: (was: string): string => `${was} is no longer mapped. Using the stop above.`,
   // The visible words first, so a spoken command finds it (axe: label-content-name-mismatch).
-  appTripStopChangeLabel: (day: number, name: string | null): string => `Change stop for day ${day}${name === null ? '' : `, now ${name}`}`,
+  appTripStopChangeLabel: (day: number | string, name: string | null): string => `Change stop for day ${day}${name === null ? '' : `, now ${name}`}`,
   appTripStopCurrent: 'now',
   appTripStopPick: (name: string, km: string): string => `${name}, km ${km}`,
   appTripStopNo: 'No stop: split by effort',
   appTripStopUndo: 'Undo',
-  appTripStopChanged: (day: number): string => `Day ${day} ends at the stop you chose.`,
+  appTripStopChanged: (day: number | string): string => `Day ${day} ends at the stop you chose.`,
   appTripStopNoChoice: 'No other mapped stops nearby.',
   appTripBedNear: (name: string, km: string, town: string | null): string => `Overnight at ${name}, km ${km}${town ? `, by ${town}` : ''}`,
   appTripBedTown: (name: string, km: string, windowKm: string): string => `No overnight stop mapped within ${windowKm} km. Nearest town ${name}, km ${km}.`,

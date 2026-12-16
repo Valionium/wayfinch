@@ -1,0 +1,821 @@
+{
+  "brakes-lever-test": [
+    "Roll the bike and squeeze each lever.",
+    "If a lever feels wrong, do not ride; see the brake tasks.",
+    "Do this before you set off too.",
+    "Rim brakes: also look that the pads are not worn and meet the rim squarely."
+  ],
+  "ebike-charge-indoors": [
+    "Let the battery come to room temperature.",
+    "Charge it indoors, dry, away from things that burn.",
+    "Charging only works between 0 and 40 C.",
+    "Unplug when full if you can."
+  ],
+  "frame-wash": [
+    "Rinse with a low-pressure hose or bucket.",
+    "Brush off grit; keep jets away from bearings.",
+    "Dry it with a rag.",
+    "Wheel it to dry; lube the chain after."
+  ],
+  "chain-dry-lube": [
+    "Wipe the chain dry with a rag.",
+    "Hold the chain oil over the chain just in front of the rear derailleur and drip it on sparingly while you turn the pedals.",
+    "Wipe the oil off the outer plates.",
+    "Lift the rear wheel and shift through all the gears so the oil reaches the rear gears and chainrings.",
+    "Put a drop on the derailleur pivots, springs and jockey wheels.",
+    "Wipe off extra oil; keep it off brake discs and rims."
+  ],
+  "belt-rinse": [
+    "Rinse with plain water and a soft brush.",
+    "Do not use soap, oil or lube.",
+    "Let it dry."
+  ],
+  "brakes-rotor-wipe": [
+    "Spray disc-brake cleaner on a clean rag, not on the pads.",
+    "Wipe both sides of each disc.",
+    "Test the brakes before riding."
+  ],
+  "brakes-rim-wipe": [
+    "Wipe rim braking surfaces with a damp rag.",
+    "Check the pads for stuck grit and pick it out.",
+    "If it still squeals, clean the rims with degreaser to lift old pad residue, then rinse with water.",
+    "Test the brakes before riding."
+  ],
+  "ebike-dry-contacts": [
+    "Do not use a pressure washer on the motor or battery.",
+    "Wipe the battery and its contacts dry.",
+    "Store the bike indoors."
+  ],
+  "tyres-pressure": [
+    "Before each ride, squeeze each tyre for a quick check.",
+    "Weekly, find the pressure range printed on the tyre sidewall.",
+    "Use a gauge on the pump; squeezing does not give a number.",
+    "Pump to a number inside that range; heavier load means more air.",
+    "Spin the wheel and look for glass, cuts, bulges, worn tread and cracked sidewalls.",
+    "Check the tyre sits evenly on the rim with no tube showing."
+  ],
+  "gears-shift-test": [
+    "Lift the rear wheel (or ride gently).",
+    "Shift up and down through all gears.",
+    "Note any gear that skips or rubs."
+  ],
+  "chain-wear-check": [
+    "Shift to the smallest chainring and the smallest rear gear so the chain is slack.",
+    "Hook a chain wear gauge into the chain.",
+    "Replace when the gauge drops fully into the chain, or at its limit: about 0.5% (11-12 speed) or 0.75% (5-10 speed).",
+    "A chain that slips under load also needs replacing."
+  ],
+  "brakes-pads-disc": [
+    "Look into the caliper with a torch.",
+    "Pad material about 1.5 mm or thinner, or at the pad maker's mark if given: replace both pads.",
+    "A grinding noise when braking means the pads are worn: replace them.",
+    "Squeal, a hard lever or dark, smeary pads can mean oil on them: find the source and replace the pads.",
+    "After fitting, refit the pad pin or bolt to its printed torque; hydraulic: pump the lever until pads touch; cable: re-align the caliper; squeeze the lever several times before riding."
+  ],
+  "brakes-pads-rim": [
+    "Look at the grooves in each pad; replace when gone or uneven.",
+    "A scraping noise can mean the metal backing touches the rim: replace the pad at once.",
+    "Check the pad hits the rim, not the tyre or spokes.",
+    "Look for the small pit or groove in the rim wall; if it is gone the rim is worn out (replace the rim). Deep scratches or scoring in the rim's braking surface: the wheel needs replacing.",
+    "Pad front edge should touch slightly before the back (toe-in) to cut squeal.",
+    "New pads are marked left and right and which way is up; after fitting, line them up with the rim so they do not touch the tyre, then tighten the pad bolt to the torque printed on the brake."
+  ],
+  "wheels-spokes-check": [
+    "Squeeze pairs of spokes by hand; feel for loose ones.",
+    "Spin the wheel and watch the rim gap at the brake or frame.",
+    "Check the wheel sits firmly in the frame.",
+    "Look at the rim for cracks or bulges around the spoke holes; if you find any, do not ride.",
+    "A bent or loose wheel needs truing."
+  ],
+  "frame-bolts-check": [
+    "Check bolts on stem, handlebar, seatpost clamp, wheels and pedals by hand; also crank, chainring and brake bolts and the wheel quick releases.",
+    "Try to twist the handlebar, stem, saddle and seatpost. Carbon parts: do not twist them; check their bolts with a torque wrench instead.",
+    "Look for cracks and dents on the handlebar and stem.",
+    "Check the bar end plugs are in, the brake and gear levers are firm, and the bar is square to the front wheel.",
+    "Push each crank sideways: movement means the bottom bracket is loose. Twist each pedal: it should not move on its thread or bearings.",
+    "Use a torque wrench at the number printed on each part."
+  ],
+  "gears-electronic-battery": [
+    "Press the button or hold a shift button briefly to see the battery light.",
+    "Charge with the maker's charger when low.",
+    "Do not wait until it dies; a flat system stops shifting."
+  ],
+  "frame-headset-check": [
+    "Hold the front brake, turn the bar 90 degrees, rest a hand on the headset and rock the bike back and forth.",
+    "Any clunk at the headset means it is loose (rule out brake and fork-leg play first).",
+    "Turn the bars; they should turn easily and smoothly, not notchy.",
+    "If loose or stiff, take it to a shop."
+  ],
+  "gears-cables-look": [
+    "Look along cable and casing for rust, fraying, cracks, kinks and dirt; look hardest where the casing (and any brake hose) rubs on the frame.",
+    "Check the ends are capped.",
+    "If it drags or shifting is slow, replace cable and casing."
+  ],
+  "chain-lube": [
+    "Clean or wipe the chain first; oil goes on after every wash.",
+    "Hold the chain oil over the chain just in front of the rear derailleur and drip it on while you turn the pedals. Use little oil.",
+    "Wipe the oil off the outer plates.",
+    "Lift the rear wheel and shift through all the gears so the oil reaches the rear gears and chainrings.",
+    "Put a drop on the derailleur pivots, springs and jockey wheels.",
+    "Wipe off extra oil: left on, it mixes with dirt into a grinding paste. Keep oil off brake discs and rims."
+  ],
+  "tyres-sealant-check": [
+    "Shake the wheel next to your ear for a slosh.",
+    "Or let the air out, remove the valve core and look in (tool needed).",
+    "Refit the core and pump up.",
+    "If dry or lumpy, top up (see \"Top up the sealant\")."
+  ],
+  "belt-inspect": [
+    "Look along the belt for cracks, frayed cords and worn teeth.",
+    "Check sprockets for bends and damage.",
+    "Noise with no damage: clean with water; check alignment."
+  ],
+  "ebike-battery-care": [
+    "For storage over a few weeks, leave it about 30-60% charged.",
+    "Store at room temperature, dry, out of sun.",
+    "Check it every 6 months and top up if one light is left."
+  ],
+  "susp-wipe-stanchions": [
+    "Wipe the shiny fork tubes with a clean rag.",
+    "On a full-suspension bike, wipe the shock shaft too.",
+    "Look for oil leaking at the seals."
+  ],
+  "susp-air-pressure": [
+    "Use a suspension pump, not a normal one; never use a compressor.",
+    "Start from the maker's chart (on the fork or in the maker's app) for your weight.",
+    "Squeeze the fork down through at least half its travel a few times to even out the air.",
+    "Sit on the bike in gear, check sag; add air for less sag, let air out for more. Rough guide: about 25% for a rear shock; follow the maker's range.",
+    "Do not squeeze the suspension with the pump on."
+  ],
+  "gears-cassette-wear": [
+    "Skipping in favourite gears under load points to worn gears and/or a worn chain.",
+    "Check the chain first with a gauge.",
+    "Look at the teeth of the rear gears for wear, and at the chainrings too.",
+    "Back-pedal slowly: the chainrings should run straight, their bolts be tight and every chain link move freely.",
+    "If a new chain still skips, replace the rear gears; badly worn chain, rings and rear gears are replaced together."
+  ],
+  "wheels-hubs-check": [
+    "With the wheel in the bike, pull the rim side to side and feel for a knock.",
+    "Take the wheel out; rock the axle up and down. A little play out of the bike with none in the frame is normal on adjustable hubs.",
+    "Spin the axle and feel for roughness.",
+    "Look for oil spots at the hub.",
+    "Refit the wheel fully in the dropouts and close the wheel's quick release, or tighten the axle nuts; check it as before each ride."
+  ],
+  "brakes-rotor-thickness": [
+    "Spin the wheel and check the disc runs straight.",
+    "Measure with a rotor gauge or a measuring caliper (not the brake caliper).",
+    "Replace at the minimum printed on the disc (often 1.5 mm for Shimano).",
+    "Two-layer discs: replace the disc at once if aluminium shows."
+  ],
+  "tyres-sealant-topup": [
+    "Release the air and remove the valve core.",
+    "Add the sealant amount stated by the sealant maker.",
+    "Refit the core, pump up, then turn the wheel round several times to spread the sealant.",
+    "To find a leak, hold the tyre in soapy water for 10-20 seconds; rising bubbles show where air escapes."
+  ],
+  "susp-lowers-service": [
+    "Wipe the legs; check for oil leaks.",
+    "Lower-leg service: new oil and seals, usually at a shop.",
+    "RockShox: about every 50 riding hours. Fox: see the full fork service."
+  ],
+  "gears-hub-oil": [
+    "Oil the hub gears every 6 months, or sooner if the maker's distance comes first.",
+    "Shimano Alfine: about 5000 km; Nexus: about 2000 km.",
+    "Use the maker's oil and kit."
+  ],
+  "gears-cables-replace": [
+    "Shift to the smallest gears and free the old cable at the derailleur.",
+    "Remove the old cable from the shifter (the access differs by brand).",
+    "Fit the new cable and casing; tighten the clamp bolt firmly (about 5 Nm).",
+    "Cut the end to about 3 cm, cap it, then set the limit screws and indexing."
+  ],
+  "susp-fork-service": [
+    "Have the suspension checked at a shop every 6 months.",
+    "RockShox: lower legs about 50 h; spring and damper about 100-200 h by model year.",
+    "Fox: about 100 h.",
+    "Check the maker's chart for your model; whichever comes first."
+  ],
+  "susp-shock-service": [
+    "Every 20 riding hours, clean the shock shaft and look for oil at its seal.",
+    "Have the suspension checked at a shop every 6 months.",
+    "RockShox: air can about 50 h; full damper service about 200 h by model.",
+    "Fox: about 100 h.",
+    "Check the maker's chart; whichever comes first."
+  ],
+  "ebike-service": [
+    "First dealer check about 4 weeks or 300 km after purchase.",
+    "Get the maker's software updates every 6 months.",
+    "Other dealer checks: the dealer sets the date by distance and/or time.",
+    "The dealer runs diagnostics and updates software for all parts.",
+    "Keep the charger and plugs dry."
+  ],
+  "brakes-cable-disc-service": [
+    "Check cable and casing for rust, dirt and fraying; replace if worn.",
+    "As pads wear, turn the pad adjuster knobs, not the barrel adjuster.",
+    "Loosen the caliper bolts, squeeze the lever and hold it, then tighten the bolts to the torque printed on the caliper. Without a torque wrench, tighten them evenly until the caliper no longer moves. Test the brake before riding.",
+    "Spin the wheel; tweak the adjusters a quarter turn until no rub."
+  ],
+  "belt-tension": [
+    "Use the maker's tension gauge or app.",
+    "Adjust to the green zone.",
+    "Retighten the axle and tensioner bolts to the torque printed on the frame or hub; check the wheel sits straight in the frame."
+  ],
+  "frame-torque-check": [
+    "Look up the number printed on each part.",
+    "Torque stem, handlebar, seatpost, brake and wheel bolts.",
+    "Carbon parts: never without a torque wrench, at the number printed on the part (often about 4-6 Nm, but follow the part).",
+    "Disc bolts: first turn them all in loosely, then tighten them to the torque in a star pattern, across the disc, so the disc is not damaged."
+  ],
+  "wheels-true-tension": [
+    "Check the wheel sits centred in the fork or frame first.",
+    "Spin the wheel past a fixed pointer held still at the brake (a rubber band or zip tie holds it) and chalk-mark where the rim touches.",
+    "Loose spokes near the mark flex more than the others; spokes on the other side pull against them, so adjust both sides.",
+    "Adjust spokes in quarter turns or less, two or three at a time so the tension stays even; tighten rather than loosen where you can. Spokes break easily, so turn the nipples with care.",
+    "Aim for side-to-side wobble about 0.5 mm or less and up-and-down about 1 mm or less; check spoke tension with a tension meter.",
+    "A bent rim or repeatedly breaking spokes: new rim or wheel."
+  ],
+  "brakes-hydraulic-bleed": [
+    "Use the fluid named on the lever or caliper.",
+    "Shimano uses mineral oil, SRAM uses DOT fluid, Magura uses mineral oil too; never mix.",
+    "Fit the bleed block and bleed with the right kit."
+  ],
+  "brakes-squeal": [
+    "Disc: spray disc-brake cleaner on a clean rag, not on the pads, and wipe the disc; check pads for oil.",
+    "Oily pads: replace them.",
+    "Disc: check the caliper and disc bolts are tight to the stated torque; loose bolts cause squeal and judder.",
+    "Rim: wipe rim and pads, toe the pads in slightly, then tighten the pad bolt to the torque printed on the brake.",
+    "Test before riding."
+  ],
+  "brakes-spongy": [
+    "Check pads are not worn out.",
+    "Check for fluid leaks.",
+    "Bleed the brake, or take it to a shop."
+  ],
+  "brakes-hydro-rim-spongy": [
+    "Check pads are not worn out.",
+    "Check for fluid leaks; oil on the rim or pads: clean the rim and replace the pads.",
+    "Use the fluid the brake's manual names: Magura rim brakes use mineral oil. Never mix mineral oil and DOT fluid.",
+    "Bleed the brake, or take it to a shop."
+  ],
+  "chain-replace": [
+    "Note the chain length and path; it must reach round the biggest chainring and biggest rear gear. A chain that is too long can jump off the chainring.",
+    "Remove the old chain; thread the new one through the front derailleur, over a chainring, onto the smallest rear gear and through the rear derailleur, round the top jockey wheel one way and the bottom one the other.",
+    "Join it with a quick link, or with the maker's joining pin and a chain tool; Shimano chains need their own hardened pin.",
+    "Flex the joined link sideways: a stiff link makes the chain jump on the rear gears; lube and flex it until it moves freely.",
+    "Replace with the same speed count."
+  ],
+  "chain-deep-clean": [
+    "Remove the chain with a quick link, or clean it in place.",
+    "Scrub chain, gears and chainrings with degreaser and brush; keep degreaser off brake discs, pads and rims.",
+    "Rinse and dry fully.",
+    "If you took the chain off, rejoin it and flex the link as in \"Replace a worn chain\" steps 3-4.",
+    "Then lube the chain."
+  ],
+  "gears-indexing": [
+    "Shift to the smallest rear gear. Turn the barrel adjuster in small clicks while you test every gear: if the chain jumps past a gear, turn it clockwise; if it shifts too slowly, anticlockwise.",
+    "Check the hanger is straight.",
+    "Check for dirt or a stuck cable; casing must be gear casing, not brake casing, with all end caps. A worn cable is replaced before adjusting.",
+    "Check the cassette lockring is tight and the limit screws are set: the H screw puts the top jockey wheel right under the smallest rear gear, the L screw right under the biggest, so the derailleur cannot go past it.",
+    "On the biggest rear gear, the top jockey wheel sits close to the gears but does not touch them; the angle screw sets this.",
+    "Worn derailleur pivots or a broken shifter: replace."
+  ],
+  "gears-electronic-adjust": [
+    "Check the shifting battery first, and charge it if it is low.",
+    "A wireless shifter that does nothing: check its own battery (usually a coin battery you replace, not charge; see the maker's manual), then pair it again if it still does nothing.",
+    "Check the hanger is straight; a bent hanger needs a shop.",
+    "Fine-tune the rear derailleur with the maker's app, or the shifter buttons in its adjust mode (see its manual), a small step at a time, while you test every gear.",
+    "If it still shifts badly, take it to a shop."
+  ],
+  "wheels-wobble": [
+    "Check the wheel is fitted straight in the dropouts.",
+    "Check the tyre bead sits evenly on the rim; if not, let the air out, seat it, pump up.",
+    "Look for a loose or broken spoke.",
+    "Do not ride if the rim rubs hard.",
+    "If spoke tweaks do not remove the wobble, the rim is probably bent: new rim."
+  ],
+  "tyres-replace": [
+    "Buy the same tyre size; check the tube is undamaged and the valve straight, and the rim tape covers every spoke hole (replace it if not).",
+    "Fit one side of the tyre onto the rim, pushing the bead into the rim's centre well all round.",
+    "Put a little air in the tube so it holds its shape; push the valve straight through the rim hole and tuck the tube in, working away from the valve both ways, with no twists or kinks.",
+    "Push the second side on, starting at the valve and finishing opposite it, without pinching the tube; use levers only if needed.",
+    "Let the air out, squeeze the sides of the tyre together all round and look that no tube is caught under the bead.",
+    "Pump to the pressure on the sidewall, then refit the wheel fully in the dropouts and close the wheel's quick release, or tighten the axle nuts; check it as before each ride."
+  ],
+  "frame-creak": [
+    "Check the pedals, the crank bolts and the seatpost.",
+    "Clean and grease threads and the seatpost; on a carbon post or frame use carbon assembly paste instead of grease.",
+    "Re-torque with a wrench at the number printed on each part. Carbon parts: never without a torque wrench."
+  ],
+  "ebike-range-drop": [
+    "Check tyre pressure and brake rub.",
+    "Check battery contacts and charge fully.",
+    "Try a full charge from room temperature.",
+    "Still low: book a battery test."
+  ],
+  "puncture-tube": [
+    "Take the wheel off; let out remaining air. Hydraulic disc brakes: do not squeeze the brake lever while the wheel is out.",
+    "Squeeze the tyre's edges into the dip in the middle of the rim all round; then pry one tyre bead off with levers: hook the first lever on a spoke, then run a second lever round the rim. Do not catch the tube.",
+    "Pull the tube out and find the hole: pump it up and listen; for a tiny hole, hold the tube near your lips to feel the air.",
+    "Feel inside the tyre for the thorn or glass and remove it; look at the matching spot on the tube. Two side-by-side slits mean the tube was pinched against the rim.",
+    "To patch: roughen an area a bit bigger than the patch with the sandpaper, spread glue and wait about 30-60 seconds until it is tacky, not wet; press the patch on from the middle outwards; dust it with the kit's chalk. Light plastic (TPU) tubes need the patches made for them; ordinary glue patches do not hold.",
+    "Before refitting, run your fingers round the inside of the tyre and the rim again and remove any grit or small stones.",
+    "Fit the new or patched tube with a little air in it, valve straight through the rim; seat the tyre, squeeze its sides to check no tube is caught under the bead, pump up. Disc brakes: guide the disc between the pads as the wheel goes back in."
+  ],
+  "puncture-tubeless": [
+    "Find the hole; spin it to the bottom.",
+    "Pull out the thorn or glass.",
+    "Ream the hole and push a plug in with the tool.",
+    "Trim the plug; pump up.",
+    "Wait a few minutes for the sealant.",
+    "Still leaking: fit a spare tube. First take out the tubeless valve and any plug with a metal tip, which can hole the tube.",
+    "A plug can work loose, so check it later."
+  ],
+  "chain-broken": [
+    "Remove the damaged links with a chain tool.",
+    "Join the ends with a quick link made for your chain: the same speed count and, for a SRAM Flattop or T-Type chain, its own kind of link.",
+    "Stand on the pedal or squeeze the link until it clicks.",
+    "Flex the joined link sideways; if it is stiff, work it until it moves freely, or it will jump on the rear gears.",
+    "Test a gentle pedal turn.",
+    "Shift gently."
+  ],
+  "spoke-snapped": [
+    "Bend the broken spoke gently around the next one, or tape it to it, so it can't catch. Spokes are thin steel and bend by hand. If it broke at the hub, pull it out.",
+    "Rim brakes: if the rim rubs, open the brake's quick release (on rim brakes), not the wheel's. Until you close it again, this brake works much less: ride slowly and use the other brake.",
+    "Disc brakes: the brake needs no opening. Spin the wheel: if the rim touches the frame or the fork, ride slowly.",
+    "Ride slowly to a shop.",
+    "Rim brakes: close the brake's quick release once the wheel is fixed."
+  ],
+  "brake-rub-rim": [
+    "Re-seat the wheel in the dropouts and tighten the wheel's quick release.",
+    "Check the tyre bead sits evenly; if not, let the air out, seat it, pump up.",
+    "Check the pad is not touching the tyre or spokes.",
+    "Cable brakes: if it still rubs on one side, centre the brake: on a road caliper, turn its small centring screw a little; on a V-brake, the spring screw on the side of one arm. If it still rubs, ride on gently and have it seen to at a shop.",
+    "Hydraulic rim brakes: there is no centring screw. If it still rubs on one side, ride on gently and have it seen to at a shop.",
+    "Rim bent and still rubbing: open the brake's quick release only if you must and ride slowly. Until you close it again, this brake works much less: ride slowly and use the other brake.",
+    "Close the brake's quick release once the wheel is fixed."
+  ],
+  "brake-rub-disc": [
+    "Undo the thru-axle or the wheel's quick release, push the wheel fully into the dropouts, and tighten it again firmly.",
+    "Spin the wheel and look at the pad gaps.",
+    "Loosen both caliper bolts a little, squeeze the lever and hold it, then tighten the bolts to the torque printed on the caliper. Without a torque wrench, tighten them evenly until the caliper no longer moves. Test the brake before riding.",
+    "Release, spin; if it still rubs, nudge the caliper away from the rub.",
+    "Cable brakes: turn the pad adjuster on the rubbing side a quarter turn out, to move that pad away from the disc."
+  ],
+  "brake-weak-rim": [
+    "Wipe the rim and pads.",
+    "Check the brake's quick release is closed.",
+    "Cable brakes: unscrew the barrel adjuster a turn or two to pull the cable tighter.",
+    "If still weak, check the cable clamp is tight, the pads are tight on the arms and sit square on the rim.",
+    "Replace pads with gone grooves or a scraping noise."
+  ],
+  "brake-weak-disc": [
+    "Signs of oil: squeal, hard lever, dark smeary pads; pads soaked in oil cannot be saved. A grinding noise means worn pads.",
+    "Wipe the disc; replace oily or worn pads when you can. Never touch the disc or pads with your fingers.",
+    "Cable: turn the pad adjuster in a little (some brakes have one on each side, a knob or a hex bolt), not the barrel adjuster.",
+    "Hydraulic: pump the lever; if it stays soft it needs a bleed.",
+    "Walk the hills."
+  ],
+  "gears-skipping": [
+    "Look for a stiff link and wiggle it free.",
+    "Cable gears: turn the barrel adjuster a click at a time. Electronic gears have no cable: check the shifting battery instead.",
+    "Pick a gear where it holds.",
+    "Stay in that gear and go home."
+  ],
+  "bolt-loose": [
+    "Carbon parts: do not twist them to test; their bolts take the torque printed on the part, set with a torque wrench. Without one, if unsure, a shop.",
+    "Find the bolt by feel.",
+    "Tighten to the torque printed on the part, with a torque wrench. Without one, tighten the bolts evenly, a little at a time, until the part no longer moves in the twist test. Carbon parts: never without a torque wrench.",
+    "Re-check after a short ride."
+  ],
+  "tyre-torn": [
+    "Remove the wheel and the tube. Tubeless: take out the tubeless valve and any plug with a metal tip, and wipe the sealant off round the cut.",
+    "Put a boot (or a strong patch) inside, covering the cut.",
+    "Fit a tube and pump to low pressure first.",
+    "Check for bulging, then pump to a lower pressure than normal."
+  ],
+  "ebike-no-power": [
+    "Switch the system off, then remove the battery and refit it until it clicks; lock it with the key if it has one. A battery that only comes out with tools stays in.",
+    "Wipe the contacts with a dry cloth.",
+    "Switch on with the battery's own button if it has one; on some newer bikes the main button is on the handlebar remote or the top tube.",
+    "Check display, remote and motor plugs are tight.",
+    "Try to power on again; note any error code."
+  ],
+  "notes": {
+    "brakes-rotor-wipe": "Never touch the braking surface with bare or oily hands.",
+    "ebike-dry-contacts": "Every 6 months also clean battery and bike contacts with a dry cloth.",
+    "tyres-pressure": "At least monthly; weekly is better (tubes lose about 1 bar a month; latex tubes lose faster, so check before each ride). Tubeless on hookless rims: use the lower maximum for those tyres. Worn tread or cracked sidewalls: see \"Replace worn tyres\".",
+    "gears-shift-test": "See \"Fix gears that shift badly\" if it fails.",
+    "brakes-pads-disc": "Pads wear fastest in winter, wet and mud. Brakes are critical; a mistake can cause a crash. Never touch the disc or pads with your fingers.",
+    "brakes-pads-rim": "Brakes and wheels are critical; a worn rim can split and cause a crash.",
+    "wheels-spokes-check": "Wheels are critical; a failure can cause a crash.",
+    "frame-bolts-check": "Before each ride, do the quick twist test of step 2 and check the wheel quick releases or axle nuts sit fully in the dropouts. Steerer, stem and handlebar bolts are critical; too loose or too tight can cause a crash.",
+    "gears-electronic-battery": "Charging takes extra time.",
+    "frame-headset-check": "Steerer and stem bolts are critical; if too loose or too tight a crash can result.",
+    "chain-lube": "At least monthly, after every wash and after every rain ride. Wet-weather oil is hard to wash off, so it suits rain and mud, but it collects dust and grime; dry (wax) lube collects less dirt but needs renewing more often, and suits dry, dusty or sandy riding. Do not use general penetrating oil or household oil as chain oil.",
+    "tyres-sealant-check": "Check monthly; hot, dry weather dries it faster.",
+    "belt-inspect": "Never oil or lube. Fading belt colour alone is not wear.",
+    "ebike-battery-care": "Never leave it fully charged or fully empty for long.",
+    "susp-air-pressure": "Rear shocks: start from the frame maker's chart.",
+    "wheels-hubs-check": "Wheels are critical.",
+    "brakes-rotor-thickness": "Brakes are critical. Never touch the disc or pads with your fingers.",
+    "tyres-sealant-topup": "Every 3-6 months, 1-2 months in hot weather (sources say 2-12). Take the tyre off once a year to inspect and remove dried lumps.",
+    "susp-lowers-service": "About 1-2 hours.",
+    "gears-cables-replace": "Replace the casing with the cable.",
+    "susp-fork-service": "Several hours.",
+    "susp-shock-service": "The shop service takes about 1-2 hours.",
+    "ebike-service": "About 1 hour.",
+    "brakes-cable-disc-service": "Brakes are critical; a mistake can cause a crash.",
+    "belt-tension": "A belt does not stretch like a chain, so re-tension only after a change. Yearly or before long trips.",
+    "frame-torque-check": "Stem, handlebar and steerer bolts are critical.",
+    "wheels-true-tension": "Wheels are critical; a bad job can cause a crash.",
+    "brakes-hydraulic-bleed": "The time is for one brake.",
+    "brakes-squeal": "Brakes are critical. Never touch the disc or pads with your fingers.",
+    "brakes-spongy": "Do not ride until fixed.",
+    "brakes-hydro-rim-spongy": "Do not ride until fixed.",
+    "chain-replace": "Change the chain on time to save the gears.",
+    "gears-indexing": "A bent hanger needs a shop.",
+    "wheels-wobble": "Wheels are critical; a failure can cause a crash.",
+    "frame-creak": "Stem and bar bolts are critical."
+  },
+  "supplies": {
+    "brakes-lever-test": {
+      "signs": "lever feels soft, pulls to the bars, or noise",
+      "tools": "none",
+      "minutes": [
+        1,
+        1
+      ]
+    },
+    "ebike-charge-indoors": {
+      "signs": "battery low; cold or hot from the ride",
+      "tools": "charger",
+      "minutes": null
+    },
+    "frame-wash": {
+      "signs": "mud, grit or salt on the bike",
+      "tools": "bucket, brush, rag",
+      "minutes": [
+        15,
+        15
+      ]
+    },
+    "chain-dry-lube": {
+      "signs": "rust spots, squeaks, grit paste",
+      "tools": "rag, chain oil",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "belt-rinse": {
+      "signs": "mud or grit stuck in the belt or sprockets",
+      "tools": "bucket, soft brush",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "brakes-rotor-wipe": {
+      "signs": "squeal or weak brakes after wet or muddy rides",
+      "tools": "brake cleaner, clean rag, clean gloves",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "brakes-rim-wipe": {
+      "signs": "gritty braking noise or grabby brakes after wet rides",
+      "tools": "rag, degreaser",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "ebike-dry-contacts": {
+      "signs": "water on battery contacts or display",
+      "tools": "rag",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "tyres-pressure": {
+      "signs": "tyre feels soft; pressure outside the range on the sidewall; glass, cuts or bulges; worn tread or cracked sidewalls",
+      "tools": "pump with gauge",
+      "minutes": [
+        3,
+        3
+      ]
+    },
+    "gears-shift-test": {
+      "signs": "slow shifts, jumps or noise",
+      "tools": "none",
+      "minutes": [
+        2,
+        2
+      ]
+    },
+    "chain-wear-check": {
+      "signs": "gears skip or the chain slips under load; chain looks long",
+      "tools": "chain wear gauge",
+      "minutes": [
+        3,
+        3
+      ],
+      "why": "Yourself to check; replace yourself or a shop"
+    },
+    "brakes-pads-disc": {
+      "signs": "squeal, grinding noise, weak braking, lever pulls far, about 1.5 mm of pad left",
+      "tools": "torch, hex keys, new pads, clean gloves, torque wrench",
+      "minutes": [
+        20,
+        20
+      ]
+    },
+    "brakes-pads-rim": {
+      "signs": "grooves in pad gone, scraping noise, weak braking, squeal; rim wear mark gone",
+      "tools": "hex keys, new pads, torque wrench",
+      "minutes": [
+        15,
+        15
+      ]
+    },
+    "wheels-spokes-check": {
+      "signs": "loose or clicking spoke, wobble in the rim",
+      "tools": "none",
+      "minutes": [
+        3,
+        3
+      ]
+    },
+    "frame-bolts-check": {
+      "signs": "rattle, creak, or part that moves by hand",
+      "tools": "hex keys, torque wrench",
+      "minutes": [
+        10,
+        10
+      ]
+    },
+    "gears-electronic-battery": {
+      "signs": "lights flash red, slow shifting, or shifting stops",
+      "tools": "charger",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "frame-headset-check": {
+      "signs": "knock or play in the steering; rough, notchy or stiff turn",
+      "tools": "none to check",
+      "minutes": [
+        3,
+        3
+      ]
+    },
+    "gears-cables-look": {
+      "signs": "frayed, rusty or kinked cable; cracked casing; slow, stiff or missing shifts",
+      "tools": "none",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "chain-lube": {
+      "signs": "squeaks, looks dry or rusty",
+      "tools": "rag, chain oil",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "tyres-sealant-check": {
+      "signs": "tyre loses air overnight; no sloshing sound when shaken",
+      "tools": "valve core tool",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "belt-inspect": {
+      "signs": "missing or cracked teeth, frayed edge, jumping, noise",
+      "tools": "none",
+      "minutes": [
+        5,
+        5
+      ],
+      "why": "Yourself to check; shop to replace"
+    },
+    "ebike-battery-care": {
+      "signs": "range is falling; battery warm or swollen; long storage coming",
+      "tools": "none",
+      "minutes": null
+    },
+    "susp-wipe-stanchions": {
+      "signs": "dust or mud on the shiny tubes",
+      "tools": "rag",
+      "minutes": [
+        2,
+        2
+      ]
+    },
+    "susp-air-pressure": {
+      "signs": "fork or shock sinks too much, bottoms out, or feels hard",
+      "tools": "suspension pump",
+      "minutes": [
+        10,
+        10
+      ]
+    },
+    "gears-cassette-wear": {
+      "signs": "chain skips under load in your usual gears, even with a new chain",
+      "tools": "chain wear gauge; chain whip and lockring tool to change",
+      "minutes": [
+        10,
+        10
+      ],
+      "why": "Yourself or shop"
+    },
+    "wheels-hubs-check": {
+      "signs": "rough or grinding wheel, side play at the axle, oil spots at the hub",
+      "tools": "none",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "brakes-rotor-thickness": {
+      "signs": "grooves, blue marks, thin edge, wobble",
+      "tools": "gauge, hex keys, clean gloves",
+      "minutes": [
+        10,
+        10
+      ]
+    },
+    "tyres-sealant-topup": {
+      "signs": "sealant dried out; tyre needs air often",
+      "tools": "sealant, valve core tool, pump, bucket of soapy water",
+      "minutes": [
+        15,
+        15
+      ]
+    },
+    "susp-lowers-service": {
+      "signs": "fork feels gritty, leaks oil, or has 50+ hours",
+      "tools": "shop tools",
+      "minutes": null,
+      "why": "Shop (needs fork tools, correct oil and seals)"
+    },
+    "gears-hub-oil": {
+      "signs": "gears slip, stiff shifting, or the interval is up",
+      "tools": "maker's oil kit",
+      "minutes": [
+        30,
+        30
+      ],
+      "why": "Yourself with the maker's kit, or a shop (wrong oil or overfill can damage the hub)"
+    },
+    "gears-cables-replace": {
+      "signs": "sticky shifting that cleaning does not fix; rust or fraying",
+      "tools": "cable cutters, hex keys, new cable and casing",
+      "minutes": [
+        40,
+        40
+      ],
+      "why": "Yourself or shop"
+    },
+    "susp-fork-service": {
+      "signs": "100-200 riding hours, or 6 months",
+      "tools": "shop tools",
+      "minutes": null,
+      "why": "Shop (needs tools, oil and seal kits)"
+    },
+    "susp-shock-service": {
+      "signs": "20 riding hours, 50-200 riding hours by part, or 6 months",
+      "tools": "shop tools",
+      "minutes": null,
+      "why": "Yourself to check every 20 h; shop to service"
+    },
+    "ebike-service": {
+      "signs": "error codes, range drop, or the dealer's date has come",
+      "tools": "dealer software",
+      "minutes": null
+    },
+    "brakes-cable-disc-service": {
+      "signs": "lever pulls far, rubbing, weak braking",
+      "tools": "hex keys, cable cutters, torque wrench",
+      "minutes": [
+        30,
+        30
+      ]
+    },
+    "belt-tension": {
+      "signs": "belt skips or hums, wheel or tensioner was moved",
+      "tools": "tension gauge, hex keys, torque wrench",
+      "minutes": [
+        15,
+        15
+      ]
+    },
+    "frame-torque-check": {
+      "signs": "after a crash or a year; creaks",
+      "tools": "torque wrench",
+      "minutes": [
+        20,
+        20
+      ]
+    },
+    "wheels-true-tension": {
+      "signs": "wobble, pulsing brakes, loose spokes",
+      "tools": "spoke key that fits the nipples, truing stand, chalk, tension meter",
+      "minutes": [
+        30,
+        30
+      ]
+    },
+    "brakes-hydraulic-bleed": {
+      "signs": "spongy lever, lever pulls to the bar",
+      "tools": "bleed kit, fluid, gloves",
+      "minutes": [
+        45,
+        45
+      ]
+    },
+    "brakes-squeal": {
+      "signs": "squeal or screech when braking",
+      "tools": "brake cleaner, clean rag, clean gloves, hex keys, torque wrench",
+      "minutes": [
+        15,
+        15
+      ]
+    },
+    "brakes-spongy": {
+      "signs": "lever feels soft and goes to the bar",
+      "tools": "bleed kit",
+      "minutes": null
+    },
+    "brakes-hydro-rim-spongy": {
+      "signs": "lever feels soft or slow and goes to the bar",
+      "tools": "bleed kit, fluid, gloves",
+      "minutes": null
+    },
+    "chain-replace": {
+      "signs": "gauge says worn, or the chain slips",
+      "tools": "chain tool, quick link pliers",
+      "minutes": [
+        20,
+        20
+      ],
+      "why": "Yourself or shop"
+    },
+    "chain-deep-clean": {
+      "signs": "gritty chain, rear gears caked, sticky shifting",
+      "tools": "degreaser, brush, quick link pliers",
+      "minutes": [
+        30,
+        30
+      ]
+    },
+    "gears-indexing": {
+      "signs": "slow shift, noise, skips between gears",
+      "tools": "hex keys, small screwdriver",
+      "minutes": [
+        15,
+        15
+      ],
+      "why": "Yourself or shop"
+    },
+    "gears-electronic-adjust": {
+      "signs": "slow shift, noise, skips between gears, or a shifter does nothing",
+      "tools": "charger, the maker's app",
+      "minutes": null,
+      "why": "Yourself or shop"
+    },
+    "wheels-wobble": {
+      "signs": "rim hits the brake or frame; wheel is bent",
+      "tools": "spoke key",
+      "minutes": null
+    },
+    "tyres-replace": {
+      "signs": "tread worn down, cracks in the sidewalls",
+      "tools": "tyre levers, pump, rim tape if needed",
+      "minutes": [
+        20,
+        20
+      ]
+    },
+    "frame-creak": {
+      "signs": "creaks when pedalling or standing",
+      "tools": "grease or carbon assembly paste, hex keys, torque wrench",
+      "minutes": [
+        30,
+        30
+      ]
+    },
+    "ebike-range-drop": {
+      "signs": "range falls, power cuts, or battery warm",
+      "tools": "charger",
+      "minutes": null,
+      "why": "Shop (battery test needs maker tools)"
+    }
+  }
+}

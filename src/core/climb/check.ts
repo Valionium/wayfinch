@@ -27,7 +27,7 @@ export type CheckedClimb = {
   dayEnds: { day: number; km: Km }[];
 };
 
-export type ClimbCheck = { kind: 'no-heights' } | { kind: 'none' } | { kind: 'climbs'; climbs: CheckedClimb[]; more: number };
+export type ClimbCheck = { kind: 'no-heights' } | { kind: 'none' } | { kind: 'climbs'; climbs: CheckedClimb[]; more: number; steepest: Climb };
 
 /** The judgement of the steepest 500 m. A bike with a motor gets no walk judgement: that depends on its assist. */
 export function climbLevel(steepestPct: number, ebike = false): ClimbLevel {
@@ -92,5 +92,6 @@ export function climbCheck(route: Route, o: { flatKph: number; ebike?: boolean }
       dayEnds: stages.filter((s) => s.endKm > c.startKm && s.endKm < c.topKm).map((s) => ({ day: s.day, km: s.endKm })),
     };
   });
-  return { kind: 'climbs', climbs, more: found.length - climbs.length };
+  const steepest = found.reduce((best, climb) => climb.steepest500mPct > best.steepest500mPct ? climb : best, found[0]!);
+  return { kind: 'climbs', climbs, more: found.length - climbs.length, steepest };
 }

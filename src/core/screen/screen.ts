@@ -6,9 +6,9 @@
 // says which parts failed, so the simulator can tell a guarded failure from a good answer.
 import { compareFinal, formatAbout, formatHm, makeAnswer } from '../answers/index.ts';
 import { formatNearestHm } from '../answers/time.ts';
-import { climbingAnswer } from '../engines/climbing.ts';
+import { climbingAnswer, type ClimbingReadout } from '../engines/climbing.ts';
 import type { StopFacts } from '../engines/covers.ts';
-import { daylightAnswer } from '../engines/daylight-card.ts';
+import { daylightAnswer, type DaylightHeadline } from '../engines/daylight-card.ts';
 import { emergencyCard, type EmergencyCard } from '../engines/emergency.ts';
 import { foodAnswer } from '../engines/food.ts';
 import { helpChip, type HelpKind } from '../engines/help.ts';
@@ -17,14 +17,15 @@ import { isFarOff, isOffRoute, rejoinKm } from '../engines/locate.ts';
 import type { Schedule } from '../engines/pace.ts';
 import { rainPlans } from '../engines/rain-plans.ts';
 import { progressText, townNear } from '../engines/share.ts';
+import type { ProgressWording } from '../engines/share.ts';
 import { latestUsable, shelterChip, thunderNear } from '../engines/shelter.ts';
 import { sleepAnswer } from '../engines/sleep.ts';
 import { stopIdeas, type Ideas } from '../engines/stop-ideas.ts';
 import { chipStart, dayRide, noteFor, scheduleFor, zoneLookupOf, type DayEnv } from '../engines/tripday.ts';
 import { waitOrGo } from '../engines/wait-or-go.ts';
-import { findS1S2, waterAnswer, type WaterFacts } from '../engines/water.ts';
+import { findS1S2, waterAnswer, type WaterFacts, type WaterHeadline } from '../engines/water.ts';
 import { onTheRide, routeForecast } from '../engines/weather-windows.ts';
-import { weatherAnswer, weatherWindows, type WaitOrGo, type WeatherFacts } from '../engines/weather.ts';
+import { weatherAnswer, weatherWindows, type WaitOrGo, type WeatherFacts, type WeatherHeadline } from '../engines/weather.ts';
 import { haversineKm } from '../geo/haversine.ts';
 import { GRID_KM_ROUNDING } from '../route/grid.ts';
 import type { Answer, Cover, DayPhase, DayRide, Km, Place, Position, RainPlan, RainWindow, ScreenInputs, StoredForecast, Topic } from '../types.ts';
@@ -41,7 +42,8 @@ export type ChipName = 'bike' | 'pharmacy' | 'train' | 'toilets' | 'shelter';
  */
 export type Screen = {
   positionLine: string | null; strip: Strip; cards: Record<CardName, Answer>; chips: Record<ChipName, Answer> & { emergency: EmergencyCard };
-  shareText: string | null; shareMapText: string | null; phase: DayPhase; ride: DayRide; notes: string[];
+  shareText: string | null; shareMapText: string | null;
+  phase: DayPhase; ride: DayRide; notes: string[];
   stamps: Record<CardName | ChipName | 'emergency', string | null>;
 };
 
@@ -84,34 +86,42 @@ const fallbackAnswer = (topic: Topic, title: string): Answer => makeAnswer({
 
 // ---- the position line and the notes -------------------------------------------------------------------------------
 
-function accuracyText(p: Position): string {
-  if (p.source === 'manual') return W.routePositionManual;
-  if (!Number.isFinite(p.accuracyM) || p.accuracyM < 0) return W.routeAccuracyUnknown;
-  const shown = p.accuracyM < 1000 ? W.routeAccuracyM(String(Math.round(p.accuracyM))) : W.routeAccuracyKm(showKm(p.accuracyM / 1000));
-  return p.approximate ? W.routeAccuracyApproximate(shown) : shown;
+type PositionWording = Pick<typeof W, 'routePositionKm' | 'routePositionNear' | 'routePositionManual' | 'routePositionOff' |
+  'routeAccuracyUnknown' | 'routeAccuracyM' | 'routeAccuracyKm' | 'routeAccuracyApproximate' | 'routeAsOf' |
+  'routeAgeMin' | 'routeAgeHours' | 'routeAgeDays'>;
+
+export type PositionReadout = (words?: PositionWording, distance?: typeof showKm) => string;
+
+function accuracyText(p: Position, words: PositionWording, distance: typeof showKm): string {
+  if (p.source === 'manual') return words.routePositionManual;
+  if (!Number.isFinite(p.accuracyM) || p.accuracyM < 0) return words.routeAccuracyUnknown;
+  const shown = p.accuracyM < 1000 ? words.routeAccuracyM(String(Math.round(p.accuracyM))) : words.routeAccuracyKm(distance(p.accuracyM / 1000));
+  return p.approximate ? words.routeAccuracyApproximate(shown) : shown;
 }
 
-function ageText(p: Position, now: Date, tz: string): string {
-  const time = formatHm(p.at, tz);
-  // A clock behind the position: no negative age, the position counts as now (section 6.2a's review focus).
-  const minutes = validDate(now) ? Math.floor((now.getTime() - p.at.getTime()) / MIN) : 0;
+function ageText(time: string, minutes: number, words: PositionWording): string {
   if (minutes < 1) return time;
-  if (minutes < HOUR_MIN) return W.routeAsOf(time, W.routeAgeMin(String(minutes)));
-  if (minutes < 2 * DAY_MIN) return W.routeAsOf(time, W.routeAgeHours(String(Math.floor(minutes / HOUR_MIN))));
-  return W.routeAsOf(time, W.routeAgeDays(String(Math.floor(minutes / DAY_MIN))));
+  if (minutes < HOUR_MIN) return words.routeAsOf(time, words.routeAgeMin(String(minutes)));
+  if (minutes < 2 * DAY_MIN) return words.routeAsOf(time, words.routeAgeHours(String(Math.floor(minutes / HOUR_MIN))));
+  return words.routeAsOf(time, words.routeAgeDays(String(Math.floor(minutes / DAY_MIN))));
 }
 
-function positionLineOf(i: ScreenInputs, p: Position | null): string | null {
+/** Capture the same distances, settlement and time for every language. */
+function positionReadout(i: ScreenInputs, p: Position | null): PositionReadout | null {
   if (!p || !validDate(p.at) || !Number.isFinite(p.km)) return null;
-  const { route } = i.trip;
-  const km = Math.max(0, Math.min(route.lengthKm, p.km));
+  const { lengthKm } = i.trip.route;
+  const km = Math.max(0, Math.min(lengthKm, p.km));
   const town = townNear(i.places, i.matches, km);
-  return [
-    W.routePositionKm(showKm(km), showKm(route.lengthKm)),
-    ...(town === null ? [] : [W.routePositionNear(town)]),
-    accuracyText(p),
-    ...(isOffRoute(p) ? [W.routePositionOff(showKm(p.offRouteM / 1000))] : []),
-    ageText(p, i.now, routeZoneAt(i, km)),
+  const offRoute = isOffRoute(p);
+  const time = formatHm(p.at, routeZoneAt(i, km));
+  // A clock behind the fix counts as now, as before.
+  const minutes = validDate(i.now) ? Math.floor((i.now.getTime() - p.at.getTime()) / MIN) : 0;
+  return (words = W, distance = showKm) => [
+    words.routePositionKm(distance(km), distance(lengthKm)),
+    ...(town === null ? [] : [words.routePositionNear(town)]),
+    accuracyText(p, words, distance),
+    ...(offRoute ? [words.routePositionOff(distance(p.offRouteM / 1000))] : []),
+    ageText(time, minutes, words),
   ].join(' · ');
 }
 
@@ -292,7 +302,12 @@ const describe = (e: unknown): string => {
 
 /** What the screen was assembled from, for the simulator's checks: they judge a screen against the very values it was built on. */
 export type ScreenParts = {
-  schedule: Schedule; position: Position | null; forecast: StoredForecast | null; stop: StopFacts; water: WaterFacts; leave: LeaveFacts; weather: WeatherFacts; food: StopFacts & Pick<ScreenInputs, 'holidays'>;
+  shareIn: (words: ProgressWording) => { text: string | null; mapText: string | null };
+  weatherHeadline: WeatherHeadline;
+  daylightHeadline: DaylightHeadline | null;
+  waterHeadline: WaterHeadline;
+  climbReadout: ClimbingReadout | null;
+  schedule: Schedule; position: Position | null; readout: PositionReadout | null; forecast: StoredForecast | null; stop: StopFacts; water: WaterFacts; leave: LeaveFacts; weather: WeatherFacts; food: StopFacts & Pick<ScreenInputs, 'holidays'>;
   windows: RainWindow[]; plans: RainPlan[]; lb: LeaveBy | null; wg: WaitOrGo | null; targets: ReturnType<typeof findS1S2> | null; ideas: Ideas | null;
 };
 
@@ -333,15 +348,20 @@ export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string
   const food = { ...stop, holidays: i.holidays };
   const ideas: Ideas | null = lb ? part('ideas', () => stopIdeas(food, plans, lb, waterTarget, wg), () => null) : null;
 
+  let climbReadout: ClimbingReadout | null = null;
+  let waterHeadline: WaterHeadline = ({ say }) => say(W.waterCantWorkOut);
+  let weatherHeadline: WeatherHeadline = (words) => words.weatherCantWorkOut;
+  let daylightHeadline: DaylightHeadline | null = null;
   const cards: Record<CardName, Answer> = {
-    water: part('water', () => waterAnswer(water), () => fallbackAnswer('water', W.waterCantWorkOut)),
+    water: part('water', () => waterAnswer(water, (heading) => { waterHeadline = heading; }), () => fallbackAnswer('water', W.waterCantWorkOut)),
     food: part('food', () => {
       if (!ideas) throw new Error('no stop ideas');
       return foodAnswer(food, ideas);
     }, () => fallbackAnswer('food', W.stopCantWorkOut)),
-    daylight: part('daylight', () => daylightAnswer(leave), () => fallbackAnswer('daylight', W.daylightCantWorkOut)),
-    weather: part('weather', () => weatherAnswer(weather, windows, plans, wg), () => fallbackAnswer('weather', W.weatherCantWorkOut)),
-    climbing: part('climbing', () => climbingAnswer({ route: trip.route, ride, schedule, climbs: trip.route.climbs, routeZones }), () => fallbackAnswer('climbing', W.climbCantWorkOut)),
+    daylight: part('daylight', () => daylightAnswer(leave, (title) => { daylightHeadline = title; }), () => fallbackAnswer('daylight', W.daylightCantWorkOut)),
+    weather: part('weather', () => weatherAnswer(weather, windows, plans, wg, (heading) => { weatherHeadline = heading; }), () => fallbackAnswer('weather', W.weatherCantWorkOut)),
+    climbing: part('climbing', () => climbingAnswer({ route: trip.route, ride, schedule, climbs: trip.route.climbs, routeZones },
+      (readout) => { climbReadout = readout; }), () => fallbackAnswer('climbing', W.climbCantWorkOut)),
     sleep: part('sleep', () => sleepAnswer({ trip, places, matches, hours, savedKm, now, routeZones, sun, ride, schedule }), () => fallbackAnswer('sleep', W.sleepCantWorkOut)),
   };
 
@@ -360,19 +380,21 @@ export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string
     emergency,
   };
 
-  const share = (addMapLink: boolean): string | null => part('share', () => progressText({
+  const share = (addMapLink: boolean, words?: ProgressWording): string | null => part('share', () => progressText({
     ride, position, schedule, trip, settlements: places.filter((p) => p.kind === 'settlement'), matches, addMapLink, now, routeZones, planTomorrow: i.planTomorrow,
-  }), () => null);
+  }, words), () => null);
 
+  const readout = part('position-line', () => positionReadout(i, position), () => null);
   const screen: Screen = {
-    positionLine: part('position-line', () => positionLineOf(i, position), () => null),
+    positionLine: readout?.() ?? null,
     strip: part('strip', () => stripOf(i, ride, schedule, windows, plans, { s1: placeKm(targets?.s1), s2: placeKm(targets?.s2) }, ideas, cards),
       () => ({ label: labelOf(ride), startKm: ride.startKm, endKm: ride.stopKm, endText: W.routeStripAtEnd, icons: [], bands: [] })),
     cards, chips, shareText: share(false), shareMapText: share(true), phase: ride.phase, ride,
     notes: part('notes', () => notesOf(i, ride, position), () => []),
     stamps: stampsOf(i, ride, cards, chips),
   };
-  return { screen, faults, parts: { schedule, position, forecast, stop, water, leave, weather, food, windows, plans, lb, wg, targets, ideas } };
+  const shareIn: ScreenParts['shareIn'] = (words) => ({ text: share(false, words), mapText: share(true, words) });
+  return { screen, faults, parts: { schedule, position, readout, shareIn, weatherHeadline, daylightHeadline, waterHeadline, climbReadout, forecast, stop, water, leave, weather, food, windows, plans, lb, wg, targets, ideas } };
 }
 
 export const screen = (inputs: ScreenInputs): Screen => buildScreen(inputs).screen;

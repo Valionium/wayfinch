@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { GpxError } from '../../core/route/gpx.ts';
 import type { Route } from '../../core/types.ts';
-import { TR } from '../../core/wording/en-trip.ts';
-import { appAbHelp } from '../../core/wording/en-trip-fields.ts';
 import { AB } from '../../core/wording/en-plan.ts';
 import { planRoute, searchPlace } from '../../data/routing.ts';
 import type { FoundPlace } from '../../data/routing.ts';
 import { InfoHelp } from '../info-help.tsx';
+import type { AppLanguage } from '../language.ts';
 import { GeoNamesCredit, OsmCredit } from './credit.tsx';
+import { englishGpx, germanGpx } from './gpx-words.ts';
+import type { RouteEntryWords } from './gpx-words.ts';
 import { routeFromPoints } from './read-gpx.ts';
 import type { TripServices } from './services.ts';
 
@@ -18,8 +19,9 @@ type Slot = 'from' | 'to';
 /** The one hint under Start and End, which both fields name as their description (sweep of 14 Nov 2026, #8). */
 const HINT_ID = 'ab-hint';
 
-function PlaceChoice({ id, label, services, chosen, onChoose }: {
-  id: string; label: string; services: TripServices; chosen: FoundPlace | null; onChoose: (place: FoundPlace | null) => void;
+function PlaceChoice({ id, label, words, services, chosen, onChoose }: {
+  id: string; label: string; words: RouteEntryWords;
+  services: TripServices; chosen: FoundPlace | null; onChoose: (place: FoundPlace | null) => void;
 }) {
   const [text, setText] = useState('');
   const [hits, setHits] = useState<FoundPlace[] | null>(null);
@@ -35,9 +37,9 @@ function PlaceChoice({ id, label, services, chosen, onChoose }: {
     try {
       const found = await searchPlace(text, services.fetch);
       setHits(found);
-      if (found.length === 0) setProblem(TR.appAbNoResults);
+      if (found.length === 0) setProblem(words.appAbNoResults);
     } catch {
-      setProblem(TR.appAbSearchFailed);
+      setProblem(words.appAbSearchFailed);
     } finally {
       setBusy(false);
     }
@@ -48,7 +50,7 @@ function PlaceChoice({ id, label, services, chosen, onChoose }: {
       <div class="field">
         <span class="field-label">{label}</span>
         <p class="tool-line">{chosen.name}<span class="muted">{[chosen.street, chosen.where].filter(Boolean).map((x) => ` · ${x}`).join('')}</span></p>
-        <button type="button" class="btn" onClick={() => { onChoose(null); setHits(null); }}>{`${TR.appAbChange} ${label.toLowerCase()}`}</button>
+        <button type="button" class="btn" onClick={() => { onChoose(null); setHits(null); }}>{words.appAbChange(label)}</button>
       </div>
     );
   }
@@ -59,17 +61,17 @@ function PlaceChoice({ id, label, services, chosen, onChoose }: {
         <input
           id={id} type="search" value={text} autoComplete="off" maxLength={200} aria-describedby={HINT_ID} onInput={(e) => setText(e.currentTarget.value)}
         />
-        <button type="submit" class="btn" aria-disabled={busy ? 'true' : undefined}>{TR.appAbSearch}</button>
+        <button type="submit" class="btn" aria-disabled={busy ? 'true' : undefined}>{words.appAbSearch}</button>
       </form>
-      {busy ? <p role="status">{TR.appAbSearching}</p> : null}
+      {busy ? <p role="status">{words.appAbSearching}</p> : null}
       {problem ? <p class="notice" role="alert">{problem}</p> : null}
       {/* In the page from the start and filled when the hits come, so a screen reader hears the prompt. */}
-      <p class="muted ab-picking" role="status" data-pick-status>{hits && hits.length > 0 ? TR.appAbPick : ''}</p>
+      <p class="muted ab-picking" role="status" data-pick-status>{hits && hits.length > 0 ? words.appAbPick : ''}</p>
       {hits && hits.length > 0 ? (
         <>
-          {hits.some((h) => h.source === 'osm') ? <OsmCredit lead={TR.appTripOsmSearch} /> : null}
-          {hits.some((h) => h.source === 'geonames') ? <GeoNamesCredit /> : null}
-          <ul class="hits" aria-label={`${TR.appAbList}: ${label}`}>
+          {hits.some((h) => h.source === 'osm') ? <OsmCredit lead={words.appTripOsmSearch} /> : null}
+          {hits.some((h) => h.source === 'geonames') ? <GeoNamesCredit lead={words.appTripOsmSearch} /> : null}
+          <ul class="hits" aria-label={`${words.appAbList}: ${label}`}>
             {hits.map((h, i) => (
               <li key={i}>
                 <button type="button" class="btn hit" onClick={() => onChoose(h)}>
@@ -90,8 +92,9 @@ function PlaceChoice({ id, label, services, chosen, onChoose }: {
  * `ends`: Start and End already chosen, the current route's towns (TRIP-ROUTE-KEPT); `under`: the form sits under "Use another route",
  * so its heading is one level down (review of PR 177, m-2).
  */
-export function PlanAB({ services, onRoute, ends, under }: {
-  services: TripServices; onRoute: (found: { route: Route; hadHeights: boolean }) => Promise<void>; ends?: Record<Slot, FoundPlace> | null; under?: boolean;
+export function PlanAB({ services, onRoute, ends, under, words = englishGpx, lang = 'en' }: {
+  services: TripServices; onRoute: (found: { route: Route; hadHeights: boolean }) => Promise<void>; ends?: Record<Slot, FoundPlace> | null;
+  under?: boolean; words?: RouteEntryWords; lang?: AppLanguage;
 }) {
   const Heading = under ? 'h4' : 'h3';
   const [open, setOpen] = useState(false);
@@ -125,8 +128,7 @@ export function PlanAB({ services, onRoute, ends, under }: {
       const route = await routeFromPoints(line, AB.appAbName(from.name, to.name));
       await onRoute({ route, hadHeights: route.points.every((p) => p.ele !== null) });
     } catch (e) {
-      // A line the route building will not take is said in its own words; anything else is no answer from a router.
-      if (e instanceof GpxError) setProblem(e.message);
+      if (e instanceof GpxError) setProblem((lang === 'de' && germanGpx.peek()?.errors[e.reason]) || e.message);
       else setNone(true);
     } finally {
       setBusy(false);
@@ -134,19 +136,19 @@ export function PlanAB({ services, onRoute, ends, under }: {
   };
 
   return (
-    <div data-plan-ab lang="en">
-      <Heading><button type="button" class="btn trip-ab-toggle" aria-expanded={open} aria-controls="trip-ab-form" onClick={() => setOpen(!open)}>{TR.appAbTitle}</button></Heading>
+    <div data-plan-ab lang={lang}>
+      <Heading><button type="button" class="btn trip-ab-toggle" aria-expanded={open} aria-controls="trip-ab-form" onClick={() => setOpen(!open)}>{words.appAbTitle}</button></Heading>
       <div id="trip-ab-form" hidden={!open}>
-        <PlaceChoice id="ab-from" label={TR.appAbFrom} services={services} chosen={picked.from} onChoose={choose('from')} />
-        <PlaceChoice id="ab-to" label={TR.appAbTo} services={services} chosen={picked.to} onChoose={choose('to')} />
+        <PlaceChoice id="ab-from" label={words.appAbFrom} words={words} services={services} chosen={picked.from} onChoose={choose('from')} />
+        <PlaceChoice id="ab-to" label={words.appAbTo} words={words} services={services} chosen={picked.to} onChoose={choose('to')} />
         <div class="with-info">
-          <InfoHelp title={appAbHelp}><p>{TR.appAbRouteHint}</p><p id={HINT_ID}>{TR.appAbHint}</p></InfoHelp>
-          <InfoHelp title={AB.appAbWhatIsSent}><p>{TR.appAbNote}</p></InfoHelp>
+          <InfoHelp title={words.appAbHelp} closeLabel={words.closeHelp}><p>{words.appAbRouteHint}</p><p id={HINT_ID}>{words.appAbHint}</p></InfoHelp>
+          <InfoHelp title={words.appAbWhatIsSent} closeLabel={words.closeHelp}><p>{words.appAbNote}</p></InfoHelp>
         </div>
-        {picked.from && picked.to ? <button type="button" class="btn btn-primary" ref={planButton} onClick={() => void plan()}>{AB.appAbPlan}</button> : null}
+        {picked.from && picked.to ? <button type="button" class="btn btn-primary" ref={planButton} onClick={() => void plan()}>{words.appAbPlan}</button> : null}
       </div>
-      {busy ? <p role="status">{TR.appAbPlanning}</p> : null}
-      {none ? <p class="notice" role="alert">{TR.appAbNone}</p> : null}
+      {busy ? <p role="status">{words.appAbPlanning}</p> : null}
+      {none ? <p class="notice" role="alert">{words.appAbNone}</p> : null}
       {problem ? <p class="notice" role="alert">{problem}</p> : null}
     </div>
   );

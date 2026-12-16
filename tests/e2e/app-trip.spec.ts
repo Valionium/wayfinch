@@ -110,10 +110,14 @@ test('[TRIP-ROUTE-CHOICE] first visit on a short phone: all three ways to add a 
   const plan = add.getByRole('button', { name: 'Plan from A to B' });
   await expect(page.locator('.bike-hint-try')).toBeVisible();
   await expect(plan).toBeVisible();
+  const choice = add.getByText('or sketch a route between towns', { exact: true });
+  await expect(choice).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   for (const width of [360, 320]) {
     await page.setViewportSize({ width, height: 640 });
     const tabs = (await page.locator('nav.tabs').boundingBox())!;
+    const hint = (await choice.boundingBox())!;
+    expect(hint.y + hint.height).toBeLessThan((await plan.boundingBox())!.y);
     for (const target of [add.locator('label.file-pick'), plan, add.getByRole('button', { name: 'Saved routes' })]) {
       const box = (await target.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);
@@ -131,6 +135,23 @@ test('[TRIP-ROUTE-CHOICE] first visit on a short phone: all three ways to add a 
     await plan.click();
     await page.evaluate(() => window.scrollTo(0, 0));
   }
+});
+
+test('[TRIP-ROUTE-CHOICE] the German route hint explains A-to-B before the rider opens it at 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page);
+  const add = page.locator('[data-add-route]');
+  await expect(add.locator('#gpx-meaning')).toHaveText('Eine GPX-Datei enthält deinen genauen Streckenverlauf.');
+  const choice = add.getByText('oder eine grobe Route zwischen Orten', { exact: true });
+  await expect(choice).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const plan = add.locator('[data-plan-ab] button').first();
+  const label = (await choice.boundingBox())!;
+  const tabs = (await page.locator('nav.tabs').boundingBox())!;
+  const button = (await plan.boundingBox())!;
+  expect(label.y + label.height).toBeLessThan(button.y);
+  expect(button.y + button.height).toBeLessThanOrEqual(tabs.y);
 });
 
 test('[TRIP-SUMMARY] the phone shortcut above the checklist takes focus to the route profile and days without leaving Trip', async ({ page }) => {
@@ -158,7 +179,7 @@ test('[TRIP-GPX] a real GPX file becomes the route: figures, profile and days sh
   const help = page.getByRole('button', { name: 'How do I get a GPX file?' });
   const guide = page.locator('dialog[aria-label="How do I get a GPX file?"]');
   await expect(page.locator('[data-choose-hint]')).toBeHidden();
-  await expect(page.locator('.trip-route-or')).toHaveText('or');
+  await expect(page.locator('.trip-route-or')).toHaveText('or sketch a route between towns');
   const plan = page.getByRole('button', { name: 'Plan from A to B', exact: true });
   const saved = page.getByRole('button', { name: 'Saved routes', exact: true });
   await expect(saved).toBeVisible();
@@ -241,13 +262,13 @@ test('[TRIP-GPX] Android offers a document filter and a fallback, and an externa
   await expect(summary).toContainText('Fixture: Heilbronn loop');
 
   await page.getByRole('navigation').getByRole('link', { name: 'You' }).click();
-  await page.getByLabel('Language for GPX import').selectOption('de');
+  await page.getByLabel('Language for trip planning').selectOption('de');
   await page.reload();
-  await expect(page.getByLabel('Sprache für den GPX-Import')).toHaveValue('de');
+  await expect(page.getByLabel('Sprache für Tourplanung')).toHaveValue('de');
 
   const next = await gpx('heidelberg-strasbourg');
   await page.evaluate((detail) => window.dispatchEvent(new CustomEvent('test-open-file', { detail })), { name: next.name, text: next.buffer.toString() });
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trip');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tour');
   await expect(page.getByText('Eine GPX-Datei enthält deinen genauen Streckenverlauf.')).toBeVisible();
   await expect(page.getByText('Alle Dateien durchsuchen', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Alle Dateien durchsuchen', { exact: true })).not.toHaveAttribute('accept');
@@ -256,6 +277,73 @@ test('[TRIP-GPX] Android offers a document filter and a fallback, and an externa
   await expect(summary).toContainText('Fixture: Heilbronn loop');
   await confirm.getByRole('button', { name: 'Strecke ersetzen' }).click();
   await expect(summary).toContainText('Fixture: Heidelberg to Strasbourg');
+});
+
+test('[AB-FORM] German route entry covers place search, privacy help and saving an A-to-B route', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  await page.route('https://geocoding-api.open-meteo.com/**', async (route) => {
+    const name = new URL(route.request().url()).searchParams.get('name');
+    const [longitude, latitude] = name === 'Heidelberg' ? [8.69, 49.4] : [8.44, 49.32];
+    await route.fulfill({ json: { results: [{ name, country: 'Deutschland', latitude, longitude }] } });
+  });
+  await page.route('https://routing.openstreetmap.de/**', (route) => route.fulfill({ json: {
+    code: 'Ok', routes: [{ geometry: { type: 'LineString', coordinates: [[8.69, 49.4], [8.58, 49.36], [8.44, 49.32]] } }],
+  } }));
+  app = await loadApp(page);
+  const form = page.locator('[data-plan-ab]');
+  await expect(form).toHaveAttribute('lang', 'de');
+  await form.getByRole('button', { name: 'Von A nach B planen' }).click();
+  await form.getByRole('button', { name: 'Welche Daten werden gesendet?' }).click();
+  const help = form.getByRole('dialog', { name: 'Welche Daten werden gesendet?' });
+  await expect(help).toContainText('Der Routenplaner erhält die beiden ausgewählten Punkte.');
+  await help.getByRole('button', { name: 'Schließen' }).click();
+  await form.getByRole('searchbox', { name: 'Start' }).fill('Heidelberg');
+  await form.getByRole('searchbox', { name: 'Start' }).press('Enter');
+  await form.getByRole('button', { name: /Heidelberg/ }).click();
+  const end = form.getByRole('searchbox', { name: 'Ziel' });
+  await expect(end).toBeFocused();
+  await end.fill('Speyer');
+  await end.press('Enter');
+  await form.getByRole('button', { name: /Speyer/ }).click();
+  await form.getByRole('button', { name: 'Strecke planen', exact: true }).click();
+  await expect(page.locator('[data-summary]')).toContainText(/Heidelberg.*Speyer/);
+});
+
+test('[TRIP-DETAILS-ALL] German trip details keep a date, nights and pace after reopening', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page);
+  await page.locator('[data-add-route] input[type=file]').first().setInputFiles({
+    name: 'heidelberg-strasbourg.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(await fixtureGpx('heidelberg-strasbourg')),
+  });
+  const route = page.locator('[data-step="route"]');
+  await route.getByRole('button', { name: 'Ändern: Strecke' }).click();
+  const panel = route.locator('[data-trip-details]');
+  await panel.getByRole('button', { name: 'Datum, Nächte und Einstellungen' }).click();
+  const date = panel.getByLabel('Abreisedatum');
+  await date.fill('2026-12-20');
+  await date.blur();
+  const nights = panel.getByRole('spinbutton', { name: 'Nächte', exact: true });
+  await nights.fill('1');
+  await nights.blur();
+  await panel.getByRole('radio', { name: 'Gemütlich' }).check();
+  await expect(panel.getByText('Vorschlag:', { exact: false })).toBeVisible();
+  await expect(panel.getByLabel('Tempo in der Ebene, ohne Gepäck (km/h)')).toHaveAttribute('inputmode', 'decimal');
+
+  const helpButton = panel.getByRole('button', { name: 'Tourdetails', exact: true });
+  await helpButton.click();
+  const help = panel.getByRole('dialog', { name: 'Tourdetails' });
+  await expect(help).toContainText(/20\. Dez.*1 Nacht.*Gemütlich/);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await route.getByRole('button', { name: 'Ändern: Strecke' }).click();
+  await helpButton.click();
+  await expect(help).toContainText(/20\. Dez.*1 Nacht.*Gemütlich/);
+  await help.getByRole('button', { name: 'Schließen' }).click();
+  await panel.getByRole('button', { name: 'Datum, Nächte und Einstellungen' }).click();
+  await expect(date).toHaveValue('2026-12-20');
+  await expect(nights).toHaveValue('1');
+  await expect(panel.getByRole('radio', { name: 'Gemütlich' })).toBeChecked();
 });
 
 // The owner's device check of 5 November: the link opened #/you/legal, which showed only the heading "You".

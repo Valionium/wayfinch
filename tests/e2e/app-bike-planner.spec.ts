@@ -167,6 +167,33 @@ test("[LC-LOOK-INSTANT] a swatch tap changes the preview frame's stroke in the s
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('loadcheck:bikeProfile')!).look.colour)).toBe('#2563b8');
 });
 
+test('[LC-LOOK-INSTANT] changing only the frame paint updates the preview and fork without measuring layout in the change handler', async ({ page }) => {
+  await planner(page, BIKES);
+  await page.evaluate("openBikeDetails(document.getElementById('rigBikeDetails'), 'look')");
+  await expect(page.locator('#lookPreview .bk-paint').first()).toHaveAttribute('stroke', '#2563b8');
+  const paint = await page.evaluate(() => {
+    const preview = document.querySelector<HTMLElement>('#lookPreview')!;
+    const frameSvg = preview.querySelector('svg');
+    const forkSvg = document.querySelector('#lookForkZoom svg');
+    const bounds = preview.getBoundingClientRect.bind(preview);
+    let changing = false;
+    let reads = 0;
+    preview.getBoundingClientRect = () => { if (changing) reads++; return bounds(); };
+    preview.ownerDocument.addEventListener('change', () => { changing = true; }, { capture: true, once: true });
+    const label = [...document.querySelectorAll<HTMLElement>('#lookSwatches label')].find((item) => item.textContent?.trim() === 'Red')!;
+    label.click();
+    changing = false;
+    return {
+      reads,
+      reused: frameSvg === preview.querySelector('svg') && forkSvg === document.querySelector('#lookForkZoom svg'),
+      label: frameSvg?.getAttribute('aria-label'),
+      frame: preview.querySelector('.bk-paint')?.getAttribute('stroke'),
+      fork: document.querySelector('#lookForkZoom .bk-paint')?.getAttribute('stroke'),
+    };
+  });
+  expect(paint).toEqual({ reads: 0, reused: true, label: expect.stringMatching(/red frame/i), frame: '#c62f2a', fork: '#c62f2a' });
+});
+
 // The 20 ms is a time budget, so it is timed like the others: on the phone stand-in, alone, after every other project ([PERF- budgets).
 test('[LC-LOOK-INSTANT] each swatch tap is drawn within 20 ms on the phone stand-in, timed alone with the [PERF- budgets', async ({ page }) => {
   const r = await fiveTaps(page);

@@ -73,9 +73,10 @@ export type BikeDrawingProps = {
   tryColour?: Swatch | null;
   /** Trip's saved bike: the caption is its name and Bike details (sweep 2 of 15 Nov 2026, #5). */
   name?: string | undefined;
+  linkLabel?: string;
 };
 
-export function BikeDrawing({ bike, summary, size = 'large', back, caption = true, known, tryColour, name }: BikeDrawingProps) {
+export function BikeDrawing({ bike, summary, size = 'large', back, caption = true, known, tryColour, name, linkLabel }: BikeDrawingProps) {
   const theme = useTheme();
   const [prefix] = useState(() => `bk${(drawings += 1)}-`);
   const look = bike?.look?.paint;
@@ -99,7 +100,7 @@ export function BikeDrawing({ bike, summary, size = 'large', back, caption = tru
   });
   return (
     <figure class={`bike bike-${size}`}>
-      <a class="bike-tap" href={href} aria-label={W.bikeTapName(art.label, words.action)}>
+      <a class="bike-tap" href={href} aria-label={linkLabel ?? W.bikeTapName(art.label, words.action)}>
         <span class="bike-art" ref={box} />
       </a>
       {caption ? (

@@ -75,6 +75,16 @@ describe('the entry point', () => {
     expect(waits[1]!).toBeGreaterThan(waits[0]!);
   });
 
+  test('[PREP-ENTRY] the hanging-response fixture honors an abort before its reply starts', async () => {
+    const { build, server } = await setUp();
+    const first = tileUrl(build.manifest.buildId, build.manifest.tiles[0]!);
+    server.intercept = (url) => (url === first ? 'hang' : null);
+    const stop = new AbortController();
+    const response = server.fetch(first, { signal: stop.signal });
+    stop.abort();
+    await expect(response).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
   test('[PREP-ENTRY] a tile whose answer never comes fails on its own and stops nothing', async () => {
     const { trip, build, server } = await setUp();
     const first = tileUrl(build.manifest.buildId, build.manifest.tiles[0]!);

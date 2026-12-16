@@ -4,8 +4,12 @@
 import { HN } from '../../core/wording/en-hint.ts';
 import { bikeDetailsHref } from './link.ts';
 import type { BackScreen } from './link.ts';
+import { fillText } from '../language.ts';
+import type { Translate } from '../language.ts';
 
-export function FitLine({ before, after, back, compact }: { before: string; after: string; back: BackScreen; compact?: boolean }) {
+export function FitLine({ before, after, back, compact, say = fillText }: {
+  before: string; after: string; back: BackScreen; compact?: boolean; say?: Translate;
+}) {
   const detail = compact ? 'visually-hidden' : undefined;
-  return <p class="muted fit-line" data-fit-line><span class={detail}>{before} </span><a href={bikeDetailsHref('new', back)}>{HN.hintAdd}</a><span class={detail}> {after}</span></p>;
+  return <p class="muted fit-line" data-fit-line><span class={detail}>{say(before)} </span><a href={bikeDetailsHref('new', back)}>{say(HN.hintAdd)}</a><span class={detail}> {say(after)}</span></p>;
 }

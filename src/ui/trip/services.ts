@@ -161,9 +161,10 @@ async function storageMb(): Promise<number | null> {
 export const reasonOf = (e: unknown): string => (e instanceof NewerDataError ? W.appStoreChangedElsewhere : e instanceof RefusedError ? e.message : W.appStoreNotKept);
 
 /** The forecast's last day in the route's zone: a weekday within a week of now, otherwise the date, so a bare weekday is never ambiguous. */
-export function forecastDay(forecastTo: Date, now: Date, zone: string): string {
+export function forecastDay(forecastTo: Date, now: Date, zone: string, show?: (date: string, near: boolean) => string): string {
   const date = localIsoDate(forecastTo, zone);
   const apart = Math.abs(Date.parse(`${date}T00:00:00Z`) - Date.parse(`${localIsoDate(now, zone)}T00:00:00Z`)) / 86_400_000;
+  if (show) return show(date, apart <= 6);
   return apart <= 6 ? W.timeWeekday(weekdayOf(date)) : (shortIsoDay(date) ?? date);
 }
 

@@ -26,7 +26,7 @@ import { flatRoute, pos, testTrip } from '../../fixtures/build.ts';
 import { inputsOf } from '../core/screen/screen-helpers.ts';
 import { bannedHits } from '../../fixtures/banned.ts';
 import { FRI, rainyStop, SAT } from './ahead-fixture.ts';
-import { buttonNamed, click, dialled, fakeActions, host, show, viewOf } from './ahead-helpers.tsx';
+import { buttonNamed, click, dialled, fakeActions, host, openManualPicker, show, viewOf } from './ahead-helpers.tsx';
 
 beforeEach(() => {
   closeDb();
@@ -246,7 +246,7 @@ describe('no position to choose first (finding K, the coordinator\'s ruling I1 o
     await show(shell.view.value, shell.actions);
     // folded at every width since the owner's ruling of 14 Nov 2026 (sweep item 23; it was open from the start on a computer)
     expect(host.querySelector('input[type=range]')).toBeNull();
-    await click(buttonNamed('Set position by hand'));
+    await openManualPicker();
     expect(host.querySelector('input[type=range]')).not.toBeNull();
     stop();
   });

@@ -10,7 +10,7 @@ import { planStages } from '../../../src/core/route/stages.ts';
 import { W } from '../../../src/core/wording/en.ts';
 import { AB } from '../../../src/core/wording/en-plan.ts';
 import { appTripProgress, appTripStepPlaces, appTripStepSave, TR } from '../../../src/core/wording/en-trip.ts';
-import { TF } from '../../../src/core/wording/en-trip-fields.ts';
+import { keepFreshLabel, TF } from '../../../src/core/wording/en-trip-fields.ts';
 import { HO } from '../../../src/core/wording/en-handoff.ts';
 import { TK } from '../../../src/core/wording/en-track.ts';
 import type { StepName, StepReport } from '../../../src/data/prepare.ts';
@@ -116,7 +116,7 @@ describe('Add a route and the summary (spec section 3.3)', () => {
     const form = host.querySelector('[data-add-route]')!;
     await until(() => form.querySelector('[data-plan-ab]') !== null, 'Plan from A to B');
     const choice = form.querySelector('.trip-route-or')!;
-    expect(choice.textContent).toBe('or');
+    expect(choice.textContent).toBe('or sketch a route between towns');
     expect(form.querySelector('.info-help')!.compareDocumentPosition(choice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(choice.nextElementSibling).toBe(form.querySelector('[data-plan-ab]'));
     const saved = form.querySelector('.trip-saved-routes')!;
@@ -442,7 +442,7 @@ describe('Settings and Get ready (spec sections 3.3 and 9.4)', () => {
     expect(auto.env.weatherMode).toBe('auto');
     await show(auto);
     await openDetails();
-    expect(text()).toContain(W.weatherKeepFresh);
+    expect(text()).toContain(keepFreshLabel);
     const box = host.querySelector<HTMLInputElement>('input[type=checkbox]')!;
     expect(box.checked).toBe(true);
     await click(box);
@@ -452,7 +452,7 @@ describe('Settings and Get ready (spec sections 3.3 and 9.4)', () => {
     const tap = services({ env: { ...auto.env, weatherMode: 'tap' } });
     await show(tap);
     await openDetails();
-    expect(text()).not.toContain(W.weatherKeepFresh);
+    expect(text()).not.toContain(keepFreshLabel);
   });
 
   test('[TRIP-PREP-RESULT] the steps show their progress, and the result has saved details, Update and an En route shortcut', async () => {
@@ -1033,11 +1033,11 @@ describe('Plan bags for this trip (Contract 2)', () => {
     await openStep('bags');
 
     await until(() => host.querySelector('[data-handoff]') !== null, 'the packing action');
-    await click(button(W.appHandoffButton));
+    await click(button(HO.appHandoffButton));
     expect(button(W.appLazyLoading).disabled).toBe(true);
     await act(() => rejectHandoff(new Error('unavailable')));
-    await until(() => host.querySelector('[data-handoff] [role=alert]')?.textContent === W.appHandoffFailed, 'the failure message');
-    expect(button(W.appHandoffButton).disabled).toBe(false);
+    await until(() => host.querySelector('[data-handoff] [role=alert]')?.textContent === HO.appHandoffFailed, 'the failure message');
+    expect(button(HO.appHandoffButton).disabled).toBe(false);
     expect(host.querySelector('[data-step="bags"] a')?.textContent).toBe(W.appTripOpenBagPlanner);
   });
 
@@ -1050,14 +1050,14 @@ describe('Plan bags for this trip (Contract 2)', () => {
     await until(() => host.querySelector('[data-summary]') !== null, 'the route');
     await openStep('bags');
     await until(() => host.querySelector('[data-handoff]') !== null, 'the button');
-    expect(text()).toContain(W.appHandoffNote);
-    await click(button(W.appHandoffButton));
+    expect(text()).toContain(HO.appHandoffNote);
+    await click(button(HO.appHandoffButton));
     await until(() => text().includes(HO.appHandoffStorageFull), 'the reason');
     expect(calls).toBe(1);
     answer = { ok: true, id: 'a'.repeat(32) };
-    await click(button(W.appHandoffButton));
+    await click(button(HO.appHandoffButton));
     await until(() => !text().includes(HO.appHandoffStorageFull), 'the reason gone');
     expect(calls).toBe(2);
-    expect(bannedHits(`${W.appHandoffButton} ${W.appHandoffNote} ${W.appHandoffNoRoute} ${HO.appHandoffTooManyPoints} ${HO.appHandoffTooLarge} ${HO.appHandoffStorageFull} ${HO.appHandoffNotKept}`)).toEqual([]);
+    expect(bannedHits(`${HO.appHandoffButton} ${HO.appHandoffNote} ${W.appHandoffNoRoute} ${HO.appHandoffTooManyPoints} ${HO.appHandoffTooLarge} ${HO.appHandoffStorageFull} ${HO.appHandoffNotKept}`)).toEqual([]);
   });
 });

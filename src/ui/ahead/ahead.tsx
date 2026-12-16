@@ -2,7 +2,7 @@
 // It reads only the screen and the plain facts beside it, and calls one actions object: it computes no answer and sends
 // nothing. With no position it shows its answers all the same, from the start of today's stage, and says so (AH-FROM-START, the
 // owner's finding K); the Emergency chip stays in every state.
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { CardName } from '../../core/screen/screen.ts';
 import { W } from '../../core/wording/en.ts';
 import type { AheadActions, AheadTrip, AheadView } from './actions.ts';
@@ -11,14 +11,15 @@ import { ChipPanel, ChipRow, CHIP_ORDER } from './chips.tsx';
 import { EmergencyPanel } from './emergency.tsx';
 import type { ChipKey } from './chips.tsx';
 import { PositionControls, PositionLine } from './position-line.tsx';
-import { ShareSheet } from './share-sheet.tsx';
 import { RouteStrip } from './strip.tsx';
+import { fillText, useGermanTripText } from '../language.ts';
 import { lazy } from '../lazy.tsx';
 import { railSignal } from '../wide/wide.ts';
 import './ahead.css';
 
 // The top card's button and progress before Get ready offline: a chunk only a rider without it loads (AH-BEFORE-READY).
 const NeedReady = lazy(() => import('./need-ready.tsx').then((m) => m.NeedReady));
+const ProgressShare = lazy(() => import('./progress-share.tsx').then((m) => m.ProgressShare));
 
 // The subtitle and empty-state help load with the tab heading. Neither blocks the route or emergency actions.
 const AheadSubtitle = lazy(() => import('../tab-top.tsx').then((m) => m.AheadSubtitle), () => null);
@@ -61,8 +62,15 @@ function RideHeader({ onOpen, inlineOpen }: { onOpen: () => void; inlineOpen?: b
 }
 
 function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
+  const german = useGermanTripText();
+  const say = german?.say ?? fillText;
+  const lang = german ? 'de' : 'en';
+  const copy = { say, lang } as const;
+  const climbing = useMemo(() => german?.climbing(v.screen.cards.climbing, v.climbReadout),
+    [german, v.screen.cards.climbing, v.climbReadout]);
   const s = v.screen;
   const [open, setOpen] = useState<ReadonlySet<CardName>>(new Set());
+  const [waterReady, setWaterReady] = useState(false);
   const details = useRef<HTMLDetailsElement>(null);
   const cardTarget = useRef<CardName | null>(null);
   useLayoutEffect(() => {
@@ -72,6 +80,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   }, [open]);
   const [chip, setChip] = useState<ChipKey | null>(null);
   const [sharing, setSharing] = useState(false);
+  const shareFrom = useRef<HTMLButtonElement | null>(null);
   // Folded at every width, as on a phone (the owner's ruling of 14 Nov 2026, sweep item 23); on a computer no position is asked for (spec 9.2).
   const rail = railSignal.value;
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -120,8 +129,20 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
     setChip(c);
     if (c) focusLater(`chip-${c}`);
   };
+  const translatedTitle = (name: CardName): string | undefined => {
+    if (!german) return undefined;
+    if (name === 'weather' && german.weatherHeadline) return v.weatherHeadline(german.weatherHeadline);
+    const number = (value: string): string => value.replace('.', ',');
+    if (name === 'daylight') return v.daylightHeadline?.(say, number);
+    if (name === 'water') return v.waterHeadline({
+      say, number, date: (iso) => german.saved.forecastDay(iso, false),
+    });
+    return undefined;
+  };
   const topic = (name: CardName) => (
-    <TopicCard key={name} name={name} open={open.has(name)} onToggle={() => toggle(name)}
+    <TopicCard key={name} name={name} copy={copy} open={open.has(name)} onToggle={() => toggle(name)} waterReady={waterReady}
+      headline={translatedTitle(name)} localized={name === 'climbing' ? climbing : undefined}
+      weatherWords={german?.weatherRefresh}
       later={v.beforeReady && AFTER_READY.has(name)} v={v} actions={dayActions} onShelter={() => openChip('shelter')} />
   );
 
@@ -148,25 +169,27 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
       <div class="ah-main">
         {v.beforeReady ? need : null}
         {v.notice ? <p class="notice" role="status">{v.notice}</p> : null}
-        <PositionLine v={v} onShare={() => { actions.freshen(); setSharing(true); }} />
+        <PositionLine v={v} line={german && v.readout ? german.positionLine(v.readout) : s.positionLine} say={say} lang={lang}
+          onShare={(button) => { shareFrom.current = button; actions.freshen(); setSharing(true); }} />
         {sharing && s.shareText !== null ? (
-          <ShareSheet
-            id="progress" title={W.appAheadShare} text={s.shareText} mapText={s.shareMapText} mapLink={v.mapLink} old={v.shareOld}
-            canShare={v.canShare} actions={actions} onClose={() => setSharing(false)}
+          <ProgressShare
+            text={s.shareText} mapText={s.shareMapText} shareIn={v.shareIn} mapLink={v.mapLink} old={v.shareOld}
+            copy={copy} age={german?.saved.words} canShare={v.canShare} actions={actions}
+            onClose={() => { setSharing(false); shareFrom.current?.focus(); }}
           />
         ) : null}
-        <PositionControls v={v} actions={actions} pickerOpen={pickerOpen} onPicker={setPicker} pickerUse={pickerUse} onPickerUsed={pickerUsed} onFixKept={fixKept} rail={rail} />
+        <PositionControls v={v} actions={actions} say={say} lang={lang} pickerOpen={pickerOpen} onPicker={setPicker} pickerUse={pickerUse} onPickerUsed={pickerUsed} onFixKept={fixKept} rail={rail} />
         {s.notes.length > 0 ? <ul id="ah-notes" class="ah-notes notice" tabIndex={-1}>{s.notes.map((n, i) => <li key={i}>{n}</li>)}</ul> : null}
-        {backOffered ? <p id="ah-back-today" data-back-today><button type="button" class="btn" onClick={() => void dayActions.backToToday()}>{W.daylightBackToToday}</button></p> : null}
+        {backOffered ? <p id="ah-back-today" data-back-today><button type="button" class="btn" lang={lang} onClick={() => void dayActions.backToToday()}>{say(W.daylightBackToToday)}</button></p> : null}
         {v.badSpeed ? <p class="notice"><a href="#/trip">{W.appAheadSpeedLink}</a></p> : null}
         <RouteStrip strip={s.strip} bike={v.bike} onOpen={openCard} onSetPosition={rail ? (km) => void actions.setManual(km) : undefined} stopsLater={v.beforeReady} unconfirmed={!v.confirmed} />
         {/* Before preparing the route, only Emergency can answer without saved places. */}
-        <ChipRow shown={v.beforeReady ? ['emergency'] : CHIP_ORDER} open={chip} onOpen={openChip} />
-        {chip ? <ChipPanel chip={chip} screen={s} canShare={v.canShare} actions={actions} onClose={closeChip} position={v.position} /> : null}
+        <ChipRow copy={copy} shown={v.beforeReady ? ['emergency'] : CHIP_ORDER} open={chip} onOpen={openChip} />
+        {chip ? <ChipPanel chip={chip} copy={copy} screen={s} canShare={v.canShare} actions={actions} onClose={closeChip} position={v.position} /> : null}
         {v.beforeReady ? null : need}
       </div>
-      <details class="ah-cards" ref={details}>
-        <summary class="btn" aria-controls="ah-ride-details">{W.appAheadRideDetails}</summary>
+      <details class="ah-cards" ref={details} onToggle={(event) => { if (event.currentTarget.open) setWaterReady(true); }}>
+        <summary class="btn" aria-controls="ah-ride-details" lang={lang}>{say(W.appAheadRideDetails)}</summary>
         <div id="ah-ride-details">{RIDE_DETAILS.map(topic)}</div>
       </details>
     </div>
@@ -184,6 +207,9 @@ export function AheadScreen({ view, actions }: { view: AheadView; actions: Ahead
 
 function NoRoute({ view, actions }: { view: Extract<AheadView, { kind: 'no-route' | 'unreadable' }>; actions: AheadActions }) {
   const [open, setOpen] = useState(false);
+  const german = useGermanTripText();
+  const say = german?.say ?? fillText;
+  const lang = german ? 'de' : 'en';
   return (
     <div class="ahead" data-ahead={view.kind}>
       <RideHeader inlineOpen={open} onOpen={() => { actions.freshen(); setOpen(true); }} />
@@ -193,15 +219,15 @@ function NoRoute({ view, actions }: { view: Extract<AheadView, { kind: 'no-route
       }} /> : null}
       {view.kind === 'unreadable' ? (
         <>
-          <p class="notice" role="alert">{W.appAheadUnreadable}</p>
-          <p><button type="button" class="btn btn-primary" onClick={() => void actions.retry()}>{W.appAheadRetry}</button></p>
+          <p class="notice" role="alert" lang={lang}>{say(W.appAheadUnreadable)}</p>
+          <p lang={lang}><button type="button" class="btn btn-primary" onClick={() => void actions.retry()}>{say(W.appAheadRetry)}</button></p>
         </>
       ) : (
         // What En route is for, before there is a route (owner's finding M, 8 Nov 2026).
-        <div class="card ah-empty" data-empty>
-          <p role="status">{W.appNoRoute}</p>
-          <a class="btn btn-primary" href="#/trip">{W.appAheadToTrip}</a>
-          <EmptyHelp />
+        <div class="card ah-empty" data-empty lang={lang}>
+          <p role="status">{say(W.appNoRoute)}</p>
+          <a class="btn btn-primary" href="#/trip">{say(W.appAheadToTrip)}</a>
+          <EmptyHelp say={say} />
         </div>
       )}
     </div>

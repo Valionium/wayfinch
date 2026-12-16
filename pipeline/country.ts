@@ -12,7 +12,7 @@ import { writeCountryOutput } from './country-output.ts';
 import { CURL_LIMITS, FRANCE_CURL_LIMITS, SMALL_LIMITS, curlArgs, downloadResumable, resolveExtract } from './download.ts';
 import { boundaryFilterArgs, boundaryLevelArgs, placeFilterArgs } from './filters.ts';
 import { readBoundaries, readObjects } from './read-geojson.ts';
-import { checkSentinels, describeBoundaries, makeZoneOf } from './zones.ts';
+import { checkSentinels, describeBoundaries, franceNationalFromRegions, makeZoneOf } from './zones.ts';
 import { COUNTRY_CODES } from '../src/core/places/countries.ts';
 import type { CountryCode } from '../src/core/places/countries.ts';
 
@@ -57,13 +57,14 @@ async function main(): Promise<number> {
   const small = curlArgs(USER_AGENT, SMALL_LIMITS);
   const downloadLimits = cc === 'FR' ? FRANCE_CURL_LIMITS : CURL_LIMITS;
   let t = Date.now();
-  const real = await resolveExtract(job.geofabrik, (url) => sh('curl', [...small, '--head', '-o', '/dev/null', '-w', '%{url_effective}', url]));
+  const extract = await resolveExtract(job.geofabrik, (url) => sh('curl', [...small, '--head', '-o', '/dev/null', '-w', '%{url_effective}', url]));
   let expected = ''; let actual = '';
   for (let attempt = 1; attempt <= 2; attempt++) {
-    await sh('curl', [...small, '-o', f('in.pbf.md5'), `${real}.md5`]);
-    console.log(`${cc} downloading ${real} (stall limit ${downloadLimits.stallSeconds} s, ${downloadLimits.attemptSeconds} s per attempt)`);
-    await downloadResumable(real, f('in.pbf'), USER_AGENT, downloadLimits);   // continues a cut-off download; a damaged file is dropped below
-    expected = readFileSync(f('in.pbf.md5'), 'utf8').trim().split(/\s+/)[0] ?? '';
+    await sh('curl', [...small, '-o', f('in.pbf.md5'), extract.checksumUrl]);
+    expected = (readFileSync(f('in.pbf.md5'), 'utf8').trim().split(/\s+/)[0] ?? '').toLowerCase();
+    if (!/^[0-9a-f]{32}$/.test(expected)) throw new Error(`${cc}: the source did not provide a valid MD5 checksum`);
+    console.log(`${cc} downloading ${extract.url} (stall limit ${downloadLimits.stallSeconds} s, ${downloadLimits.attemptSeconds} s per attempt)`);
+    await downloadResumable(extract.url, f('in.pbf'), USER_AGENT, downloadLimits);   // continues a cut-off download; a damaged file is dropped below
     actual = await md5(f('in.pbf'));
     if (expected === actual) break;
     console.error(`${cc}: attempt ${attempt}: checksum ${actual}, expected ${expected}`);
@@ -90,7 +91,8 @@ async function main(): Promise<number> {
   t = Date.now();
   const features = await readBoundaries(createReadStream(f('bounds.geojsonseq')));
   const index = new BoundaryIndex(features, BOUNDARY_CELL_DEG);
-  const zoneOf = makeZoneOf(job, cc, index);
+  const national = extract.metropolitanRegions ? franceNationalFromRegions(features) : job.national;
+  const zoneOf = makeZoneOf({ ...job, national }, cc, index);
   const problems = checkSentinels(job, zoneOf);
   if (problems.length > 0) {
     // What the boundary file really holds.

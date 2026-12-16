@@ -78,8 +78,11 @@ export class PackServer {
       await new Promise((resolve) => setTimeout(resolve, 0));
       const answer = this.intercept(url, nth);
       if (answer === 'hang') {
+        const signal = init?.signal;
+        // A real fetch rejects even if the request was aborted before the response handler starts.
+        signal?.throwIfAborted();
         return await new Promise<Response>((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () => reject(new DOMException('stopped', 'AbortError')));
+          signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
         });
       }
       if (answer instanceof Error) throw answer;

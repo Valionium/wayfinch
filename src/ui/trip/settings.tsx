@@ -2,14 +2,19 @@
 // named, and the field goes back to the last good value. Nothing here works out the days: the services re-plan them.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { endsOf, planAround, unevenDays } from '../../core/route/day-stops.ts';
+import type { TargetedEvent, TargetedInputEvent } from 'preact';
+import { parseDecimal } from '../../core/number.ts';
 import type { Trip, TripStops } from '../../core/types.ts';
 import { showKm, W } from '../../core/wording/en.ts';
 import { TR } from '../../core/wording/en-trip.ts';
-import { TF } from '../../core/wording/en-trip-fields.ts';
+import { keepFreshLabel, appTripDaysLater, TF } from '../../core/wording/en-trip-fields.ts';
 import { keepFreshOffered } from '../../data/refresh.ts';
 import type { Settings } from '../../store/rules.ts';
 import { useFollowing } from '../follow.ts';
 import { InfoHelp } from '../info-help.tsx';
+import { fillText } from '../language.ts';
+import type { AppLanguage, Translate } from '../language.ts';
+import { useGermanTrip } from './gpx-words.ts';
 import { RemoveTrip } from './remove.tsx';
 import { lineKey, suggestedNights } from './model.ts';
 // The day stops' loader is the route summary's own: one copy in the lazy part. The summary's chunk comes with this one (on Trip it is
@@ -28,39 +33,80 @@ const settleNow: Settle = () => stopsCode().then((m) => m.settleStops(new Date()
  * a day ride names only what goes, and says nothing with automatic stops alone. Stops that already have `n` nights (stored before
  * another window changed the nights) keep each pick on its night, as the settle keeps them (re-review 3 of PR 163, m-8).
  */
-export async function stopsLine(trip: Trip, n: number, settle: Settle = settleNow): Promise<string> {
+export async function stopsLine(trip: Trip, n: number, settle: Settle = settleNow, translate?: Translate): Promise<string> {
   const held = trip.stops?.routeId === trip.route.id ? trip.stops : undefined;
   if (!held || !Array.isArray(held.days) || held.days.length === 0) return '';
   const a = planAround(held, trip.route, n, held.days.length === n);
-  const dropped = a.dropped.map((d) => TF.appTripStopNight(d.stop.name, d.night, true)).join(', ');
-  if (n < 1) return dropped ? TF.appTripStopsNewNights(0, '', dropped, '') : '';
+  const stop = (name: string | null, night: number, was = false): string => translate
+    ? translate(was ? '%1 (was night %2)' : '%1 (night %2)', name ?? translate('No stop'), night)
+    : TF.appTripStopNight(name, night, was);
+  const dropped = a.dropped.map((d) => stop(d.stop.name, d.night, true)).join(', ');
+  if (n < 1) return dropped ? translate?.('A day ride has no nights, so your stops are not kept: %1.', dropped) ?? TF.appTripStopsNewNights(0, '', dropped, '') : '';
   // only a place the rider picked can leave a day uneven: the days as they now end, with the other nights' places
   const settled = a.kept.some((k) => k.stop.placeId !== null) ? await settle().catch(() => null) : null;
-  const uneven = settled ? unevenDays(trip.route, endsOf(settled, trip.route.lengthKm)).map((u) => TF.appTripDayUneven(u.day, showKm(u.km), u.long)).join('; ') : '';
-  return TF.appTripStopsNewNights(n, a.kept.map((k) => TF.appTripStopNight(k.stop.name, k.night)).join(', '), dropped, uneven);
+  const uneven = settled ? unevenDays(trip.route, endsOf(settled, trip.route.lengthKm)).map((u) => translate
+    ? translate(u.long ? 'Day %1 (%2 km) is much longer than an even day' : 'Day %1 (%2 km) is much shorter than an even day', u.day, showKm(u.km))
+    : TF.appTripDayUneven(u.day, showKm(u.km), u.long)).join('; ') : '';
+  const kept = a.kept.map((k) => stop(k.stop.name, k.night)).join(', ');
+  if (!translate) return TF.appTripStopsNewNights(n, kept, dropped, uneven);
+  return [
+    kept ? translate('New stops, keeping yours: %1.', kept) : translate('New stops.'),
+    dropped && translate('Not kept: %1.', dropped),
+    uneven && translate('Around your stops, %1.', uneven),
+    (kept || dropped) && translate('To change a stop, use Change stop under its day in Your route.'),
+  ].filter(Boolean).join(' ');
 }
 
 // Remove this trip stands next to Change in the Route step's done row (owner, 9 Nov 2026): `part="remove"` of this chunk, with its
 // confirm step and its words, so the first screen carries no import of its own for it.
 
-export function NumberField({ id, label, value, step, min, max, placeholder, onCommit, problem }: {
+export function NumberField({ id, label, value, step, min, max, placeholder, onCommit, problem, lang = 'en' }: {
   id: string; label: string; value: number | null; step: string; min: number; max: number; placeholder?: string;
-  onCommit: (value: number | null) => Promise<boolean>; problem: string | null;
+  onCommit: (value: number | null) => Promise<boolean>; problem: string | null; lang?: AppLanguage;
 }) {
-  const shown = value === null ? '' : String(value);
-  const [draft, setDraft] = useFollowing(shown);
+  const germanDecimal = lang === 'de';
+  const shown = value === null ? '' : germanDecimal ? String(value).replace('.', ',') : String(value);
+  const [draft, setDraft] = useState(shown);
+  const editing = useRef(false);
+  const focusedAt = useRef(shown);
+  const latest = useRef(shown);
+  const revision = useRef(0);
+  latest.current = shown;
+  useEffect(() => { if (!editing.current) setDraft(shown); }, [shown]);
+
+  const field = {
+    id,
+    inputMode: 'decimal' as const,
+    value: draft,
+    placeholder,
+    'aria-describedby': problem ? `${id}-problem` : undefined,
+    'aria-invalid': problem ? 'true' as const : undefined,
+    onFocus: (e: TargetedEvent<HTMLInputElement>) => { focusedAt.current = e.currentTarget.value; },
+    onInput: (e: TargetedInputEvent<HTMLInputElement>) => {
+      editing.current = true;
+      revision.current++;
+      setDraft(e.currentTarget.value);
+    },
+    onBlur: (e: TargetedEvent<HTMLInputElement>) => {
+      // The browser sends no change when the rider types and then returns to the value they started with.
+      if (editing.current && e.currentTarget.value === focusedAt.current) {
+        editing.current = false;
+        setDraft(latest.current);
+      }
+    },
+    onChange: async (e: TargetedEvent<HTMLInputElement>) => {
+      const text = e.currentTarget.value.trim();
+      const entered = germanDecimal ? (parseDecimal(text, true) ?? Number.NaN) : Number(text);
+      const turn = revision.current;
+      editing.current = false;
+      const kept = await onCommit(text === '' ? null : entered);
+      if (!kept && turn === revision.current) setDraft(latest.current);
+    },
+  };
   return (
     <div class="field">
       <label for={id}>{label}</label>
-      <input
-        id={id} type="number" inputMode="decimal" step={step} min={min} max={max} value={draft} placeholder={placeholder} aria-describedby={problem ? `${id}-problem` : undefined} aria-invalid={problem ? 'true' : undefined}
-        onInput={(e) => setDraft(e.currentTarget.value)}
-        onChange={async (e) => {
-          const text = e.currentTarget.value.trim();
-          const ok = await onCommit(text === '' ? null : Number(text));
-          if (!ok) setDraft(shown);
-        }}
-      />
+      {germanDecimal ? <input {...field} type="text" /> : <input {...field} type="number" step={step} min={min} max={max} />}
       {problem ? <p class="field-problem" id={`${id}-problem`} role="alert">{problem}</p> : null}
     </div>
   );
@@ -106,6 +152,9 @@ export function TripSettings(props: Props) {
 }
 
 function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow }: Props) {
+  const german = useGermanTrip();
+  const say = german?.tripText ?? fillText;
+  const lang = german ? 'de' : 'en';
   const { settings, trip } = snap;
   const [problems, setProblems] = useState<Partial<Record<string, string>>>({});
   const [startDraft, setStartDraft] = useFollowing(settings.startTime);
@@ -119,7 +168,7 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
   useEffect(() => {
     setProblems((current) => {
       const entries = Object.entries(current);
-      const remaining = entries.filter(([, message]) => message !== W.appTripDaysLater);
+      const remaining = entries.filter(([, message]) => message !== appTripDaysLater);
       return remaining.length === entries.length ? current : Object.fromEntries(remaining);
     });
   }, [days]);
@@ -128,8 +177,8 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
     if (!pending || !trip || days === pending.days || settings[pending.field] !== pending.value
       || trip.route.stages.length !== pending.nights + 1) return;
     setPending(undefined);
-    void stopsLine(pending.trip, pending.nights, async () => trip.stops ?? null).then(setStopsSaid);
-  }, [days, pending, settings, trip]);
+    void stopsLine(pending.trip, pending.nights, async () => trip.stops ?? null, german?.tripText).then(setStopsSaid);
+  }, [days, pending, settings, trip, german]);
   useEffect(() => { if (focusDate > answered) { answered = focusDate; dateField.current?.focus(); } }, [focusDate]);
   // The stops' code a change of nights plans its days with comes as Trip details opens, so the taps after a change do not wait for it
   // on a slow link (review of PR 175, m-1).
@@ -141,7 +190,7 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
     // each open and back online, and nights set apart from the days; elsewhere main's sentence asks for the change again (review of
     // PR 181, I-1).
     const note = result.note === W.appTripReplanFailed && trip && (snap.prepared || snap.places > 0
-      || (field === 'nights' && value !== null && trip.route.stages.length !== (value as number) + 1)) ? W.appTripDaysLater : result.note;
+      || (field === 'nights' && value !== null && trip.route.stages.length !== (value as number) + 1)) ? appTripDaysLater : result.note;
     // A refusal stays beside its field only until the next change that is accepted.
     // An accepted change clears the old refusals, but a note about it (its days could not be updated) is always shown.
     setProblems((p) => (result.ok ? (note ? { [field]: note } : {}) : { ...p, [field]: result.reasons[field] ?? note ?? '' }));
@@ -150,8 +199,8 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
     void reload();
     if (nights !== undefined) {
       const before = result.ok && trip && nights !== null ? trip : null;
-      setPending(before && nights !== null && note === W.appTripDaysLater ? { trip: before, nights, days, field, value } : undefined);
-      setStopsSaid(before && nights !== null && !note ? await stopsLine(before, nights, settle) : '');
+      setPending(before && nights !== null && note === appTripDaysLater ? { trip: before, nights, days, field, value } : undefined);
+      setStopsSaid(before && nights !== null && !note ? await stopsLine(before, nights, settle, german?.tripText) : '');
     }
     return result.ok;
   };
@@ -160,7 +209,10 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
     setProblems((p) => ({ ...p, date: reason ?? '' }));
     await reload();
   };
-  const problem = (f: string): string | null => problems[f] || null;
+  const problem = (field: string): string | null => {
+    const message = problems[field];
+    return message ? say(message) : null;
+  };
   // Other nights are planned around the rider's own stops (TRIP-DAY-STOPS, TRIP-STOPS-KEEP): said once, here, when the trip had
   // stops (review of PR 101, M4).
   const savePlan = (field: 'nights' | 'pace' | 'flatKph', value: number | string | null): Promise<boolean> => {
@@ -172,11 +224,15 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
   const saveNights = (value: number | null) => savePlan('nights', value);
 
   if (part === 'when') {
+    const suggested = trip ? suggestedNights(trip) : 0;
+    const suggestion = german
+      ? say('Suggested: %1 · %2', say(suggested === 0 ? '%1 day' : '%1 days', suggested + 1), say(suggested === 1 ? '%1 night' : '%1 nights', suggested))
+      : TF.appTripNightsSuggested(suggested);
     return (
-      <div data-settings="when">
+      <div data-settings="when" lang={lang}>
         {trip ? (
           <div class="field">
-            <label for="trip-date">{TF.appTripDeparture}</label>
+            <label for="trip-date">{say(TF.appTripDeparture)}</label>
             <input
               id="trip-date" type="date" value={dateDraft} ref={dateField}
               onChange={(e) => {
@@ -204,32 +260,32 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
                     setDateDraft('');
                     void setDate(null);
                   }}
-                >{TF.appTripDateClear}</button>
+                >{say(TF.appTripDateClear)}</button>
               </p>
-            ) : <p class="muted">{TF.appTripDepartureNone}</p>}
+            ) : <p class="muted">{say(TF.appTripDepartureNone)}</p>}
             {problem('date') ? <p class="field-problem" role="alert">{problem('date')}</p> : null}
           </div>
         ) : null}
         <NumberField
-          id="trip-nights" label={TF.appTripNights} value={settings.nights} step="1" min={0} max={30}
-          placeholder={trip ? String(suggestedNights(trip)) : undefined} onCommit={saveNights} problem={problem('nights')}
+          id="trip-nights" label={say(TF.appTripNights)} value={settings.nights} step="1" min={0} max={30}
+          placeholder={trip ? String(suggested) : undefined} onCommit={saveNights} problem={problem('nights')}
         />
         {trip ? (
           <div class="with-info">
-            <p class="muted">{TF.appTripNightsSuggested(suggestedNights(trip))}</p>
-            <InfoHelp title={TF.appTripNights}><p>{TR.appTripSettingsStageNote}</p></InfoHelp>
+            <p class="muted">{suggestion}</p>
+            <InfoHelp title={say(TF.appTripNights)} closeLabel={say(W.appAheadClose)}><p>{say(TR.appTripSettingsStageNote)}</p></InfoHelp>
           </div>
         ) : null}
         <p class="muted" role="status" data-nights-stops>{stopsSaid}</p>
-        {settings.nights !== null ? <button type="button" class="btn" onClick={() => void saveNights(null)}>{TF.appTripNightsUseSuggested}</button> : null}
+        {settings.nights !== null ? <button type="button" class="btn" onClick={() => void saveNights(null)}>{say(TF.appTripNightsUseSuggested)}</button> : null}
       </div>
     );
   }
 
   return (
-    <div data-settings="details">
+    <div data-settings="details" lang={lang}>
       <div class="field">
-        <label for="trip-start">{TF.appTripStartTime}</label>
+        <label for="trip-start">{say(TF.appTripStartTime)}</label>
         <input
           id="trip-start" type="time" min="04:00" max="14:00" value={startDraft} onInput={(e) => setStartDraft(e.currentTarget.value)}
           onChange={async (e) => { if (!(await save('startTime', e.currentTarget.value))) setStartDraft(settings.startTime); }}
@@ -238,29 +294,29 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
       </div>
 
       <Choice
-        name="pace" legend={TF.appTripPace} value={settings.pace} onPick={(v) => savePlan('pace', v)}
-        options={[['steady', W.appTripPaceSteady], ['sporting', W.appTripPaceSporting], ['hard', W.appTripPaceHard]]}
+        name="pace" legend={say(TF.appTripPace)} value={settings.pace} onPick={(v) => savePlan('pace', v)}
+        options={[['steady', say(W.appTripPaceSteady)], ['sporting', say(W.appTripPaceSporting)], ['hard', say(W.appTripPaceHard)]]}
       />
       {problem('pace') ? <p class="field-problem" role="alert">{problem('pace')}</p> : null}
 
-      <NumberField id="trip-kph" label={TF.appTripFlatKph} value={settings.flatKph} step="0.5" min={15} max={40} onCommit={(v) => savePlan('flatKph', v ?? Number.NaN)} problem={problem('flatKph')} />
+      <NumberField id="trip-kph" lang={lang} label={say(TF.appTripFlatKph)} value={settings.flatKph} step="0.5" min={15} max={40} onCommit={(v) => savePlan('flatKph', v ?? Number.NaN)} problem={problem('flatKph')} />
       <p class="muted" role="status" data-plan-stops>{stopsSaid}</p>
 
       <Choice
-        name="stay" legend={TF.appTripStay} value={settings.stay} onPick={(v) => save('stay', v)}
-        options={[['camping', W.appTripStayCamping], ['mixed', W.appTripStayMixed], ['accommodation', W.appTripStayAccommodation]]}
+        name="stay" legend={say(TF.appTripStay)} value={settings.stay} onPick={(v) => save('stay', v)}
+        options={[['camping', say(W.appTripStayCamping)], ['mixed', say(W.appTripStayMixed)], ['accommodation', say(W.appTripStayAccommodation)]]}
       />
       {problem('stay') ? <p class="field-problem" role="alert">{problem('stay')}</p> : null}
 
-      <NumberField id="trip-camp" label={TF.appTripCampWater} value={settings.campWaterL} step="0.1" min={0} max={5} onCommit={(v) => save('campWaterL', v ?? Number.NaN)} problem={problem('campWaterL')} />
+      <NumberField id="trip-camp" lang={lang} label={say(TF.appTripCampWater)} value={settings.campWaterL} step="0.1" min={0} max={5} onCommit={(v) => save('campWaterL', v ?? Number.NaN)} problem={problem('campWaterL')} />
 
       {keepFreshOffered(services.env.weatherMode) ? (
         <div class="field with-info">
           <label class="choice-option">
             <input type="checkbox" checked={fresh} onChange={async (e) => { const on = e.currentTarget.checked; setFresh(on); if (!(await save('keepFresh', on))) setFresh(settings.keepFresh); }} />
-            <span>{W.weatherKeepFresh}</span>
+            <span>{say(keepFreshLabel)}</span>
           </label>
-          <InfoHelp title={W.weatherKeepFresh}><p>{TR.appTripKeepFreshWhy}</p></InfoHelp>
+          <InfoHelp title={say(keepFreshLabel)} closeLabel={say(W.appAheadClose)}><p>{say(TR.appTripKeepFreshWhy)}</p></InfoHelp>
         </div>
       ) : null}
     </div>

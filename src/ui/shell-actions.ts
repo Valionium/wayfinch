@@ -32,7 +32,6 @@ import { bikeSource } from './bike/live.ts';
 import { noteRoute, noteTripFacts } from './degraded.ts';
 import { isFailure, locateFix, manualAt, onPass, ROUTINE, watchBest } from './position.ts';
 import type { Failure } from './position.ts';
-import { agoText } from './trip/model.ts';
 import { whileVisible } from './screen-clock.ts';
 import type { Prepare } from './trip/run.tsx';
 
@@ -68,7 +67,7 @@ export function browserDeps(): AheadDeps {
 const FAILURE_TEXT: Record<Failure['kind'], string> = {
   denied: W.appAheadDenied, unavailable: W.appAheadNoFix, timeout: W.appAheadNoFix, unsupported: W.appAheadNoGeo,
 };
-type HereWords = typeof import('../core/wording/en-here.ts').H;
+type HereWords = typeof import('./ask-swap.ts').H;
 type AskWords = typeof import('./ask-swap.ts');
 /** With no route there is no setting it by hand: each says what to do instead (its words load on the tap, review of PR 53, M6). */
 const hereFailure = (h: HereWords, kind: Failure['kind']): string =>
@@ -160,20 +159,23 @@ export function browserAhead(deps: AheadDeps = browserDeps()): AheadShell {
     } catch {
       stillAboutL = null;
     }
-    let shareOld: string | null = null;
+    let shareOld: AheadTrip['shareOld'] = null;
     if (p && now.getTime() - p.at.getTime() > SHARE_OLD_MS) {
       try {
-        shareOld = W.appAheadShareOld(formatHm(p.at, zoneLookupOf(i.routeZones)(p.km).timeZone), agoText(p.at, now));
+        shareOld = { time: formatHm(p.at, zoneLookupOf(i.routeZones)(p.km).timeZone), at: p.at, now };
       } catch {
         shareOld = null;
       }
     }
+    const beforeReady = i.places.length === 0 && i.savedKm.length === 0 && i.forecast === null;
+    const departureChecklist = !beforeReady && p === null && pendingFix === null
+      && s.ride.phase === 'before-ride' && s.ride.date === i.trip.departureDate;
     const next: AheadTrip = {
       kind: 'trip', screen: s, answers: true, confirmed: s.positionLine !== null, lengthKm: i.trip.route.lengthKm, towns: townsOf(i),
       bike: bikeSource.peek().bike, stillAboutL, badSpeed: !usableFlatKph(i.trip.flatKph),
       approximateHelp: p !== null && p.source === 'gps' && !(p.accuracyM <= APPROXIMATE_HELP_M),
-      shareOld, mapLink: readMapLink(), canShare: deps.share !== null, position, weatherSay, weatherBusy, notice,
-      beforeReady: i.places.length === 0 && i.savedKm.length === 0 && i.forecast === null, failedSteps,
+      shareOld, shareIn: built.parts.shareIn, mapLink: readMapLink(), canShare: deps.share !== null, position, weatherSay, weatherBusy, notice,
+      beforeReady, departureChecklist, readout: built.parts.readout, weatherHeadline: built.parts.weatherHeadline, daylightHeadline: built.parts.daylightHeadline, waterHeadline: built.parts.waterHeadline, climbReadout: built.parts.climbReadout, failedSteps,
     };
     view.value = next;
     noteRoute(true);
@@ -289,10 +291,9 @@ export function browserAhead(deps: AheadDeps = browserDeps()): AheadShell {
       pendingFix = null;
       pendingKm = null;
       const alone = view.peek().kind !== 'trip';
-      const words = alone ? import('../core/wording/en-here.ts').then((m) => m.H, () => null) : null;
-      // The which-pass question's words load meanwhile, from the phone itself: the first screen does not carry them. Also with no
-      // route on screen, since one may be added in another window while the phone is looking.
-      const ask = import('./ask-swap.ts').then((m) => m, () => null);
+      // Load both sets of words from the phone while it looks for a fix. A route may be added from another window.
+      const ask = import('./ask-swap.ts').catch(() => null);
+      const words = alone ? ask.then((m) => m?.H ?? null) : null;
       say({ kind: 'watching' });
       if (asking) freshen();
       const mine = epoch;
@@ -391,7 +392,7 @@ export function browserAhead(deps: AheadDeps = browserDeps()): AheadShell {
       return reason;
     },
 
-    async updateWeather() {
+    async updateWeather(words) {
       if (weatherBusy) return;
       weatherBusy = true;
       weatherSay = null;
@@ -402,7 +403,7 @@ export function browserAhead(deps: AheadDeps = browserDeps()): AheadShell {
         const signalNow = deps.online() ? (await checkConnectivity(deps.fetch)).online : false;
         const v = view.peek();
         const result = await refreshWeather({
-          mode: WEATHER_MODE, fetch: deps.fetch, now: deps.now, signal: signalNow, keepFresh: inputs?.settings.keepFresh ?? false,
+          mode: WEATHER_MODE, fetch: deps.fetch, now: deps.now, signal: signalNow, keepFresh: inputs?.settings.keepFresh ?? false, words,
           store: {
             read: weatherStore.read,
             reserve: (routeId, now, gapMs) => inTurn(() => weatherStore.reserve(routeId, now, gapMs)),
@@ -411,11 +412,11 @@ export function browserAhead(deps: AheadDeps = browserDeps()): AheadShell {
           ...(v.kind === 'trip' && Number.isFinite(v.screen.ride.startKm) ? { atKm: v.screen.ride.startKm } : {}),
         }, 'tap');
         // An answer for a trip that has gone since says nothing (review of PR 86, M2).
-        if (mine === epoch) weatherSay = result.say ?? (result.fetched ? W.appAheadWeatherUpdated : null);
+        if (mine === epoch) weatherSay = result.say ?? (result.fetched ? (words ?? W).appAheadWeatherUpdated : null);
         // Trip's summary of the forecast reads again too (this window's own screens hear no storage event).
         if (result.fetched) announceHere('weather');
       } catch {
-        if (mine === epoch) weatherSay = W.appStoreNotKept;
+        if (mine === epoch) weatherSay = (words ?? W).appStoreNotKept;
       } finally {
         weatherBusy = false;
       }

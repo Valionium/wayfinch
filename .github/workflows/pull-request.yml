@@ -29,7 +29,8 @@ jobs:
 
   unit-property:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Allow for package setup and the 1,000-case simulation after the full unit suite.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -52,11 +53,10 @@ jobs:
       - run: npm ci
       - run: npm run qa
 
-  # The browser tests in parts side by side (plan Task 23: over 6 minutes in one; three parts grew to 9-12 minutes and were
-  # cut off at their limit with no failing test), and the budgets alone, so nothing else runs on the machine while they are timed.
+  # Run the functional browser tests in parallel and keep the performance jobs alone on their machines.
   # The two phone projects (processor slowed to a quarter) have five parts of their own with one worker, so no second test shares
   # the machine (the owner's choice of 15 November 2026: a slowed page that shared it sometimes stopped answering for a minute);
-  # every other project runs in two parts with two workers.
+  # the remaining projects run in three parts with two workers to stay within the job limit.
   # The check a merge needs stays `browser`, which waits for every part in this matrix.
   browser-shard:
     runs-on: ubuntu-latest
@@ -67,7 +67,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['1/2', '2/2', 'phone 1/5', 'phone 2/5', 'phone 3/5', 'phone 4/5', 'phone 5/5', 'budgets']
+        part: ['1/3', '2/3', '3/3', 'phone 1/5', 'phone 2/5', 'phone 3/5', 'phone 4/5', 'phone 5/5', 'budgets']
     env:
       WAYFINCH_SHARDED: '1'
     steps:
@@ -84,13 +84,18 @@ jobs:
       - run: npm ci
       # The matching image already contains these binaries, so this normally returns without a download.
       - run: npx playwright install chromium firefox
-      - run: npm run build
       # A part that ran no test at all fails: an empty shard once went green.
       - run: |
           # Firefox requires a home owned by the container user. Keep Git's scoped checkout trust.
           export GIT_CONFIG_GLOBAL="$HOME/.gitconfig"
           export HOME=/root
           part="${{ matrix.part }}"
+          # Tests serve these files from separate loopback origins. Build each variant once per job.
+          export WAYFINCH_E2E_SITES="$RUNNER_TEMP/wayfinch-e2e-sites"
+          node tools/build.mjs --launch=on --out="$WAYFINCH_E2E_SITES/launch"
+          if [ "$part" != budgets ]; then
+            node tools/build.mjs --launch=on --test-hooks --out="$WAYFINCH_E2E_SITES/hooks"
+          fi
           if [ "$part" = budgets ]; then npx playwright test --project=app-budgets --reporter=list,json
           elif [ "${part#phone }" != "$part" ]; then
             npx playwright test --project=app-phone --project=app-phone-light --workers=1 --shard="${part#phone }" --grep-invert '\[PERF-' --reporter=list,json
@@ -110,51 +115,19 @@ jobs:
   # WebKit's smoke set (plan Decision 1): it runs on every pull request, is not a required check, and `browser` does not wait for it.
   webkit-smoke:
     runs-on: ubuntu-latest
+    # Match the browser-shard image and @playwright/test in package.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
     timeout-minutes: 12
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Playwright's browsers and its system libraries, each cached by the installed Playwright version (a miss costs one download).
-      # Why: `install --with-deps` ran apt on every job, and when Azure's Ubuntu mirror was slow that took 6-10 minutes before any test.
-      - id: pw
-        run: |
-          echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
-          echo "image=${ImageVersion:-none}" >> "$GITHUB_OUTPUT"
-      - id: pw-browsers
-        uses: actions/cache/restore@v5
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ steps.pw.outputs.version }}-webkit
-      - if: steps.pw-browsers.outputs.cache-hit != 'true'
-        run: npx playwright install webkit
-      - if: steps.pw-browsers.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ steps.pw-browsers.outputs.cache-primary-key }}
-      - id: pw-debs
-        uses: actions/cache/restore@v5
-        with:
-          path: ~/pw-debs
-          key: playwright-debs-${{ steps.pw.outputs.image }}-${{ steps.pw.outputs.version }}-webkit
-      - name: System libraries for the browsers
-        run: |
-          if [ "${{ steps.pw-debs.outputs.cache-hit }}" = true ] && sudo dpkg -i ~/pw-debs/*.deb; then
-            echo "Installed from the cached packages."
-          else
-            npx playwright install-deps webkit
-            mkdir -p ~/pw-debs && cp /var/cache/apt/archives/*.deb ~/pw-debs/ || true
-          fi
-      - if: steps.pw-debs.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
-        with:
-          path: ~/pw-debs
-          key: ${{ steps.pw-debs.outputs.cache-primary-key }}
       - run: npx playwright test --project=app-webkit-smoke
         env:
           WAYFINCH_WEBKIT: '1'

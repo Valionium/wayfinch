@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { W as APP } from '../../../src/core/wording/en.ts';
+import { overDrinkCaution } from '../../../src/core/wording/en-you.ts';
 import { WB } from '../../../src/core/wording/en-bike.ts';
 
 // The bike's words live in en-bike.ts (so the bag planner's bike.js carries only them); every check here covers them as part of W.
@@ -42,10 +43,7 @@ const TEMPLATE_ARGS: Record<string, unknown[][]> = {
   appTripStorage: [['41.5']],
   appAbChange: [['Start']],
   // Ahead (sub-project 5, group 6).
-  appAheadManualStripValue: [['80', '165']],
-  appAheadManualTownOption: [['Rastatt', '112']],
   appAheadManualBadKm: [['165']],
-  appAheadManualNewer: [['141']],
   appAheadStripLabel: [['Today', '125', '165']],
   appAheadIconWater: [['131']],
   appAheadIconFood: [['131']],
@@ -53,9 +51,6 @@ const TEMPLATE_ARGS: Record<string, unknown[][]> = {
   appAheadIconCover: [['127']],
   appAheadIconMore: [[3]],
   appAheadBandLabel: [['Rain likely', '125–137'], ['Rain possible', '140'], ['Thunderstorm', '82.2', true]],
-  appAheadWaterLitres: [['0.75']],
-  appAheadWaterYes: [['0.6']],
-  appAheadShareOld: [['14:20', '40 min ago']],
   appWideStripAt: [['42.5']],
   appWideStripSet: [['42.5']],
   appWideStripSliderValue: [['42.5', '165']],
@@ -320,11 +315,6 @@ const TEMPLATE_ARGS: Record<string, unknown[][]> = {
   waterAtKm: [['76.3']],
   waterUnverifiedSince: [['2021']],
   waterSeasonal: [['Apr–Oct']],
-  climbLeft: [['200', '150', '350']],
-  climbLeftToEnd: [['150']],
-  climbNext: [['90']],
-  climbNextDetail: [['5', '200', '4.0', '4.0']],
-  climbTop: [['about 14:30']],
   sleepTitleOpen: [['Camping Rheinaue', '150']],
   sleepTitleUnknown: [['Camping Rheinaue', '150']],
   sleepNightOf: [['Sat 17 Oct']],
@@ -397,7 +387,7 @@ describe('wording', () => {
   });
 
   test('[HON-FIXED] the safety-relevant sentences are fixed, byte for byte', () => {
-    expect(W.waterOverDrinkCaution).toBe(
+    expect(overDrinkCaution).toBe(
       "You reported drinking more than you were likely losing. Drink to thirst and don't finish heavier than you started.");
     expect(W.weatherNoLightningProtection).toBe('Roofs, shelters and huts give no protection from lightning.');
     expect(W.weatherCantForecastExact).toBe("Exact places and times can't be forecast.");

@@ -15,6 +15,19 @@ function matches(pick: BoundaryPick, f: BoundaryFeature, cc: CountryCode): boole
   return true;
 }
 
+const FRANCE_METROPOLITAN_REGIONS = [
+  'FR-20R', 'FR-ARA', 'FR-BFC', 'FR-BRE', 'FR-CVL', 'FR-GES', 'FR-HDF',
+  'FR-IDF', 'FR-NAQ', 'FR-NOR', 'FR-OCC', 'FR-PAC', 'FR-PDL',
+];
+
+/** The OSM France extract has the metropolitan regions but no single metropolitan boundary. Require all thirteen. */
+export function franceNationalFromRegions(features: BoundaryFeature[]): BoundaryPick {
+  const regions = new Set(features.filter((f) => f.tags['admin_level'] === '4' && f.rings.length > 0).map((f) => f.tags['ISO3166-2']));
+  const missing = FRANCE_METROPOLITAN_REGIONS.filter((code) => !regions.has(code));
+  if (missing.length) throw new Error(`The OSM France extract is missing metropolitan region boundaries: ${missing.join(', ')}`);
+  return { level: 4, iso2In: FRANCE_METROPOLITAN_REGIONS };
+}
+
 export function makeZoneOf(job: CountryJob, cc: CountryCode, idx: BoundaryIndex): (lat: number, lon: number) => Zone | null {
   const timeZone = COUNTRIES[cc].timeZone;
   return (lat, lon) => {

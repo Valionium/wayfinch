@@ -12,6 +12,7 @@ import { BD } from '../../../src/core/wording/en-beds.ts';
 import { pointAtRouteKm } from '../../../src/core/geo/project.ts';
 import { placeAt } from '../../fixtures/places.ts';
 import { showKm } from '../../../src/core/wording/en.ts';
+import { HO } from '../../../src/core/wording/en-handoff.ts';
 import { appTripProgress, appTripStepPlaces } from '../../../src/core/wording/en-trip.ts';
 import { W } from '../../../src/core/wording/en.ts';
 import { TF } from '../../../src/core/wording/en-trip-fields.ts';
@@ -75,6 +76,8 @@ function preparing(seen: string[] = []): Partial<TripServices> {
       const db = await openDb();
       for (let i = 0; i < 12; i++) await db.put('places', { id: `node/${i}`, kind: 'water' });
       await db.put('forecast', { fetchedAt: NOW, runs: [], grid: [{ km: 0, lat: 49, lon: 8, hours: [{ at: new Date('2026-10-16T12:00:00Z') }] }], has15: false }, 'current');
+      // Production preparation settles the saved matches before its result is shown.
+      if (await db.count('matches')) await (await import('../../../src/data/day-stops.ts')).settleStops(NOW, undefined, { announce: false });
       await savePrepared(trip.route.id, { at: NOW, steps: allOk(), build: { id: 'b', builtAt: '2026-10-28', countries: {} }, forecastFetchedAt: null, baselineYears: null });
       return allOk();
     },
@@ -150,7 +153,8 @@ describe('Trip as four steps (guided Trip design §2.2)', () => {
     // The order is a suggestion: Bags opens before Prepare this route.
     await click(buttonIn(step('bags'), W.appTripStepBags));
     expect(openSteps()).toEqual(['bags']);
-    expect(step('bags').textContent).toContain(W.appHandoffButton);
+    await until(() => step('bags').textContent?.includes(HO.appHandoffButton) === true, 'the packing action');
+    expect(step('bags').textContent).toContain(HO.appHandoffButton);
     const full = [...step('bags').querySelectorAll('a')].find((a) => a.textContent === W.appTripOpenBagPlanner)!;
     expect(full.getAttribute('href')).toBe('/tools/bags/');
     expect(step('getready').querySelector('[data-getready]')).toBeNull();

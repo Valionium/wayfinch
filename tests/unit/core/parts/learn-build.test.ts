@@ -7,9 +7,18 @@ import { paintedArt } from '../../../../src/core/bike/paint.ts';
 import { resolveBikeSpec } from '../../../../src/core/bike/spec.ts';
 import { classStep, extrasMarkup, KINDS, kindBike, ownBike, partsOf, stageMarkup, stepLine, stepOf, stepParts, STEPS, stepsOf } from '../../../../src/core/parts/learn.ts';
 import type { LearnBike, LearnId } from '../../../../src/core/parts/learn.ts';
-import { STEP_LINES, STEP_NAMES, LN } from '../../../../src/core/wording/en-learn.ts';
+import { STEP_NAMES, LN } from '../../../../src/core/wording/en-learn.ts';
+import EN_LEARN from '../../../../src/core/wording/en-learn-parts.json';
+import DE_LEARN from '../../../../src/core/wording/de-learn.json';
 import { bannedHits } from '../../../fixtures/banned.ts';
 import { elements, setBike, SIZES, STYLES } from '../bike/drawing-set.ts';
+
+const { build: STEP_LINES } = EN_LEARN;
+
+test('[BL-BUILD-COPY] both cached languages cover the same assembly variants', () => {
+  expect(Object.keys(DE_LEARN.build).sort()).toEqual(Object.keys(STEP_LINES).sort());
+  expect(Object.values(DE_LEARN.build).every((line) => line.length > 10)).toBe(true);
+});
 
 test('[BL-STEPS] the build goes frame, fork, wheels, drivetrain, brakes, cockpit, saddle, then the e-bike\'s parts on an e-bike only', () => {
   expect(STEPS).toEqual(['frame', 'fork', 'wheels', 'drive', 'brakes', 'cockpit', 'saddle', 'ebike']);

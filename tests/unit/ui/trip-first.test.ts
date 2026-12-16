@@ -29,6 +29,21 @@ test('[TRIP-FIRST] a link with its own address, or a tap on a tab before the ans
   expect(screenSignal.value).toBe('tools');
 });
 
+test('[TRIP-FIRST] tapping the already visible Trip tab while the startup read is pending keeps Trip open', async () => {
+  const previous = location.href;
+  let finish!: (value: TripSnapshot) => void;
+  try {
+    history.replaceState(null, '', '/');
+    const opening = openOnFirstScreen({ load: () => new Promise((resolve) => { finish = resolve; }) }, false);
+    history.replaceState(null, '', '#/trip');
+    finish(running);
+    await opening;
+    expect(screenSignal.value).toBe('trip');
+  } finally {
+    history.replaceState(null, '', previous);
+  }
+});
+
 test('[TRIP-FIRST] what the first read finds also settles which notices the shell shows', async () => {
   await openOnFirstScreen({ load: () => Promise.resolve(snap({ trip: {} as TripSnapshot['trip'], prepared: {} as TripSnapshot['prepared'] })) }, false);
   expect(degradedSignal.value).not.toContain('noRoute');

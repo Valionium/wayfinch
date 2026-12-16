@@ -37,6 +37,16 @@
 .trip-days li { display: flex; flex-direction: column; padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .trip-days li:first-child { border-top: 0; }
 .trip-days li > a { align-self: flex-start; }
+.trip-resupply h3 { margin: 8px 0 4px; font-size: 1rem; }
+.trip-resupply ul { padding-inline-start: 22px; margin: 0 0 8px; overflow-wrap: anywhere; }
+.trip-resupply p { margin: 4px 0 8px; }
+.trip-stage-packing { margin: 8px 0; max-width: 34rem; }
+.trip-stage-packing select { max-width: 100%; }
+.trip-lowest-gear { margin-top: 12px; }
+.trip-lowest-gear-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 12px; }
+.trip-lowest-gear-fields label { display: grid; align-content: start; gap: 4px; }
+.trip-lowest-gear-fields input { min-width: 0; width: 100%; min-height: 44px; }
+.trip-lowest-gear output { display: block; margin-top: 8px; }
 .trip-steps { margin: 4px 0 8px; padding-left: 1.25rem; }
 progress { width: 100%; accent-color: var(--blaze); }
 .card h3 { font-family: var(--font-display); font-size: 1.125rem; margin: 12px 0 4px; }

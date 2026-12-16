@@ -5,6 +5,7 @@ import { useId } from 'preact/hooks';
 import type { AnswerItem, ItemLink } from '../../core/types.ts';
 import { CallButton } from '../call.tsx';
 import { StatusBadge } from '../status.tsx';
+import type { LocalizedWords } from '../language.ts';
 
 const SEPARATOR = ' · ';
 
@@ -33,12 +34,12 @@ export function Detail({ text, links, describedBy }: { text: string; links?: Ite
 }
 
 /** `plain`: no status word, for the Emergency card, whose lines are facts, not judgements. */
-export function Item({ item, children, plain = false }: { item: AnswerItem; children?: ComponentChildren; plain?: boolean }) {
+export function Item({ item, children, plain = false, copy }: { item: AnswerItem; children?: ComponentChildren; plain?: boolean; copy?: LocalizedWords }) {
   const id = useId();
   return (
     <>
       <span class="ah-item-label" id={id}>{item.label}</span>
-      {item.status !== 'fine' && !plain ? <> <StatusBadge status={item.status} /></> : null}
+      {item.status !== 'fine' && !plain ? <> <StatusBadge status={item.status} copy={copy} /></> : null}
       {item.detail ? <> <Detail text={item.detail} links={item.links} describedBy={id} /></> : null}
       {children}
     </>

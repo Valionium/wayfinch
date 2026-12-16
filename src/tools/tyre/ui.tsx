@@ -1,10 +1,12 @@
 // The tyre screen (spec section 7.2): inputs on top of a figure that is recomputed on every change. It renders what `resolve` and
 // `tyreEstimate` give and computes no pressure itself. It reads Load Check's records and never writes them.
 import { effect } from '@preact/signals';
+import { parseDecimal as parseNumber } from '../../core/number.ts';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { T, TM } from '../../core/wording/en-tyre.ts';
+import { T } from '../../core/wording/en-tyre.ts';
 import { W } from '../../core/wording/en.ts';
+import { TK } from '../../core/wording/en-tyre-card.ts';
 import { TS } from '../../core/wording/en-tyre-screen.ts';
 import { TF } from '../../core/wording/en-tyre-labels.ts';
 import { TN } from '../../core/wording/en-tyre-notes.ts';
@@ -17,10 +19,12 @@ import { FitLine } from '../../ui/bike/fit-line.tsx';
 import { noteSeen } from '../../ui/bike/hint-seen.ts';
 import { Card, Notice } from '../../ui/card.tsx';
 import { InfoHelp } from '../../ui/info-help.tsx';
+import { fillText, germanTripText, language, useGermanTripText } from '../../ui/language.ts';
+import type { LocalizedWords } from '../../ui/language.ts';
 import { savedDay } from '../../ui/saved-day.ts';
 import { choiceMadeIn, choiceVersion, noteBikeChoice } from '../../ui/tools/bike-choice.ts';
 import { checkLimit, tyreEstimate } from './core.ts';
-import type { Bars, Casing, Limit, RimType, Setup, Surface, Unit, Wheel } from './core.ts';
+import type { Bars, Casing, Limit, LimitWording, RimType, Setup, Surface, Unit, Wheel } from './core.ts';
 import { resolve } from './model.ts';
 import type { Context, Details, FieldName, Source } from './model.ts';
 import { savedBikeIds, toolBike } from './choice.ts';
@@ -43,13 +47,12 @@ const ASSUMED_WORDS: Record<FieldName, string> = {
   surface: TQ.tyreAssumedSurface, carriedKg: TQ.tyreAssumedNoLuggage,
 };
 
-const parseNumber = (text: string, signed = false): number | null => {
-  const t = text.trim().replace(',', '.');
-  if (t === '' || !(signed ? /^-?(\d*\.?\d+|\d+\.)$/ : /^(\d*\.?\d+|\d+\.)$/).test(t)) return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
-};
-const bar2 = (n: number): string => n.toFixed(2);
+const englishWords: LocalizedWords = { lang: 'en', say: fillText };
+function tyreWords(): LocalizedWords {
+  const german = language.value === 'de' ? germanTripText.value : null;
+  return german ? { lang: 'de', say: german.tyre } : englishWords;
+}
+const germanDecimal = (value: string): string => value.replace('.', ',');
 
 // ---- small pieces --------------------------------------------------------------------------------------------------------------
 
@@ -60,15 +63,17 @@ type Pending = (id: string, label: string | null) => void;
 function Adjustment({ name, title, help, note, children }: {
   name: string; title: string; help?: ComponentChildren; note?: ComponentChildren; children: ComponentChildren;
 }) {
+  const { say } = tyreWords();
   const [open, setOpen] = useState(false);
   const id = `tyre-more-${name}`;
+  const heading = say(title);
   return (
     <section class="card tyre-more" data-group={name}>
       <h2>
-        <button type="button" aria-controls={id} aria-expanded={open} aria-label={help ? `${W.tyreChange} ${title}` : undefined}
-          onClick={() => setOpen(!open)}>{title}</button>
+        <button type="button" aria-controls={id} aria-expanded={open} aria-label={help ? say('Change %1', heading) : undefined}
+          onClick={() => setOpen(!open)}>{heading}</button>
       </h2>
-      {help ? <InfoHelp title={title}>{help}</InfoHelp> : null}
+      {help ? <InfoHelp title={heading} closeLabel={say(W.appAheadClose)}>{typeof help === 'string' ? say(help) : help}</InfoHelp> : null}
       {note}
       <div id={id} hidden={!open}>{children}</div>
     </section>
@@ -76,9 +81,10 @@ function Adjustment({ name, title, help, note, children }: {
 }
 
 function SourceLine({ source, plan }: { source: Source; plan?: string }) {
-  if (source === 'bike') return <>{W.tyreFromBike}</>;
+  const { say } = tyreWords();
+  if (source === 'bike') return <>{say(TS.tyreFromBike)}</>;
   if (source === 'plan') return <>{plan ?? ''}</>;
-  if (source === 'you') return <>{TQ.tyreFromYou}</>;
+  if (source === 'you') return <>{say(TQ.tyreFromYou)}</>;
   return null;
 }
 
@@ -86,21 +92,22 @@ function SourceLine({ source, plan }: { source: Source; plan?: string }) {
 function Field({ label, source, plan, valueText, editor, onReset, id, resetLabel, needed }: {
   label: string; source: Source; plan?: string; valueText: string; editor: ComponentChildren; onReset?: () => void; id: string; resetLabel: string; needed?: string;
 }) {
+  const { say } = tyreWords();
   const [editing, setEditing] = useState(false);
   const fromElsewhere = source === 'bike' || source === 'plan' || source === 'you';
   return (
     <div class="tyre-field" data-source={source} data-needed={needed}>
       {fromElsewhere && !editing ? (
         <div class="tyre-from">
-          <span class="tyre-label" id={`${id}-label`}>{label}</span>
-          <span class="tyre-value">{valueText}</span>
+          <span class="tyre-label" id={`${id}-label`}>{say(label)}</span>
+          <span class="tyre-value">{say(valueText)}</span>
           <span class="muted"><SourceLine source={source} plan={plan} /></span>
-          <button type="button" class="btn" onClick={() => setEditing(true)} aria-describedby={`${id}-label`}>{W.tyreChange}</button>
+          <button type="button" class="btn" onClick={() => setEditing(true)} aria-describedby={`${id}-label`}>{say(TS.tyreChange)}</button>
         </div>
       ) : (
         <>
           {editor}
-          {source === 'entered' && onReset ? <button type="button" class="btn" onClick={() => { onReset(); setEditing(false); }}>{resetLabel}</button> : null}
+          {source === 'entered' && onReset ? <button type="button" class="btn" onClick={() => { onReset(); setEditing(false); }}>{say(resetLabel)}</button> : null}
         </>
       )}
     </div>
@@ -111,11 +118,12 @@ function NumberInput({ id, label, value, onCommit, onPending, unit, assumed, sig
   id: string; label: string; value: number | undefined; onCommit: (n: number | undefined) => void;
   onPending: Pending; unit?: string; assumed?: number; signed?: boolean; required?: boolean; placeholder?: string;
 }) {
+  const { say } = tyreWords();
   const [text, setText] = useState(value === undefined ? '' : String(value));
   const [bad, setBad] = useState(false);
   useEffect(() => {
     if (!bad) return;
-    onPending(id, label);
+    onPending(id, say(label));
     return () => onPending(id, null);
   }, [bad]);
   useEffect(() => {
@@ -125,7 +133,7 @@ function NumberInput({ id, label, value, onCommit, onPending, unit, assumed, sig
   }, [value]);
   return (
     <label class="tyre-input" for={id}>
-      <span class="tyre-label">{label}</span>
+      <span class="tyre-label">{say(label)}</span>
       <input
         id={id} type="text" inputMode="decimal" autoComplete="off" value={text} required={required} placeholder={placeholder}
         aria-invalid={bad ? 'true' : undefined}
@@ -140,8 +148,8 @@ function NumberInput({ id, label, value, onCommit, onPending, unit, assumed, sig
         }}
       />
       {unit && !label.includes(`(${unit}`) ? <span class="muted tyre-unit">{unit}</span> : null}
-      {value === undefined && text.trim() === '' && assumed !== undefined ? <span class="muted">{TC.tyreAssumedTag(`${assumed}${unit ? ' ' + unit : ''}`)}</span> : null}
-      {bad ? <span class="tyre-error" id={`${id}-err`} role="alert">{TF.tyreNotANumber}</span> : null}
+      {value === undefined && text.trim() === '' && assumed !== undefined ? <span class="muted">{say('assumed %1', `${assumed}${unit ? ' ' + unit : ''}`)}</span> : null}
+      {bad ? <span class="tyre-error" id={`${id}-err`} role="alert">{say(TF.tyreNotANumber)}</span> : null}
     </label>
   );
 }
@@ -149,14 +157,15 @@ function NumberInput({ id, label, value, onCommit, onPending, unit, assumed, sig
 function Choice<V extends string>({ id, label, value, options, onChange, source, needed }: {
   id: string; label: string; value: V | undefined; options: readonly { value: V; label: string }[]; onChange: (v: V) => void; source?: Source; needed?: string;
 }) {
+  const { say } = tyreWords();
   return (
     <fieldset class="tyre-choice" data-needed={needed}>
-      <legend id={`${id}-label`} class="tyre-label">{label}{source === 'bike' ? <span class="muted"> · {W.tyreFromBike}</span> : null}</legend>
+      <legend id={`${id}-label`} class="tyre-label">{say(label)}{source === 'bike' ? <span class="muted"> · {say(TS.tyreFromBike)}</span> : null}</legend>
       <div class="tyre-options">
         {options.map((o) => (
           <label key={o.value} class="tyre-option">
             <input type="radio" name={id} value={o.value} checked={o.value === value} onChange={() => onChange(o.value)} />
-            <span>{o.label}</span>
+            <span>{say(o.label)}</span>
           </label>
         ))}
       </div>
@@ -168,6 +177,16 @@ function Choice<V extends string>({ id, label, value, options, onChange, source,
 function LimitInput({ id, label, required, value, min, onCommit, onPending, needed }: {
   id: string; label: string; required: boolean; value: Limit | null | undefined; min?: Limit | null; onCommit: (l: Limit | null) => void; onPending: Pending; needed?: string;
 }) {
+  const { say, lang } = tyreWords();
+  const limitWords: LimitWording | undefined = lang === 'de' ? {
+    tyreLimitNotNumber: say(TC.tyreLimitNotNumber),
+    tyreDidYouMean: (value) => say('Did you mean %1 psi?', germanDecimal(value)),
+    tyreDidYouMeanBar: (value) => say('Did you mean %1 bar?', germanDecimal(value)),
+    tyreLimitTooHighBar: (value) => say('%1 bar is not a tyre pressure: no tyre goes above 11 bar. If you meant psi, enter it in psi.', germanDecimal(value)),
+    tyreLimitTooHighPsi: (value) => say('%1 psi is above 160 psi, higher than any tyre limit.', germanDecimal(value)),
+    tyreLimitTooLow: say(TN.tyreLimitTooLow),
+    tyreLimitBelowMin: say(TC.tyreLimitBelowMin),
+  } : undefined;
   const [text, setText] = useState(value ? String(value.value) : '');
   const [unit, setUnit] = useState<Unit>(value?.unit ?? 'bar');
   const [note, setNote] = useState<{ kind: 'reject' | 'ask'; text: string; alt?: Limit } | null>(null);
@@ -181,8 +200,8 @@ function LimitInput({ id, label, required, value, min, onCommit, onPending, need
   const evaluate = (t: string, u: Unit, keepAsBar: boolean, keepAsPsi = false): void => {
     const n = parseNumber(t);
     if (t.trim() === '') { setNote(null); onCommit(null); return; }
-    if (n === null) { setNote({ kind: 'reject', text: TC.tyreLimitNotNumber }); onCommit(null); return; }
-    const c = checkLimit(n, u, { keepAsBar, keepAsPsi, min });
+    if (n === null) { setNote({ kind: 'reject', text: say(TC.tyreLimitNotNumber) }); onCommit(null); return; }
+    const c = checkLimit(n, u, { keepAsBar, keepAsPsi, min }, limitWords);
     if (c.status === 'ok') { setNote(null); onCommit(c.limit); }
     else if (c.status === 'ask') { setNote({ kind: 'ask', text: c.question, alt: c.alt }); onCommit(null); }
     else { setNote({ kind: 'reject', text: c.reason }); onCommit(null); }
@@ -190,12 +209,12 @@ function LimitInput({ id, label, required, value, min, onCommit, onPending, need
   return (
     <div class="tyre-limit" data-needed={needed}>
       <label class="tyre-input" for={id}>
-        <span class="tyre-label">{label}{required ? <span class="tyre-needed-tag" aria-hidden="true">{T.tyreNeededTag}</span> : null}</span>
+        <span class="tyre-label">{label}{required ? <span class="tyre-needed-tag" aria-hidden="true">{say(T.tyreNeededTag)}</span> : null}</span>
         <input id={id} type="text" inputMode="decimal" autoComplete="off" value={text} required={required}
           aria-invalid={note?.kind === 'reject' ? 'true' : undefined} aria-describedby={note ? `${id}-note` : required ? 'tyre-max-help' : undefined}
           onInput={(e) => { const t = (e.currentTarget as HTMLInputElement).value; setText(t); evaluate(t, unit, false); }} />
       </label>
-      <div class="tyre-options" role="group" aria-label={TQ.tyreUnitFor(label)}>
+      <div class="tyre-options" role="group" aria-label={say('Unit for %1', label)}>
         {(['bar', 'psi'] as const).map((u) => (
           <label key={u} class="tyre-option">
             <input type="radio" name={`${id}-unit`} checked={unit === u} onChange={() => { setUnit(u); evaluate(text, u, false); }} />
@@ -210,13 +229,13 @@ function LimitInput({ id, label, required, value, min, onCommit, onPending, need
             <span class="tyre-ask">
               {note.alt.unit === 'psi' ? (
                 <>
-                  <button type="button" class="btn btn-primary" onClick={() => { setUnit('psi'); evaluate(text, 'psi', false, true); }}>{TQ.tyreAskYesPsi(String(note.alt.value))}</button>
-                  <button type="button" class="btn" onClick={() => evaluate(text, 'bar', true)}>{TQ.tyreAskNoBar}</button>
+                  <button type="button" class="btn btn-primary" onClick={() => { setUnit('psi'); evaluate(text, 'psi', false, true); }}>{say('Yes, %1 psi', lang === 'de' ? germanDecimal(String(note.alt.value)) : note.alt.value)}</button>
+                  <button type="button" class="btn" onClick={() => evaluate(text, 'bar', true)}>{say(TQ.tyreAskNoBar)}</button>
                 </>
               ) : (
                 <>
-                  <button type="button" class="btn btn-primary" onClick={() => { setUnit('bar'); evaluate(text, 'bar', true); }}>{TC.tyreAskYesBar(String(note.alt.value))}</button>
-                  <button type="button" class="btn" onClick={() => evaluate(text, 'psi', false, true)}>{TC.tyreAskNoPsi}</button>
+                  <button type="button" class="btn btn-primary" onClick={() => { setUnit('bar'); evaluate(text, 'bar', true); }}>{say('Yes, %1 bar', lang === 'de' ? germanDecimal(String(note.alt.value)) : note.alt.value)}</button>
+                  <button type="button" class="btn" onClick={() => evaluate(text, 'psi', false, true)}>{say(TC.tyreAskNoPsi)}</button>
                 </>
               )}
             </span>
@@ -229,6 +248,7 @@ function LimitInput({ id, label, required, value, min, onCommit, onPending, need
 
 /** Both weighed wheel loads, or neither: one alone cannot give a split. */
 function MeasuredFields({ value, onCommit, onPending }: { onPending: Pending; value: Details['measured']; onCommit: (m: { frontKg: number; rearKg: number } | undefined) => void }) {
+  const { say } = tyreWords();
   const [front, setFront] = useState<number | undefined>(value?.frontKg);
   const [rear, setRear] = useState<number | undefined>(value?.rearKg);
   const commit = (f: number | undefined, r: number | undefined): void => {
@@ -238,9 +258,9 @@ function MeasuredFields({ value, onCommit, onPending }: { onPending: Pending; va
   };
   return (
     <>
-      <p class="muted">{T.tyreMeasuredHelp}</p>
-      <NumberInput onPending={onPending} id="tyre-mfront" label={W.tyreMeasuredFrontLabel} value={front} onCommit={(n) => commit(n, rear)} unit="kg" />
-      <NumberInput onPending={onPending} id="tyre-mrear" label={W.tyreMeasuredRearLabel} value={rear} onCommit={(n) => commit(front, n)} unit="kg" />
+      <p class="muted">{say(T.tyreMeasuredHelp)}</p>
+      <NumberInput onPending={onPending} id="tyre-mfront" label={TS.tyreMeasuredFrontLabel} value={front} onCommit={(n) => commit(n, rear)} unit="kg" />
+      <NumberInput onPending={onPending} id="tyre-mrear" label={TS.tyreMeasuredRearLabel} value={rear} onCommit={(n) => commit(front, n)} unit="kg" />
     </>
   );
 }
@@ -248,6 +268,8 @@ function MeasuredFields({ value, onCommit, onPending }: { onPending: Pending; va
 const fmtPct = (share: number): [string, string] => [String(Math.round(share * 100)), String(100 - Math.round(share * 100))];
 
 function WheelFigure({ label, w }: { label: string; w: Wheel }) {
+  const { say, lang } = tyreWords();
+  const bar2 = (n: number): string => lang === 'de' ? germanDecimal(n.toFixed(2)) : n.toFixed(2);
   const hiN = w.heat?.advise ? Math.min(w.windowBar[1], w.heat.pumpToBar) : w.windowBar[1];
   const lo = bar2(Math.min(w.windowBar[0], hiN));
   const hi = bar2(hiN);
@@ -256,8 +278,8 @@ function WheelFigure({ label, w }: { label: string; w: Wheel }) {
       <h3>{label}</h3>
       <p class="tyre-big">{TZ.tyreFrontBackBar(bar2(w.bar))}</p>
       <p class="tyre-psi">{TZ.tyrePsiValue(String(w.psi))}</p>
-      {w.heat?.advise ? <p class="tyre-heat"><strong>{TC.tyreHeatPumpLine(bar2(w.heat.pumpToBar), String(w.heat.pumpToPsi))}</strong></p> : null}
-      {w.heat?.advise ? null : <p class="muted">{lo === hi ? TM.tyreWindowOne(hi) : TM.tyreWindow(lo, hi)}</p>}
+      {w.heat?.advise ? <p class="tyre-heat"><strong>{say('Pump to at most %1 bar (%2 psi).', bar2(w.heat.pumpToBar), w.heat.pumpToPsi)}</strong></p> : null}
+      {w.heat?.advise ? null : <p class="muted">{lo === hi ? say('Aim for %1 bar', hi) : say('Aim for %1–%2 bar', lo, hi)}</p>}
     </div>
   );
 }
@@ -265,6 +287,8 @@ function WheelFigure({ label, w }: { label: string; w: Wheel }) {
 // ---- the screen ----------------------------------------------------------------------------------------------------------------
 
 export function TyreScreen({ services }: { services: TyreServices }) {
+  useGermanTripText();
+  const { say, lang } = tyreWords();
   // The bikes the bag planner has saved, read with the rest: a removed bike is never offered or chosen (see choice.ts).
   const read = (): { host: HostData; saved: string[] } => ({ host: services.host(), saved: savedBikeIds(services.storage) });
   const [snap, setSnap] = useState(read);
@@ -408,7 +432,7 @@ export function TyreScreen({ services }: { services: TyreServices }) {
   const follows = resolved.rearFollowsFront && src.frontMm !== 'assumed' && !pending['tyre-front'] && !pending['tyre-rear'];
   const own = (field: FieldName, value: number): number | undefined => (src[field] === 'assumed' ? undefined : value);
   const planDate = host.summary ? (savedDay(host.summary.at) ?? '') : '';
-  const planNote = TQ.tyreFromPlan(planDate);
+  const planNote = lang === 'de' ? say('saved from your bag plan %1', planDate) : TQ.tyreFromPlan(planDate);
   const bikeKey = (name: string) => `tyre-${name}`;
   const changeHeat = (patch: NonNullable<Details['heat']>): void => {
     const heat = { ...details.heat, ...patch };
@@ -419,144 +443,148 @@ export function TyreScreen({ services }: { services: TyreServices }) {
 
   const resetFor = (field: FieldName): string => {
     const f = fallback[field];
-    return f === 'bike' ? W.tyreBackToBike : f === 'plan' ? TF.tyreBackToPlan : f === 'you' ? TF.tyreBackToYou : TC.tyreClear;
+    return f === 'bike' ? TS.tyreBackToBike : f === 'plan' ? TF.tyreBackToPlan : f === 'you' ? TF.tyreBackToYou : TC.tyreClear;
   };
   const choiceValue = <T extends string>(field: FieldName, value: T | 'unset'): T | undefined => (src[field] === 'assumed' || value === 'unset' ? undefined : value);
   const notes = result?.warningItems ?? [];
   const nearFigure = notes.filter((n) => n.code === 'rimUnset' || n.code === 'widthUnset');
   const listed = notes.filter((n) => !['rimUnset', 'widthUnset', 'heatPump'].includes(n.code));
+  const resultLine = (text: string) => {
+    const translated = say(text);
+    return <span lang={translated === text ? 'en' : lang}>{translated}</span>;
+  };
 
   return (
     <div class="tyre">
-      <BackBar href="#/tools" label={TL.toolsBackTools} />
-      <div class="with-info">
-        <h2 class="tyre-title">{TS.tyreTitle}</h2>
-        <InfoHelp title={TS.tyreTitle}><p>{T.tyreIntro}</p><p>{TN.tyreSavedHere}</p></InfoHelp>
+      <BackBar href="#/tools" label={say(TL.toolsBackTools)} lang={lang} />
+      <div class="with-info" lang={lang}>
+        <h2 class="tyre-title">{say(TS.tyreTitle)}</h2>
+        <InfoHelp title={say(TS.tyreTitle)} closeLabel={say(W.appAheadClose)}><p>{say(T.tyreIntro)}</p><p>{say(TN.tyreSavedHere)}</p></InfoHelp>
       </div>
 
-      <div class="tyre-picker">
+      <div class="tyre-picker" lang={lang}>
         <label class="tyre-input" for="tyre-bike">
-          <span class="visually-hidden">{W.tyreBikeLabel}</span>
+          <span class="visually-hidden">{say(TK.tyreBikeLabel)}</span>
           <select id="tyre-bike" value={key} onChange={(e) => { const v = (e.currentTarget as HTMLSelectElement).value; touched.current = true; acted.current = true; setOffer(null); setGone(null); setPending({}); setSession(load(v)); noteBikeChoice(v === DEFAULT_KEY ? null : v, services.now(), services.storage); }}>
-            {host.bikes.filter((b) => saved.includes(b.id)).map((b) => <option key={b.id} value={b.id}>{b.name}{b.id === host.planBikeId ? W.tyreBikeInPlan : ''}</option>)}
-            <option value={DEFAULT_KEY}>{saved.length ? T.tyreBikeWithout : TS.tyreBikeNone}</option>
+            {host.bikes.filter((b) => saved.includes(b.id)).map((b) => <option key={b.id} value={b.id}>{b.name}{b.id === host.planBikeId ? say(TK.tyreBikeInPlan) : ''}</option>)}
+            <option value={DEFAULT_KEY}>{say(saved.length ? T.tyreBikeWithout : TS.tyreBikeNone)}</option>
           </select>
         </label>
-        {saved.length === 0 ? <FitLine before={HN.hintFitTyre} after={HN.hintFitTyreAfter} back="tyre" compact /> : null}
+        {saved.length === 0 ? <FitLine before={HN.hintFitTyre} after={HN.hintFitTyreAfter} back="tyre" compact say={say} /> : null}
       </div>
       {offer && (offer === DEFAULT_KEY || host.bikes.some((b) => b.id === offer)) && offer !== key ? (
-        <Notice>{offer === DEFAULT_KEY ? T.tyreBikeWithout : host.bikes.find((b) => b.id === offer)?.name} {offerFrom === 'load-check' ? T.tyreChosenInPlanner : T.tyreChosenElsewhere}{' '}
-          <button type="button" class="btn" onClick={() => { touched.current = true; setOffer(null); setGone(null); setPending({}); setSession(load(offer)); }}>{T.tyreChosenSwitch}</button>
+        <Notice>{offer === DEFAULT_KEY ? say(T.tyreBikeWithout) : host.bikes.find((b) => b.id === offer)?.name} {say(offerFrom === 'load-check' ? T.tyreChosenInPlanner : T.tyreChosenElsewhere)}{' '}
+          <button type="button" class="btn" onClick={() => { touched.current = true; setOffer(null); setGone(null); setPending({}); setSession(load(offer)); }}>{say(T.tyreChosenSwitch)}</button>
         </Notice>
       ) : null}
-      {gone ? <Notice>{gone === 'next' ? T.tyreBikeGoneNext : T.tyreBikeGoneNone}</Notice> : null}
-      {!kept ? <Notice>{TN.tyreNotSaved}</Notice> : null}
+      {gone ? <Notice>{say(gone === 'next' ? T.tyreBikeGoneNext : T.tyreBikeGoneNone)}</Notice> : null}
+      {!kept ? <Notice>{say(TN.tyreNotSaved)}</Notice> : null}
 
       {/* The three things a figure needs, first and together, and marked (the owner's device check, 5 November 2026). Every optional
           field follows the result. */}
-      <section class="card tyre-needed card-with-info" aria-labelledby="tyre-needed-title">
-        <h2 id="tyre-needed-title">{T.tyreNeededTitle}</h2>
-        <InfoHelp title={T.tyreNeededTitle}><p>{T.tyreNeededIntro}</p><p>{TN.tyreLimitHint}</p></InfoHelp>
-        <LimitInput key={`max-${key}`} id="tyre-max" label={TS.tyreLimitMaxLabel} required needed="max" value={details.tyreMax} min={details.tyreMin} onPending={onPending}
+      <section class="card tyre-needed card-with-info" aria-labelledby="tyre-needed-title" lang={lang}>
+        <h2 id="tyre-needed-title">{say(T.tyreNeededTitle)}</h2>
+        <InfoHelp title={say(T.tyreNeededTitle)} closeLabel={say(W.appAheadClose)}><p>{say(T.tyreNeededIntro)}</p><p>{say(TN.tyreLimitHint)}</p></InfoHelp>
+        <LimitInput key={`max-${key}`} id="tyre-max" label={say(TS.tyreLimitMaxLabel)} required needed="max" value={details.tyreMax} min={details.tyreMin} onPending={onPending}
           onCommit={(l) => change({ tyreMax: l ?? undefined })} />
-        <p class="muted" id="tyre-max-help">{TC.tyreLimitBothWheels}</p>
-        {bike?.unreadFront && src.frontMm === 'assumed' ? <p class="muted">{TC.tyreCouldntRead(bike.unreadFront)}</p> : null}
-        {bike?.unreadRear && src.rearMm === 'assumed' ? <p class="muted">{TC.tyreCouldntRead(bike.unreadRear)}</p> : null}
+        <p class="muted" id="tyre-max-help">{say(TC.tyreLimitBothWheels)}</p>
+        {bike?.unreadFront && src.frontMm === 'assumed' ? <p class="muted">{say('Couldn\'t read "%1" from your bike: enter the width.', bike.unreadFront)}</p> : null}
+        {bike?.unreadRear && src.rearMm === 'assumed' ? <p class="muted">{say('Couldn\'t read "%1" from your bike: enter the width.', bike.unreadRear)}</p> : null}
         <div class="tyre-widths">
-          <Field key={`front-${key}`} id={bikeKey('front')} label={TS.tyreFrontWidthLabel} source={src.frontMm} needed="front" valueText={`${v.front.printedMm} mm`} resetLabel={resetFor('frontMm')} onReset={resetter('frontMm')}
-            editor={<NumberInput onPending={onPending} id="tyre-front" label={TS.tyreFrontWidthLabel} required={needsWidth} value={own('frontMm', v.front.printedMm)}
+          <Field key={`front-${key}`} id={bikeKey('front')} label={say(TS.tyreFrontWidthLabel)} source={src.frontMm} needed="front" valueText={`${v.front.printedMm} mm`} resetLabel={say(resetFor('frontMm'))} onReset={resetter('frontMm')}
+            editor={<NumberInput onPending={onPending} id="tyre-front" label={say(TS.tyreFrontWidthLabel)} required={needsWidth} value={own('frontMm', v.front.printedMm)}
               assumed={needsWidth ? undefined : v.front.printedMm} onCommit={(n) => change({ frontMm: n })} unit="mm" />} />
-          <Field key={`rear-${key}`} id={bikeKey('rear')} label={TS.tyreRearWidthLabel} source={src.rearMm} needed="rear" valueText={`${v.rear.printedMm} mm`} resetLabel={resetFor('rearMm')}
+          <Field key={`rear-${key}`} id={bikeKey('rear')} label={say(TS.tyreRearWidthLabel)} source={src.rearMm} needed="rear" valueText={`${v.rear.printedMm} mm`} resetLabel={say(resetFor('rearMm'))}
             onReset={resolved.rearFollowsFront ? undefined : resetter('rearMm')}
-            editor={<NumberInput onPending={onPending} id="tyre-rear" label={TS.tyreRearWidthLabel} required={needsWidth && !resolved.rearFollowsFront}
+            editor={<NumberInput onPending={onPending} id="tyre-rear" label={say(TS.tyreRearWidthLabel)} required={needsWidth && !resolved.rearFollowsFront}
               value={resolved.rearFollowsFront ? undefined : own('rearMm', v.rear.printedMm)} placeholder={follows ? String(v.rear.printedMm) : undefined}
               assumed={needsWidth || follows ? undefined : v.rear.printedMm} onCommit={(n) => change({ rearMm: n })} unit="mm" />} />
         </div>
-        {follows ? <p class="muted">{TF.tyreRearLabelShort} · {TC.tyreSameAsFront}</p>
-          : src.frontMm === 'assumed' || src.rearMm === 'assumed' ? <p class="muted">{TS.tyreWidthExample}</p> : null}
-        <Choice<RimType> id="tyre-rimtype" label={TQ.tyreRimTypeLabel} source={src.rimType} needed="rim" value={choiceValue('rimType', v.rimType)} onChange={(x) => change({ rimType: x })}
-          options={[{ value: 'hooked', label: TQ.tyreRimHooked }, { value: 'hookless', label: TQ.tyreRimHookless }, { value: 'tubular', label: TQ.tyreRimTubular }]} />
-        {v.rimType === 'unset' ? <p class="muted">{TS.tyreUnknownRim}</p> : null}
+        {follows ? <p class="muted">{say(TF.tyreRearLabelShort)} · {say(TC.tyreSameAsFront)}</p>
+          : src.frontMm === 'assumed' || src.rearMm === 'assumed' ? <p class="muted">{say(TS.tyreWidthExample)}</p> : null}
+        <Choice<RimType> id="tyre-rimtype" label={say(TQ.tyreRimTypeLabel)} source={src.rimType} needed="rim" value={choiceValue('rimType', v.rimType)} onChange={(x) => change({ rimType: x })}
+          options={[{ value: 'hooked', label: say(TQ.tyreRimHooked) }, { value: 'hookless', label: say(TQ.tyreRimHookless) }, { value: 'tubular', label: say(TQ.tyreRimTubular) }]} />
+        {v.rimType === 'unset' ? <p class="muted">{say(TS.tyreUnknownRim)}</p> : null}
         {src.rimType === 'entered' || showFigures ? (
           <div class="tyre-actions">
-            {src.rimType === 'entered' ? <button type="button" class="btn tyre-reset" aria-describedby="tyre-rimtype-label" onClick={resetter('rimType')}>{resetFor('rimType')}</button> : null}
-            {showFigures ? <button type="button" class="btn btn-primary tyre-view" onClick={viewResult}>{TS.tyreView}</button> : null}
+            {src.rimType === 'entered' ? <button type="button" class="btn tyre-reset" aria-describedby="tyre-rimtype-label" onClick={resetter('rimType')}>{say(resetFor('rimType'))}</button> : null}
+            {showFigures ? <button type="button" class="btn btn-primary tyre-view" onClick={viewResult}>{say(TS.tyreView)}</button> : null}
           </div>
         ) : null}
       </section>
 
-      <section class={showFigures ? 'card tyre-result card-with-info' : 'card tyre-result'} aria-live="polite" aria-labelledby="tyre-result-title">
-        <h2 id="tyre-result-title" ref={resultRef} tabIndex={-1}>{TF.tyreResultTitle}</h2>
-        {showFigures ? <InfoHelp title={TF.tyreResultTitle}>
-          <p>{TN.tyreRoundedNote}</p>
-          {result?.split ? <p>{TN.tyreSplitSensitivity}</p> : null}
+      <section class={showFigures ? 'card tyre-result card-with-info' : 'card tyre-result'} aria-live="polite" aria-labelledby="tyre-result-title" lang={lang}>
+        <h2 id="tyre-result-title" ref={resultRef} tabIndex={-1}>{say(TF.tyreResultTitle)}</h2>
+        {showFigures ? <InfoHelp title={say(TF.tyreResultTitle)} closeLabel={say(W.appAheadClose)}>
+          <p>{say(TN.tyreRoundedNote)}</p>
+          {result?.split ? <p>{say(TN.tyreSplitSensitivity)}</p> : null}
         </InfoHelp> : null}
-        {!resolved.input && blockedBy === null ? <p>{TS.tyreNeedMax}</p> : null}
-        {blockedBy !== null ? <button type="button" class="btn tyre-correct" onClick={checkField}>{TC.tyrePendingLimit(blockedBy)}</button> : null}
-        {blockedBy === null && result?.needsWidth ? <p class="notice">{resolved.sources.rimType === 'assumed' ? TC.tyreNeedTwo : TC.tyreNeedWidthOnly}</p> : null}
+        {!resolved.input && blockedBy === null ? <p>{say(TS.tyreNeedMax)}</p> : null}
+        {blockedBy !== null ? <button type="button" class="btn tyre-correct" onClick={checkField}>{say('Check “%1” to see your pressures.', blockedBy)}</button> : null}
+        {blockedBy === null && result?.needsWidth ? <p class="notice">{say(resolved.sources.rimType === 'assumed' ? TC.tyreNeedTwo : TC.tyreNeedWidthOnly)}</p> : null}
         {blockedBy === null && result && result.refused.length ? (
           <>
-            <h3>{TF.tyreRefusedTitle}</h3>
-            <ul>{result.refused.map((t) => <li key={t}>{t}</li>)}</ul>
+            <h3>{say(TF.tyreRefusedTitle)}</h3>
+            <ul>{result.refused.map((t) => <li key={t}>{resultLine(t)}</li>)}</ul>
           </>
         ) : null}
-        {blockedBy === null && result && result.incompatible ? <h3>{result.warningCodes.includes('rimUnset') ? TN.tyreNeedRimTitle : TS.tyreIncompatibleTitle}</h3> : null}
+        {blockedBy === null && result && result.incompatible ? <h3>{say(result.warningCodes.includes('rimUnset') ? TN.tyreNeedRimTitle : TS.tyreIncompatibleTitle)}</h3> : null}
         {showFigures && front && rear ? (
           <div class="tyre-wheels">
-            <WheelFigure label={TQ.tyreFront} w={front} />
-            <WheelFigure label={TQ.tyreRear} w={rear} />
+            <WheelFigure label={say(TQ.tyreFront)} w={front} />
+            <WheelFigure label={say(TQ.tyreRear)} w={rear} />
           </div>
         ) : null}
         {blockedBy === null && nearFigure.map((n) => (
           <p class="tyre-cap-note" key={n.code}>
-            {n.text}
-            {n.code === 'rimUnset' ? <> <button type="button" class="btn" onClick={() => change({ rimType: 'hooked' })}>{TC.tyreMyRimHooked}</button> <span class="muted">{TC.tyreRimUnsure}</span></> : null}
+            {resultLine(n.text)}
+            {n.code === 'rimUnset' ? <> <button type="button" class="btn" onClick={() => change({ rimType: 'hooked' })}>{say(TC.tyreMyRimHooked)}</button> <span class="muted">{say(TC.tyreRimUnsure)}</span></> : null}
           </p>
         ))}
         {blockedBy === null && listed.length ? (
           <>
-            <h3>{TQ.tyreHeadingWarnings}</h3>
-            <ul class="tyre-warnings">{listed.map((n) => <li key={n.code + n.text}>{n.text}</li>)}</ul>
+            <h3>{say(TQ.tyreHeadingWarnings)}</h3>
+            <ul class="tyre-warnings">{listed.map((n) => <li key={n.code + n.text}>{resultLine(n.text)}</li>)}</ul>
           </>
         ) : null}
-        {showFigures && !front?.heat?.advise && !rear?.heat?.advise ? <p class="muted">{TS.tyreRangeHint}</p> : null}
+        {showFigures && !front?.heat?.advise && !rear?.heat?.advise ? <p class="muted">{say(TS.tyreRangeHint)}</p> : null}
         {blockedBy === null && result?.split ? (
-          <p class="tyre-split"><strong>{TM.tyreSplit(...fmtPct(result.split.share))}</strong> {result.split.why}</p>
+          <p class="tyre-split"><strong>{say('Weight split: %1% front, %2% rear.', ...fmtPct(result.split.share))}</strong> {resultLine(result.split.why)}</p>
         ) : null}
         {blockedBy === null && result && result.decided.length ? (
           <>
-            <h3>{TS.tyreHeadingWhy}</h3>
-            <ul>{result.decided.map((t) => <li key={t}>{t}</li>)}</ul>
+            <h3>{say(TS.tyreHeadingWhy)}</h3>
+            <ul>{result.decided.map((t) => <li key={t}>{resultLine(t)}</li>)}</ul>
           </>
         ) : null}
         {resolved.input && blockedBy === null && resolved.assumed.length ? (
           <details class="tyre-assumed">
-            <summary>{TZ.tyreAssumedList(String(resolved.assumed.length))}</summary>
-            <ul>{resolved.assumed.map((f) => <li key={f}>{ASSUMED_WORDS[f]}</li>)}</ul>
+            <summary>{say(TZ.tyreAssumedList('%1'), resolved.assumed.length)}</summary>
+            <ul>{resolved.assumed.map((f) => <li key={f}>{resultLine(ASSUMED_WORDS[f])}</li>)}</ul>
           </details>
         ) : null}
-        {showFigures ? <p class="muted">{TN.tyreEstimateNote}</p> : null}
+        {showFigures ? <p class="muted">{say(TN.tyreEstimateNote)}</p> : null}
       </section>
 
-      <Card title={TC.tyreLimitsMoreTitle}>
-        <LimitInput key={`min-${key}`} id="tyre-min" label={TS.tyreLimitMinLabel} required={false} value={details.tyreMin} onPending={onPending}
+      <Card title={say(TC.tyreLimitsMoreTitle)}>
+        <LimitInput key={`min-${key}`} id="tyre-min" label={say(TS.tyreLimitMinLabel)} required={false} value={details.tyreMin} onPending={onPending}
           onCommit={(l) => change({ tyreMin: l })} />
-        <LimitInput key={`rim-${key}`} id="tyre-rimmax" label={TS.tyreLimitRimLabel} required={false} value={details.rimMax} min={details.tyreMin} onPending={onPending}
+        <LimitInput key={`rim-${key}`} id="tyre-rimmax" label={say(TS.tyreLimitRimLabel)} required={false} value={details.rimMax} min={details.tyreMin} onPending={onPending}
           onCommit={(l) => change({ rimMax: l })} />
       </Card>
 
-      <Card title={TS.tyreSectionRider}>
-        <Field id={bikeKey('rider')} label={TS.tyreRiderLabel} source={src.riderKg} valueText={`${v.riderKg} kg`} resetLabel={resetFor('riderKg')}
+      <Card title={say(TS.tyreSectionRider)}>
+        <Field id={bikeKey('rider')} label={say(TS.tyreRiderLabel)} source={src.riderKg} valueText={`${v.riderKg} kg`} resetLabel={resetFor('riderKg')}
           onReset={resetter('riderKg')}
-          editor={<NumberInput onPending={onPending} key={`rider-${key}`} id="tyre-rider" label={TS.tyreRiderLabel} value={own('riderKg', v.riderKg)} assumed={v.riderKg} onCommit={(n) => change({ riderKg: n })} unit="kg" />} />
-        <Field id={bikeKey('bikekg')} label={TS.tyreBikeKgLabel} source={src.bikeKg} plan={planNote} valueText={`${v.bikeKg} kg`} resetLabel={resetFor('bikeKg')}
+          editor={<NumberInput onPending={onPending} key={`rider-${key}`} id="tyre-rider" label={say(TS.tyreRiderLabel)} value={own('riderKg', v.riderKg)} assumed={v.riderKg} onCommit={(n) => change({ riderKg: n })} unit="kg" />} />
+        <Field id={bikeKey('bikekg')} label={say(TS.tyreBikeKgLabel)} source={src.bikeKg} plan={planNote} valueText={`${v.bikeKg} kg`} resetLabel={resetFor('bikeKg')}
           onReset={resetter('bikeKg')}
-          editor={<NumberInput onPending={onPending} key={`bikekg-${key}`} id="tyre-bikekg" label={TS.tyreBikeKgLabel} value={own('bikeKg', v.bikeKg)} assumed={v.bikeKg} onCommit={(n) => change({ bikeKg: n })} unit="kg" />} />
-        <Field id={bikeKey('load')} label={TS.tyreLoadLabel} source={src.carriedKg} plan={planNote} valueText={`${ctx.summary?.carriedKg ?? 0} kg`} resetLabel={resetFor('carriedKg')}
+          editor={<NumberInput onPending={onPending} key={`bikekg-${key}`} id="tyre-bikekg" label={say(TS.tyreBikeKgLabel)} value={own('bikeKg', v.bikeKg)} assumed={v.bikeKg} onCommit={(n) => change({ bikeKg: n })} unit="kg" />} />
+        <Field id={bikeKey('load')} label={say(TS.tyreLoadLabel)} source={src.carriedKg} plan={planNote} valueText={`${ctx.summary?.carriedKg ?? 0} kg`} resetLabel={resetFor('carriedKg')}
           onReset={resetter('carriedKg')}
           editor={<>
-            <NumberInput onPending={onPending} key={`load-${key}`} id="tyre-load" label={TS.tyreLoadLabel} value={details.carriedKg} onCommit={(n) => change({ carriedKg: n })} unit="kg" />
-            <p class="muted">{src.carriedKg === 'entered' ? TN.tyreLoadEnteredNote : TN.tyreLoadNone}</p>
+            <NumberInput onPending={onPending} key={`load-${key}`} id="tyre-load" label={say(TS.tyreLoadLabel)} value={details.carriedKg} onCommit={(n) => change({ carriedKg: n })} unit="kg" />
+            <p class="muted">{say(src.carriedKg === 'entered' ? TN.tyreLoadEnteredNote : TN.tyreLoadNone)}</p>
           </>} />
       </Card>
 
@@ -575,10 +603,10 @@ export function TyreScreen({ services }: { services: TyreServices }) {
       </Adjustment>
 
       <Adjustment name="rim" title={TS.tyreSectionRim}>
-        <Field id={bikeKey('wheel')} label={W.tyreWheelLabel} source={src.wheelBsdMm} valueText={WHEELS.find((w) => w.bsdMm === (v.wheelBsdMm))?.label ?? ''} resetLabel={resetFor('wheelBsdMm')} onReset={resetter('wheelBsdMm')}
+        <Field id={bikeKey('wheel')} label={TS.tyreWheelLabel} source={src.wheelBsdMm} valueText={WHEELS.find((w) => w.bsdMm === (v.wheelBsdMm))?.label ?? ''} resetLabel={resetFor('wheelBsdMm')} onReset={resetter('wheelBsdMm')}
           editor={
             <label class="tyre-input" for="tyre-wheel">
-              <span class="tyre-label">{W.tyreWheelLabel}</span>
+              <span class="tyre-label">{say(TS.tyreWheelLabel)}</span>
               <select id="tyre-wheel" value={String(v.wheelBsdMm)} onChange={(e) => change({ wheelBsdMm: Number((e.currentTarget as HTMLSelectElement).value) })}>
                 {WHEELS.map((w) => <option key={w.bsdMm} value={String(w.bsdMm)}>{w.label}</option>)}
               </select>
@@ -592,37 +620,37 @@ export function TyreScreen({ services }: { services: TyreServices }) {
           options={[{ value: 'paved', label: TQ.tyreSurfacePaved }, { value: 'rough', label: TF.tyreSurfaceRough }, { value: 'unpaved', label: TQ.tyreSurfaceUnpaved }]} />
         <label class="tyre-check">
           <input type="checkbox" checked={details.wet ?? false} onChange={(e) => change({ wet: (e.currentTarget as HTMLInputElement).checked })} />
-          <span>{TF.tyreWetLabel}</span>
+          <span>{say(TF.tyreWetLabel)}</span>
         </label>
       </Adjustment>
 
-      <Adjustment name="heat" title={W.tyreSectionHeat} help={T.tyreHeatIntro}
-        note={!v.heat ? <p class="notice">{TS.tyreHeatSkipped}</p> : null}>
+      <Adjustment name="heat" title={TS.tyreSectionHeat} help={T.tyreHeatIntro}
+        note={!v.heat ? <p class="notice">{say(TS.tyreHeatSkipped)}</p> : null}>
         <NumberInput onPending={onPending} key={`hp-${key}`} id="tyre-heat-pump" label={TS.tyreHeatPumpLabel} signed value={details.heat?.pumpC} onCommit={(n) => changeHeat({ pumpC: n })} unit="°C" />
         <NumberInput onPending={onPending} key={`hm-${key}`} id="tyre-heat-max" label={TS.tyreHeatMaxLabel} signed value={details.heat?.maxC} onCommit={(n) => changeHeat({ maxC: n })} unit="°C" />
         <NumberInput onPending={onPending} key={`hh-${key}`} id="tyre-heat-pumph" label={TN.tyrePumpHeightLabel} signed value={details.heat?.pumpHeightM} onCommit={(n) => changeHeat({ pumpHeightM: n })} unit="m" />
-        <NumberInput onPending={onPending} key={`hv-${key}`} id="tyre-heat-high" label={W.tyreHighestLabel} signed value={details.heat?.highestM} onCommit={(n) => changeHeat({ highestM: n })} unit="m" />
-        {v.heat && showFigures && front && rear && !front.heat?.advise && !rear.heat?.advise ? <p class="muted">{TN.tyreHeatFits}</p> : null}
+        <NumberInput onPending={onPending} key={`hv-${key}`} id="tyre-heat-high" label={TS.tyreHighestLabel} signed value={details.heat?.highestM} onCommit={(n) => changeHeat({ highestM: n })} unit="m" />
+        {v.heat && showFigures && front && rear && !front.heat?.advise && !rear.heat?.advise ? <p class="muted">{say(TN.tyreHeatFits)}</p> : null}
       </Adjustment>
 
-      <Adjustment name="measured" title={W.tyreSectionMeasured} help={T.tyreCaliperHelp}>
+      <Adjustment name="measured" title={TS.tyreSectionMeasured} help={T.tyreCaliperHelp}>
         <MeasuredFields onPending={onPending} key={`m-${key}`} value={details.measured} onCommit={(m) => change({ measured: m })} />
-        <NumberInput onPending={onPending} key={`cf-${key}`} id="tyre-cfront" label={W.tyreCaliperFrontLabel} value={details.caliperFrontMm ?? undefined} onCommit={(n) => change({ caliperFrontMm: n ?? null })} unit="mm" />
+        <NumberInput onPending={onPending} key={`cf-${key}`} id="tyre-cfront" label={TS.tyreCaliperFrontLabel} value={details.caliperFrontMm ?? undefined} onCommit={(n) => change({ caliperFrontMm: n ?? null })} unit="mm" />
         <NumberInput onPending={onPending} key={`cr-${key}`} id="tyre-crear" label={TF.tyreCaliperRearLabel} value={details.caliperRearMm ?? undefined} onCommit={(n) => change({ caliperRearMm: n ?? null })} unit="mm" />
       </Adjustment>
 
       {resolved.input && blockedBy === null ? (
         <Adjustment name="sram" title={TF.tyreSramTitle} help={<>
-          <p>{TN.tyreSramIntro}</p>
-          <p>{TS.tyreSramNothingSent} {TN.tyreSramDiffer}</p>
+          <p>{say(TN.tyreSramIntro)}</p>
+          <p>{say(TS.tyreSramNothingSent)} {say(TN.tyreSramDiffer)}</p>
         </>}>
-          <ul class="tyre-sram">
+          <ul class="tyre-sram" lang="en">
             {sramList(v).map((row) => <li key={row.label}><strong>{row.label}:</strong> {row.value}</li>)}
           </ul>
-          <p><a class="btn btn-primary" href={SRAM_URL} target="_blank" rel="noopener noreferrer">{TN.tyreSramLink}</a></p>
+          <p><a class="btn btn-primary" href={SRAM_URL} target="_blank" rel="noopener noreferrer">{say(TN.tyreSramLink)}</a></p>
         </Adjustment>
       ) : null}
-      {resolved.input ? <button type="button" class="btn tyre-return" onClick={viewResult}>{TS.tyreBackResult}</button> : null}
+      {resolved.input ? <button type="button" class="btn tyre-return" onClick={viewResult}>{say(TS.tyreBackResult)}</button> : null}
     </div>
   );
 }
