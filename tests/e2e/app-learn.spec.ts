@@ -94,8 +94,18 @@ test('[BL-OPEN] if the part descriptions fail the drawing still works and Try ag
   await page.locator('.bl-bike .bk-saddle').first().click({ force: true });
   await expect(page.locator('.bl-name')).toHaveText('Saddle');
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await page.getByRole('button', { name: 'Build-up', exact: true }).click();
+  const next = page.getByRole('button', { name: 'Next', exact: true });
+  await next.click();
+  await expect(page.locator('.bl-step')).toHaveText('Step 2 of 7: Fork and headset');
+  await expect(page.locator('.bl-bike .bk-fork').first()).toBeAttached();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   await page.evaluate(() => sessionStorage.setItem('allow-words', '1'));
   await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(next).toBeFocused();
+  await expect(page.locator('.bl-line')).toContainText('head tube');
+  await page.getByRole('button', { name: 'Explore', exact: true }).click();
+  await page.locator('.bl-bike .bk-saddle').first().click({ force: true });
   await expect(page.locator('.bl-does')).toContainText('Where you sit.');
 });
 

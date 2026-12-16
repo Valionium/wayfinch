@@ -571,3 +571,17 @@ test("[BF-LAZY] the Bike finder is a chunk of its own: its table, words and key 
   // the finder's own chunk: within its share of the lazy total (the build's own gzip, level 9)
   expect(gzipBytes(readFileSync(join(on, chunk[0]!)))).toBeLessThanOrEqual(5_000);
 });
+test('[BL-BUILD-COPY] the two language files precache assembly explanations outside JavaScript', () => {
+  const built = files(on).filter((file) => file.startsWith('assets/'));
+  const scripts = built.filter((file) => file.endsWith('.js'));
+  for (const [prefix, phrase] of [
+    ['en-learn-parts-', 'The frame comes first because it holds the bike together.'],
+    ['de-learn-', 'Der Rahmen kommt zuerst, denn er hält das Fahrrad zusammen.'],
+  ] as const) {
+    const asset = built.find((file) => file.startsWith(`assets/${prefix}`) && file.endsWith('.json'));
+    expect(asset).toBeDefined();
+    expect(buildJson(on).files).toHaveProperty([`/${asset!}`]);
+    expect(text(on, asset!)).toContain(phrase);
+    expect(scripts.some((file) => text(on, file).includes(phrase))).toBe(false);
+  }
+});

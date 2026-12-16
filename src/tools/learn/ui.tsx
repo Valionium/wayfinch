@@ -10,9 +10,9 @@ import { normaliseBike } from '../../core/bike/normalise.ts';
 import type { BikeRecord } from '../../core/bike/normalise.ts';
 import { resolveBikeSpec } from '../../core/bike/spec.ts';
 import { GROUPS, groupOf, KINDS, kindBike, LEARN_PARTS, linksOf, ownBike, partsOf, stepLine, stepOf, stepParts, stepsOf, tagOf } from '../../core/parts/learn.ts';
-import type { LearnBike, LearnGroup, LearnId, LearnKind } from '../../core/parts/learn.ts';
+import type { LearnBike, LearnGroup, LearnId, LearnKind, StepLine } from '../../core/parts/learn.ts';
 import type { WorkTopic } from '../../core/parts/works.ts';
-import { GROUP_NAMES, KIND_NAMES, LN, nameOf, STEP_LINES, STEP_NAMES, tagWords } from '../../core/wording/en-learn.ts';
+import { GROUP_NAMES, KIND_NAMES, LN, nameOf, STEP_NAMES, tagWords } from '../../core/wording/en-learn.ts';
 import { themeChoice } from '../../ui/theme-apply.ts';
 import { bikeDetailsHref } from '../../ui/bike/link.ts';
 import { InfoHelp } from '../../ui/info-help.tsx';
@@ -73,17 +73,17 @@ let worksChunk: WorksChunk | undefined;
 const files = import.meta.glob('../../core/wording/{en-learn-parts,de-learn}.json', { query: '?url', import: 'default', eager: true });
 const WORDS = { en: files['../../core/wording/en-learn-parts.json']!, de: files['../../core/wording/de-learn.json']! };
 type Descriptions = Record<LearnId, string>;
-type LessonWords = { lang: AppLanguage; parts: Descriptions; say: Translate };
+type LessonData = { parts: Descriptions; build: Partial<Record<StepLine, string>>; words?: Record<string, string> };
+type LessonWords = LessonData & { lang: AppLanguage; say: Translate };
 
 async function descriptions(lang: AppLanguage): Promise<LessonWords | null> {
   try {
     const response = await fetch(WORDS[lang]);
     if (!response.ok) return null;
-    const data = await response.json() as { parts?: Descriptions; words?: Record<string, string> } | Descriptions;
-    const { parts, words } = lang === 'de' ? data as { parts: Descriptions; words: Record<string, string> } : { parts: data as Descriptions, words: undefined };
+    const { parts, build, words } = await response.json() as LessonData;
     if (!parts || !LEARN_PARTS.every(({ id }) => typeof parts[id] === 'string')) return null;
-    if (lang === 'de' && !words) return null;
-    return { lang, parts, say: (text, ...values) => fillText(words?.[text] ?? text, ...values) };
+    if (!build || Object.values(build).some((line) => typeof line !== 'string' || !line.trim()) || (lang === 'de' && !words)) return null;
+    return { lang, parts, build, say: (text, ...values) => fillText(words?.[text] ?? text, ...values) };
   } catch { return null; }
 }
 
@@ -275,7 +275,9 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
       setSaid(wk.sayStep(bike, topic, n, wording));
     } else {
       setAt(n);
-      setSaid(`${buildHeading(say, n + 1, steps.length, steps[n]!)}. ${say(STEP_LINES[stepLine(bike, steps[n]!)])}`);
+      const heading = buildHeading(say, n + 1, steps.length, steps[n]!);
+      const line = lesson?.build[stepLine(bike, steps[n]!)];
+      setSaid(line ? `${heading}. ${line}` : heading);
     }
     if (n === 0 && document.activeElement === backBtn.current) nextBtn.current?.focus();
     refocus.current = true;
@@ -319,6 +321,7 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
     ? say('A typical %1 bike', say(KIND_NAMES[kind])) : LN.typical(KIND_NAMES[kind]);
   const addHref = savedBikeIds(services.storage).length === 0 ? bikeDetailsHref('new', 'tools') : null;
   const tag = now ? tagOf(now) : undefined;
+  const buildLine = build ? lesson?.build[stepLine(bike, step)] : undefined;
 
   return (
     <div class="bl" data-tick={tick} lang={lang}>
@@ -382,7 +385,10 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
           <section class="bl-build" aria-labelledby="bl-step-title">
             <progress max={steps.length} value={i + 1} aria-hidden="true" />
             <h3 id="bl-step-title" class="bl-step">{buildHeading(say, i + 1, steps.length, step)}</h3>
-            <p class="bl-line">{say(STEP_LINES[stepLine(bike, step)])}</p>
+            {buildLine ? <p class="bl-line">{buildLine}</p> : (words === null || lesson) && (
+              <p class="notice" role="status">{say(LN.unavailable)} <button type="button" class="btn"
+                onClick={() => { nextBtn.current?.focus(); setRetry(retry + 1); }}>{say(LN.worksRetry)}</button></p>
+            )}
             {last ? <p class="muted bl-built">{say(LN.built)}</p> : null}
             <div class="bl-steps">
               <button type="button" ref={backBtn} class="btn bl-back" disabled={i === 0} onClick={() => turn(i - 1)}>{say(LN.back)}</button>
