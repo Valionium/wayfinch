@@ -116,7 +116,7 @@ describe('Add a route and the summary (spec section 3.3)', () => {
     const form = host.querySelector('[data-add-route]')!;
     await until(() => form.querySelector('[data-plan-ab]') !== null, 'Plan from A to B');
     const choice = form.querySelector('.trip-route-or')!;
-    expect(choice.textContent).toBe('or');
+    expect(choice.textContent).toBe('or sketch a route between towns');
     expect(form.querySelector('.info-help')!.compareDocumentPosition(choice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(choice.nextElementSibling).toBe(form.querySelector('[data-plan-ab]'));
     const saved = form.querySelector('.trip-saved-routes')!;
