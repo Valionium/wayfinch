@@ -83,10 +83,8 @@ export type Summary = {
 export function summaryOf(trip: Trip, options: { day1LeaveBy: string | null; km?: typeof showKm; say?: Translate; lang?: AppLanguage; words: typeof TRIP_SUMMARY_WORDS }): Summary {
   const { words, day1LeaveBy, km = showKm, say = fillText, lang = 'en' } = options;
   const { route } = trip;
-  const count = (value: number): string => {
-    const shown = thousands(value);
-    return lang === 'de' ? shown.replaceAll(',', '.') : shown;
-  };
+  const german = lang === 'de';
+  const count = german ? (value: number) => thousands(value).replaceAll(',', '.') : thousands;
   return {
     name: route.name,
     distance: W.appTripDistance(km(route.lengthKm)),
@@ -95,10 +93,10 @@ export function summaryOf(trip: Trip, options: { day1LeaveBy: string | null; km?
     stages: route.stages.map((stage) => {
       const row = say(words.appTripDayRow, stage.day, km(stage.endKm - stage.startKm));
       const hours = (Math.round(stage.ridingHours * 10) / 10).toFixed(1);
-      const time = lang === 'de' ? hours.replace('.', ',') : hours;
+      const time = german ? hours.replace('.', ',') : hours;
       const detail = stage.ascentM === null ? say(words.appTripDayDetail, time) : say(words.appTripDayDetailUp, time, count(shownAscentM(stage.ascentM)));
       if (stage.day !== 1 || !day1LeaveBy) return { text: row, detail };
-      const leaveBy = lang === 'de' && day1LeaveBy.startsWith('about ') ? say('about %1', day1LeaveBy.slice(6)) : day1LeaveBy;
+      const leaveBy = german && day1LeaveBy.startsWith('about ') ? say('about %1', day1LeaveBy.slice(6)) : day1LeaveBy;
       return { text: `${row} · ${say(words.appTripDayLeaveBy, leaveBy)}`, detail };
     }),
     note: route.ascentM === null ? say(words.appTripByDistance) : null,
