@@ -48,6 +48,8 @@ test('[CI-BROWSER-SHARDS] desktop browsers are split into three parts and stay i
   expect(headOf(shards)).toMatch(/part: \['1\/3', '2\/3', '3\/3', 'phone 1\/5'/);
   expect(shards).toContain('WAYFINCH_PHONE_APART=1 npx playwright test --shard="$part"');
   expect(shards).toContain('phone 5/5');
+  expect(shards).toContain('node tools/build.mjs --launch=on --out="$WAYFINCH_E2E_SITES/launch"');
+  expect(shards).toContain('node tools/build.mjs --launch=on --test-hooks --out="$WAYFINCH_E2E_SITES/hooks"');
   expect(shards).toContain("if [ \"$part\" = budgets ]; then npx playwright test --project=app-budgets");
   expect(headOf(job('pull-request.yml', 'browser'))).toContain('needs: browser-shard');
 });
