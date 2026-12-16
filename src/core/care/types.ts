@@ -38,11 +38,11 @@ export type CareTask = {
 };
 /** The routine task as the schedule lists it. Instructions and closing notes load when it opens. */
 export type CareTaskSupplies = Pick<CareTask, 'signs' | 'tools' | 'minutes'>;
-export type CareTaskOverview = Omit<CareTask, 'steps' | 'note' | keyof CareTaskSupplies>;
+export type CareTaskOverview = Omit<CareTask, 'steps' | 'note' | 'words' | keyof CareTaskSupplies>;
 
 /** `part` is the part filter the card belongs to (group 3's ruling: the Care search's filters limit the cards too). */
-export type RoadCardOverview = { id: string; problem: string; part: Part; applies: Conditions; checkFirst: string; rideOn: string; carry: string[]; words: string[]; critical: boolean };
-export type RoadCard = RoadCardOverview & { steps: string[] };
+export type RoadCardOverview = { id: string; problem: string; part: Part; applies: Conditions; checkFirst: string; rideOn: string; carry: string[]; critical: boolean };
+export type RoadCard = RoadCardOverview & { steps: string[]; words: string[] };
 export type CarryItem = { id: string; name: string; applies: Conditions };
 /** The keys a task depends on that are Not sure. */
 export type Fitted<T> = T & { tags: CareKey[] };

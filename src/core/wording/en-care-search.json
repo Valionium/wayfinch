@@ -1,0 +1,453 @@
+{
+  "brakes-lever-test": [
+    "brake",
+    "squeeze",
+    "spongy",
+    "weak",
+    "stop"
+  ],
+  "ebike-charge-indoors": [
+    "battery",
+    "charge",
+    "ebike",
+    "cold",
+    "winter"
+  ],
+  "frame-wash": [
+    "wash",
+    "mud",
+    "dirty",
+    "salt",
+    "rust",
+    "hose"
+  ],
+  "chain-dry-lube": [
+    "squeak",
+    "rust",
+    "wet chain",
+    "noisy",
+    "lube"
+  ],
+  "belt-rinse": [
+    "belt",
+    "mud",
+    "noisy belt",
+    "clean"
+  ],
+  "brakes-rotor-wipe": [
+    "squeal",
+    "wet brakes",
+    "noisy brakes",
+    "disc",
+    "contamination"
+  ],
+  "brakes-rim-wipe": [
+    "rim brake",
+    "squeal",
+    "grit",
+    "wet brakes"
+  ],
+  "ebike-dry-contacts": [
+    "ebike",
+    "wet",
+    "rain",
+    "battery",
+    "wash"
+  ],
+  "tyres-pressure": [
+    "pump",
+    "pressure",
+    "soft tyre",
+    "flat",
+    "psi",
+    "bar",
+    "cut",
+    "glass",
+    "thorn",
+    "worn tyre",
+    "crack"
+  ],
+  "gears-shift-test": [
+    "skip",
+    "jump",
+    "noisy gears",
+    "shifting",
+    "ghost shift"
+  ],
+  "chain-wear-check": [
+    "worn chain",
+    "stretched",
+    "skipping",
+    "slipping",
+    "gauge",
+    "chain checker"
+  ],
+  "brakes-pads-disc": [
+    "brake pads",
+    "squeal",
+    "squeak",
+    "worn pads",
+    "brake noise",
+    "grinding"
+  ],
+  "brakes-pads-rim": [
+    "rim brake",
+    "pads worn",
+    "squeal",
+    "squeak",
+    "weak brakes",
+    "rim wear"
+  ],
+  "wheels-spokes-check": [
+    "spoke",
+    "loose spoke",
+    "wobble",
+    "wheel",
+    "click",
+    "rim crack"
+  ],
+  "frame-bolts-check": [
+    "loose bolt",
+    "rattle",
+    "creak",
+    "handlebar loose",
+    "torque",
+    "bar end",
+    "pedal",
+    "crank"
+  ],
+  "gears-electronic-battery": [
+    "battery",
+    "di2",
+    "axs",
+    "wireless",
+    "electronic shifting",
+    "charge"
+  ],
+  "frame-headset-check": [
+    "headset",
+    "knock",
+    "play",
+    "loose steering",
+    "rattle"
+  ],
+  "gears-cables-look": [
+    "cable",
+    "stiff shift",
+    "sticky",
+    "rust",
+    "frayed"
+  ],
+  "chain-lube": [
+    "squeak",
+    "noisy",
+    "dry chain",
+    "lube",
+    "oil",
+    "rust"
+  ],
+  "tyres-sealant-check": [
+    "sealant",
+    "tubeless",
+    "loses air",
+    "slosh",
+    "goo"
+  ],
+  "belt-inspect": [
+    "belt",
+    "jumping",
+    "noisy belt",
+    "tooth",
+    "skip"
+  ],
+  "ebike-battery-care": [
+    "ebike battery",
+    "storage",
+    "winter",
+    "range",
+    "charge level"
+  ],
+  "susp-wipe-stanchions": [
+    "fork",
+    "dirty fork",
+    "shock",
+    "seal",
+    "leak",
+    "dust"
+  ],
+  "susp-air-pressure": [
+    "fork",
+    "shock",
+    "air",
+    "sag",
+    "bouncy",
+    "too soft"
+  ],
+  "gears-cassette-wear": [
+    "cassette",
+    "sprocket",
+    "skip",
+    "worn",
+    "shark teeth"
+  ],
+  "wheels-hubs-check": [
+    "hub",
+    "bearing",
+    "grinding",
+    "play",
+    "rough",
+    "wheel wobble"
+  ],
+  "brakes-rotor-thickness": [
+    "rotor",
+    "disc",
+    "thin",
+    "worn disc",
+    "wobble"
+  ],
+  "tyres-sealant-topup": [
+    "sealant",
+    "tubeless",
+    "dry",
+    "top up",
+    "goo",
+    "loses air"
+  ],
+  "susp-lowers-service": [
+    "fork",
+    "lowers",
+    "leaking",
+    "gritty",
+    "service"
+  ],
+  "gears-hub-oil": [
+    "internal hub",
+    "alfine",
+    "nexus",
+    "rohloff",
+    "oil change",
+    "hub gears",
+    "slipping"
+  ],
+  "gears-cables-replace": [
+    "cable",
+    "replace",
+    "stiff",
+    "sticky shift"
+  ],
+  "susp-fork-service": [
+    "fork service",
+    "rockshox",
+    "fox",
+    "suspension"
+  ],
+  "susp-shock-service": [
+    "shock",
+    "rear shock",
+    "rockshox",
+    "fox",
+    "service"
+  ],
+  "ebike-service": [
+    "ebike service",
+    "motor",
+    "update",
+    "diagnostic",
+    "battery test"
+  ],
+  "brakes-cable-disc-service": [
+    "cable brake",
+    "mechanical disc",
+    "rubbing",
+    "weak",
+    "adjust"
+  ],
+  "belt-tension": [
+    "belt",
+    "tension",
+    "skipping",
+    "krikit",
+    "hum"
+  ],
+  "frame-torque-check": [
+    "torque",
+    "bolts",
+    "creak",
+    "carbon",
+    "stem"
+  ],
+  "wheels-true-tension": [
+    "wheel true",
+    "wobble",
+    "wobbly",
+    "spoke",
+    "tension",
+    "bent rim"
+  ],
+  "brakes-hydraulic-bleed": [
+    "bleed",
+    "spongy",
+    "soft brake",
+    "brake fluid",
+    "air in brake"
+  ],
+  "brakes-squeal": [
+    "squeal",
+    "screech",
+    "noisy brakes",
+    "squeak"
+  ],
+  "brakes-spongy": [
+    "spongy",
+    "soft lever",
+    "air",
+    "bleed"
+  ],
+  "brakes-hydro-rim-spongy": [
+    "spongy",
+    "soft lever",
+    "bleed",
+    "brake fluid",
+    "magura",
+    "hydraulic rim brake"
+  ],
+  "chain-replace": [
+    "new chain",
+    "skip",
+    "worn",
+    "stretch"
+  ],
+  "chain-deep-clean": [
+    "clean chain",
+    "degrease",
+    "gritty",
+    "dirty drivetrain"
+  ],
+  "gears-indexing": [
+    "skip",
+    "ghost shift",
+    "noisy gears",
+    "adjust gears",
+    "hanger",
+    "limit screw"
+  ],
+  "gears-electronic-adjust": [
+    "adjust gears",
+    "electronic shifting",
+    "di2",
+    "axs",
+    "pair",
+    "noisy gears",
+    "skip"
+  ],
+  "wheels-wobble": [
+    "wobble",
+    "bent rim",
+    "loose spoke",
+    "true"
+  ],
+  "tyres-replace": [
+    "worn tyre",
+    "cracked",
+    "bald",
+    "tread",
+    "flats",
+    "rim tape"
+  ],
+  "frame-creak": [
+    "creak",
+    "click",
+    "noise",
+    "crunch",
+    "pedalling"
+  ],
+  "ebike-range-drop": [
+    "range",
+    "battery",
+    "ebike",
+    "power",
+    "weak"
+  ],
+  "puncture-tube": [
+    "flat",
+    "puncture",
+    "tube",
+    "slow leak",
+    "thorn",
+    "patch",
+    "pinch flat"
+  ],
+  "puncture-tubeless": [
+    "tubeless",
+    "plug",
+    "sealant",
+    "flat",
+    "hissing"
+  ],
+  "chain-broken": [
+    "chain",
+    "snapped",
+    "broke",
+    "quick link",
+    "master link"
+  ],
+  "spoke-snapped": [
+    "spoke",
+    "broken",
+    "wobbly wheel",
+    "wheel bent"
+  ],
+  "brake-rub-rim": [
+    "brake rub",
+    "rubbing",
+    "scraping",
+    "rim brake"
+  ],
+  "brake-rub-disc": [
+    "rubbing",
+    "scraping",
+    "disc",
+    "noisy brakes"
+  ],
+  "brake-weak-rim": [
+    "no brakes",
+    "weak",
+    "wet",
+    "brake cable"
+  ],
+  "brake-weak-disc": [
+    "brakes fade",
+    "spongy",
+    "no brakes",
+    "oily",
+    "soft lever",
+    "grinding"
+  ],
+  "gears-skipping": [
+    "skipping",
+    "slipping",
+    "jump",
+    "chain jumps"
+  ],
+  "bolt-loose": [
+    "loose",
+    "rattle",
+    "noise",
+    "bolt",
+    "carbon"
+  ],
+  "tyre-torn": [
+    "cut tyre",
+    "sidewall",
+    "hole",
+    "boot",
+    "bulge"
+  ],
+  "ebike-no-power": [
+    "won't turn on",
+    "dead",
+    "battery",
+    "no power",
+    "display"
+  ]
+}

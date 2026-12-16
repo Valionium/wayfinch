@@ -266,6 +266,21 @@ test('[BC-SCREEN] Bike care opens offline after one visit, and works there', asy
   await expect(page.locator('.care-carry li[data-id="carry-plug-kit"]')).toBeVisible();
 });
 
+
+test('[BC-OFFLINE-SEARCH] the first offline care visit can search for an English symptom', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  app = await loadApp(page);
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await goOffline(page);
+  await page.goto(`${app.origin}/#/tools/care`, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Bike care', level: 2 })).toBeVisible();
+  await page.getByLabel('Search').fill('ghost shift');
+  await expect(task(page, 'gears-shift-test')).toBeVisible();
+  await roadTab(page).click();
+  await page.getByLabel('Find a repair').fill('pinch flat');
+  await expect(card(page, 'puncture-tube')).toBeVisible();
+});
+
 test.describe('An instructions download that fails', () => {
   test.use({ serviceWorkers: 'block' });
 

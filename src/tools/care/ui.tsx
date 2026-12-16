@@ -26,6 +26,7 @@ import { savedBikeIds, toolBike } from '../tyre/choice.ts';
 import type { ReadOnlyStore } from '../tyre/host.ts';
 import type { TyreServices } from '../tyre/services.ts';
 import { loadBikeView, StepView } from './steps.tsx';
+import { cachedCareSearch, loadCareSearch } from './search-words.ts';
 import type { StepSource } from './steps.tsx';
 import './care.css';
 
@@ -50,10 +51,10 @@ const GERMAN_FILLER = new Set(['mein', 'meine', 'ist', 'sind', 'der', 'die', 'da
 const taskCount = (say: Translate, n: number): string => say(n === 1 ? '1 task' : '%1 tasks', n);
 const repairCount = (say: Translate, n: number): string => say(n === 1 ? '1 roadside repair' : '%1 roadside repairs', n);
 
-function cardText(c: RoadCardOverview, say: Translate): string[] {
+function cardText(c: RoadCardOverview, say: Translate, aliases: string[]): string[] {
   const alias = 'care search:' + c.id;
   const terms = say(alias);
-  return [c.problem, PART_LABEL[c.part], say(c.problem), say(PART_LABEL[c.part]), ...c.words, ...(terms === alias ? [] : [terms])];
+  return [c.problem, PART_LABEL[c.part], say(c.problem), say(PART_LABEL[c.part]), ...aliases, ...(terms === alias ? [] : [terms])];
 }
 
 /**
@@ -168,10 +169,17 @@ export function CareScreen({ services }: { services: TyreServices }) {
   const [carryAsked] = useState(takeCarryMark);
   const [tab, setTab] = useState<Tab>(carryAsked ? 'road' : 'care');
   const [query, setQuery] = useState('');
+  const [searchWords, setSearchWords] = useState(cachedCareSearch);
   const [part, setPart] = useState<Part | null>(null);
   const [partsOpen, setPartsOpen] = useState(false);
   const [expanded, setExpanded] = useState<Section[]>([]);
   const [roadQuery, setRoadQuery] = useState('');
+  useEffect(() => {
+    if (searchWords) return;
+    let active = true;
+    void loadCareSearch().then((aliases) => { if (active && aliases) setSearchWords(aliases); });
+    return () => { active = false; };
+  }, [query, roadQuery, searchWords]);
   const roadSearch = useRef<HTMLInputElement>(null);
   const [openCard, setOpenCard] = useState<string | null>(null);
   const searchBox = useRef<HTMLInputElement>(null);
@@ -203,14 +211,14 @@ export function CareScreen({ services }: { services: TyreServices }) {
   const tell = bike ? tellUsLine(own) : null;
   const fit = fitted(CARE_TASK_INDEX, details, rim);
   const shown = searchCare(query, part ? fit.filter((t) => t.part === part) : fit,
-    (t: CareTaskOverview) => [t.name, PART_LABEL[t.part], say(taskName(t, details)), say(PART_LABEL[t.part]), ...t.words], filler);
+    (t: CareTaskOverview) => [t.name, PART_LABEL[t.part], say(taskName(t, details)), say(PART_LABEL[t.part]), ...(searchWords?.[t.id] ?? [])], filler);
   // Matches are always visible. Clearing the search restores the rider's schedule exactly as it was.
   const filtering = part !== null || query.trim() !== '';
   const groups = SECTIONS.map((id) => ({ id, tasks: shown.filter((t) => t.section === id) })).filter((g) => g.tasks.length);
   const allOpen = groups.every((g) => expanded.includes(g.id));
   // The Care search also finds Roadside cards (decision 2): only while something is typed, as the bike and the part filter allow.
   const allCards = fitted(ROAD_CARD_INDEX, details);
-  const searchRoad = (text: string, cards: typeof allCards) => searchCare(text, cards, (card) => cardText(card, say), filler);
+  const searchRoad = (text: string, cards: typeof allCards) => searchCare(text, cards, (card) => cardText(card, say, searchWords?.[card.id] ?? []), filler);
   const roadMatches = tab === 'road' ? searchRoad(roadQuery, allCards) : [];
   const cardHits = query.trim() === '' ? [] : searchRoad(query, part ? allCards.filter((c) => c.part === part) : allCards);
   const found = cardHits.length > 0

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { C, CARE_TASKS, CARRY, PART_LABEL, ROAD_CARDS, SECTION_LABEL, SECTIONS, TAG_LABEL } from '../../../../src/core/wording/en-care.ts';
 import { CL } from '../../../../src/core/wording/en-care-link.ts';
 import taskSteps from '../../../../src/core/wording/en-care-steps.json';
+import searchWords from '../../../../src/core/wording/en-care-search.json';
 import { ALL_STEPS_KEY } from '../../../../src/tools/care/steps.tsx';
 import { careDetails } from '../../../../src/core/care/fit.ts';
 import { stepsShown } from '../../../../src/core/care/lines.ts';
@@ -25,7 +26,7 @@ afterEach(() => { render(null, host); vi.restoreAllMocks(); vi.unstubAllGlobals(
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('en-care-steps.json')
     ? Response.json(taskSteps)
-    : new Response(null, { status: 404 })));
+    : url.includes('en-care-search.json') ? Response.json(searchWords) : new Response(null, { status: 404 })));
   go('tools/care');
   localStorage.clear();
   // the step view's Close takes its history entry back; here that is only counted
