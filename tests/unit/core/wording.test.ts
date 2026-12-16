@@ -2,9 +2,10 @@ import { describe, expect, test } from 'vitest';
 import { W as APP } from '../../../src/core/wording/en.ts';
 import { overDrinkCaution } from '../../../src/core/wording/en-you.ts';
 import { WB } from '../../../src/core/wording/en-bike.ts';
+import { TRIP_SUMMARY_WORDS } from '../../../src/core/wording/en-trip-summary.ts';
 
 // The bike's words live in en-bike.ts (so the bag planner's bike.js carries only them); every check here covers them as part of W.
-const W = { ...APP, ...WB };
+const W = { ...APP, ...WB, ...TRIP_SUMMARY_WORDS };
 import { bannedHits } from '../../fixtures/banned.ts';
 
 // Every key starts with the area it belongs to. Weather and stop strings get the stricter list of banned words.
@@ -23,16 +24,12 @@ const TEMPLATE_ARGS: Record<string, unknown[][]> = {
   appTripReplaced: [['Heidelberg to Strasbourg']],
   appTripReplacedNoDate: [['Heidelberg to Strasbourg']],
   appTripDistance: [['165.2']],
-  appTripClimbing: [['1,240']],
-  appTripDayRow: [[1, '78.4']],
   appTripLineStarts: [['Sat 14 Nov', 0], ['Sat 14 Nov', 1], ['Sat 14 Nov', 6]],
   appTripLineDay: [[2, 3]],
   appTripLineEnded: [['Sun 15 Nov']],
   appTripRouteDone: [['165', '1,240', 2], ['82.4', null, 1]],
   appTripStepNo: [[1]],
   appTripDetailsLine: [['Sporting', '25', 'Camping', '08:30'], ['Sporting', '25', 'Camping', '08:30', 'Sat 21 Nov', 2], ['Steady', '22', 'Camping', '08:00', 'No date yet', 1], ['Steady', '22', 'Camping', '08:00', 'Sat 21 Nov', 0]],
-  appTripDayLeaveBy: [['about 13:45']],
-  appTripDayDetail: [['5.9', '1,130'], ['5.9', null]],
   appTripProfileLabel: [[112, 641]],
   appTripMapDate: [['28 Oct', true], ['28 Oct', false]],
   appTripNightsSuggested: [[2]],

@@ -9,10 +9,10 @@ import type { WorkTopic } from '../../core/parts/works.ts';
 import type { LearnBike, LearnId } from '../../core/parts/learn.ts';
 import { KIND_NAMES, LN, nameOf } from '../../core/wording/en-learn.ts';
 import { IMMEDIATE_STEPS, LW, TOPIC_NAMES } from '../../core/wording/en-works.ts';
+import url from '../../core/wording/en-works-lessons.json?url';
 
 type MechanicalTopic = Exclude<WorkTopic, keyof typeof IMMEDIATE_STEPS>;
 const mechanics: readonly MechanicalTopic[] = ['cranks', 'chain', 'gears', 'freehub'];
-const url = Object.values(import.meta.glob('../../core/wording/en-works-lessons.json', { query: '?url', import: 'default', eager: true }))[0] as string;
 const lessons = signal<Partial<Record<WorkTopic, readonly string[]>>>({});
 const lessonFailed = signal(false);
 let request: Promise<void> | null = null;
