@@ -17,14 +17,14 @@ import { C, CARRY, taskName, WHO_LABEL } from '../../core/wording/en-care.ts';
 import { partsLine } from '../../core/wording/en-part-names.ts';
 import { IF_WORDS, KIND_WORDS, SWITCH_WORDS } from '../../core/wording/en-care-pictures.ts';
 import { loadPictures, Picture, pictureReady, stepTitle } from './picture.tsx';
-import { cachedCareSteps, loadCareSteps } from './task-steps.ts';
+import { cachedCareNote, cachedCareSteps, loadCareSteps } from './task-steps.ts';
 
 /** The All steps choice, remembered on the phone: '1' or '0'. A copilot:* key, so Delete co-pilot data removes it. */
 export const ALL_STEPS_KEY = 'copilot:careAllSteps:v1';
 
 export type StepSource =
   | { kind: 'road'; item: RoadCardOverview & { steps?: string[] } }
-  | { kind: 'task'; item: CareTaskOverview & { steps?: string[] } };
+  | { kind: 'task'; item: CareTaskOverview & { steps?: string[]; note?: string | null } };
 
 const readAll = (): boolean => { try { return localStorage.getItem(ALL_STEPS_KEY) === '1'; } catch { return false; } };
 const writeAll = (on: boolean): void => { try { localStorage.setItem(ALL_STEPS_KEY, on ? '1' : '0'); } catch { /* storage blocked: this visit only */ } };
@@ -164,7 +164,8 @@ function endOf(source: StepSource, say: Translate): { title: string; body: preac
   const unsure = source.item.critical ? <p class="care-unsure" lang="en"><strong>{C.careUnsure}</strong></p> : null;
   if (source.kind === 'road') return { title: say(C.careRideOn), body: <><p lang="en">{source.item.rideOn}</p>{unsure}</> };
   const t = source.item;
-  return t.note || t.critical ? { title: say(C.careStepsEnd), body: <>{t.note ? <p lang="en">{t.note}</p> : null}{unsure}</> } : null;
+  const note = t.note === undefined ? cachedCareNote(t.id) : t.note;
+  return note || t.critical ? { title: say(C.careStepsEnd), body: <>{note ? <p lang="en">{note}</p> : null}{unsure}</> } : null;
 }
 
 /**

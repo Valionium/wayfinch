@@ -585,3 +585,13 @@ test('[BF-OFFLINE-DATA] the detailed English buying notes are a precached file o
   expect(buildJson(on).files).toHaveProperty([`/${words[0]}`]);
   expect(all.filter((f) => f.endsWith('.js') && text(on, f).includes(phrase))).toEqual([]);
 });
+
+test('[BC-OFFLINE-NOTES] routine closing notes are in the precached instruction JSON outside all scripts', () => {
+  const phrase = 'Never touch the braking surface with bare or oily hands.';
+  const all = files(on).filter((f) => f.startsWith('assets/'));
+  const words = all.filter((f) => /^assets\/en-care-steps-[\w-]+\.json$/.test(f));
+  expect(words).toHaveLength(1);
+  expect(text(on, words[0]!)).toContain(phrase);
+  expect(buildJson(on).files).toHaveProperty([`/${words[0]}`]);
+  expect(all.filter((f) => f.endsWith('.js') && text(on, f).includes(phrase))).toEqual([]);
+});
