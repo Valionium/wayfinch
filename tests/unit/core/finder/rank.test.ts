@@ -1,11 +1,12 @@
 // The Bike finder (design of 14 November 2026): five questions, one table of points, the types that fit with their reasons, at most one
 // Keep in mind line, and what to look for. Every one of the 540 answer sets is walked: each gives one to three types, the type its ground
 // needs first (review of PR 158, C1 and C2), then the rest best first.
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { answerKey, complete, findTypes, lookFor, missing, NEEDS, ORDER, POINTS, QUESTIONS, TYPES } from '../../../../src/core/finder/rank.ts';
 import type { AnswerKey, Answers, FinderType, Full, Question } from '../../../../src/core/finder/rank.ts';
 import { KINDS } from '../../../../src/core/parts/learn.ts';
-import { FN, FN_ANSWERS, FN_LOOK, FN_LOOK_LABEL, FN_MIND, FN_MOTOR_TOO, FN_NEED, FN_QUESTIONS, FN_TYPES, FN_WHY } from '../../../../src/core/wording/en-finder.ts';
+import { FN, FN_ANSWERS, FN_LOOK, FN_LOOK_LABEL, FN_MIND, FN_MOTOR_TOO, FN_NEED, FN_QUESTIONS, FN_QUESTIONS_LEFT, FN_TYPES, FN_WHY } from '../../../../src/core/wording/en-finder.ts';
 import { FL } from '../../../../src/core/wording/en-finder-link.ts';
 import { bannedHits } from '../../../fixtures/banned.ts';
 
@@ -216,4 +217,23 @@ test('[BF-WORDS] every word of the finder and its card has no banned word, and n
     expect(s, s).not.toMatch(/\b(shimano|sram|campagnolo|bosch|yamaha|brose|rohloff|trek|specialized|giant|cube|canyon|cannondale|surly|brompton|scott|bianchi|riese|gazelle|schwalbe|continental|fox|rockshox)\b/i);
   }
   for (const q of ORDER as Question[]) expect(FN_QUESTIONS[q]).toBeTruthy();
+});
+
+test('[BF-LANGUAGE] every finder label and explanation has a German entry with the same placeholders', () => {
+  const locale = JSON.parse(readFileSync(new URL('../../../../public/locales/de-gpx.json', import.meta.url), 'utf8')) as {
+    finder: Record<string, string>;
+  };
+  const expected = new Set([
+    ...Object.values(FN).filter((value): value is string => typeof value === 'string'),
+    ...Object.values(FN_QUESTIONS), ...Object.values(FN_QUESTIONS_LEFT), ...Object.values(FN_TYPES), FN_MOTOR_TOO, 'Close',
+    ...Object.values(FN_ANSWERS).flatMap(Object.values), ...Object.values(FN_WHY).flatMap(Object.values),
+    ...Object.values(FN_MIND), ...Object.values(FN_NEED), ...Object.values(FN_LOOK_LABEL),
+    ...Object.values(FN_LOOK).flatMap(Object.values),
+  ]);
+  expect(new Set(Object.keys(locale.finder))).toEqual(expected);
+  for (const key of expected) {
+    const value = locale.finder[key]!;
+    expect(value.trim(), key).not.toBe('');
+    expect(value.match(/%[1-9]/g), key).toEqual(key.match(/%[1-9]/g));
+  }
 });

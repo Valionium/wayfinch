@@ -1202,6 +1202,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - each type links to its own drawing in How a bike is built (#/tools?learn=<type>, Explore, that type shown); the phone's back comes back to the finder, its list shown and the focus on that link; #/tools?learn alone opens as before [BF-LEARN]
 - the answers are kept in copilot:bikeFinder:v1 only, written on each answer and removed by Start again; nothing stored, unreadable, another version or a value not in its question's list reads as that question unanswered; a complete set kept shows its list when the finder opens; another tab's change and Delete co-pilot data read it again; the finder never changes a saved bike or writes a loadcheck:* key, and offers Bike details only as a link; the privacy page names its answers, and Before you leave's ticks, among what stays on the device (review of PR 158, M3) [BF-STORE]
 - at 320 px and wide, in both themes: no sideways scroll, every target at least 44 px, nothing axe objects to; it opens offline [BF-PHONE]
+- the five questions, ranking explanations, storage controls and links in the finder follow the rider’s selected language offline [BF-LANGUAGE]
 - the finder is a chunk of its own: its table, words and key in neither the first screen nor the Tools chunk, which loads it by a dynamic import; the first screen stays at or below main's figure, and the finder's chunk within its 5,000-byte share of the lazy total [BF-LAZY]
 
 ## Tool: Gear advisor, the search (sub-project 13, group 1)

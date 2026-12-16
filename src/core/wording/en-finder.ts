@@ -3,11 +3,13 @@
 // total. Under the banned-words test (tests/unit/core/finder/rank.test.ts).
 import type { AnswerKey, FinderType, Question, QUESTIONS } from '../finder/rank.ts';
 
+export const FN_QUESTIONS_LEFT = { one: '1 question left.', many: '%1 questions left.' } as const;
+
 export const FN = {
   title: 'Find a bike type',
   intro: 'Five questions, then the bike types that fit and what to look for. Types only, never brands or models.',
   show: 'Show bike types',
-  left: (n: number): string => (n === 1 ? '1 question left.' : `${n} questions left.`),
+  left: (n: number): string => (n === 1 ? FN_QUESTIONS_LEFT.one : FN_QUESTIONS_LEFT.many.replace('%1', String(n))),
   updated: 'The bike types are updated for your answers.',
   again: 'Start again',
   results: 'Bike types for your answers',
