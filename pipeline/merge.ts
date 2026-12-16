@@ -20,7 +20,7 @@ import type { ManifestTile, PackManifest, PackRescuePoint, Place, Roof, TileId }
 export type CountryInput = { output: CountryOutput | null; status: 'fresh' | 'last-good' | 'missing'; reason: string | null };
 export type MergeOptions = { buildId: string; builtAt: string; maxPerTile: number; drinkPlaces: boolean; outDir?: string; write?: boolean };
 
-/** Fresh output when it is there and has not shrunk by more than the limit; else the last good one; else nothing. */
+/** Use a successful output unless it predates the last good source or the place count has fallen past the limit. */
 export function chooseCountryInputs(
   fresh: Map<CountryCode, CountryOutput>, lastGood: Map<CountryCode, CountryOutput>, limit: number,
 ): Map<CountryCode, CountryInput> {
@@ -30,7 +30,9 @@ export function chooseCountryInputs(
     const before = lastGood.get(cc);
     if (now && before) {
       const dropped = (before.places.length - now.places.length) / before.places.length;
-      if (before.places.length > 0 && dropped > limit) {
+      if (now.sourceDate < before.sourceDate) {
+        result.set(cc, { output: before, status: 'last-good', reason: `${cc} source ${now.sourceDate} is older than the last good source ${before.sourceDate}` });
+      } else if (before.places.length > 0 && dropped > limit) {
         result.set(cc, { output: before, status: 'last-good', reason: `${cc} has ${now.places.length} places now against ${before.places.length} last time, a drop of more than ${Math.round(limit * 100)}%` });
       } else {
         result.set(cc, { output: now, status: 'fresh', reason: null });

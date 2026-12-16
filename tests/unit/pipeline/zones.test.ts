@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { BoundaryIndex } from '../../../pipeline/boundaries.ts';
 import type { BoundaryFeature, Ring } from '../../../pipeline/boundaries.ts';
 import { COUNTRY_JOBS, SETTINGS } from '../../../pipeline/config.ts';
-import { checkSentinels, describeBoundaries, makeZoneOf } from '../../../pipeline/zones.ts';
+import { checkSentinels, describeBoundaries, franceNationalFromRegions, makeZoneOf } from '../../../pipeline/zones.ts';
 import { COUNTRY_CODES } from '../../../src/core/places/countries.ts';
 
 const square = (x0: number, y0: number, x1: number, y1: number): Ring => [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
@@ -59,6 +59,21 @@ test('[PIPE-ZONE-03] Bas-Rhin gives key and zone FR-67, Paris key null and zone 
   const zoneOf = makeZoneOf(COUNTRY_JOBS.FR, 'FR', new BoundaryIndex(fr, 0.25));
   expect(zoneOf(48.5, 7.5)).toMatchObject({ subdivision: 'FR-67', hoursRegionKey: 'FR-67', holidayZone: 'FR-67' });
   expect(zoneOf(48.8, 2.3)).toMatchObject({ subdivision: null, hoursRegionKey: null, holidayZone: 'FR' });
+});
+
+test('[PIPE-ZONE-01] OSM France requires all metropolitan regions and retains department holiday zones', () => {
+  const codes = ['FR-20R', 'FR-ARA', 'FR-BFC', 'FR-BRE', 'FR-CVL', 'FR-GES', 'FR-HDF', 'FR-IDF', 'FR-NAQ', 'FR-NOR', 'FR-OCC', 'FR-PAC', 'FR-PDL'];
+  const regions = codes.map((code, i) => feature(code, [square(i, 47, i + 1, 50)], { admin_level: '4', 'ISO3166-2': code }));
+  const neighbouring = feature('de', [square(13, 47, 14, 50)], { admin_level: '4', 'ISO3166-2': 'DE-BW' });
+  const department = feature('67', [square(5.5, 48, 6, 49)], { admin_level: '6', 'ISO3166-2': 'FR-67' });
+  expect(() => franceNationalFromRegions(regions.filter((r) => r.id !== 'FR-GES'))).toThrow('FR-GES');
+  expect(() => franceNationalFromRegions(regions.map((r) => r.id === 'FR-20R' ? { ...r, rings: [] } : r))).toThrow('FR-20R');
+  const features = [...regions, neighbouring, department];
+  const job = { ...COUNTRY_JOBS.FR, national: franceNationalFromRegions(features) };
+  const zoneOf = makeZoneOf(job, 'FR', new BoundaryIndex(features, 0.25));
+  expect(zoneOf(48.5, 5.75)).toMatchObject({ country: 'FR', subdivision: 'FR-67', hoursRegionKey: 'FR-67', holidayZone: 'FR-67' });
+  expect(zoneOf(48.5, 7.5)).toMatchObject({ country: 'FR', subdivision: null, holidayZone: 'FR' });
+  expect(zoneOf(48.5, 13.5)).toBeNull();
 });
 
 test('[PIPE-ZONE-04] checkSentinels names a wrong and a missing sentinel', () => {

@@ -19,13 +19,35 @@ test('[PIPE-DL-01] Germany uses the verified mirror only when the Geofabrik entr
     if (offline && url === germany) throw new Error('Connection refused');
     return url;
   };
-  expect(await resolveExtract('europe/germany', lookup)).toBe(germany);
+  expect(await resolveExtract('europe/germany', lookup)).toEqual({ url: germany, checksumUrl: `${germany}.md5` });
   expect(lookedUp).toEqual([germany]);
 
   lookedUp.length = 0;
   offline = true;
-  expect(await resolveExtract('europe/germany', lookup)).toBe(mirror);
+  expect(await resolveExtract('europe/germany', lookup)).toEqual({ url: mirror, checksumUrl: `${mirror}.md5` });
   expect(lookedUp).toEqual([germany, mirror]);
+});
+
+test('[PIPE-DL-01] a failed Geofabrik France lookup uses the OSM France extract and its published checksum', async () => {
+  const primary = 'https://download.geofabrik.de/europe/france-latest.osm.pbf';
+  const dated = 'https://download.geofabrik.de/europe/france/france-261215.osm.pbf';
+  const alternate = 'https://download.openstreetmap.fr/extracts/europe/france-latest.osm.pbf';
+  const primaryLookup = async () => dated;
+  expect(await resolveExtract('europe/france', primaryLookup)).toEqual({ url: dated, checksumUrl: `${dated}.md5` });
+  const calls: string[] = [];
+  const lookup = async (url: string): Promise<string> => {
+    calls.push(url);
+    if (url === primary) throw new Error('Connection refused');
+    return url;
+  };
+  expect(await resolveExtract('europe/france', lookup)).toEqual({
+    url: alternate, checksumUrl: 'https://download.openstreetmap.fr/extracts/europe/france.osm.pbf.md5', metropolitanRegions: true,
+  });
+  expect(calls).toEqual([primary, alternate]);
+  await expect(resolveExtract('europe/france', async (url) => {
+    if (url === primary) throw new Error('Connection refused');
+    return 'https://example.test/france-latest.osm.pbf';
+  })).rejects.toThrow('unexpected OSM France download address');
 });
 
 test('[PIPE-DL-01] a failed or insecure source cannot silently replace an extract', async () => {
