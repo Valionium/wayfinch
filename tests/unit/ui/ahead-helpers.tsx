@@ -2,6 +2,7 @@
 // and a render into jsdom.
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
+import { expect, vi } from 'vitest';
 import { browserAhead } from '../../../src/ui/shell-actions.ts';
 import type { AheadDeps } from '../../../src/ui/shell-actions.ts';
 import { AheadScreen } from '../../../src/ui/ahead/ahead.tsx';
@@ -73,6 +74,12 @@ export const buttonNamed =(name: string | RegExp, root: ParentNode = host): HTML
   if (!found) throw new Error(`no button ${String(name)}`);
   return found;
 };
+
+/** Opens the manual picker and waits for its precached module on first use. */
+export async function openManualPicker(): Promise<void> {
+  await click(buttonNamed('Set position by hand'));
+  await vi.waitFor(() => expect(host.querySelector('#ah-picker')).not.toBeNull());
+}
 
 /** Opens every card, and each "Show N more". */
 export async function expandAll(): Promise<void> {

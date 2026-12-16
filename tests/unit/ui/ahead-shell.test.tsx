@@ -26,7 +26,7 @@ import { go } from '../../../src/ui/nav.ts';
 import { ROUTINE, watchBest } from '../../../src/ui/position.ts';
 import { at, flatRoute, pointAtKm, rescue } from '../../fixtures/build.ts';
 import { rainyStop, SAT } from './ahead-fixture.ts';
-import { buttonNamed, click, dialled, host, typeInto } from './ahead-helpers.tsx';
+import { buttonNamed, click, dialled, host, openManualPicker, typeInto } from './ahead-helpers.tsx';
 
 beforeEach(() => {
   closeDb();
@@ -175,13 +175,13 @@ describe('manual position', () => {
     expect(v.kind === 'trip' && v.position).toEqual({ kind: 'said', text: W.appAheadDenied });
 
     await act(async () => { render(<Live shell={shell} />, host); });
-    await click(buttonNamed('Set position by hand'));
+    await openManualPicker();
     await typeInto(host.querySelector<HTMLInputElement>('#ah-picker input[type=number]')!, '140');
     await click(buttonNamed('Use this position'));
     await until(() => /km 140 of 165/.test(host.querySelector('[data-position-line]')?.textContent ?? ''), () => `the position by hand: ${host.textContent?.slice(0, 400)}`, 3000);
     expect(host.querySelector('[data-position-line]')!.textContent).toContain('set by hand');
 
-    await click(buttonNamed('Set position by hand'));
+    await openManualPicker();
     const select = host.querySelector<HTMLSelectElement>('#ah-picker select')!;
     expect([...select.options].map((o) => o.textContent)).toContain('Rheinstetten (km 124)');
     await act(async () => { select.value = String([...select.options].findIndex((o) => o.textContent === 'Rheinstetten (km 124)') - 1); select.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -203,7 +203,7 @@ describe('manual position', () => {
     await until(() => host.querySelector('[data-position-line]') !== null, 'the position line');
     const line = () => host.querySelector('[data-position-line]')!.textContent ?? '';
     const kmField = () => host.querySelector<HTMLInputElement>('#ah-picker input[type=number]');
-    await click(buttonNamed('Set position by hand'));
+    await openManualPicker();
     const typed = kmField()!;
     typed.focus();
     await typeInto(typed, '12.5');
