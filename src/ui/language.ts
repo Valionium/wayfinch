@@ -22,6 +22,7 @@ export type SavedStatus = {
 
 type GermanTripText = {
   say: Translate;
+  tyre: Translate;
   calendar: TripCalendar;
   saved: SavedStatus;
   details: (pace: string, speed: number, stay: string, start: string, date: string | null | undefined, nights: number | null) => string;

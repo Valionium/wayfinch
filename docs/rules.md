@@ -904,6 +904,8 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 
 ## Tool: Tyre pressure
 
+- the German first-use flow displays the same rolling pressure limits and unit confirmations, accepts a decimal comma, reports bar pressures with a decimal comma, and works offline [TY-UI-LANGUAGE]
+
 - the twenty research cases, every input stated: Berto and Bicycle Quarterly within 10 percent, Schwalbe 12, ENVE, Vittoria and SILCA 15, limit cases exact to 0.01 bar [TY-CASES]
 - 120 kg on a 28 mm tubeless tyre, 25 mm hookless rim, 5.0 bar maximum: exactly 5.00 bar at both ends, capped, below the ETRTO minimum width (29 mm); a rim type not set counts as hookless for the limits, said beside the figure, and a hookless or unset rim with no tyre width given shows no figure [TY-HOOKLESS]
 - a printed 30 mm tubeless tyre on a 19 mm hookless rim is capped at exactly 4.50 bar, with and without a calipered 29.5 mm [TY-PRINTED]

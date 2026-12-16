@@ -360,3 +360,48 @@ for (const typed of [false, true]) {
     else await expect(page.locator('#tyre-bike option:checked')).toHaveText('my bike');
   });
 }
+
+test('[TY-UI-LANGUAGE] German first use explains widths and confirms the pressure unit offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => { localStorage.setItem('copilot:language:v1', 'de'); });
+  app = await loadApp(page, { launch: true });
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise<void>((resolve) => navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true }));
+    }
+  });
+  await goOffline(page);
+  await page.getByRole('link', { name: 'Werkzeuge', exact: true }).click();
+  await page.getByRole('link', { name: 'Reifendruck öffnen' }).click();
+  await expect(page.getByRole('heading', { name: 'Reifendruck', level: 2, exact: true })).toBeVisible();
+  const inputs = page.getByRole('region', { name: 'Reifen und Felge' });
+  await expect(inputs).toHaveAttribute('lang', 'de');
+  await expect(inputs.getByText('Bei einem Reifen mit der Aufschrift 40-622 gibst du 40 mm ein.')).toBeVisible();
+  await expect(inputs.getByRole('radio', { name: 'Mit Haken' })).toBeInViewport();
+
+  const max = inputs.getByRole('textbox', { name: 'Maximaldruck am Reifen' });
+  await max.fill('65');
+  await expect(inputs.getByRole('alert')).toContainText('Meintest du 65 psi?');
+  await expect(page.locator('.tyre-big')).toHaveCount(0);
+  await inputs.getByRole('button', { name: 'Nein, bar' }).click();
+  await expect(inputs.getByRole('alert')).toContainText('65 bar liegt über 11 bar');
+  await expect(max).toHaveAttribute('aria-invalid', 'true');
+  await max.fill('');
+  await max.fill('65');
+  await inputs.getByRole('button', { name: 'Ja, 65 psi' }).click();
+  await expect(inputs.getByRole('group', { name: 'Einheit für Maximaldruck am Reifen' }).getByRole('radio', { name: 'psi' })).toBeChecked();
+  const width = inputs.getByRole('textbox', { name: 'Breite des Vorderreifens' });
+  await width.fill('40,5');
+  await expect(width).toHaveValue('40,5');
+  await inputs.getByRole('radio', { name: 'Mit Haken' }).check();
+  await inputs.getByRole('button', { name: 'Reifendruck ansehen' }).click();
+  await expect(page.getByRole('heading', { name: 'Dein Reifendruck' })).toBeFocused();
+  await expect(page.locator('.tyre-big')).toHaveText([/^\d+,\d{2} bar$/, /^\d+,\d{2} bar$/]);
+  await expect(page.getByRole('heading', { name: 'Person und Gepäck' })).toBeVisible();
+  await max.fill('165');
+  await expect(inputs.getByRole('alert')).toContainText('165 psi liegt über 160 psi');
+  await expect(page.locator('.tyre-big')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
