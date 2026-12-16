@@ -17,10 +17,10 @@ export function OsmCredit({ lead, date }: { lead: string; date?: { date: string;
 export const GEONAMES = 'https://www.geonames.org/';
 
 /** The credit for place names from Open-Meteo's geocoding, which come from GeoNames under CC BY 4.0. */
-export function GeoNamesCredit() {
+export function GeoNamesCredit({ lead = TR.appTripOsmSearch }: { lead?: string }) {
   return (
     <p class="muted">
-      {TR.appTripOsmSearch}<a href={GEONAMES} target="_blank" rel="noopener noreferrer">{TF.appTripGeoNamesLink}</a>{TF.appTripGeoNamesLicence}.
+      {lead}<a href={GEONAMES} target="_blank" rel="noopener noreferrer">{TF.appTripGeoNamesLink}</a>{TF.appTripGeoNamesLicence}.
     </p>
   );
 }

@@ -241,9 +241,9 @@ test('[TRIP-GPX] Android offers a document filter and a fallback, and an externa
   await expect(summary).toContainText('Fixture: Heilbronn loop');
 
   await page.getByRole('navigation').getByRole('link', { name: 'You' }).click();
-  await page.getByLabel('Language for GPX import').selectOption('de');
+  await page.getByLabel('Language for route entry').selectOption('de');
   await page.reload();
-  await expect(page.getByLabel('Sprache für den GPX-Import')).toHaveValue('de');
+  await expect(page.getByLabel('Sprache für die Streckeneingabe')).toHaveValue('de');
 
   const next = await gpx('heidelberg-strasbourg');
   await page.evaluate((detail) => window.dispatchEvent(new CustomEvent('test-open-file', { detail })), { name: next.name, text: next.buffer.toString() });
@@ -256,6 +256,37 @@ test('[TRIP-GPX] Android offers a document filter and a fallback, and an externa
   await expect(summary).toContainText('Fixture: Heilbronn loop');
   await confirm.getByRole('button', { name: 'Strecke ersetzen' }).click();
   await expect(summary).toContainText('Fixture: Heidelberg to Strasbourg');
+});
+
+test('[AB-FORM] German route entry covers place search, privacy help and saving an A-to-B route', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  await page.route('https://geocoding-api.open-meteo.com/**', async (route) => {
+    const name = new URL(route.request().url()).searchParams.get('name');
+    const [longitude, latitude] = name === 'Heidelberg' ? [8.69, 49.4] : [8.44, 49.32];
+    await route.fulfill({ json: { results: [{ name, country: 'Deutschland', latitude, longitude }] } });
+  });
+  await page.route('https://routing.openstreetmap.de/**', (route) => route.fulfill({ json: {
+    code: 'Ok', routes: [{ geometry: { type: 'LineString', coordinates: [[8.69, 49.4], [8.58, 49.36], [8.44, 49.32]] } }],
+  } }));
+  app = await loadApp(page);
+  const form = page.locator('[data-plan-ab]');
+  await expect(form).toHaveAttribute('lang', 'de');
+  await form.getByRole('button', { name: 'Von A nach B planen' }).click();
+  await form.getByRole('button', { name: 'Welche Daten werden gesendet?' }).click();
+  const help = form.getByRole('dialog', { name: 'Welche Daten werden gesendet?' });
+  await expect(help).toContainText('Der Routenplaner erhält die beiden ausgewählten Punkte.');
+  await help.getByRole('button', { name: 'Schließen' }).click();
+  await form.getByRole('searchbox', { name: 'Start' }).fill('Heidelberg');
+  await form.getByRole('searchbox', { name: 'Start' }).press('Enter');
+  await form.getByRole('button', { name: /Heidelberg/ }).click();
+  const end = form.getByRole('searchbox', { name: 'Ziel' });
+  await expect(end).toBeFocused();
+  await end.fill('Speyer');
+  await end.press('Enter');
+  await form.getByRole('button', { name: /Speyer/ }).click();
+  await form.getByRole('button', { name: 'Strecke planen', exact: true }).click();
+  await expect(page.locator('[data-summary]')).toContainText(/Heidelberg.*Speyer/);
 });
 
 // The owner's device check of 5 November: the link opened #/you/legal, which showed only the heading "You".

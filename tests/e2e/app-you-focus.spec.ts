@@ -35,7 +35,7 @@ test('[YOU-FOCUS] shortcuts reach rider, water, settings and data on a short pho
   }
 });
 
-test('[YOU-RIDER] the two ride inputs fit the first view, GPX language is touch-sized and doubled text wraps', async ({ page }) => {
+test('[YOU-RIDER] the two ride inputs fit the first view, route language is touch-sized and doubled text wraps', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   app = await loadApp(page, { launch: true, path: '/#/you' });
   await expect(page.locator('[data-rider]')).toBeVisible();
@@ -46,10 +46,10 @@ test('[YOU-RIDER] the two ride inputs fit the first view, GPX language is touch-
     expect(box.y + box.height).toBeLessThanOrEqual(tabs.y);
     expect(box.height).toBeGreaterThanOrEqual(44);
   }
-  const language = page.getByLabel('Language for GPX import');
+  const language = page.getByLabel('Language for route entry');
   expect((await language.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await language.selectOption('de');
-  await expect(page.getByLabel('Sprache für den GPX-Import')).toHaveValue('de');
+  await expect(page.getByLabel('Sprache für die Streckeneingabe')).toHaveValue('de');
   await page.setViewportSize({ width: 320, height: 640 });
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   await expect(page.getByLabel('Your weight (kg)')).toBeVisible();

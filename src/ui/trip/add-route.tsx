@@ -139,7 +139,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
               {words.appTripPickGpx}
               <input type="file" aria-describedby={android ? 'gpx-meaning gpx-android' : 'gpx-meaning'} accept={android ? '.gpx,application/gpx+xml,application/x-gpx+xml,application/xml,text/xml' : undefined} onChange={(e) => void onFile(e.currentTarget)} />
             </label>
-            <InfoHelp title={words.appTripGpxHelp}>
+            <InfoHelp title={words.appTripGpxHelp} closeLabel={words.closeHelp}>
               <p data-choose-hint>{words.appTripChooseHint}</p>
               <p>{words.appTripGpxHint}</p>
               <ul>
@@ -165,7 +165,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
             </>
           ) : null}
           <p class="muted trip-route-or">{words.appTripRouteOr}</p>
-          <PlanAB key={`${round} ${old && lineKey(old.route)}`} services={services} ends={ends} under={!!old} onRoute={async (found) => { if (old) setPending(found); else await commit(found); }} />
+          <PlanAB key={`${round} ${old && lineKey(old.route)}`} services={services} ends={ends} under={!!old} words={words} lang={lang} onRoute={async (found) => { if (old) setPending(found); else await commit(found); }} />
           <div class="trip-saved-routes">
             <button type="button" class="btn trip-ab-toggle" aria-expanded={savedOpen} onClick={() => { setSaved(null); setSavedOpen(!savedOpen); }}>
               {words.appTripSavedRoutes}
