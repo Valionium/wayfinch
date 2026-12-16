@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import type { CountryOutput } from '../../../pipeline/classify-country.ts';
-import { chooseCountryInputs, mergeBuild, readOutputOrNull } from '../../../pipeline/merge.ts';
+import { chooseCountryInputs, mergeBuild, readOutputOrNull, requireFreshCountry } from '../../../pipeline/merge.ts';
 import { readManifest, readTile } from '../../../src/data/packs/reader.ts';
 import { COUNTRY_CODES } from '../../../src/core/places/countries.ts';
 import type { CountryCode } from '../../../src/core/places/countries.ts';
@@ -24,6 +24,25 @@ function output(cc: CountryCode, count: number, extra: Partial<CountryOutput> = 
 }
 const opts = (over = {}) => ({ buildId: '20261103-1', builtAt: '2026-11-03T03:17:00Z', maxPerTile: 50, drinkPlaces: true, ...over });
 const fresh = (...outs: CountryOutput[]): Map<CountryCode, CountryOutput> => new Map(outs.map((o) => [o.cc, o]));
+
+test('[PIPE-WF-01] a staged Germany pack must match the country, be newer and pass the normal merge checks', () => {
+  const prior = output('DE', 100);
+  const old = new Map([['DE' as CountryCode, prior]]);
+  const next = output('DE', 100, { sourceDate: '2026-10-28' });
+  const selected = (candidate: CountryOutput) => chooseCountryInputs(new Map([['DE', candidate]]), old, 0.2).get('DE');
+
+  expect(() => requireFreshCountry('DE', selected(next), prior)).not.toThrow();
+  for (const candidate of [
+    prior,
+    output('DE', 100, { sourceDate: '2026-10-26' }),
+    output('DE', 100, { sourceDate: 'bad-date' }),
+    output('FR', 100, { sourceDate: next.sourceDate }),
+    output('DE', 79, { sourceDate: next.sourceDate }),
+  ]) {
+    expect(() => requireFreshCountry('DE', selected(candidate), prior)).toThrow('fresh DE extract');
+  }
+  expect(() => requireFreshCountry('DE', undefined, prior)).toThrow('fresh DE extract');
+});
 
 test('[PIPE-MERGE-01] the same place from two countries appears once, from the first country code', async () => {
   const de = output('DE', 2); const fr = output('FR', 2);

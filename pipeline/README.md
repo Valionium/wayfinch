@@ -26,11 +26,13 @@ The Actions tab shows "disabled" for Place packs. Open Actions â†’ Place packs â
 
 One new row in `pipeline/config.ts`, with its sentinel places. Then run the workflow by hand for that country.
 
-## Importing a locally built France pack
+## Importing a locally built country pack
 
-After a local France build passes the source checksum and boundary checks, compute the SHA-256 of `country-FR.json.gz`. Upload that file to the `pack-state` release as `country-FR-staged-<sha256>.json.gz`.
+After the local build passes its source checksum and boundary checks, compute the SHA-256 of `country-<CC>.json.gz`. Attach the file to the `pack-state` release as `country-<CC>-staged-<sha256>.json.gz`.
 
-Run **Place packs** from `main` with `countries` set to `FR` and `france_sha256` set to the lowercase hash. With `publish` unchecked, the workflow verifies the hash and merges the file with the last-good country outputs without writing pack state. It requires the France extract to be newer than the last good source and to pass the normal merge checks. Review the build summary before running again with **Publish** checked.
+Run **Place packs** with `countries` set to that one country code and `staged_sha256` set to the lowercase hash. With **Publish** unchecked, GitHub verifies the archive and builds a test pack. The manifest must record the staged country as fresh and its source date must be newer than the last good source. Manual test runs leave the last-good files, the live pack and the weekly report untouched. You can test a feature branch and download its `place-pack-build` artifact for review.
+
+To publish a reviewed result, run it again from `main` with **Publish** checked. Existing France runs can still use `france_sha256` with `countries=FR`.
 
 ## Commands
 
