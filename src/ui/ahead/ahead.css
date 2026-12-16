@@ -21,7 +21,7 @@
 .ah-notes li + li { margin-top: 4px; }
 
 .ah-field { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; font-weight: 600; }
-.ah-field input[type='number'], .ah-field select, .ah-field textarea, .ah-water-custom input {
+.ah-field input[type='number'], .ah-field input[type='text'], .ah-field select, .ah-field textarea, .ah-water-custom input {
   min-height: 44px; width: 100%; max-width: 20rem; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--ground); color: var(--ink); font: inherit; font-weight: 400;
 }
 .ah-field textarea { max-width: none; min-height: 7rem; resize: vertical; }

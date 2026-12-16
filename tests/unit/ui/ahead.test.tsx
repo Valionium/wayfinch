@@ -9,6 +9,7 @@ import { railSignal } from '../../../src/ui/wide/wide.ts';
 import { buildScreen, type Screen } from '../../../src/core/screen/screen.ts';
 import type { Answer } from '../../../src/core/types.ts';
 import { showKm, W } from '../../../src/core/wording/en.ts';
+import { MP } from '../../../src/core/wording/en-position-picker.ts';
 import type { AheadTrip } from '../../../src/ui/ahead/actions.ts';
 import { flatRoute, pos, testTrip } from '../../fixtures/build.ts';
 import { bannedHits } from '../../fixtures/banned.ts';
@@ -409,7 +410,7 @@ describe('cards', () => {
       await focusOnly(slider()!);
       await again(after, actions);
       expect(kmField()!.value).toBe(String(after.screen.ride.startKm));
-      expect(text()).not.toContain(W.appAheadManualNewer(showKm(after.screen.ride.startKm)));
+      expect(text()).not.toContain(MP.appAheadManualNewer(showKm(after.screen.ride.startKm)));
     });
 
     test('[AH-MANUAL] on a phone a picker opened and only focused follows a new screen\'s position', async () => {
@@ -427,7 +428,7 @@ describe('cards', () => {
         const { actions } = fakeActions();
         railSignal.value = rail;
         const after = at(141);
-        const newer = W.appAheadManualNewer(showKm(after.screen.ride.startKm));
+        const newer = MP.appAheadManualNewer(showKm(after.screen.ride.startKm));
         await show(at(40), actions);
         if (!kmField()) await openManualPicker();
         await typeInto(kmField()!, '42');
