@@ -241,9 +241,9 @@ test('[TRIP-GPX] Android offers a document filter and a fallback, and an externa
   await expect(summary).toContainText('Fixture: Heilbronn loop');
 
   await page.getByRole('navigation').getByRole('link', { name: 'You' }).click();
-  await page.getByLabel('Language for route entry').selectOption('de');
+  await page.getByLabel('Language for route and preparation').selectOption('de');
   await page.reload();
-  await expect(page.getByLabel('Sprache für die Streckeneingabe')).toHaveValue('de');
+  await expect(page.getByLabel('Sprache für Strecke und Vorbereitung')).toHaveValue('de');
 
   const next = await gpx('heidelberg-strasbourg');
   await page.evaluate((detail) => window.dispatchEvent(new CustomEvent('test-open-file', { detail })), { name: next.name, text: next.buffer.toString() });

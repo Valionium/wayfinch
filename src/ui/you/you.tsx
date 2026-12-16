@@ -28,7 +28,7 @@ import './you.css';
 function LanguageChoice() {
   return (
     <label class="field" lang={language.value}>
-      <span>{language.value === 'de' ? 'Sprache für die Streckeneingabe' : 'Language for route entry'}</span>
+      <span>{language.value === 'de' ? 'Sprache für Strecke und Vorbereitung' : 'Language for route and preparation'}</span>
       <select value={language.value} onChange={(e) => {
         language.value = e.currentTarget.value === 'de' ? 'de' : 'en';
         try { localStorage.setItem(LANGUAGE_KEY, language.value); } catch { /* use it for this visit */ }

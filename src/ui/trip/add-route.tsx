@@ -11,8 +11,7 @@ import type { SavedRouteSummary } from '../../store/saved-routes.ts';
 import { sameLine } from '../../store/trip.ts';
 import { ActionNotice } from '../card.tsx';
 import { InfoHelp } from '../info-help.tsx';
-import { language } from '../language.ts';
-import { englishGpx, germanGpx, loadGermanGpx } from './gpx-words.ts';
+import { englishGpx, useGermanTrip } from './gpx-words.ts';
 import { lineKey } from './model.ts';
 import { PlanAB } from './plan.tsx';
 import { routeFromGpx } from './read-gpx.ts';
@@ -47,11 +46,10 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
   const [round, setRound] = useState(0);
   const asking = useRef<HTMLHeadingElement>(null);
   const old = snap?.trip ?? null;
-  const german = language.value === 'de' ? germanGpx.value : null;
+  const german = useGermanTrip();
   const lang = german ? 'de' : 'en';
   const words = german?.words ?? englishGpx;
   const android = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
-  useEffect(() => { if (language.value === 'de') void loadGermanGpx(); }, [language.value]);
   useEffect(() => { if (pending) asking.current?.focus(); }, [pending]);
   useEffect(() => {
     if (!savedOpen) return;

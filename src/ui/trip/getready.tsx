@@ -2,12 +2,13 @@
 // here calls the trip ready, safe or complete (Decision 2). One fixed line asks the rider to test it in flight mode.
 import { useRef, useState } from 'preact/hooks';
 import { W } from '../../core/wording/en.ts';
-import { TR } from '../../core/wording/en-trip.ts';
+import { english, TR } from '../../core/wording/en-trip.ts';
 import { appTripJump, appTripPrepareHelp, TF } from '../../core/wording/en-trip-fields.ts';
 import { askForHomeScreen } from '../install.ts';
 import { InfoHelp } from '../info-help.tsx';
 import { focusSection } from '../section-focus.ts';
 import { railSignal } from '../wide/wide.ts';
+import { useGermanTrip } from './gpx-words.ts';
 import { BeforeYouGo, PrepBeside } from './prep.tsx';
 import { labelOf, NotSaved, RunProgress, usePrepareRun } from './run.tsx';
 import { savedLine } from './saved-line.ts';
@@ -28,8 +29,11 @@ export function GetReady(props: Props | { snap: TripSnapshot }) {
 }
 
 function Body({ services, snap, reload, lead = null, onRun }: Props) {
+  const german = useGermanTrip();
+  const say = german?.prepareText ?? english;
   const run = usePrepareRun(services.prepare, reload);
   const { progress, reports } = run;
+  const [dismissed, dismiss] = useState<typeof reports>(null);
   const prepareButton = useRef<HTMLButtonElement>(null);
   // While a run is going (started here, on Ahead, or before the step was folded), a tap joins it: never a second run.
   const go = (): void => {
@@ -47,55 +51,49 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
   // "Saving" is how the run ends, not data it saved; the stored record never holds it, so it isn't listed right after a run either.
   const saved = steps?.filter((s) => s.ok && s.step !== 'save') ?? [];
   const showResult = !progress && reports !== null && saved.length > 0 && !failed.some((step) => step.step === 'save');
-  const savedLabels = saved.map((step) => labelOf(step.step)).join(', ');
-  const missingLabels = failed.map((step) => labelOf(step.step)).join(', ');
-  const result = showResult ? `${TR.appTripPrepSaved}: ${savedLabels}. `
-    + (missingLabels ? `${TR.appTripPrepMissing}: ${missingLabels}. ` : '')
-    + TR.appTripPrepFindResults : '';
+  const savedLabels = saved.map((step) => say(labelOf(step.step))).join(', ');
+  const missingLabels = failed.map((step) => say(labelOf(step.step))).join(', ');
+  const result = showResult ? `${say(TR.appTripPrepSaved)}: ${savedLabels}. `
+    + (missingLabels ? `${say(TR.appTripPrepMissing)}: ${missingLabels}. ` : '')
+    + say(TR.appTripPrepFindResults) : '';
   const line = savedLine(snap);
   const ask = askForHomeScreen({ userAgent: services.env.userAgent, maxTouchPoints: services.env.maxTouchPoints, platform: services.env.platform, standalone: services.env.standalone })
     && snap.prepared === null && snap.places === 0;
   const verb = snap.prepared === null && reports === null ? W.appTripGetReadyButton : failed.length > 0 ? W.appTripRetryButton : W.appTripUpdateButton;
-  const button = <button ref={prepareButton} type="button" class="btn btn-primary" onClick={go} aria-busy={progress ? 'true' : undefined}>{verb}</button>;
+  const button = <button ref={prepareButton} type="button" class="btn btn-primary" onClick={go} aria-busy={progress ? 'true' : undefined}>{say(verb)}</button>;
   const leading = lead !== null && !progress && reports === null && run.failure === null;
 
   return (
-    <div data-getready>
+    <div data-getready lang={german ? 'de' : 'en'}>
       <div class={leading ? 'trip-added' : undefined} data-added={leading ? '' : undefined}>
         {leading ? <p role="status">{lead}</p> : null}
         <div class="with-info">
           {button}
-          <InfoHelp title={appTripPrepareHelp}>
-            <p>{TR.appTripPrepareLine}</p>
-            {line ? null : <p>{TF.appTripNothingSaved}</p>}
-            {snap.storageMb !== null ? <p>{TF.appTripStorage(String(snap.storageMb))}</p> : null}
-            {!progress && saved.length > 0 ? <p>{TF.appTripStepsOk}: {savedLabels}.</p> : null}
+          <InfoHelp title={say(appTripPrepareHelp)} closeLabel={german?.words.closeHelp}>
+            <p>{say(TR.appTripPrepareLine)}</p>
+            {line ? null : <p>{say(TF.appTripNothingSaved)}</p>}
+            {snap.storageMb !== null ? <p>{say(TF.appTripStorage('%1')).replace('%1', () => String(snap.storageMb))}</p> : null}
+            {!progress && saved.length > 0 ? <p>{say(TF.appTripStepsOk)}: {savedLabels}.</p> : null}
           </InfoHelp>
         </div>
       </div>
-      {ask ? <p class="notice">{TR.appTripIphoneAsk}</p> : null}
-      <RunProgress run={run} showPartialNotice={!showResult} />
+      {ask ? <p class="notice">{say(TR.appTripIphoneAsk)}</p> : null}
+      <RunProgress run={run} showPartialNotice={!showResult} say={say} />
       <p class="visually-hidden" role="status">{result}</p>
-      {result ? <PrepareResult text={result} onDismiss={() => prepareButton.current?.focus()} /> : null}
-      {progress ? null : <NotSaved failed={failed} />}
-      {line ? <p class="tool-line">{line}</p> : null}
-      <p class="tool-line">{W.appTripFlightMode}</p>
-      <button type="button" class="trip-step-change trip-jump" onClick={() => focusSection('.trip-side h2')}>{appTripJump}</button>
+      {result && dismissed !== reports ? (
+        <aside class="action-notice trip-prepare-result" data-prepare-result>
+          <p>{result}</p>
+          <div class="row">
+            <a class="btn btn-primary" href="#/ahead">{say(W.appTripOpenAhead)}</a>
+            <button type="button" class="btn" onClick={() => { dismiss(reports); prepareButton.current?.focus(); }}>{say(W.appAheadClose)}</button>
+          </div>
+        </aside>
+      ) : null}
+      {progress ? null : <NotSaved failed={failed} say={say} />}
+      {line ? <p class="tool-line" lang="en">{line}</p> : null}
+      <p class="tool-line">{say(W.appTripFlightMode)}</p>
+      <button type="button" class="trip-step-change trip-jump" onClick={() => focusSection('.trip-side h2')}>{say(appTripJump)}</button>
       <BeforeYouGo snap={snap} />
     </div>
-  );
-}
-
-function PrepareResult({ text, onDismiss }: { text: string; onDismiss: () => void }) {
-  const [dismissed, setDismissed] = useState(false);
-  if (dismissed) return null;
-  return (
-    <aside class="action-notice trip-prepare-result" data-prepare-result>
-      <p>{text}</p>
-      <div class="row">
-        <a class="btn btn-primary" href="#/ahead">{W.appTripOpenAhead}</a>
-        <button type="button" class="btn" onClick={() => { setDismissed(true); onDismiss(); }}>{W.appAheadClose}</button>
-      </div>
-    </aside>
   );
 }

@@ -184,6 +184,38 @@ test('[TRIP-PREP-RESULT] starting preparation brings its progress into view on a
   await expect(checklist).toBeVisible();
 });
 
+test('[TRIP-PREP-RESULT] German preparation explains downloads and saved results', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page);
+  await servePack(page, 'heidelberg-strasbourg');
+  await serveRainyWeather(page);
+  await page.locator('[data-add-route] input[type=file]').setInputFiles({
+    name: 'heidelberg-strasbourg.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(await fixtureGpx('heidelberg-strasbourg')),
+  });
+  const form = page.locator('[data-getready]');
+  await expect(form).toHaveAttribute('lang', 'de');
+  const helpButton = form.getByRole('button', { name: 'Was wird für die Offline-Nutzung gespeichert?' });
+  await helpButton.click();
+  const help = form.getByRole('dialog', { name: 'Was wird für die Offline-Nutzung gespeichert?' });
+  await expect(help).toContainText('Auf diesem Gerät ist noch nichts für diese Strecke gespeichert.');
+  await help.getByRole('button', { name: 'Schließen' }).click();
+  await form.getByRole('button', { name: 'Strecke für offline vorbereiten', exact: true }).click();
+  await expect(form.getByRole('progressbar')).toBeVisible();
+  await expect(form.getByText(/^Schritt \d+ von 6:/)).toBeVisible();
+  const outcome = form.locator('[data-prepare-result]');
+  await expect(outcome).toBeInViewport({ timeout: 60_000 });
+  await expect(outcome).toContainText(/Gespeichert:.*Kartendaten und Orte/);
+  await expect(outcome.getByRole('link', { name: '„En route“ öffnen' })).toHaveAttribute('href', '#/ahead');
+  await outcome.getByRole('button', { name: 'Schließen' }).click();
+  await expect(form.getByRole('button', { name: /Aktualisieren|Erneut versuchen/ })).toBeFocused();
+  const checklist = form.locator('[data-prep]');
+  await expect(checklist.getByRole('heading', { name: 'Vor der Abfahrt' })).toBeVisible();
+  const brakes = checklist.getByRole('checkbox', { name: 'Beide Bremsen testen' });
+  await brakes.check();
+  await expect(brakes).toBeChecked();
+});
+
 test('[FLOW-INSTALL-OFFLINE] as an installed app (standalone), offline: every tab works, Back stays in the app, and links stay in it or open outside', async ({ page }) => {
   // Chromium can't be put in an installed window here: the page is told it is one, as an installed app's page is, before any script.
   await page.addInitScript(() => {

@@ -5,8 +5,9 @@
 
 export const appTripStepPlaces = 'Map data and places';
 export const appTripStepSave = 'Saving';
-export const appTripProgress = (n: number, total: number, name: string, done = 0, parts = 0): string =>
-  `Step ${n} of ${total}: ${name}${parts > 1 ? ` — ${done} of ${parts}` : ''}`;
+export const english = (text: string): string => text;
+export const appTripProgress = (n: number, total: number, name: string, done = 0, parts = 0, say = english): string =>
+  `${say('Step')} ${n} ${say('of')} ${total}: ${name}${parts > 1 ? ` — ${done} ${say('of')} ${parts}` : ''}`;
 
 export const TR = {
   appTripKeepFreshWhy: 'Updates only the weather, when the app opens with signal and a newer forecast exists. Places update only when you ask.',

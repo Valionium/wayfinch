@@ -46,10 +46,10 @@ test('[YOU-RIDER] the two ride inputs fit the first view, route language is touc
     expect(box.y + box.height).toBeLessThanOrEqual(tabs.y);
     expect(box.height).toBeGreaterThanOrEqual(44);
   }
-  const language = page.getByLabel('Language for route entry');
+  const language = page.getByLabel('Language for route and preparation');
   expect((await language.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await language.selectOption('de');
-  await expect(page.getByLabel('Sprache für die Streckeneingabe')).toHaveValue('de');
+  await expect(page.getByLabel('Sprache für Strecke und Vorbereitung')).toHaveValue('de');
   await page.setViewportSize({ width: 320, height: 640 });
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   await expect(page.getByLabel('Your weight (kg)')).toBeVisible();

@@ -4,7 +4,7 @@
 import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { W } from '../../core/wording/en.ts';
-import { appTripProgress, appTripStepPlaces, appTripStepSave, TR } from '../../core/wording/en-trip.ts';
+import { appTripProgress, appTripStepPlaces, appTripStepSave, english, TR } from '../../core/wording/en-trip.ts';
 import type { StepName, StepReport } from '../../data/prepare.ts';
 import { ActionNotice } from '../card.tsx';
 import { runningSignal } from './run-state.ts';
@@ -76,24 +76,25 @@ export function usePrepareRun(prepare: Prepare, after: () => Promise<void>): Run
 }
 
 /** "Working…", "Step 2 of 6: Map data and places — 3 of 14", the bar and the notice; or why it could not be saved. */
-export function RunProgress({ run, showPartialNotice = true }: { run: Run; showPartialNotice?: boolean }) {
+export function RunProgress({ run, showPartialNotice = true, say = english }: { run: Run; showPartialNotice?: boolean; say?: typeof english }) {
   const { progress, notice, failure, reports } = run;
   const index = progress ? STEP_ORDER.indexOf(progress.step) : 0;
   const saveFailed = reports?.some((step) => !step.ok && step.step === 'save');
   const outcome = failure ?? (saveFailed ? W.appPrepSaveFailed : showPartialNotice && reports?.some((step) => !step.ok) ? TR.appTripPartial : null);
+  const message = outcome && say(outcome);
   return (
     <div role="status" aria-live="polite">
       {progress ? (
         <>
-          <p>{W.appTripWorking}</p>
-          <p>{appTripProgress(index + 1, STEP_ORDER.length, labelOf(progress.step), progress.done, progress.total)}</p>
+          <p>{say(W.appTripWorking)}</p>
+          <p>{appTripProgress(index + 1, STEP_ORDER.length, say(labelOf(progress.step)), progress.done, progress.total, say)}</p>
           <progress max={STEP_ORDER.length} value={index + (progress.total > 0 ? Math.min(1, progress.done / progress.total) : 0)} />
-          {notice ? <p class="notice">{notice}</p> : null}
+          {notice ? <p class="notice">{say(notice)}</p> : null}
         </>
       ) : null}
-      {!progress && outcome ? <>
-        <p class={failure ? 'notice' : 'visually-hidden'}>{outcome}</p>
-        <ActionNotice text={outcome} error={!!failure || !!saveFailed} />
+      {!progress && message ? <>
+        <p class={failure ? 'notice' : 'visually-hidden'}>{message}</p>
+        <ActionNotice text={message} error={!!failure || !!saveFailed} />
       </> : null}
     </div>
   );
@@ -103,14 +104,17 @@ export function RunProgress({ run, showPartialNotice = true }: { run: Run; showP
  * The steps that were not saved, with their reasons (design §2.2: each step says what was done and what was not); without signal
  * it says so plainly. Trip's step and Ahead's card both show it.
  */
-export function NotSaved({ failed, head = true }: { failed: { step: string; note: string | null }[]; head?: boolean }) {
+export function NotSaved({ failed, head = true, say = english }: { failed: { step: string; note: string | null }[]; head?: boolean; say?: typeof english }) {
   if (failed.length === 0) return null;
   const noSignal = failed.every((s) => s.note === W.appPrepNoConnection);
   return (
     <>
-      {head ? <h3>{W.appTripMissingHeading}</h3> : null}
-      <ul class="trip-steps">{failed.map((s) => <li key={s.step}><strong>{labelOf(s.step)}</strong> {s.note ?? ''}</li>)}</ul>
-      <p>{noSignal ? W.appPrepNoSignal : TR.appTripPartial}</p>
+      {head ? <h3>{say(W.appTripMissingHeading)}</h3> : null}
+      <ul class="trip-steps">{failed.map((s) => {
+        const note = s.note && say(s.note);
+        return <li key={s.step}><strong>{say(labelOf(s.step))}</strong> <span lang={note === s.note ? 'en' : undefined}>{note}</span></li>;
+      })}</ul>
+      <p>{say(noSignal ? W.appPrepNoSignal : TR.appTripPartial)}</p>
     </>
   );
 }
