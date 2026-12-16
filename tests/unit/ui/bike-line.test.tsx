@@ -3,6 +3,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { W } from '../../../src/core/wording/en.ts';
+import { TK } from '../../../src/core/wording/en-tyre-card.ts';
 import { TS } from '../../../src/core/wording/en-tyre-screen.ts';
 import { T } from '../../../src/core/wording/en-tyre.ts';
 import { TL } from '../../../src/core/wording/en-tools.ts';
@@ -85,7 +86,7 @@ describe('the choice, resolved', () => {
     mem.data.set('loadcheck:bikeProfiles', JSON.stringify([A]));
     await act(() => { window.dispatchEvent(new StorageEvent('storage', { key: 'loadcheck:bikeProfiles' })); });
     // One bike left, and it is the plan's: still a select (with Without a bike), the removed bike gone, nothing thrown.
-    expect(options(lineSelect()!)).toEqual(['Trail Bike' + W.tyreBikeInPlan, T.tyreBikeWithout]);
+    expect(options(lineSelect()!)).toEqual(['Trail Bike' + TK.tyreBikeInPlan, T.tyreBikeWithout]);
     expect(host.textContent).not.toContain('Gravel');
   });
 
@@ -119,12 +120,12 @@ describe('the bike line in Tools', () => {
   // No bike at all: the typical bike's line, with no select (wish 17, owner's answers of 9 Nov 2026; it was no line).
   test('[TB-LINE] no bike: the typical bike line, no select; one: the select too, so Without a bike can be picked; three: a select labelled Bike with three bikes and No bike, the current one selected', async () => {
     await mountTools(world([], null));
-    expect(line()!.querySelector('span')?.textContent).toBe(`${W.tyreBikeLabel}: ${HN.hintToolsTypical}`);
+    expect(line()!.querySelector('span')?.textContent).toBe(`${TK.tyreBikeLabel}: ${HN.hintToolsTypical}`);
     expect(line()!.querySelector('a')?.textContent).toBe(HN.hintToolsAdd);
     expect(lineSelect()).toBeNull();
     render(null, host);
     await mountTools(world([A], A));
-    expect(options(lineSelect()!)).toEqual(['Trail Bike' + W.tyreBikeInPlan, T.tyreBikeWithout]);
+    expect(options(lineSelect()!)).toEqual(['Trail Bike' + TK.tyreBikeInPlan, T.tyreBikeWithout]);
     expect(lineSelect()!.value).toBe('bike_a');
     await pickIn(lineSelect()!, 'default');
     expect(lineSelect()!.value).toBe('default');
@@ -134,10 +135,10 @@ describe('the bike line in Tools', () => {
     const mem = world([A, B, C], A, choice('bike_c'));
     await mountTools(mem);
     const sel = lineSelect()!;
-    expect(options(sel)).toEqual(['Trail Bike' + W.tyreBikeInPlan, 'Gravel', 'Commuter', T.tyreBikeWithout]);
+    expect(options(sel)).toEqual(['Trail Bike' + TK.tyreBikeInPlan, 'Gravel', 'Commuter', T.tyreBikeWithout]);
     expect(sel.value).toBe('bike_c');
     const label = [...host.querySelectorAll('label')].find((l) => l.getAttribute('for') === sel.id);
-    expect(label?.textContent).toContain(W.tyreBikeLabel);
+    expect(label?.textContent).toContain(TK.tyreBikeLabel);
     // "No bike" is a choice the rider can make here, and the line then says so.
     await pickIn(sel, 'default');
     expect(JSON.parse(mem.data.get(BIKE_CHOICE_KEY)!)).toMatchObject({ bikeId: null });

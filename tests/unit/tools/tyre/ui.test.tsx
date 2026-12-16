@@ -4,6 +4,7 @@ import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { W } from '../../../../src/core/wording/en.ts';
 import { TS } from '../../../../src/core/wording/en-tyre-screen.ts';
+import { TK } from '../../../../src/core/wording/en-tyre-card.ts';
 import { T } from '../../../../src/core/wording/en-tyre.ts';
 import { readHost } from '../../../../src/tools/tyre/host.ts';
 import { TYRE_KEY, exportTyres, importTyres, readStore } from '../../../../src/tools/tyre/storage.ts';
@@ -113,8 +114,8 @@ describe('the tyre screen', () => {
     await mount(services(mem, 82));
     expect((host.querySelector('#tyre-bike') as HTMLSelectElement).value).toBe(bike.id);
     const from = [...host.querySelectorAll('.tyre-from')].map((e) => e.textContent ?? '');
-    expect(from.some((t) => t.includes(TS.tyreBarsLabel) && t.includes('Flat') && t.includes('from your bike') && t.includes(W.tyreChange))).toBe(true);
-    expect(from.some((t) => t.includes(W.tyreWheelLabel) && t.includes('650B') && t.includes('from your bike'))).toBe(true);
+    expect(from.some((t) => t.includes(TS.tyreBarsLabel) && t.includes('Flat') && t.includes('from your bike') && t.includes(TS.tyreChange))).toBe(true);
+    expect(from.some((t) => t.includes(TS.tyreWheelLabel) && t.includes('650B') && t.includes('from your bike'))).toBe(true);
     expect(from.some((t) => t.includes(TS.tyreFrontWidthLabel) && t.includes('42 mm') && t.includes('from your bike'))).toBe(true);
     expect(from.some((t) => t.includes(TS.tyreBikeKgLabel) && t.includes('14 kg') && t.includes('from your bag plan, saved 28 Oct'))).toBe(true);
     expect(from.some((t) => t.includes(TS.tyreLoadLabel) && t.includes('10.2 kg') && t.includes('saved 28 Oct'))).toBe(true);
@@ -203,7 +204,7 @@ describe('the tyre screen', () => {
     // With nothing yet: plain words, not a blank.
     render(null, host);
     await act(() => { render(<ToolsScreen services={services(memory())} />, host); });
-    expect(host.textContent).toContain(W.tyreCardNone);
+    expect(host.textContent).toContain(TK.tyreCardNone);
     expect(host.textContent).toContain(W.tyreBagCardNone);
   });
 
@@ -245,7 +246,7 @@ describe('the extras', () => {
     expect(host.textContent).toContain(TS.tyreHeatSkipped);
     await type(labelled(TS.tyreHeatPumpLabel), '15');
     await type(labelled(TS.tyreHeatMaxLabel), '35');
-    await type(labelled(W.tyreHighestLabel), '2000');
+    await type(labelled(TS.tyreHighestLabel), '2000');
     expect(host.textContent).not.toContain(TS.tyreHeatSkipped);
     expect(host.textContent).toMatch(/Pump to at most \d\.\d\d bar/);
   });
@@ -254,12 +255,12 @@ describe('the extras', () => {
     await mount(services(memory()));
     await hooked();
     await type(labelled(TS.tyreLimitMaxLabel), '6');
-    await type(labelled(W.tyreMeasuredFrontLabel), '40');
+    await type(labelled(TS.tyreMeasuredFrontLabel), '40');
     expect(host.textContent).not.toContain(TC.tyreWhyMeasured);
-    await type(labelled(W.tyreMeasuredRearLabel), '60');
+    await type(labelled(TS.tyreMeasuredRearLabel), '60');
     expect(host.textContent).toContain(TC.tyreWhyMeasured);
     expect(host.textContent).toMatch(/Weight split: 40% front, 60% rear\./);
-    await type(labelled(W.tyreCaliperFrontLabel), '35.5');
+    await type(labelled(TS.tyreCaliperFrontLabel), '35.5');
     expect(host.textContent).toContain('effective width 35.5 mm');
   });
 
@@ -305,12 +306,12 @@ describe('review findings, on the screen', () => {
     expect((labelled(TS.tyreLimitMaxLabel)).value).toBe('8');
     expect(stored(mem)).toBe(before);
     // Weighed loads and a stored limit of the other bike do not leak either.
-    await type(labelled(W.tyreMeasuredFrontLabel), '40');
-    await type(labelled(W.tyreMeasuredRearLabel), '60');
+    await type(labelled(TS.tyreMeasuredFrontLabel), '40');
+    await type(labelled(TS.tyreMeasuredRearLabel), '60');
     await select('bike_b');
     await type(labelled(TS.tyreLimitMaxLabel), '65');
     await click(button('Yes, 65 psi'));
-    expect((labelled(W.tyreMeasuredFrontLabel)).value).toBe('');
+    expect((labelled(TS.tyreMeasuredFrontLabel)).value).toBe('');
     const r2 = readStore(mem.kv);
     expect(r2.ok && r2.store.entries.bike_b?.details.measured).toBeUndefined();
     expect(r2.ok && r2.store.entries.default?.details.tyreMax).toEqual({ value: 8, unit: 'bar' });
@@ -357,7 +358,7 @@ describe('review findings, on the screen', () => {
     expect(gone.ok && gone.store.entries[bike.id]?.last).toBeNull();
     render(null, host);
     await act(() => { render(<ToolsScreen services={services(mem)} />, host); });
-    expect(host.textContent).toContain(W.tyreCardNone);
+    expect(host.textContent).toContain(TK.tyreCardNone);
   });
 
   test('[TY-UI-WARNINGS] I3: the one maximum is said to apply to both wheels', async () => {
@@ -420,14 +421,14 @@ describe('review findings, on the screen', () => {
     render(null, host);
     await mount(services(memory(TWO)));
     const legends = [...host.querySelectorAll('legend')].map((l) => l.textContent ?? '');
-    expect(legends.some((t) => t.includes(TS.tyreSetupLabel) && t.includes(W.tyreFromBike))).toBe(true);
+    expect(legends.some((t) => t.includes(TS.tyreSetupLabel) && t.includes(TS.tyreFromBike))).toBe(true);
   });
 
   test('[TY-UI-FROM-BIKE] M7: Clear, not "Back to your bike\'s value", when no bike supplies the field', async () => {
     await mount(services(memory()));
     await type(labelled(TS.tyreRiderLabel), '80');
     expect(button(TC.tyreClear)).toBeDefined();
-    expect(host.textContent).not.toContain(W.tyreBackToBike);
+    expect(host.textContent).not.toContain(TS.tyreBackToBike);
   });
 
   test('[TY-UI-LAST] M8 and M9: heat advice sits under the figure and the card shows that figure', async () => {
@@ -437,7 +438,7 @@ describe('review findings, on the screen', () => {
     await type(labelled(TS.tyreLimitMaxLabel), '3');
     await type(labelled(TS.tyreHeatPumpLabel), '15');
     await type(labelled(TS.tyreHeatMaxLabel), '35');
-    await type(labelled(W.tyreHighestLabel), '2000');
+    await type(labelled(TS.tyreHighestLabel), '2000');
     expect(host.querySelector('.tyre-wheel')?.textContent).toMatch(/Pump to at most/);
     // The heat limit can leave one value: it reads as one value, not "2.50 to 2.50".
     expect(host.querySelector('.tyre-wheel')?.textContent).not.toMatch(/(\d\.\d\d) to \1/);
@@ -501,7 +502,7 @@ describe('re-check findings, on the screen', () => {
     await type(labelled(TS.tyreLimitMaxLabel), '3');
     await type(labelled(TS.tyreHeatPumpLabel), '15');
     await type(labelled(TS.tyreHeatMaxLabel), '35');
-    await type(labelled(W.tyreHighestLabel), '2000');
+    await type(labelled(TS.tyreHighestLabel), '2000');
     const wheel = host.querySelector('.tyre-wheel')?.textContent ?? '';
     expect(wheel).toMatch(/Pump to at most/);
     expect(wheel).not.toContain('Aim for');
@@ -538,8 +539,8 @@ describe('re-check findings, on the screen', () => {
       // Then the answer, then everything optional.
       expect(cards[1]!.classList.contains('tyre-result')).toBe(true);
       const optional = cards.slice(2).map((c) => c.querySelector('h2')?.textContent);
-      expect(optional.slice(0, 7)).toEqual([TC.tyreLimitsMoreTitle, TS.tyreSectionRider, TS.tyreSectionBars, TS.tyreSectionTyres, TS.tyreSectionRim, TS.tyreSectionSurface, W.tyreSectionHeat]);
-      expect(optional).toContain(W.tyreSectionMeasured);
+      expect(optional.slice(0, 7)).toEqual([TC.tyreLimitsMoreTitle, TS.tyreSectionRider, TS.tyreSectionBars, TS.tyreSectionTyres, TS.tyreSectionRim, TS.tyreSectionSurface, TS.tyreSectionHeat]);
+      expect(optional).toContain(TS.tyreSectionMeasured);
     }
   });
 

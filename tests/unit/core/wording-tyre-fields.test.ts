@@ -16,7 +16,7 @@ test('[HON-BANNED] no word of the tyre tool, its Tools card or Prepare this rout
   const all = { ...TQ, ...PS, ...TK };
   expect(Object.keys(TQ)).toHaveLength(34);
   expect(Object.keys(PS)).toHaveLength(1);
-  expect(Object.keys(TK)).toHaveLength(4);
+  expect(Object.keys(TK)).toHaveLength(7);
   for (const [key, value] of Object.entries(all)) {
     expect(key in W, key).toBe(false);
     const text = typeof value === 'function' ? (value as (...a: unknown[]) => string)(...SAMPLES[key]!) : value;

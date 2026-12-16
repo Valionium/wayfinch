@@ -2,6 +2,16 @@
 // not carry them. The same rules as en.ts hold: the banned-words test reads this object too (tests/unit/core/wording-tyre-screen.test.ts).
 
 export const TS = {
+  tyreWheelLabel: 'Wheel size',
+  tyreFromBike: 'from your bike',
+  tyreChange: 'Change',
+  tyreBackToBike: "Back to your bike's value",
+  tyreSectionHeat: 'Heat and altitude',
+  tyreHighestLabel: 'Highest point of the trip (m)',
+  tyreSectionMeasured: 'Measured values (optional)',
+  tyreMeasuredFrontLabel: 'Front wheel load (kg)',
+  tyreMeasuredRearLabel: 'Rear wheel load (kg)',
+  tyreCaliperFrontLabel: 'Front tyre width, calipered (mm)',
   tyreTitle: 'Tyre pressure',
   tyreBikeNone: 'No saved bike',
   tyreNeedMax: 'Enter the maximum pressure printed on your tyre.',

@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { T } from '../../src/core/wording/en-tyre.ts';
-import { W } from '../../src/core/wording/en.ts';
+import { TS } from '../../src/core/wording/en-tyre-screen.ts';
 import { goOffline, loadApp, removeBuilds } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
 
@@ -112,7 +112,7 @@ test('[TY-UI-OFFLINE] the tool works in flight mode and sends nothing', async ({
 // Review of PR 50, M4: two notes moved from en.ts to the tyre screen's own words (en-tyre.ts), so the first screen does not carry them.
 test('[TY-UI-OFFLINE] tyre help opens on demand, online and in flight mode', async ({ page }) => {
   const checkHelp = async (): Promise<void> => {
-    for (const [title, text] of [[W.tyreSectionHeat, T.tyreHeatIntro], [W.tyreSectionMeasured, T.tyreCaliperHelp]] as const) {
+    for (const [title, text] of [[TS.tyreSectionHeat, T.tyreHeatIntro], [TS.tyreSectionMeasured, T.tyreCaliperHelp]] as const) {
       const help = page.getByRole('button', { name: title, exact: true });
       await expect(help).toBeVisible();
       await expect(page.getByText(text, { exact: true })).toBeHidden();

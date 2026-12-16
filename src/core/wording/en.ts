@@ -615,25 +615,11 @@ export const W = {
   appNoSignalNoTrip: 'Offline. Distance, climbing and daylight are available. Go online and prepare the route to get places and weather.',
   // Tyre pressure (spec section 7.2): the calculation's words. Warnings are never silent changes.
   // Tyre pressure: the screen and the Tools cards.
-  tyreBikeLabel: 'Bike',
-  tyreBikeInPlan: ' (in your plan)',
-  tyreWheelLabel: 'Wheel size',
-  tyreFromBike: 'from your bike',
-  tyreChange: 'Change',
-  tyreBackToBike: "Back to your bike's value",
-  tyreCardNone: 'Calculate front and rear pressure',
   tyreCardOpen: 'Open',
   tyreBagCardTitle: 'Bag planner',
   tyreBagCardNone: 'Pack the bags you have',
   tyreBagCardLine: (count: number, kg: number): string => `${count} ${count === 1 ? 'bag' : 'bags'} · ${+kg.toFixed(1)} kg`,
   tyreBagCardAge: (date: string): string => `Saved ${date}`,
-  // Extras: heat and altitude, weighed loads and calipered widths, the SRAM cross-check.
-  tyreSectionHeat: 'Heat and altitude',
-  tyreHighestLabel: 'Highest point of the trip (m)',
-  tyreSectionMeasured: 'Measured values (optional)',
-  tyreMeasuredFrontLabel: 'Front wheel load (kg)',
-  tyreMeasuredRearLabel: 'Rear wheel load (kg)',
-  tyreCaliperFrontLabel: 'Front tyre width, calipered (mm)',
 
   // ---- The store (sub-project 5): why a value or a write was refused ----
   appStoreFlatKphRange: 'Flat speed goes from 15 to 40 km/h.',
