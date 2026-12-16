@@ -36,12 +36,13 @@ async function ahead(page: Page): Promise<void> {
   if ((await preparation.count()) > 0) await expect(preparation.getByRole('button', { name: /^(Prepare this route|Try again)$/ })).toBeVisible();
 }
 
-async function openEverything(page: Page): Promise<void> {
+async function openEverything(page: Page, checkChip?: (chip: string) => Promise<void>): Promise<void> {
   const closed = page.locator('.ah-toggle[aria-expanded="false"], .ah-cards:not([open]) > summary');
   while ((await closed.count()) > 0) await closed.first().click();
   for (const chip of ['Bike shop', 'Pharmacy', 'Bail out by train', 'Toilets', 'Shelter', 'Emergency']) {
     await page.locator('.ah-chips').getByRole('button', { name: chip, exact: true }).click();
     await expect(page.locator('.ah-chip-panel')).toBeVisible();
+    await checkChip?.(chip);
   }
 }
 
@@ -284,13 +285,11 @@ const telLinks = (page: Page) => page.evaluate(() => [...document.querySelectorA
 
 test('[AH-CALL-CONFIRM] no tel: link is ever the first tap: on every screen, with everything open on Ahead, and Emergency with no route', async ({ page }) => {
   await ahead(page);
-  await openEverything(page);
-  for (const chip of ['Bike shop', 'Pharmacy', 'Bail out by train', 'Toilets', 'Shelter', 'Emergency']) {
-    await page.locator('.ah-chips').getByRole('button', { name: chip, exact: true }).click();
+  await openEverything(page, async (chip) => {
     const more = page.locator('.ahead button', { hasText: /^Show \d+ more$/ });
     while ((await more.count()) > 0) await more.first().click();
     expect(await telLinks(page), chip).toBe(0);
-  }
+  });
   for (const hash of ['#/trip', '#/tools', '#/you', '#/tools/tyre']) {
     await page.goto(`${app!.origin}/${hash}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#app .shell');
