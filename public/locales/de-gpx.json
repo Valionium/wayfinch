@@ -287,6 +287,17 @@
     "Licences": "Lizenzen"
   },
   "status": {
+    "Packing notes by stage": "Packnotizen je Etappe",
+    "Stage to pack for": "Etappe auswählen",
+    "Day %1 · %2 km": "Tag %1 · %2 km",
+    "Food to pack": "Verpflegung zum Mitnehmen",
+    "Water to take": "Wasser zum Mitnehmen",
+    "Other gear": "Weitere Ausrüstung",
+    "Notes save on this device when you leave a field.": "Die Notizen bleiben auf diesem Gerät. Sie werden beim Verlassen des Felds gespeichert.",
+    "Packing notes saved on this device.": "Packnotizen auf diesem Gerät gespeichert.",
+    "Loading packing notes…": "Packnotizen werden geladen …",
+    "Could not load your packing notes.": "Die Packnotizen konnten nicht geladen werden.",
+    "Could not save your packing notes. Leave the field again to retry.": "Die Packnotizen konnten nicht gespeichert werden. Öffne und verlasse das Feld erneut.",
     "No trip yet": "Noch keine Tour",
     "Starts today": "Startet heute",
     "Starts tomorrow, %1": "Startet morgen, %1",

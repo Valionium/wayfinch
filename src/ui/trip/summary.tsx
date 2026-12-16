@@ -34,6 +34,7 @@ import type { TripServices, TripSnapshot } from './services.ts';
 
 // Climb check's list is a chunk of its own, loaded when the rider opens it (CC-TRIP).
 const ClimbList = lazy(() => import('./climb-check.tsx').then((m) => m.ClimbList));
+const StagePackingPlan = lazy(() => import('./stage-packing.tsx').then((m) => m.StagePackingPlan));
 
 /**
  * Climb check (CC-TRIP): one button under the days, folded until the rider opens it. An e-bike gets no walk judgement (CC-EBIKE).
@@ -69,6 +70,16 @@ const stopWords = (stop: RouteStop, km: typeof showKm, say: Translate): string =
   const label = say(ICON_WORD[stop.kind]('%1'), km(stop.km));
   return stop.label ? `${label} · ${stop.label}` : label;
 };
+
+function PackingNotes({ route, km, say }: { route: Route; km: typeof showKm; say: Translate }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details data-stage-packing onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary class="btn linky">{say('Packing notes by stage')}</summary>
+      {open ? <StagePackingPlan route={route} km={km} say={say} /> : null}
+    </details>
+  );
+}
 
 function ResupplyStops({ route, stops, km, say }: { route: Route; stops: RouteStop[]; km: typeof showKm; say: Translate }) {
   const supply = stops.filter((stop) => stop.kind === 'water' || stop.kind === 'food');
@@ -332,6 +343,7 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
         </ol>
         <p class="visually-hidden" role="status" aria-live="polite" data-stop-said>{said}</p>
         {found && <ResupplyStops route={trip.route} stops={found} km={km} say={say} />}
+        <PackingNotes key={trip.route.id} route={trip.route} km={km} say={say} />
         <ClimbCheck trip={trip} pending={missingHeights} say={say} german={!!german} />
         {!missingHeights && snap.heightsLookedUp ? <p class="muted">{say(TF.appTripHeightsCredit)}</p> : null}
         {trip.route.source === 'planned' || snap.prepared?.build ? <OsmCredit lead={say(TF.appTripOsmLead)} date={packDate(snap.prepared?.build)} /> : null}
