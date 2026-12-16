@@ -389,6 +389,7 @@ test('[BL-LANGUAGE] German Tools opens the drawing, part search and build steps 
   await page.setViewportSize({ width: 320, height: 640 });
   await page.addInitScript(() => { localStorage.setItem('copilot:language:v1', 'de'); });
   app = await loadApp(page, { launch: true });
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
   await goOffline(page);
   await page.getByRole('link', { name: 'Werkzeuge' }).click();
