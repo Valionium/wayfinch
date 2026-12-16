@@ -318,6 +318,61 @@ test('[TRIP-STAGE-PACKING] independent stage notes save before preparation and r
   await expect(gear).toHaveValue('');
 });
 
+test('[TRIP-PACKING-SAVE-NOTICE] refused writes leave the packing note and amount ready for retry', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  await preparedTrip(page, 'heidelberg-strasbourg', { nights: 2 });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const packing = page.locator('[data-stage-packing]');
+  await packing.locator('summary').click();
+  const note = packing.getByLabel('Verpflegung zum Mitnehmen');
+  const estimate = packing.getByText('Verpflegung und Wasser berechnen', { exact: true });
+  await estimate.click();
+  const amount = packing.getByLabel('Portionen pro Stunde');
+  await expect(note).toBeVisible();
+  await expect(amount).toBeVisible();
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    const refused = new Set<IDBValidKey>();
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (this.name === 'meta' && typeof key === 'string' && key.startsWith('route:packing:') && !refused.has(key)) {
+        refused.add(key);
+        throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+      }
+      return put.call(this, value, key);
+    };
+  });
+
+  for (const [field, text, failure] of [
+    [note, '2 belegte Brote', 'Die Packnotizen konnten nicht gespeichert werden. Öffne und verlasse das Feld erneut.'],
+    [amount, '1,50', 'Deine Mengen konnten nicht gespeichert werden. Öffne und verlasse das Feld erneut.'],
+  ] as const) {
+    await field.fill(text);
+    await field.press('Tab');
+    const inline = packing.getByRole('status').filter({ hasText: failure });
+    const overlay = inline.locator('.action-notice[data-error]');
+    await expect(inline).toBeVisible();
+    await expect(overlay).toHaveAttribute('data-notice', failure);
+    await expect(overlay).toHaveAttribute('aria-hidden', 'true');
+    await expect(overlay).toBeInViewport();
+    await expect(field).toHaveValue(text);
+    await field.focus();
+    await field.press('Tab');
+    await expect(inline).toHaveCount(0);
+  }
+
+  await expect(packing.getByRole('status').filter({ hasText: 'Packnotizen auf diesem Gerät gespeichert.' })).toBeVisible();
+  await expect(amount).toHaveValue('1,5');
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await packing.locator('summary').click();
+  await estimate.click();
+  await expect(note).toHaveValue('2 belegte Brote');
+  await expect(amount).toHaveValue('1,5');
+});
+
 test('[TRIP-LINE] a saved tour follows the route calendar in German, including offline', async ({ page }) => {
   test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
   await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
