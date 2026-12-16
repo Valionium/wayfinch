@@ -2,6 +2,8 @@
 // named, and the field goes back to the last good value. Nothing here works out the days: the services re-plan them.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { endsOf, planAround, unevenDays } from '../../core/route/day-stops.ts';
+import type { TargetedEvent, TargetedInputEvent } from 'preact';
+import { parseDecimal } from '../../core/number.ts';
 import type { Trip, TripStops } from '../../core/types.ts';
 import { showKm, W } from '../../core/wording/en.ts';
 import { TR } from '../../core/wording/en-trip.ts';
@@ -11,7 +13,7 @@ import type { Settings } from '../../store/rules.ts';
 import { useFollowing } from '../follow.ts';
 import { InfoHelp } from '../info-help.tsx';
 import { fillText } from '../language.ts';
-import type { Translate } from '../language.ts';
+import type { AppLanguage, Translate } from '../language.ts';
 import { useGermanTrip } from './gpx-words.ts';
 import { RemoveTrip } from './remove.tsx';
 import { lineKey, suggestedNights } from './model.ts';
@@ -58,24 +60,31 @@ export async function stopsLine(trip: Trip, n: number, settle: Settle = settleNo
 // Remove this trip stands next to Change in the Route step's done row (owner, 9 Nov 2026): `part="remove"` of this chunk, with its
 // confirm step and its words, so the first screen carries no import of its own for it.
 
-export function NumberField({ id, label, value, step, min, max, placeholder, onCommit, problem }: {
+export function NumberField({ id, label, value, step, min, max, placeholder, onCommit, problem, lang = 'en' }: {
   id: string; label: string; value: number | null; step: string; min: number; max: number; placeholder?: string;
-  onCommit: (value: number | null) => Promise<boolean>; problem: string | null;
+  onCommit: (value: number | null) => Promise<boolean>; problem: string | null; lang?: AppLanguage;
 }) {
-  const shown = value === null ? '' : String(value);
+  const germanDecimal = lang === 'de';
+  const shown = value === null ? '' : germanDecimal ? String(value).replace('.', ',') : String(value);
   const [draft, setDraft] = useFollowing(shown);
+  const field = {
+    id,
+    inputMode: 'decimal' as const,
+    value: draft,
+    placeholder,
+    'aria-describedby': problem ? `${id}-problem` : undefined,
+    'aria-invalid': problem ? 'true' as const : undefined,
+    onInput: (e: TargetedInputEvent<HTMLInputElement>) => setDraft(e.currentTarget.value),
+    onChange: async (e: TargetedEvent<HTMLInputElement>) => {
+      const text = e.currentTarget.value.trim();
+      const entered = germanDecimal ? (parseDecimal(text, true) ?? Number.NaN) : Number(text);
+      if (!(await onCommit(text === '' ? null : entered))) setDraft(shown);
+    },
+  };
   return (
     <div class="field">
       <label for={id}>{label}</label>
-      <input
-        id={id} type="number" inputMode="decimal" step={step} min={min} max={max} value={draft} placeholder={placeholder} aria-describedby={problem ? `${id}-problem` : undefined} aria-invalid={problem ? 'true' : undefined}
-        onInput={(e) => setDraft(e.currentTarget.value)}
-        onChange={async (e) => {
-          const text = e.currentTarget.value.trim();
-          const ok = await onCommit(text === '' ? null : Number(text));
-          if (!ok) setDraft(shown);
-        }}
-      />
+      {germanDecimal ? <input {...field} type="text" /> : <input {...field} type="number" step={step} min={min} max={max} />}
       {problem ? <p class="field-problem" id={`${id}-problem`} role="alert">{problem}</p> : null}
     </div>
   );
@@ -268,7 +277,7 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
       />
       {problem('pace') ? <p class="field-problem" role="alert">{problem('pace')}</p> : null}
 
-      <NumberField id="trip-kph" label={say(TF.appTripFlatKph)} value={settings.flatKph} step="0.5" min={15} max={40} onCommit={(v) => savePlan('flatKph', v ?? Number.NaN)} problem={problem('flatKph')} />
+      <NumberField id="trip-kph" lang={lang} label={say(TF.appTripFlatKph)} value={settings.flatKph} step="0.5" min={15} max={40} onCommit={(v) => savePlan('flatKph', v ?? Number.NaN)} problem={problem('flatKph')} />
       <p class="muted" role="status" data-plan-stops>{stopsSaid}</p>
 
       <Choice
@@ -277,7 +286,7 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
       />
       {problem('stay') ? <p class="field-problem" role="alert">{problem('stay')}</p> : null}
 
-      <NumberField id="trip-camp" label={say(TF.appTripCampWater)} value={settings.campWaterL} step="0.1" min={0} max={5} onCommit={(v) => save('campWaterL', v ?? Number.NaN)} problem={problem('campWaterL')} />
+      <NumberField id="trip-camp" lang={lang} label={say(TF.appTripCampWater)} value={settings.campWaterL} step="0.1" min={0} max={5} onCommit={(v) => save('campWaterL', v ?? Number.NaN)} problem={problem('campWaterL')} />
 
       {keepFreshOffered(services.env.weatherMode) ? (
         <div class="field with-info">

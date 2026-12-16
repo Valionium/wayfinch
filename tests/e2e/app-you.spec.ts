@@ -3,13 +3,16 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page, Request } from '@playwright/test';
-import { atPosition, goOffline, loadApp, preparedTrip, removeBuilds } from './helpers.ts';
+import { atPosition, goOffline, loadApp, preparedTrip, removeBuilds, withStore } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
+import type { StoreInPage } from './fixtures/store-page.ts';
 import { forecastBody, metaBody } from '../fixtures/openmeteo.ts';
 
 // A busy machine can be slow to draw a page from the worker's cache.
 test.use({ actionTimeout: 15_000 });
 expect.configure({ timeout: 15_000 });
+
+declare const __store: StoreInPage;
 
 let app: LoadedApp | undefined;
 test.afterEach(async () => { await app?.close(); app = undefined; });
@@ -100,6 +103,42 @@ test('[YOU-RIDER] You opens as its own screen with the rider, water, learning, b
   // The tyre tool starts from it.
   await page.goto(`${app.origin}/#/tools/tyre`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByText('82 kg').first()).toBeVisible();
+});
+
+test('[YOU-RIDER-DE] German rider and water fields keep decimal values offline after a reload', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/#/you' });
+  await expect(page.getByRole('heading', { name: 'Fahrprofil' })).toBeVisible();
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await withStore(page);
+  await goOffline(page);
+  const weight = page.getByLabel('Dein Gewicht (kg)');
+  const speed = page.getByLabel('Tempo in der Ebene (km/h)');
+  const capacity = page.getByLabel('Fassungsvermögen (L)');
+  const profile = () => page.evaluate(() => __store.readProfile());
+  for (const [field, text] of [[weight, '74,5'], [speed, '21,5'], [capacity, '2,25']] as const) {
+    await expect(field).toHaveAttribute('inputmode', 'decimal');
+    await field.fill(text);
+    await field.blur();
+  }
+  await expect.poll(profile).toMatchObject({ weightKg: 74.5, capacityL: 2.25 });
+  await expect.poll(() => page.evaluate(() => __store.readSettings())).toMatchObject({ flatKph: 21.5 });
+  await capacity.fill('2,,5');
+  await capacity.blur();
+  await expect(page.getByRole('alert')).toHaveText('Der Wasservorrat muss zwischen 0 und 20 l liegen.');
+  await expect(capacity).toHaveValue('2,25');
+  await expect.poll(profile).toMatchObject({ capacityL: 2.25 });
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(weight).toHaveValue('74,5');
+  await expect(speed).toHaveValue('21,5');
+  await expect(capacity).toHaveValue('2,25');
+  await page.getByRole('button', { name: 'Hilfe zum Fahrprofil' }).click();
+  await expect(page.getByRole('dialog')).toContainText('75 kg');
+  await page.getByRole('button', { name: 'Schließen' }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test('[YOU-EXPORT-UI] Export downloads a JSON file named by the day, with rider details and the saved bike', async ({ page }) => {

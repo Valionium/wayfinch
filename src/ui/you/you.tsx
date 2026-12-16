@@ -10,7 +10,7 @@ import { onChanged } from '../../store/changed.ts';
 import { Card } from '../card.tsx';
 import { useFollowing } from '../follow.ts';
 import { InfoHelp } from '../info-help.tsx';
-import { LANGUAGE_KEY, language, useGermanTripText } from '../language.ts';
+import { fillText, LANGUAGE_KEY, language, useGermanTripText } from '../language.ts';
 import { LegalLinks } from '../legal/links.tsx';
 import { screenSignal } from '../nav.ts';
 import { focusSection } from '../section-focus.ts';
@@ -105,18 +105,20 @@ export function YouScreen({ services }: { services: YouServices }) {
     try { history.replaceState({ ...state, wfAt: null }, ''); } catch { /* the mark stays: the next return lands there too */ }
   }, [loaded]);
 
-  if (snap === null) return <p class="muted" aria-busy="true">{Y.youLoading}</p>;
+  const say = german?.say ?? fillText;
+  const lang = german ? 'de' : 'en';
+  if (snap === null) return <p class="muted" lang={lang} aria-busy="true">{say(Y.youLoading)}</p>;
   return (
     <div data-you-loaded>
-      {snap.available ? null : <p class="notice" role="status">{Y.youUnavailable}</p>}
-      <nav class="you-sections" aria-label={Y.youSections}>
+      {snap.available ? null : <p class="notice" role="status" lang={lang}>{say(Y.youUnavailable)}</p>}
+      <nav class="you-sections" lang={lang} aria-label={say(Y.youSections)}>
         {sections.map(([key, title]) => (
-          <button key={key} type="button" class="btn" lang={key === 'export-import' && german ? 'de' : undefined} onClick={() => focusSection(`.card:has([data-${key}]) > h2`)}>{key === 'export-import' && german ? german.say(title) : title}</button>
+          <button key={key} type="button" class="btn" lang={key === 'you-settings' ? 'en' : undefined} onClick={() => focusSection(`.card:has([data-${key}]) > h2`)}>{say(title)}</button>
         ))}
       </nav>
       <div>
         <BikesCards key={themeChoice.value} />
-        <RiderCards services={services} snap={snap} reload={reload} />
+        <RiderCards services={services} snap={snap} reload={reload} translate={german?.say} lang={lang} />
         <LearnCard services={services} snap={snap} reload={reload} />
       </div>
       <div>
