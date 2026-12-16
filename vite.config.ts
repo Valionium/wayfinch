@@ -45,11 +45,11 @@ export default defineConfig({
           groups: [
             { name: 'shell', tags: ['$initial'] },
             // The tools share the bike picker and its hints. Bundle their small modules together to avoid separate downloads.
-            { name: 'bike-picker', test: /[/\\](?:ui[/\\](?:tools[/\\]bike-(?:choice|line|link)|bike[/\\](?:fit-line|hint-seen))|tools[/\\]tyre[/\\]choice|core[/\\]wording[/\\]en-(?:care-link|tools))\.tsx?$/ },
+            { name: 'bike-picker', test: /[/\\](?:ui[/\\](?:tools[/\\]bike-(?:choice|line|link)|trip[/\\]colour-dots|bike[/\\](?:fit-line|hint-seen))|tools[/\\]tyre[/\\]choice|core[/\\]wording[/\\]en-(?:care-link|tools))\.tsx?$/ },
             // The tab heading and page-return listeners both follow the shared theme after the shell renders.
-            { name: 'tab-top', test: /[/\\]ui[/\\](?:tab-top\.tsx|page-return\.ts|theme-choice\.ts)$/ },
+            { name: 'tab-top', test: /[/\\]ui[/\\](?:tab-top\.tsx|page-return\.ts|theme-choice\.ts|moved-card\.tsx)$/ },
             // Preparation and route entry share Trip’s wording loader without loading each other’s controls.
-            { name: 'offline-progress', test: /[/\\]ui[/\\](?:trip[/\\](?:run\.tsx|gpx-words\.ts)|ahead[/\\]need-ready\.tsx|section-focus\.ts)$/ },
+            { name: 'offline-progress', test: /[/\\]ui[/\\](?:trip[/\\](?:run\.tsx|getready\.tsx|gpx-words\.ts)|ahead[/\\]need-ready\.tsx|section-focus\.ts)$/ },
             // Reading public holidays already loads the opening-hours parser. Keep those downloads together.
             { name: 'opening-hours', test: /[/\\]core[/\\]hours[/\\](?:spans|holidays)\.ts$/ },
             // Position, water and progress sharing are forms opened from the already visible En route controls.
