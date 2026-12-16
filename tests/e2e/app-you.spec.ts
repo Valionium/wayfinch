@@ -293,6 +293,10 @@ test('[YOU-DELETE-UI] after Delete now and a reload, no empty database comes bac
   await page.getByRole('button', { name: 'Delete Wayfinch data from this phone' }).click();
   await page.getByRole('button', { name: 'Delete now' }).click();
   await expect(page.getByText('Deleted from this phone.')).toBeVisible();
+  const notice = page.locator('[data-delete] .action-notice');
+  await expect(notice).toHaveAttribute('data-notice', 'Deleted from this phone.');
+  await expect(notice).toBeInViewport();
+  await expect(page).toHaveURL(/#\/you$/);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-you-loaded]')).toBeVisible();
   await page.waitForTimeout(1000);
