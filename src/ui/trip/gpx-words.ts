@@ -35,7 +35,7 @@ const germanDate = {
   short: new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }),
   date: new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', timeZone: 'UTC' }),
 };
-const germanNumber = new Intl.NumberFormat('de-DE').format;
+const germanNumber = new Intl.NumberFormat('de-DE');
 export const germanGpx = signal<{ words: RouteEntryWords; errors: GpxErrors; tripText: Translate } | null>(null);
 
 export function useGermanTrip() {
@@ -63,11 +63,6 @@ export async function loadGermanGpx(): Promise<void> {
     const forecastDay = (iso: string, near: boolean): string => (near ? germanDate.weekday : germanDate.short).format(new Date(iso));
     const shortDay = (iso: string): string => forecastDay(iso, false);
     const weather = weatherHeadline && germanWeatherHeadline(weatherHeadline);
-    const age = {
-      routeAgeMin: (minutes: number) => tripText('%1 min ago', minutes),
-      routeAgeHours: (hours: number) => tripText('%1 h ago', hours),
-      routeAgeDays: (days: number) => tripText('%1 days ago', days),
-    };
     germanGpx.value = { words: { ...englishGpx, ...translated }, errors, tripText };
     germanTripText.value = {
       say: tripText,
@@ -102,8 +97,10 @@ export async function loadGermanGpx(): Promise<void> {
         routeAccuracyUnknown: tripText(W.routeAccuracyUnknown),
         routeAccuracyApproximate: (shown) => tripText('%1, approximate', shown),
         routeAsOf: (time, age) => tripText('as of %1, %2', time, age),
-        ...age,
-      }, (km) => germanNumber(Number(showKm(km)))),
+        routeAgeMin: (minutes) => tripText('%1 min ago', minutes),
+        routeAgeHours: (hours) => tripText('%1 h ago', hours),
+        routeAgeDays: (days) => tripText('%1 days ago', days),
+      }, (km) => germanNumber.format(Number(showKm(km)))),
       finder: (text, ...values) => fillText(finder?.[text] ?? text, ...values),
       calendar: {
         day: (iso) => shortIsoDay(iso) ? shortDay(iso) : null,
@@ -116,7 +113,7 @@ export async function loadGermanGpx(): Promise<void> {
         },
       },
       saved: {
-        number: germanNumber,
+        number: (value) => germanNumber.format(value),
         mapDate: (source) => {
           const iso = source?.slice(0, 10) ?? '';
           return shortIsoDay(iso) ? germanDate.date.format(new Date(iso)) : null;
@@ -131,7 +128,9 @@ export async function loadGermanGpx(): Promise<void> {
           appTripNoWeather: tripText(W.appTripNoWeather),
           appTripFetched: (age) => tripText('fetched %1', age),
           appTripJustNow: tripText(W.appTripJustNow),
-          ...age,
+          routeAgeMin: (minutes) => tripText('%1 min ago', minutes),
+          routeAgeHours: (hours) => tripText('%1 h ago', hours),
+          routeAgeDays: (days) => tripText('%1 days ago', days),
         },
       },
       details: (pace, speed, stay, start, date, nights) => {
