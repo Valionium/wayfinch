@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { T } from '../../core/wording/en-tyre.ts';
 import { W } from '../../core/wording/en.ts';
+import { TK } from '../../core/wording/en-tyre-card.ts';
 import { TS } from '../../core/wording/en-tyre-screen.ts';
 import { TF } from '../../core/wording/en-tyre-labels.ts';
 import { TN } from '../../core/wording/en-tyre-notes.ts';
@@ -81,7 +82,7 @@ function Adjustment({ name, title, help, note, children }: {
 
 function SourceLine({ source, plan }: { source: Source; plan?: string }) {
   const { say } = tyreWords();
-  if (source === 'bike') return <>{say(W.tyreFromBike)}</>;
+  if (source === 'bike') return <>{say(TS.tyreFromBike)}</>;
   if (source === 'plan') return <>{plan ?? ''}</>;
   if (source === 'you') return <>{say(TQ.tyreFromYou)}</>;
   return null;
@@ -101,7 +102,7 @@ function Field({ label, source, plan, valueText, editor, onReset, id, resetLabel
           <span class="tyre-label" id={`${id}-label`}>{say(label)}</span>
           <span class="tyre-value">{say(valueText)}</span>
           <span class="muted"><SourceLine source={source} plan={plan} /></span>
-          <button type="button" class="btn" onClick={() => setEditing(true)} aria-describedby={`${id}-label`}>{say(W.tyreChange)}</button>
+          <button type="button" class="btn" onClick={() => setEditing(true)} aria-describedby={`${id}-label`}>{say(TS.tyreChange)}</button>
         </div>
       ) : (
         <>
@@ -159,7 +160,7 @@ function Choice<V extends string>({ id, label, value, options, onChange, source,
   const { say } = tyreWords();
   return (
     <fieldset class="tyre-choice" data-needed={needed}>
-      <legend id={`${id}-label`} class="tyre-label">{say(label)}{source === 'bike' ? <span class="muted"> · {say(W.tyreFromBike)}</span> : null}</legend>
+      <legend id={`${id}-label`} class="tyre-label">{say(label)}{source === 'bike' ? <span class="muted"> · {say(TS.tyreFromBike)}</span> : null}</legend>
       <div class="tyre-options">
         {options.map((o) => (
           <label key={o.value} class="tyre-option">
@@ -258,8 +259,8 @@ function MeasuredFields({ value, onCommit, onPending }: { onPending: Pending; va
   return (
     <>
       <p class="muted">{say(T.tyreMeasuredHelp)}</p>
-      <NumberInput onPending={onPending} id="tyre-mfront" label={W.tyreMeasuredFrontLabel} value={front} onCommit={(n) => commit(n, rear)} unit="kg" />
-      <NumberInput onPending={onPending} id="tyre-mrear" label={W.tyreMeasuredRearLabel} value={rear} onCommit={(n) => commit(front, n)} unit="kg" />
+      <NumberInput onPending={onPending} id="tyre-mfront" label={TS.tyreMeasuredFrontLabel} value={front} onCommit={(n) => commit(n, rear)} unit="kg" />
+      <NumberInput onPending={onPending} id="tyre-mrear" label={TS.tyreMeasuredRearLabel} value={rear} onCommit={(n) => commit(front, n)} unit="kg" />
     </>
   );
 }
@@ -442,7 +443,7 @@ export function TyreScreen({ services }: { services: TyreServices }) {
 
   const resetFor = (field: FieldName): string => {
     const f = fallback[field];
-    return f === 'bike' ? W.tyreBackToBike : f === 'plan' ? TF.tyreBackToPlan : f === 'you' ? TF.tyreBackToYou : TC.tyreClear;
+    return f === 'bike' ? TS.tyreBackToBike : f === 'plan' ? TF.tyreBackToPlan : f === 'you' ? TF.tyreBackToYou : TC.tyreClear;
   };
   const choiceValue = <T extends string>(field: FieldName, value: T | 'unset'): T | undefined => (src[field] === 'assumed' || value === 'unset' ? undefined : value);
   const notes = result?.warningItems ?? [];
@@ -463,9 +464,9 @@ export function TyreScreen({ services }: { services: TyreServices }) {
 
       <div class="tyre-picker" lang={lang}>
         <label class="tyre-input" for="tyre-bike">
-          <span class="visually-hidden">{say(W.tyreBikeLabel)}</span>
+          <span class="visually-hidden">{say(TK.tyreBikeLabel)}</span>
           <select id="tyre-bike" value={key} onChange={(e) => { const v = (e.currentTarget as HTMLSelectElement).value; touched.current = true; acted.current = true; setOffer(null); setGone(null); setPending({}); setSession(load(v)); noteBikeChoice(v === DEFAULT_KEY ? null : v, services.now(), services.storage); }}>
-            {host.bikes.filter((b) => saved.includes(b.id)).map((b) => <option key={b.id} value={b.id}>{b.name}{b.id === host.planBikeId ? say(W.tyreBikeInPlan) : ''}</option>)}
+            {host.bikes.filter((b) => saved.includes(b.id)).map((b) => <option key={b.id} value={b.id}>{b.name}{b.id === host.planBikeId ? say(TK.tyreBikeInPlan) : ''}</option>)}
             <option value={DEFAULT_KEY}>{say(saved.length ? T.tyreBikeWithout : TS.tyreBikeNone)}</option>
           </select>
         </label>
@@ -602,10 +603,10 @@ export function TyreScreen({ services }: { services: TyreServices }) {
       </Adjustment>
 
       <Adjustment name="rim" title={TS.tyreSectionRim}>
-        <Field id={bikeKey('wheel')} label={W.tyreWheelLabel} source={src.wheelBsdMm} valueText={WHEELS.find((w) => w.bsdMm === (v.wheelBsdMm))?.label ?? ''} resetLabel={resetFor('wheelBsdMm')} onReset={resetter('wheelBsdMm')}
+        <Field id={bikeKey('wheel')} label={TS.tyreWheelLabel} source={src.wheelBsdMm} valueText={WHEELS.find((w) => w.bsdMm === (v.wheelBsdMm))?.label ?? ''} resetLabel={resetFor('wheelBsdMm')} onReset={resetter('wheelBsdMm')}
           editor={
             <label class="tyre-input" for="tyre-wheel">
-              <span class="tyre-label">{say(W.tyreWheelLabel)}</span>
+              <span class="tyre-label">{say(TS.tyreWheelLabel)}</span>
               <select id="tyre-wheel" value={String(v.wheelBsdMm)} onChange={(e) => change({ wheelBsdMm: Number((e.currentTarget as HTMLSelectElement).value) })}>
                 {WHEELS.map((w) => <option key={w.bsdMm} value={String(w.bsdMm)}>{w.label}</option>)}
               </select>
@@ -623,18 +624,18 @@ export function TyreScreen({ services }: { services: TyreServices }) {
         </label>
       </Adjustment>
 
-      <Adjustment name="heat" title={W.tyreSectionHeat} help={T.tyreHeatIntro}
+      <Adjustment name="heat" title={TS.tyreSectionHeat} help={T.tyreHeatIntro}
         note={!v.heat ? <p class="notice">{say(TS.tyreHeatSkipped)}</p> : null}>
         <NumberInput onPending={onPending} key={`hp-${key}`} id="tyre-heat-pump" label={TS.tyreHeatPumpLabel} signed value={details.heat?.pumpC} onCommit={(n) => changeHeat({ pumpC: n })} unit="°C" />
         <NumberInput onPending={onPending} key={`hm-${key}`} id="tyre-heat-max" label={TS.tyreHeatMaxLabel} signed value={details.heat?.maxC} onCommit={(n) => changeHeat({ maxC: n })} unit="°C" />
         <NumberInput onPending={onPending} key={`hh-${key}`} id="tyre-heat-pumph" label={TN.tyrePumpHeightLabel} signed value={details.heat?.pumpHeightM} onCommit={(n) => changeHeat({ pumpHeightM: n })} unit="m" />
-        <NumberInput onPending={onPending} key={`hv-${key}`} id="tyre-heat-high" label={W.tyreHighestLabel} signed value={details.heat?.highestM} onCommit={(n) => changeHeat({ highestM: n })} unit="m" />
+        <NumberInput onPending={onPending} key={`hv-${key}`} id="tyre-heat-high" label={TS.tyreHighestLabel} signed value={details.heat?.highestM} onCommit={(n) => changeHeat({ highestM: n })} unit="m" />
         {v.heat && showFigures && front && rear && !front.heat?.advise && !rear.heat?.advise ? <p class="muted">{say(TN.tyreHeatFits)}</p> : null}
       </Adjustment>
 
-      <Adjustment name="measured" title={W.tyreSectionMeasured} help={T.tyreCaliperHelp}>
+      <Adjustment name="measured" title={TS.tyreSectionMeasured} help={T.tyreCaliperHelp}>
         <MeasuredFields onPending={onPending} key={`m-${key}`} value={details.measured} onCommit={(m) => change({ measured: m })} />
-        <NumberInput onPending={onPending} key={`cf-${key}`} id="tyre-cfront" label={W.tyreCaliperFrontLabel} value={details.caliperFrontMm ?? undefined} onCommit={(n) => change({ caliperFrontMm: n ?? null })} unit="mm" />
+        <NumberInput onPending={onPending} key={`cf-${key}`} id="tyre-cfront" label={TS.tyreCaliperFrontLabel} value={details.caliperFrontMm ?? undefined} onCommit={(n) => change({ caliperFrontMm: n ?? null })} unit="mm" />
         <NumberInput onPending={onPending} key={`cr-${key}`} id="tyre-crear" label={TF.tyreCaliperRearLabel} value={details.caliperRearMm ?? undefined} onCommit={(n) => change({ caliperRearMm: n ?? null })} unit="mm" />
       </Adjustment>
 

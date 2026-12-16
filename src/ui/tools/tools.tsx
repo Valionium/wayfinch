@@ -143,7 +143,7 @@ function ToolsCards({ services }: { services: TyreServices }) {
       <BagCard services={services} chosen={chosen} copy={bagCopy} line={packed}>
         <BikeLine services={services} tick={tick} words={words} none={source.bike ? null : (
           <p class="bike-line" data-hint-line>
-            <span>{say(W.tyreBikeLabel)}: {say(HN.hintToolsTypical)}</span>
+            <span>{say(TK.tyreBikeLabel)}: {say(HN.hintToolsTypical)}</span>
             <a href={bikeDetailsHref('new', 'tools')}>{say(HN.hintToolsAdd)}</a>
           </p>
         )} />
@@ -155,7 +155,7 @@ function ToolsCards({ services }: { services: TyreServices }) {
           title: TK.tyreCardTitle, href: '#/tools/tyre', icon: 'pressure',
           line: last ? (german
             ? say('front %1 · rear %2 bar', pressure(last.frontBar), pressure(last.rearBar))
-            : TK.tyreCardLast(pressure(last.frontBar), pressure(last.rearBar))) : say(W.tyreCardNone),
+            : TK.tyreCardLast(pressure(last.frontBar), pressure(last.rearBar))) : say(TK.tyreCardNone),
           bike: last?.bike ? (german ? say('For %1', last.bike) : TK.tyreCardBike(last.bike)) : undefined,
         },
         { title: CL.careCardTitle, href: '#/tools/care', icon: 'care', line: say(TL.toolsCare) },
