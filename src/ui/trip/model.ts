@@ -2,11 +2,11 @@
 // model's, the leave-by time comes from the engines through the services, and the words are the wording file's.
 import { addDaysIso } from '../../core/answers/time.ts';
 import { sampleGrid } from '../../core/route/grid.ts';
-import { planStages, shownAscentM } from '../../core/route/stages.ts';
+import { planStages } from '../../core/route/stages.ts';
 import type { Pace } from '../../core/route/stages.ts';
 import type { Route, Trip } from '../../core/types.ts';
 import { shortIsoDay, shortMapDate, showKm, W } from '../../core/wording/en.ts';
-import type { TRIP_SUMMARY_WORDS } from '../../core/wording/en-trip-summary.ts';
+
 import type { AgeWords, TripCalendar } from '../language.ts';
 
 /** 1214 as "1,214". */
@@ -72,39 +72,6 @@ export const lineKey = (route: Route): string => {
 };
 
 export const PROFILE_BOX = { w: PROFILE_W, h: PROFILE_H };
-
-export type Summary = {
-  name: string; distance: string; climbing: string; profile: Profile | null;
-  stages: { text: string; detail: string }[]; note: string | null;
-};
-
-const hoursText = (h: number): string => (Math.round(h * 10) / 10).toFixed(1);
-
-/**
- * The summary of §3.3. The days are the stored ones, which are what Ahead, the forecast grid and the leave-by time read: Trip
- * works out no days of its own. Changing pace, speed or nights makes the engine plan them again and stores them.
- */
-type SummaryWords = typeof TRIP_SUMMARY_WORDS;
-export function summaryOf(trip: Trip, o: { day1LeaveBy: string | null; words: SummaryWords; km?: typeof showKm }): Summary {
-  const { words, km = showKm } = o;
-  const { route } = trip;
-  const plan = route.stages;
-  const unknown = route.ascentM === null;
-  return {
-    name: route.name,
-    distance: words.appTripDistance(km(route.lengthKm)),
-    climbing: unknown ? words.appTripClimbingUnknown : words.appTripClimbing(thousands(route.ascentM!)),
-    profile: profileOf(route),
-    stages: plan.map((s) => {
-      const lead = words.appTripDayRow(s.day, km(s.endKm - s.startKm));
-      return {
-        text: s.day === 1 && o.day1LeaveBy ? `${lead} · ${words.appTripDayLeaveBy(o.day1LeaveBy)}` : lead,
-        detail: words.appTripDayDetail(hoursText(s.ridingHours), s.ascentM === null ? null : thousands(shownAscentM(s.ascentM))),
-      };
-    }),
-    note: unknown ? words.appTripByDistance : null,
-  };
-}
 
 const DAY_MS = 86_400_000;
 

@@ -15,7 +15,7 @@ import { announceHere } from '../../store/changed.ts';
 import { preparedStore } from '../../store/prepared.ts';
 import { readWeatherState } from '../../store/weather.ts';
 import { showKm, W } from '../../core/wording/en.ts';
-import { TRIP_SUMMARY_WORDS } from '../../core/wording/en-trip-summary.ts';
+
 import { TR } from '../../core/wording/en-trip.ts';
 import { BD } from '../../core/wording/en-beds.ts';
 import { TF } from '../../core/wording/en-trip-fields.ts';
@@ -29,7 +29,9 @@ import type { Translate } from '../language.ts';
 import { lazy } from '../lazy.tsx';
 import { OsmCredit } from './credit.tsx';
 import { useGermanTrip } from './gpx-words.ts';
-import { PROFILE_BOX, packDate, profileY, summaryOf } from './model.ts';
+import { PROFILE_BOX, packDate, profileY } from './model.ts';
+import { summaryOf } from './summary-model.ts';
+import { TRIP_SUMMARY_WORDS } from '../../core/wording/en-trip-summary.ts';
 import { runningSignal } from './run-state.ts';
 import type { TripServices, TripSnapshot } from './services.ts';
 
@@ -159,7 +161,7 @@ export function dayEndWords(
   const km = kmOf(s.endKm - s.startKm);
   if (stop.placeId !== null && stop.name) {
     // Day 1's leave-by time, when there is one, stays after the stop's name.
-    const rest = text.slice(say(TRIP_SUMMARY_WORDS.appTripDayRow('%1', '%2'), s.day, km).length);
+    const rest = text.slice(say(TRIP_SUMMARY_WORDS.appTripDayRow, s.day, km).length);
     const below = stop.closed ? say(BD.appTripStopClosed) : stop.was ? say(BD.appTripStopGone('%1'), stop.was)
       : stop.town ? say(BD.appTripStopBy('%1'), stop.town) : null;
     return { text: `${say(BD.appTripDayTo('%1', '%2', '%3'), s.day, km, stop.name)}${rest}`, below };
@@ -287,15 +289,7 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
     return () => { alive = false; };
   }, [key, beds]);
   if (!trip) return null;
-  const s = summaryOf(trip, { day1LeaveBy: snap.day1LeaveBy, km, words: german ? {
-    appTripClimbingUnknown: say(TRIP_SUMMARY_WORDS.appTripClimbingUnknown),
-    appTripClimbing: (up) => say(TRIP_SUMMARY_WORDS.appTripClimbing('%1'), up.replaceAll(',', '.')),
-    appTripDayDetail: (hours, up) => say(TRIP_SUMMARY_WORDS.appTripDayDetail('%1', up === null ? null : '%2'), hours.replace('.', ','), up?.replaceAll(',', '.') ?? ''),
-    appTripDayLeaveBy: (time) => say(TRIP_SUMMARY_WORDS.appTripDayLeaveBy('%1'), time.startsWith('about ') ? say('about %1', time.slice(6)) : time),
-    appTripDayRow: (day, length) => say(TRIP_SUMMARY_WORDS.appTripDayRow('%1', '%2'), day, length),
-    appTripByDistance: say(TRIP_SUMMARY_WORDS.appTripByDistance),
-    appTripDistance: TRIP_SUMMARY_WORDS.appTripDistance,
-  } : TRIP_SUMMARY_WORDS });
+  const s = summaryOf(trip, { day1LeaveBy: snap.day1LeaveBy, km, say, lang: german ? 'de' : 'en' });
   const missingHeights = trip.route.ascentM === null;
   return (
     <Card title={say(TF.appTripSummaryTitle)} lang={german ? 'de' : undefined}>

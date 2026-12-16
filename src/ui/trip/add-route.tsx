@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { GPX_MAX_BYTES, GpxError } from '../../core/route/gpx.ts';
 import type { Route } from '../../core/types.ts';
 import { showKm, W } from '../../core/wording/en.ts';
-import { TRIP_SUMMARY_WORDS } from '../../core/wording/en-trip-summary.ts';
 import { AB } from '../../core/wording/en-plan.ts';
 import type { FoundPlace } from '../../data/routing.ts';
 import { listSavedRoutes, readSavedRoute } from '../../store/saved-routes.ts';
@@ -176,7 +175,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
                 {saved.map(({ id, name, lengthKm }) => <li key={id}>
                   <button type="button" class="btn hit" disabled={busy} onClick={() => void openSaved(id)}>
                     <span class="hit-name">{name}</span>
-                    <span class="hit-line">{TRIP_SUMMARY_WORDS.appTripDistance(showKm(lengthKm))}</span>
+                    <span class="hit-line">{W.appTripDistance(showKm(lengthKm))}</span>
                   </button>
                 </li>)}
               </ul>)}
