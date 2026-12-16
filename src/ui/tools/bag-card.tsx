@@ -7,7 +7,6 @@ import { W } from '../../core/wording/en.ts';
 import type { TyreServices } from '../../tools/tyre/services.ts';
 import { BikeDrawing } from '../bike/drawing.tsx';
 import { bikeSource } from '../bike/live.ts';
-import { savedDay } from '../saved-day.ts';
 import './tools.css';
 
 /**
@@ -17,16 +16,15 @@ import './tools.css';
  * bike", the grey standard bike, with the bike line saying so (owner, 7 Nov 2026). `line`, from the full Tools screen, also counts the bottles in the
  * plan's cages (the owner's ruling of 14 Nov 2026, sweep #26); while that screen loads, the line counts the bags only.
  */
-export function BagCard({ services, chosen, line, copy, children }: {
+export function BagCard({ services, chosen, line, saved, copy, children }: {
   services: TyreServices;
   chosen?: BikeRecord | null | undefined;
   line?: string | undefined;
-  copy?: { title: string; open: string; saved: string | null } | undefined;
+  saved?: string | null;
+  copy?: { title: string; open: string } | undefined;
   children?: ComponentChildren;
 }) {
   const sum = services.host().summary;
-  const date = sum && !copy ? savedDay(sum.at) : null;
-  const saved = copy?.saved ?? (date ? W.tyreBagCardAge(date) : null);
   const title = copy?.title ?? W.tyreBagCardTitle;
   const bike = bikeSource.value;
   return (
