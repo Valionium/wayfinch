@@ -116,11 +116,11 @@ function titleOf(f: LeaveFacts, ride: DayRide, r: LeaveBy, sun: SunTimes): Pick<
     if (r.binding === 'daylight') return { title: [`${W.leavebyTomorrow}: ${W.leavebyLeaveByLower(about)}`, ...parts].join(' · '), detail: [] };
   }
   parts.push(reasonOf(f, ride, r));
-  const lead = ride.phase === 'before-trip' ? `${W.leavebyDayOne(shortDay(ride.departure, startTz))}: ${W.leavebyLeaveByLower(about)}`
+  const beforeTrip = ride.phase === 'before-trip';
+  const lead = beforeTrip ? `${W.leavebyDayOne(shortDay(ride.departure, startTz))}: ${W.leavebyLeaveByLower(about)}`
     : ride.phase === 'after-ride' ? (early ? `${W.leavebyTomorrowDated(shortDay(ride.departure, startTz))}: ${W.leavebyLeaveByLower(about)}` : `${W.leavebyTomorrow}: ${W.leavebyLeaveByLower(about)}`)
       : W.leavebyLeaveBy(about);
-  const beforeTrip = ride.phase === 'before-trip';
-  const localizedTitle = parts.length === 1 && r.binding === 'daylight' && ride.phase !== 'after-ride' && sun.sunset
+  const localizedTitle = parts.length === 1 && r.binding === 'daylight' && sun.sunset
     ? [beforeTrip ? 'daylight departure day one' : 'daylight departure', formatHm(shown, startTz), Number(km), formatHm(sun.sunset, stopTz), beforeTrip ? new Date(ride.date) : ''] as const
     : undefined;
   return { title: `${[lead, ...parts].join(' · ')}.`, detail: [], localizedTitle };

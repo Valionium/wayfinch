@@ -59,9 +59,9 @@ export async function loadGermanGpx(): Promise<void> {
     }));
     const lookup = (text: string): string | undefined => data?.[text] ?? tools?.[text] ?? status?.[text] ?? overview?.[text] ?? details?.[text] ?? preparation?.[text];
     const tripText: Translate = (text, ...values) => fillText(lookup(text) ?? text, ...values);
-    const number = (value: string): string => value.replace('.', ',');
+    const number = (value: string | number): string => String(value).replace('.', ',');
     const forecastDay = (iso: string, near: boolean): string => (near ? germanDate.weekday : germanDate.short).format(new Date(iso));
-    const weather = weatherHeadline ? germanWeatherHeadline(weatherHeadline) : undefined;
+    const weather = weatherHeadline && germanWeatherHeadline(weatherHeadline);
     germanGpx.value = { words: { ...englishGpx, ...translated }, errors, tripText };
     germanTripText.value = {
       say: tripText,
@@ -73,7 +73,7 @@ export async function loadGermanGpx(): Promise<void> {
         const [template, ...values] = answer.localizedTitle ?? [answer.title];
         const text = lookup(template);
         return text && fillText(text, ...values.map((value) =>
-          typeof value === 'string' ? value : typeof value === 'number' ? number(String(value)) : germanDate.short.format(value)));
+          value instanceof Date ? germanDate.short.format(value) : typeof value === 'number' ? number(value) : value));
       },
       tyre: (text, ...values) => fillText(tyre?.[text] ?? text, ...values),
       care: (text, ...values) => fillText(care?.[text] ?? tools?.[text] ?? text, ...values),
