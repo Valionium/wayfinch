@@ -4,13 +4,15 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Y } from '../../core/wording/en-you.ts';
 import { W } from '../../core/wording/en.ts';
+import { keepFreshLabel } from '../../core/wording/en-trip-fields.ts';
 import { TR } from '../../core/wording/en-trip.ts';
 import { keepFreshOffered } from '../../data/refresh.ts';
 import { onChanged } from '../../store/changed.ts';
 import { Card } from '../card.tsx';
 import { useFollowing } from '../follow.ts';
 import { InfoHelp } from '../info-help.tsx';
-import { LANGUAGE_KEY, language } from '../language.ts';
+import { fillText, LANGUAGE_KEY, language, useGermanTripText } from '../language.ts';
+import type { AppLanguage, Translate } from '../language.ts';
 import { LegalLinks } from '../legal/links.tsx';
 import { screenSignal } from '../nav.ts';
 import { focusSection } from '../section-focus.ts';
@@ -28,7 +30,7 @@ import './you.css';
 function LanguageChoice() {
   return (
     <label class="field" lang={language.value}>
-      <span>{language.value === 'de' ? 'Sprache für den GPX-Import' : 'Language for GPX import'}</span>
+      <span>{language.value === 'de' ? 'Sprache für Tourplanung' : 'Language for trip planning'}</span>
       <select value={language.value} onChange={(e) => {
         language.value = e.currentTarget.value === 'de' ? 'de' : 'en';
         try { localStorage.setItem(LANGUAGE_KEY, language.value); } catch { /* use it for this visit */ }
@@ -40,7 +42,9 @@ function LanguageChoice() {
   );
 }
 
-function SettingsCard({ services, snap, reload }: { services: YouServices; snap: YouSnapshot; reload: () => Promise<void> }) {
+function SettingsCard({ services, snap, reload, say, lang }: {
+  services: YouServices; snap: YouSnapshot; reload: () => Promise<void>; say: Translate; lang: AppLanguage;
+}) {
   const { settings } = snap;
   const [fresh, setFresh] = useFollowing(settings.keepFresh);
   const [problem, setProblem] = useState<string | null>(null);
@@ -53,26 +57,26 @@ function SettingsCard({ services, snap, reload }: { services: YouServices; snap:
     return result.ok;
   };
   return (
-    <Card title={Y.youSettingsTitle}>
+    <Card lang={lang} title={say(Y.youSettingsTitle)}>
       <div data-you-settings>
         <LanguageChoice />
         <Choice
-          name="theme" legend={Y.youThemeLegend} value={themeChoice.value} onPick={(v) => save('theme', v)}
-          options={[['auto', Y.youThemeAuto], ['light', Y.youThemeLight], ['dark', Y.youThemeDark]]}
+          name="theme" legend={say(Y.youThemeLegend)} value={themeChoice.value} onPick={(v) => save('theme', v)}
+          options={[['auto', say(Y.youThemeAuto)], ['light', say(Y.youThemeLight)], ['dark', say(Y.youThemeDark)]]}
         />
         {keepFreshOffered(services.weatherMode) ? (
           <div class="field">
             <div class="with-info">
               <label class="choice-option">
                 <input type="checkbox" name="keep-fresh" checked={fresh} onChange={async (e) => { const on = e.currentTarget.checked; setFresh(on); if (!(await save('keepFresh', on))) setFresh(settings.keepFresh); }} />
-                <span>{W.weatherKeepFresh}</span>
+                <span>{say(keepFreshLabel)}</span>
               </label>
-              <InfoHelp title={W.weatherKeepFresh}>{TR.appTripKeepFreshWhy}</InfoHelp>
+              <InfoHelp title={say(keepFreshLabel)} closeLabel={say(W.appAheadClose)}>{say(TR.appTripKeepFreshWhy)}</InfoHelp>
             </div>
           </div>
         ) : null}
-        {problem ? <p class="field-problem" role="alert">{problem}</p> : null}
-        {typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent) ? <p class="muted" data-you-install>{Y.youInstallAndroid}</p> : null}
+        {problem ? <p class="field-problem" role="alert">{say(problem)}</p> : null}
+        {typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent) ? <p class="muted" data-you-install>{say(Y.youInstallAndroid)}</p> : null}
       </div>
     </Card>
   );
@@ -83,6 +87,7 @@ const sections = [
 ] as const;
 
 export function YouScreen({ services }: { services: YouServices }) {
+  const german = useGermanTripText();
   const [snap, setSnap] = useState<YouSnapshot | null>(null);
   const reload = useCallback(async (): Promise<void> => { setSnap(await services.load()); }, [services]);
   useEffect(() => {
@@ -104,23 +109,25 @@ export function YouScreen({ services }: { services: YouServices }) {
     try { history.replaceState({ ...state, wfAt: null }, ''); } catch { /* the mark stays: the next return lands there too */ }
   }, [loaded]);
 
-  if (snap === null) return <p class="muted" aria-busy="true">{Y.youLoading}</p>;
+  const say = german?.say ?? fillText;
+  const lang = german ? 'de' : 'en';
+  if (snap === null) return <p class="muted" lang={lang} aria-busy="true">{say(Y.youLoading)}</p>;
   return (
     <div data-you-loaded>
-      {snap.available ? null : <p class="notice" role="status">{Y.youUnavailable}</p>}
-      <nav class="you-sections" aria-label={Y.youSections}>
+      {snap.available ? null : <p class="notice" role="status" lang={lang}>{say(Y.youUnavailable)}</p>}
+      <nav class="you-sections" lang={lang} aria-label={say(Y.youSections)}>
         {sections.map(([key, title]) => (
-          <button key={key} type="button" class="btn" onClick={() => focusSection(`.card:has([data-${key}]) > h2`)}>{title}</button>
+          <button key={key} type="button" class="btn" onClick={() => focusSection(`.card:has([data-${key}]) > h2`)}>{say(title)}</button>
         ))}
       </nav>
       <div>
-        <BikesCards key={themeChoice.value} />
-        <RiderCards services={services} snap={snap} reload={reload} />
-        <LearnCard services={services} snap={snap} reload={reload} />
+        <BikesCards key={themeChoice.value} say={say} lang={lang} />
+        <RiderCards services={services} snap={snap} reload={reload} translate={german?.say} lang={lang} />
+        <LearnCard services={services} snap={snap} reload={reload} say={say} lang={lang} />
       </div>
       <div>
-        <SettingsCard services={services} snap={snap} reload={reload} />
-        <DataCard services={services} reload={reload} />
+        <SettingsCard services={services} snap={snap} reload={reload} say={say} lang={lang} />
+        <DataCard services={services} reload={reload} german={german} pending={services.pendingBagDelete()} />
         <LegalLinks />
       </div>
     </div>

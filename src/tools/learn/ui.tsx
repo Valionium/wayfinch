@@ -3,14 +3,16 @@
 // what it connects to, and every part as a button by group: the keyboard and screen-reader way in. Its own chunk, loaded from the Tools
 // chunk; it reads the bag planner's bikes and the tools' bike choice, and writes nothing.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { fillText, language } from '../../ui/language.ts';
+import type { AppLanguage, LocalizedWords, Translate } from '../../ui/language.ts';
 import { bikeArt } from '../../core/bike/art.ts';
 import { normaliseBike } from '../../core/bike/normalise.ts';
 import type { BikeRecord } from '../../core/bike/normalise.ts';
 import { resolveBikeSpec } from '../../core/bike/spec.ts';
 import { GROUPS, groupOf, KINDS, kindBike, LEARN_PARTS, linksOf, ownBike, partsOf, stepLine, stepOf, stepParts, stepsOf, tagOf } from '../../core/parts/learn.ts';
-import type { LearnBike, LearnGroup, LearnId, LearnKind } from '../../core/parts/learn.ts';
+import type { LearnBike, LearnGroup, LearnId, LearnKind, StepLine } from '../../core/parts/learn.ts';
 import type { WorkTopic } from '../../core/parts/works.ts';
-import { GROUP_NAMES, KIND_NAMES, LN, nameOf, STEP_LINES, STEP_NAMES, tagWords } from '../../core/wording/en-learn.ts';
+import { GROUP_NAMES, KIND_NAMES, LN, nameOf, STEP_NAMES, tagWords } from '../../core/wording/en-learn.ts';
 import { themeChoice } from '../../ui/theme-apply.ts';
 import { bikeDetailsHref } from '../../ui/bike/link.ts';
 import { InfoHelp } from '../../ui/info-help.tsx';
@@ -55,64 +57,81 @@ type Shown = 'own' | LearnKind;
 type Mode = 'explore' | 'build' | 'works';
 const MODES: readonly Mode[] = ['explore', 'build', 'works'];
 const MODE_NAMES: Readonly<Record<Mode, string>> = { explore: LN.explore, build: LN.build, works: LN.works };
+const PART_LESSON: Partial<Record<LearnId, WorkTopic>> = {
+  'bottom-bracket': 'cranks', pedal: 'cranks', crank: 'cranks', motor: 'cranks',
+  chain: 'chain', belt: 'chain', chainring: 'chain',
+  cassette: 'gears', derailleur: 'gears', 'front-derailleur': 'gears', 'hub-gears': 'gears', shifter: 'gears', 'gear-cable': 'gears',
+  'brake-lever': 'brakes', 'brake-cable': 'brakes', caliper: 'brakes', disc: 'brakes', pads: 'brakes', 'rim-brake': 'brakes',
+  tyre: 'pressure', rim: 'pressure', tube: 'pressure', valve: 'pressure', 'tubeless-valve': 'pressure',
+};
 
 // How it works (design of 14 Nov 2026, "How a bike works"): its topics and words are a chunk of their own, loaded on the first press.
 type WorksChunk = typeof import('./works.tsx');
 let worksChunk: WorksChunk | undefined;
 
 // Like the parts guide, descriptions are precached separately. A failed request never blocks the drawing.
-const WORDS = Object.values(import.meta.glob('../../core/wording/en-learn-parts.json', { query: '?url', import: 'default', eager: true }))[0]!;
+const files = import.meta.glob('../../core/wording/{en-learn-parts,de-learn}.json', { query: '?url', import: 'default', eager: true });
+const WORDS = { en: files['../../core/wording/en-learn-parts.json']!, de: files['../../core/wording/de-learn.json']! };
 type Descriptions = Record<LearnId, string>;
-async function descriptions(): Promise<Descriptions | null> {
+type LessonData = { parts: Descriptions; build: Partial<Record<StepLine, string>>; words?: Record<string, string> };
+type LessonWords = LessonData & { lang: AppLanguage; say: Translate };
+
+async function descriptions(lang: AppLanguage): Promise<LessonWords | null> {
   try {
-    const response = await fetch(WORDS);
-    const data = response.ok ? await response.json() as Descriptions : null;
-    if (data && LEARN_PARTS.every(({ id }) => typeof data[id] === 'string')) return data;
-  } catch { /* The drawing and the list still work. */ }
-  return null;
+    const response = await fetch(WORDS[lang]);
+    if (!response.ok) return null;
+    const { parts, build, words } = await response.json() as LessonData;
+    if (!parts || !LEARN_PARTS.every(({ id }) => typeof parts[id] === 'string')) return null;
+    if (!build || Object.values(build).some((line) => typeof line !== 'string' || !line.trim()) || (lang === 'de' && !words)) return null;
+    return { lang, parts, build, say: (text, ...values) => fillText(words?.[text] ?? text, ...values) };
+  } catch { return null; }
 }
 
-function PartList({ parts, now, onPick }: {
-  parts: readonly LearnId[]; now: LearnId | null; onPick: (id: LearnId, button: HTMLButtonElement) => void;
+const partsCount = (say: Translate, n: number) => say(n === 1 ? '1 part' : '%1 parts', n);
+const buildHeading = (say: Translate, n: number, count: number, step: keyof typeof STEP_NAMES) =>
+  say('Step %1 of %2: %3', n, count, say(STEP_NAMES[step]));
+
+function PartList({ parts, now, onPick, say }: {
+  parts: readonly LearnId[]; now: LearnId | null; onPick: (id: LearnId, button: HTMLButtonElement) => void; say: Translate;
 }) {
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<LearnGroup[]>([]);
   const search = useRef<HTMLInputElement>(null);
-  const plain = (s: string) => s.toLowerCase().replace(/[-\s]+/g, '');
+  const plain = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[-\s\p{M}]+/gu, '');
   const term = plain(query);
   const groups = GROUPS.map((g) => ({
     g, ids: parts.filter((id) => groupOf(stepOf(id)) === g &&
-      [nameOf(id), id, GROUP_NAMES[g]].some((s) => plain(s).includes(term))),
+      [say(nameOf(id)), nameOf(id), id, say(GROUP_NAMES[g])].some((s) => plain(s).includes(term))),
   })).filter(({ ids }) => ids.length);
   const all = groups.every(({ g }) => expanded.includes(g));
   const total = groups.reduce((n, group) => n + group.ids.length, 0);
   return (
     <section class="bl-list" aria-labelledby="bl-list-title">
-      <h3 id="bl-list-title" class="visually-hidden">{LN.list}</h3>
+      <h3 id="bl-list-title" class="visually-hidden">{say(LN.list)}</h3>
       <div class="bl-search">
-        <input ref={search} type="search" class="bl-find" aria-label={LN.find} placeholder={LN.find} autoComplete="off"
+        <input ref={search} type="search" class="bl-find" aria-label={say(LN.find)} placeholder={say(LN.find)} autoComplete="off"
           value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
         {query ? (
-          <button type="button" onClick={() => { setQuery(''); search.current?.focus(); }}>{LN.clear}</button>
+          <button type="button" onClick={() => { setQuery(''); search.current?.focus(); }}>{say(LN.clear)}</button>
         ) : (
-          <button type="button" onClick={() => setExpanded(all ? [] : [...GROUPS])}>{all ? LN.collapse : LN.expand}</button>
+          <button type="button" onClick={() => setExpanded(all ? [] : [...GROUPS])}>{say(all ? LN.collapse : LN.expand)}</button>
         )}
       </div>
-      <div role="status" class={term ? 'bl-results' : 'visually-hidden'}>{total ? LN.results(total) : LN.none}</div>
+      <div role="status" class={term ? 'bl-results' : 'visually-hidden'}>{total ? partsCount(say, total) : say(LN.none)}</div>
       <div class="bl-groups">
         {groups.map(({ g, ids }) => {
           const open = !!term || expanded.includes(g);
           return (
             <section key={g} class="bl-group" data-group={g} aria-labelledby={`bl-group-${g}`}>
-              <h4 id={`bl-group-${g}`}>{term ? GROUP_NAMES[g] : (
+              <h4 id={`bl-group-${g}`}>{term ? say(GROUP_NAMES[g]) : (
                 <button type="button" aria-expanded={open} aria-controls={`bl-parts-${g}`}
                   onClick={() => setExpanded(open ? expanded.filter((k) => k !== g) : [...expanded, g])}>
-                  {GROUP_NAMES[g]} <span>{LN.results(ids.length)}</span>
+                  {say(GROUP_NAMES[g])} <span>{partsCount(say, ids.length)}</span>
                 </button>
               )}</h4>
               <ul id={`bl-parts-${g}`} class="bl-parts" hidden={!open}>
                 {ids.map((p) => (
-                  <li key={p}><button type="button" class="btn bl-part" data-part={p} aria-pressed={p === now} onClick={(e) => onPick(p, e.currentTarget)}>{nameOf(p)}</button></li>
+                  <li key={p}><button type="button" class="btn bl-part" data-part={p} aria-pressed={p === now} onClick={(e) => onPick(p, e.currentTarget)}>{say(nameOf(p))}</button></li>
                 ))}
               </ul>
             </section>
@@ -153,16 +172,22 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
 
   const parts = partsOf(bike);
   const [picked, setPicked] = useState<LearnId | null>(null);
+  const [lessonPart, setLessonPart] = useState<LearnId | null>(null);
   const now = picked && parts.includes(picked) ? picked : null;
   const [said, setSaid] = useState('');
   const figure = useRef<HTMLDivElement>(null);
-  const [words, setWords] = useState<Descriptions | null>();
+  const wanted = language.value;
+  const [words, setWords] = useState<LessonWords | null>();
+  const lesson = words?.lang === wanted ? words : null;
+  const lang = lesson?.lang ?? 'en';
+  const say = lesson?.say ?? fillText;
+  const wording: LocalizedWords = { lang, say };
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    void descriptions().then((data) => { if (active) setWords(data); });
+    void descriptions(wanted).then((data) => { if (active) setWords(data); });
     return () => { active = false; };
-  }, [retry]);
+  }, [wanted, retry]);
   const from = useRef<HTMLButtonElement | null>(null);
   // A pick from "Connects to" replaces the buttons, the pressed one too: the focus goes to the part's name (review of PR 127, I5).
   const nameEl = useRef<HTMLHeadingElement>(null);
@@ -171,7 +196,8 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
   const pick = (id: LearnId, source?: HTMLButtonElement): void => {
     if (!toName.current) from.current = source ?? null;
     setPicked(id);
-    setSaid(words ? LN.said(nameOf(id), words[id].split(/(?<=\.)\s/)[0]!) : nameOf(id));
+    const partName = say(nameOf(id));
+    setSaid(lesson ? LN.said(partName, lesson.parts[id].split(/(?<=\.)\s/)[0]!) : partName);
     // Measure after the label and text have changed. Leave the focused button available to keyboard users.
     requestAnimationFrame(() => {
       if (source) figure.current?.querySelector('.bl-figure')?.scrollIntoView({ block: 'nearest' });
@@ -209,20 +235,27 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
   useEffect(() => {
     if (!works || wk) return undefined;
     let alive = true;
-    import('./works.tsx').then((m) => { worksChunk = m; if (alive) { setWk(m); setSaid(m.sayStep(bike, topic, wi)); } }, () => { if (alive) setWkFailed(true); });
+    import('./works.tsx').then((m) => {
+      worksChunk = m;
+      if (alive) setWk(m);
+      void m.loadLessons();
+    }, () => { if (alive) setWkFailed(true); });
     return () => { alive = false; };
   }, [works, wk, wkTry]);
-  const stepper = build ? { at: i, count: steps.length } : works && wk ? { at: wi, count: wCount } : null;
+  const stepCopy = works && wk ? wk.stepText(topic, wi) : null;
+  useEffect(() => { if (wk && stepCopy) setSaid(wk.sayStep(bike, topic, wi, wording)); }, [works, stepCopy, lang]);
+  const stepper = build ? { at: i, count: steps.length } : stepCopy ? { at: wi, count: wCount } : null;
   const modes = useRef<HTMLDivElement>(null);
+  const controlsReady = stepper !== null;
   // On short screens reveal the first step's controls, keeping the switch that opened it in view.
   useLayoutEffect(() => {
-    if (!stepper) return;
+    if (!controlsReady) return;
     const frame = requestAnimationFrame(() => {
       nextBtn.current?.scrollIntoView({ block: 'nearest' });
       modes.current?.scrollIntoView({ block: 'nearest' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [mode, wk]);
+  }, [mode, controlsReady]);
   // A turn that takes away the focused part button or link (it is not in the new step) hands the focus to Next, never to the page
   // (review of PR 157, I3; Build-up and How it works alike). In the same commit as the new step, so the focus is never seen on the page.
   const refocus = useRef(false);
@@ -239,21 +272,41 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
     setPicked(null);
     if (works && wk) {
       setWat(n);
-      setSaid(wk.sayStep(bike, topic, n));
+      setSaid(wk.sayStep(bike, topic, n, wording));
     } else {
       setAt(n);
-      setSaid(`${LN.step(n + 1, steps.length, STEP_NAMES[steps[n]!])}. ${STEP_LINES[stepLine(bike, steps[n]!)]}`);
+      const heading = buildHeading(say, n + 1, steps.length, steps[n]!);
+      const line = lesson?.build[stepLine(bike, steps[n]!)];
+      setSaid(line ? `${heading}. ${line}` : heading);
     }
     if (n === 0 && document.activeElement === backBtn.current) nextBtn.current?.focus();
     refocus.current = true;
   };
-  const onTopic = (t: WorkTopic): void => { setTopic(t); setWat(0); setPicked(null); if (wk) setSaid(wk.sayStep(bike, t, 0)); };
+  const onTopic = (t: WorkTopic): void => { setTopic(t); setWat(0); setPicked(null); if (wk) setSaid(wk.sayStep(bike, t, 0, wording)); };
+  const openPartLesson = (part: LearnId, topic: WorkTopic): void => {
+    setLessonPart(part);
+    onTopic(topic);
+    setMode('works');
+    modes.current?.querySelector<HTMLButtonElement>('[data-mode="works"]')?.focus();
+  };
+  const backToPart = (part: LearnId): void => {
+    setLessonPart(null);
+    setMode('explore');
+    if (parts.includes(part)) {
+      toName.current = true;
+      pick(part);
+    } else {
+      setPicked(null);
+      modes.current?.querySelector<HTMLButtonElement>('[data-mode="explore"]')?.focus();
+    }
+  };
+  const matchingLesson = mode === 'explore' && now ? PART_LESSON[now] : undefined;
   // Another bike shown: the step is said again, with or without its line for a part this bike lacks (review of PR 157, M3).
   const shownKind = useRef(kind);
   useEffect(() => {
     if (shownKind.current === kind) return;
     shownKind.current = kind;
-    if (works && wk) setSaid(wk.sayStep(bike, topic, wi));
+    if (works && wk) setSaid(wk.sayStep(bike, topic, wi, wording));
   }, [kind]);
   const onKey = (e: KeyboardEvent): void => {
     if (!stepper || (e.target as Element | null)?.closest?.('select, input')) return;
@@ -264,87 +317,95 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
   const labelled = build ? inStep : works ? wMarked : MAIN;
   // Follow connections only to parts present on the drawing at this stage of the build.
   const connected = now ? linksOf(bike, now).filter((id) => !build || steps.slice(0, i + 1).includes(stepOf(id))) : [];
-  const name = kind === 'own' ? art.label : LN.typical(KIND_NAMES[kind]);
+  const name = kind === 'own' ? art.label : lang === 'de'
+    ? say('A typical %1 bike', say(KIND_NAMES[kind])) : LN.typical(KIND_NAMES[kind]);
   const addHref = savedBikeIds(services.storage).length === 0 ? bikeDetailsHref('new', 'tools') : null;
   const tag = now ? tagOf(now) : undefined;
+  const buildLine = build ? lesson?.build[stepLine(bike, step)] : undefined;
 
   return (
-    <div class="bl" data-tick={tick}>
+    <div class="bl" data-tick={tick} lang={lang}>
       <div class="with-info">
-        <h2 class="bl-title" tabIndex={-1} ref={title}>{LN.title}</h2>
-        <InfoHelp title={LN.title}><p>{LN.intro}</p></InfoHelp>
+        <h2 class="bl-title" tabIndex={-1} ref={title}>{say(LN.title)}</h2>
+        <InfoHelp title={say(LN.title)} closeLabel={say('Close')}><p>{say(LN.intro)}</p></InfoHelp>
       </div>
       <div class="bl-picker">
         <label class="bl-kind">
-          <span class="visually-hidden">{LN.kinds}</span>
+          <span class="visually-hidden">{say(LN.kinds)}</span>
           <select value={kind} onChange={(e) => setShown((e.currentTarget as HTMLSelectElement).value as Shown)}>
-            {record ? <option value="own">{LN.yourBike}{record.name ? `: ${record.name}` : ''}</option> : null}
-            {KINDS.map((k) => <option key={k} value={k}>{KIND_NAMES[k]}</option>)}
+            {record ? <option value="own">{say(LN.yourBike)}{record.name ? `: ${record.name}` : ''}</option> : null}
+            {KINDS.map((k) => <option key={k} value={k}>{say(KIND_NAMES[k])}</option>)}
           </select>
         </label>
-        {addHref ? <a class="bl-add" href={addHref}>{LN.add}</a> : null}
+        {addHref ? <a class="bl-add" href={addHref}>{say(LN.add)}</a> : null}
       </div>
       {kind === 'own' && record && (bike.shows || bike.single) ? (
         <p class="muted bl-shows">
-          {bike.single ? `${LN.single} ` : ''}
-          {bike.shows?.brakes ? `${LN.showsBrakes(bike.shows.brakes)} ` : ''}{bike.shows?.drive ? `${LN.showsDrive} ` : ''}
+          {bike.single ? `${say(LN.single)} ` : ''}
+          {bike.shows?.brakes ? `${say(LN.showsBrakes(bike.shows.brakes))} ` : ''}{bike.shows?.drive ? `${say(LN.showsDrive)} ` : ''}
           {/* A link to set only what the rider has not answered: brakes set as Other were answered (follow-up of 14 Nov). */}
-          {bike.shows?.brakes === 'unset' || bike.shows?.drive ? <a href={bikeDetailsHref(record.id, 'tools')}>{LN.setThem}</a> : null}
+          {bike.shows?.brakes === 'unset' || bike.shows?.drive ? <a href={bikeDetailsHref(record.id, 'tools')}>{say(LN.setThem)}</a> : null}
         </p>
       ) : null}
-      <div class="bl-modes" role="group" aria-label={LN.modes} ref={modes}>
+      <div class="bl-modes" role="group" aria-label={say(LN.modes)} ref={modes}>
         {MODES.map((m) => (
-          <button key={m} type="button" class="btn bl-mode" aria-pressed={mode === m} onClick={() => { setMode(m); setPicked(null); if (m === 'works' && wk) setSaid(wk.sayStep(bike, topic, wi)); }}>{MODE_NAMES[m]}</button>
+          <button key={m} type="button" class="btn bl-mode" data-mode={m} aria-pressed={mode === m}
+            onClick={() => { setMode(m); setPicked(null); if (m !== 'works') setLessonPart(null); }}>{say(MODE_NAMES[m])}</button>
         ))}
       </div>
       <div class="bl-main" onKeyDown={(e) => onKey(e as unknown as KeyboardEvent)}>
         <div class="bl-left" ref={figure}>
-          {works && wk ? <wk.TopicPick topic={topic} onTopic={onTopic} /> : null}
+          {works && lessonPart ? <p><button type="button" class="btn" onClick={() => backToPart(lessonPart)}>{say(LN.backPart)}</button></p> : null}
+          {works && wk ? <wk.TopicPick topic={topic} onTopic={onTopic} say={say} /> : null}
           {/* A zoom of its own in each mode: one made in Explore never crops a Build-up step (sweep 2 of 15 Nov 2026, #7). */}
           <LearnDrawing key={`${kind} ${mode}`} bike={bike} art={art} picked={now}
             marked={now ? [now] : build ? inStep : wMarked}
             labelled={labelled} labelsOn={labels[mode]} onLabels={() => setLabels({ ...labels, [mode]: !labels[mode] })}
-            onPick={(id) => pick(id)} upto={build ? step : 'ebike'}
-            name={build ? `${name}. ${LN.step(i + 1, steps.length, STEP_NAMES[step])}` : works && wk ? `${name}. ${wk.worksHeading(topic, wi)}` : name} />
+            onPick={(id) => pick(id)} upto={build ? step : 'ebike'} lang={lang} say={say} roll={mode === 'explore'}
+            name={build ? `${name}. ${buildHeading(say, i + 1, steps.length, step)}` : works && wk ? `${name}. ${wk.worksHeading(topic, wi, say)}` : name} />
           {now ? (
             <section class="bl-entry" aria-labelledby="bl-part-name">
-              <h3 class="bl-name" tabIndex={-1} ref={nameEl} id="bl-part-name">{nameOf(now)}</h3>
-              <button type="button" class="bl-close" aria-label={LN.close} onClick={closePart}>×</button>
-              {words ? <p class="bl-does">{words[now]}</p> : words === null ? (
-                <p class="notice" role="status">{LN.unavailable} <button type="button" class="btn" onClick={() => { nameEl.current?.focus(); setRetry(retry + 1); }}>{LN.worksRetry}</button></p>
+              <h3 class="bl-name" tabIndex={-1} ref={nameEl} id="bl-part-name">{say(nameOf(now))}</h3>
+              <button type="button" class="bl-close" aria-label={say(LN.close)} onClick={closePart}>×</button>
+              {lesson ? <p class="bl-does">{lesson.parts[now]}</p> : words === null ? (
+                <p class="notice" role="status">{say(LN.unavailable)} <button type="button" class="btn" onClick={() => { nameEl.current?.focus(); setRetry(retry + 1); }}>{say(LN.worksRetry)}</button></p>
               ) : null}
-              {tag ? <p class="muted bl-tag">{LN.onlyOn(tagWords(tag))}</p> : null}
-              {connected.length ? <h4 class="bl-connects">{LN.connects}</h4> : null}
+              {tag ? <p class="muted bl-tag">{say('Only on bikes with %1.', say(tagWords(tag)))}</p> : null}
+              {matchingLesson ? <p><button type="button" class="btn" onClick={() => openPartLesson(now, matchingLesson)}>{say(LN.partLesson)}</button></p> : null}
+              {connected.length ? <h4 class="bl-connects">{say(LN.connects)}</h4> : null}
               <ul class="bl-links">
                 {connected.map((l) => (
-                  <li key={l}><button type="button" class="btn bl-link" onClick={() => { toName.current = true; pick(l); }}>{nameOf(l)}</button></li>
+                  <li key={l}><button type="button" class="btn bl-link" onClick={() => { toName.current = true; pick(l); }}>{say(nameOf(l))}</button></li>
                 ))}
               </ul>
             </section>
-          ) : !build && !works ? <p class="bl-hint">{LN.tapHint}</p> : null}
+          ) : !build && !works ? <p class="bl-hint">{say(LN.tapHint)}</p> : null}
         </div>
         {build ? (
           <section class="bl-build" aria-labelledby="bl-step-title">
             <progress max={steps.length} value={i + 1} aria-hidden="true" />
-            <h3 id="bl-step-title" class="bl-step">{LN.step(i + 1, steps.length, STEP_NAMES[step])}</h3>
-            <p class="bl-line">{STEP_LINES[stepLine(bike, step)]}</p>
-            {last ? <p class="muted bl-built">{LN.built}</p> : null}
+            <h3 id="bl-step-title" class="bl-step">{buildHeading(say, i + 1, steps.length, step)}</h3>
+            {buildLine ? <p class="bl-line">{buildLine}</p> : (words === null || lesson) && (
+              <p class="notice" role="status">{say(LN.unavailable)} <button type="button" class="btn"
+                onClick={() => { nextBtn.current?.focus(); setRetry(retry + 1); }}>{say(LN.worksRetry)}</button></p>
+            )}
+            {last ? <p class="muted bl-built">{say(LN.built)}</p> : null}
             <div class="bl-steps">
-              <button type="button" ref={backBtn} class="btn bl-back" disabled={i === 0} onClick={() => turn(i - 1)}>{LN.back}</button>
-              <button type="button" ref={nextBtn} class="btn btn-primary bl-next" onClick={() => turn(last ? 0 : i + 1)}>{last ? LN.again : LN.next}</button>
+              <button type="button" ref={backBtn} class="btn bl-back" disabled={i === 0} onClick={() => turn(i - 1)}>{say(LN.back)}</button>
+              <button type="button" ref={nextBtn} class="btn btn-primary bl-next" onClick={() => turn(last ? 0 : i + 1)}>{say(last ? LN.again : LN.next)}</button>
             </div>
-            <ul class="bl-parts" aria-label={LN.stepParts}>
+            <ul class="bl-parts" aria-label={say(LN.stepParts)}>
               {inStep.map((p) => (
-                <li key={p}><button type="button" class="btn bl-part" data-part={p} aria-pressed={p === now} onClick={(e) => pick(p, e.currentTarget)}>{nameOf(p)}</button></li>
+                <li key={p}><button type="button" class="btn bl-part" data-part={p} aria-pressed={p === now} onClick={(e) => pick(p, e.currentTarget)}>{say(nameOf(p))}</button></li>
               ))}
             </ul>
           </section>
         ) : null}
-        {works && wk ? <wk.WorksSteps bike={bike} topic={topic} at={wi} picked={now} onPick={pick} onTurn={turn} backRef={backBtn} nextRef={nextBtn} /> : null}
+        {works && wk ? <wk.WorksSteps bike={bike} topic={topic} at={wi} picked={now} onPick={pick} onTurn={turn} backRef={backBtn} nextRef={nextBtn} words={wording} /> : null}
         {works && !wk && wkFailed ? (
-          <p class="notice" role="status">{LN.worksFailed} <button type="button" class="btn" onClick={() => { setWkFailed(false); setWkTry((n) => n + 1); }}>{LN.worksRetry}</button></p>
+          <p class="notice" role="status">{say(LN.worksFailed)} <button type="button" class="btn" onClick={() => { setWkFailed(false); setWkTry((n) => n + 1); }}>{say(LN.worksRetry)}</button></p>
         ) : null}
-        {build || works ? null : <PartList parts={parts} now={now} onPick={pick} />}
+        {build || works ? null : <PartList parts={parts} now={now} onPick={pick} say={say} />}
       </div>
       <p class="visually-hidden" aria-live="polite">{said}</p>
     </div>

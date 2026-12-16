@@ -1,6 +1,6 @@
 // Shared steps for the app's browser tests (plan Task 2). Nothing here prints a page.
 // `preparedTrip` holds the trip and route, and with `places` runs the real Prepare this route on the fixture pack; Task 17 adds weather.
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,8 +22,14 @@ import type { CfLike } from './server/cf-like.mjs';
 const built = new Map<string, Promise<string>>();
 const roots: string[] = [];
 
-/** A real build in a fresh folder, once per worker, switch position and test hook (`window.__wf`, Task 17). */
+/** A real build for each switch and test hook. CI's launch builds are shared; each server still gets a fresh origin. */
 export function siteFor(launch: boolean, testHooks = false): Promise<string> {
+  const sharedSites = process.env.WAYFINCH_E2E_SITES;
+  if (launch && sharedSites) {
+    const site = join(sharedSites, testHooks ? 'hooks' : 'launch');
+    if (!existsSync(join(site, 'build.json'))) return Promise.reject(new Error(`The browser test build is missing at ${site}.`));
+    return Promise.resolve(site);
+  }
   const key = `${launch}:${testHooks}`;
   if (!built.has(key)) {
     const root = mkdtempSync(join(tmpdir(), 'wf-app-e2e-'));

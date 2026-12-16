@@ -65,7 +65,8 @@ export function shapedArt(spec: PlannerSpec, bags: BagView | null, options: ArtO
   return { ...art, svg: art.svg.slice(0, end) + bagLayer(bags, art.anchors, options.theme ?? 'dark', options.idPrefix ?? 'bk') + art.svg.slice(end) };
 }
 
-export { SWATCHES, nearestSwatchName, oklabMedian } from './colour.ts';
+export { labelOf } from './art.ts';
+export { casingFor, SWATCHES, nearestSwatchName, oklabMedian } from './colour.ts';
 export { normaliseBike } from './normalise.ts';
 export { colourName, DEFAULT_COLOURS, FADES, forkColours, pairFor, PATTERN_LIST } from './paint.ts';
 export { PT as PAINT_WORDS } from '../wording/en-paint.ts';

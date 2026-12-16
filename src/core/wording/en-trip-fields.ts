@@ -39,7 +39,7 @@ export const TF = {
   appTripStay: 'Stay type',
   appTripCampWater: 'Camp water per night (L)',
   appTripSummaryTitle: 'Your route',
-  appTripProfileLabel: (low: number, high: number): string => `Elevation profile: lowest ${low} m, highest ${high} m`,
+  appTripProfileLabel: (low: number | string, high: number | string): string => `Elevation profile: lowest ${low} m, highest ${high} m`,
   appTripOsmLead: 'Places and routes: ',
   appTripStopsLabel: 'Stops along the route',
   appTripStorage: (mb: string): string => `Wayfinch uses ${mb} MB on this phone (all trips).`,
@@ -67,3 +67,6 @@ export const TF = {
   appTripGeoNamesLink: 'GeoNames',
   appTripGeoNamesLicence: ', CC BY 4.0',
 };
+
+export const keepFreshLabel = 'Keep trip data fresh when online';
+export const appTripDaysLater = 'The days update when Wayfinch can load again.';

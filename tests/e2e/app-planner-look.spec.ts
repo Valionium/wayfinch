@@ -14,6 +14,37 @@ test.afterEach(async () => { await app?.close(); app = undefined; });
 test.afterAll(() => removeBuilds());
 
 const ready = (page: Page) => page.waitForFunction('typeof DRAFT_READY !== "undefined" && DRAFT_READY === true');
+
+test('[LC-BAG-MOUNT-NOTICE] a rejected mounting position gives an on-screen reason and keeps the bag where it was', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openPlanner(page);
+  await page.getByRole('button', { name: 'Bags', exact: true }).click();
+  await page.locator('#quickPick [data-pick="bar"]').click();
+  await page.locator('#quickPick [data-pick="seat"]').click();
+  await page.clock.install();
+  const from = page.getByRole('combobox', { name: /Mounting position for .*handlebar/i });
+  await from.focus();
+  await from.selectOption('seat');
+
+  const message = 'that position already has a bag';
+  await expect(page.locator('#bagMoveStatus')).toContainText(message);
+  const notice = page.locator('#bagMountNotice');
+  await expect(notice).toContainText(message);
+  await expect(notice).toBeInViewport({ ratio: 1 });
+  await expect(from).toHaveValue('bar');
+  await expect(from).toBeFocused();
+  expect(await page.evaluate('S.bags.map(b => b.pos).sort()')).toEqual(['bar', 'seat']);
+  await page.clock.fastForward(8000);
+  await expect(notice).toBeHidden();
+  await expect(page.locator('#bagMoveStatus')).toContainText(message);
+
+  await from.selectOption('seat');
+  await expect(notice).toBeVisible();
+  await from.selectOption('frame');
+  await expect(notice).toBeHidden();
+  expect(await page.evaluate('S.bags.map(b => b.pos).sort()')).toEqual(['frame', 'seat']);
+});
 const phone = () => test.info().project.use.viewport?.width === 360;
 const WIDTHS = () => (phone() ? [320, 360] : [1280, 1440]);
 

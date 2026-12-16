@@ -1,10 +1,13 @@
 import { fc, test as fcTest } from '@fast-check/vitest';
 import { describe, expect, test } from 'vitest';
-import { climbingAnswer, type ClimbingFacts } from '../../../../src/core/engines/climbing.ts';
+import { climbingAnswer, type ClimbingFacts, type ClimbingReadout } from '../../../../src/core/engines/climbing.ts';
 import { dayRide, scheduleFor } from '../../../../src/core/engines/tripday.ts';
 import { findClimbs } from '../../../../src/core/route/climbs.ts';
 import type { Climb, Position, Route, Stage, Trip } from '../../../../src/core/types.ts';
 import { bannedHits } from '../../../fixtures/banned.ts';
+import { fillText } from '../../../../src/core/wording/template.ts';
+import { germanClimbingCard } from '../../../../src/core/wording/de-climbing-card.ts';
+import de from '../../../../public/locales/de-gpx.json';
 import { at, pos, sun, testTrip, zonesOf } from '../../../fixtures/build.ts';
 import { routeOf, sampled } from '../../../fixtures/route.ts';
 
@@ -53,7 +56,8 @@ describe('[CL-LEFT] climbing left and the next climb', () => {
   test('the next climb shows start, length, gain, average gradient, steepest 500 m and the arrival at the top', async () => {
     const route = await hills();
     const f = factsOf({ route, positions: [night(76)], now: `${SUN} 07:00` });
-    const a = climbingAnswer(f);
+    let readout: ClimbingReadout | null = null;
+    const a = climbingAnswer(f, (values) => { readout = values; });
     expect(a.items).toHaveLength(1);
     const item = a.items[0]!;
     expect(item.label).toBe('Next climb: km 90');
@@ -61,6 +65,12 @@ describe('[CL-LEFT] climbing left and the next climb', () => {
     expect(item.stamp?.km).toBeCloseTo(95, 1);
     near(item.stamp!.at!, f.schedule.atKm(f.climbs[0]!.topKm));
     expect(item.detail).toMatch(/^5 km · \+200 m · 4\.0% average · steepest 500 m 4\.0% · top about \d\d:\d\d$/);
+    const dictionary: Record<string, string> = { ...de.preparation, ...de.overview };
+    const local = germanClimbingCard(a, readout, (text, ...values) => fillText(dictionary[text] ?? text, ...values), () => 'So., 18. Okt.');
+    expect(local.title).toBe('200 Hm bis km 150, 350 Hm bis zum Ziel');
+    expect(local.items[0]?.label).toBe('Nächster Anstieg bei km 90');
+    expect(local.items[0]?.stamp).toEqual(item.stamp);
+    expect(local.items[0]?.detail).toMatch(/^5 km · \+200 Hm · Ø 4,0 % · steilste 500 m 4,0 % · höchster Punkt etwa \d\d:\d\d$/);
   });
 
   test('once the top is passed, the next climb is the following one, or none', async () => {

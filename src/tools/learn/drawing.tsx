@@ -10,6 +10,7 @@ import { labelSize, labelWidth } from '../../core/parts/labels.ts';
 import { inBox, inkMarkup, MAX_ZOOM, outline, placeView, viewMarkup, wholeBox, zoomBox } from '../../core/parts/view.ts';
 import type { Spot } from '../../core/parts/view.ts';
 import { LN, nameOf } from '../../core/wording/en-learn.ts';
+import type { AppLanguage, Translate } from '../../ui/language.ts';
 
 const r2 = (n: number): number => Math.round(n * 100) / 100;
 const ARROW = 7;
@@ -45,6 +46,18 @@ function layerMarkup(svg: string, marked: readonly Spot[], k: number): string {
   return marked.map((s) => one(s, 'bl-halo', 5)).join('') + marked.map((s) => one(s, 'bl-hot', 0.6)).join('');
 }
 
+/** Use the front half of bikeArt's existing spokes for optional motion, with the original geometry as the fallback. */
+function rollingSpokes(markup: string, centre: P): string {
+  return markup.replace(/<path class="bk-spokes" d="([^"]+)"([^>]+)\/>/, (original, path: string, attributes: string) => {
+    const spokes = path.split(/\s+(?=M)/);
+    if (spokes.length < 2 || spokes.length % 2 !== 0) return original;
+    const half = spokes.length / 2;
+    const rear = spokes.slice(0, half).join(' ');
+    const front = spokes.slice(half).join(' ');
+    return `<path class="bk-spokes" d="${rear}"${attributes}/><path class="bk-spokes bl-roll" d="${front}"${attributes} style="transform-origin:${centre[0]}px ${centre[1]}px"/>`;
+  });
+}
+
 export type DrawingProps = {
   bike: LearnBike;
   /** The drawing's markup and anchors (bikeArt's, or paintedArt's for a bike with look extras). */
@@ -57,6 +70,9 @@ export type DrawingProps = {
   onLabels: () => void;
   /** The drawing's name for screen readers. */
   name: string;
+  lang: AppLanguage;
+  say: Translate;
+  roll: boolean;
   onPick: (id: LearnId) => void;
   /** Build-up (design 4): the bike as built up to this step, the later steps' parts left out of the drawing and of a tap. */
   upto?: LearnStep;
@@ -64,7 +80,7 @@ export type DrawingProps = {
 
 type Zoom = { z: number; centre: P };
 
-export function LearnDrawing({ bike, art, picked, marked, labelled, labelsOn, onLabels, name, onPick, upto = 'ebike' }: DrawingProps) {
+export function LearnDrawing({ bike, art, picked, marked, labelled, labelsOn, onLabels, name, lang, say, roll, onPick, upto = 'ebike' }: DrawingProps) {
   const { anchors } = art;
   const svg = upto === 'ebike' ? art.svg : stageMarkup(art.svg, upto);
   const built = (id: LearnId): boolean => STEPS.indexOf(stepOf(id)) <= STEPS.indexOf(upto);
@@ -107,7 +123,7 @@ export function LearnDrawing({ bike, art, picked, marked, labelled, labelsOn, on
   const last = useRef<ReturnType<typeof placeView> | null>(null);
   const placed = moving && last.current
     ? { ...last.current, layout: { ...last.current.layout, labels: [] }, scale: (width - 2 * last.current.inset) / view.w }
-    : placeView(named.map(([id, s]) => ({ id, at: s.at, w: labelWidth(nameOf(id), '', size) })), view, width, outline(svg, anchors));
+    : placeView(named.map(([id, s]) => ({ id, at: s.at, w: labelWidth(say(nameOf(id)), '', size) })), view, width, outline(svg, anchors));
   if (!moving) last.current = placed;
   const { layout, inset, areaH, scale } = placed;
 
@@ -176,10 +192,13 @@ export function LearnDrawing({ bike, art, picked, marked, labelled, labelsOn, on
     && Math.hypot(a.to[0] - b.to[0], a.to[1] - b.to[1]) > 0.5 && Math.hypot(a.to[0] - b.to[0], a.to[1] - b.to[1]) < 10));
 
   const inner = viewMarkup(svg).replace(/^<svg[^>]*>|<\/svg>$/g, '') + extras;
+  const drawing = roll && !picked && !moving && zoom.z === 1 ? rollingSpokes(inner, anchors.points.front) : inner;
   const layer = layerMarkup(svg, marked.flatMap((id) => { const s = spotOf(id); return s ? [s] : []; }), k);
   const H = layout.height;
   const hotLabel = picked ? layout.labels.find((l) => l.id === picked) : undefined;
-  const aria = LN.drawing(name, picked ? nameOf(picked).toLowerCase() : null, zoom.z > 1);
+  const aria = lang === 'de' ? [
+    `${name}.`, picked ? say('Marked: %1.', say(nameOf(picked))) : '', zoom.z > 1 ? say('Zoomed in.') : '',
+  ].filter(Boolean).join(' ') : LN.drawing(name, picked ? nameOf(picked).toLowerCase() : null, zoom.z > 1);
   return (
     <div class="bl-figure">
       <div ref={box} class={`bl-canvas${zoom.z > 1 ? ' bl-zoomed' : ''}`} role="img" aria-label={aria} data-zoom={zoom.z}
@@ -188,7 +207,7 @@ export function LearnDrawing({ bike, art, picked, marked, labelled, labelsOn, on
         onWheel={(e) => onWheel(e as unknown as WheelEvent)}>
         <svg class="bl-svg" viewBox={`0 0 ${width} ${H}`} width={width} height={H} aria-hidden="true" focusable="false">
           <svg class="bl-art" x={inset} y={layout.top} width={width - 2 * inset} height={areaH} viewBox={`${r2(view.x)} ${r2(view.y)} ${r2(view.w)} ${r2(view.h)}`}>
-            <g class="bl-bike" dangerouslySetInnerHTML={{ __html: inner }} />
+            <g class="bl-bike" dangerouslySetInnerHTML={{ __html: drawing }} />
             <g key={picked ?? upto} class="bl-layer" dangerouslySetInnerHTML={{ __html: layer }} />
           </svg>
           <g class="bl-leaders">
@@ -211,21 +230,21 @@ export function LearnDrawing({ bike, art, picked, marked, labelled, labelsOn, on
             return (
               <g key={id} class={`bl-label${id === picked ? ' bl-label-hot' : ''}`} data-part={id} onClick={() => onPick(id)}>
                 <rect class="bl-pill" x={b.x} y={b.y} width={b.w} height={b.h} rx={b.h / 2} />
-                <text x={b.x + 6} y={b.y + b.h / 2} dominant-baseline="central" style={{ fontSize: `${size}px` }}>{nameOf(id).toUpperCase()}</text>
+                <text x={b.x + 6} y={b.y + b.h / 2} dominant-baseline="central" style={{ fontSize: `${size}px` }}>{say(nameOf(id)).toUpperCase()}</text>
               </g>
             );
           })}
         </svg>
       </div>
       <div class="bl-controls">
-        <button type="button" class="bl-labels" aria-pressed={labelsOn} onClick={onLabels}>{LN.labels}</button>
-        <div class="bl-zoom" role="group" aria-label={LN.zoomGroup}>
-          <button type="button" ref={outBtn} class="btn bl-zoom-btn" aria-label={LN.zoomOut} disabled={zoom.z <= 1} onClick={() => zoomBy(1 / 1.5)}>−</button>
-          <button type="button" class="btn bl-zoom-btn bl-whole" aria-label={LN.whole} title={LN.whole} disabled={zoom.z <= 1} onClick={() => { setZoom({ z: 1, centre: centreNow }); inBtn.current?.focus(); }} />
-          <button type="button" ref={inBtn} class="btn bl-zoom-btn" aria-label={LN.zoomIn} disabled={zoom.z >= MAX_ZOOM} onClick={() => zoomBy(1.5)}>+</button>
+        <button type="button" class="bl-labels" aria-pressed={labelsOn} onClick={onLabels}>{say(LN.labels)}</button>
+        <div class="bl-zoom" role="group" aria-label={say(LN.zoomGroup)}>
+          <button type="button" ref={outBtn} class="btn bl-zoom-btn" aria-label={say(LN.zoomOut)} disabled={zoom.z <= 1} onClick={() => zoomBy(1 / 1.5)}>−</button>
+          <button type="button" class="btn bl-zoom-btn bl-whole" aria-label={say(LN.whole)} title={say(LN.whole)} disabled={zoom.z <= 1} onClick={() => { setZoom({ z: 1, centre: centreNow }); inBtn.current?.focus(); }} />
+          <button type="button" ref={inBtn} class="btn bl-zoom-btn" aria-label={say(LN.zoomIn)} disabled={zoom.z >= MAX_ZOOM} onClick={() => zoomBy(1.5)}>+</button>
         </div>
       </div>
-      {close ? <p class="muted bl-zoomhint">{LN.zoomHint}</p> : null}
+      {close ? <p class="muted bl-zoomhint">{say(LN.zoomHint)}</p> : null}
     </div>
   );
 }

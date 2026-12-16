@@ -2,9 +2,14 @@
 // and one actions object. The components import neither the store nor the network: `src/ui/shell-actions.ts` holds the only
 // real actions, and a test can hand in its own.
 import type { BikeRecord } from '../../core/bike/normalise.ts';
+import type { DaylightHeadline } from '../../core/engines/daylight-card.ts';
 import type { EmergencyCard } from '../../core/engines/emergency.ts';
+import type { ClimbingReadout } from '../../core/engines/climbing.ts';
+import type { WaterHeadline } from '../../core/engines/water.ts';
+import type { WeatherRefreshWords } from '../../core/wording/weather-refresh.ts';
+import type { WeatherHeadline } from '../../core/engines/weather.ts';
 import type { Km } from '../../core/types.ts';
-import type { Screen } from '../../core/screen/screen.ts';
+import type { PositionReadout, Screen, ScreenParts } from '../../core/screen/screen.ts';
 import type { Prepare } from '../trip/run.tsx';
 
 /** What the last tap on Update position (or the manual picker) led to. Texts are the wording file's, set by the shell. */
@@ -20,6 +25,7 @@ export type Town = { name: string; km: Km };
 export type AheadTrip = {
   kind: 'trip';
   screen: Screen;
+  daylightHeadline?: DaylightHeadline | null;
   /** The answers always show, with or without a position: no position is needed to see the route (AH-FROM-START). */
   answers: true;
   /** A position is kept and shown: until then the bike on the strip shows as not confirmed (AH-FROM-START). */
@@ -34,7 +40,8 @@ export type AheadTrip = {
   /** The latest position is worse than about 1 km: the explanation of precise location shows. */
   approximateHelp: boolean;
   /** "Your position is from 14:20 (40 min ago)" for a position over 30 minutes old; null otherwise. */
-  shareOld: string | null;
+  shareOld: { time: string; at: Date; now: Date } | null;
+  shareIn: ScreenParts['shareIn'];
   /** Share progress's remembered map-link choice (copilot:share-progress). */
   mapLink: boolean;
   /** Whether this browser has a system share sheet. */
@@ -47,6 +54,12 @@ export type AheadTrip = {
   notice: string | null;
   /** The route is there but nothing Get ready offline saves: no places, no saved stretch, no forecast (AH-BEFORE-READY). */
   beforeReady: boolean;
+  /** The prepared route starts today in its start zone, and the rider has not yet set a position. */
+  departureChecklist: boolean;
+  readout: PositionReadout | null;
+  weatherHeadline: WeatherHeadline;
+  waterHeadline: WaterHeadline;
+  climbReadout: ClimbingReadout | null;
   /** The steps the last Get ready offline did not save, with their reasons: the top card names them (review of PR 73, I2). */
   failedSteps: { step: string; ok: boolean; note: string | null }[];
 };
@@ -67,7 +80,7 @@ export type AheadActions = {
   /** One of the two kilometres a position near two passes was asked about. */
   choosePass(km: Km): Promise<boolean>;
   confirmWater(litres: number): Promise<string | null>;
-  updateWeather(): Promise<void>;
+  updateWeather(words?: WeatherRefreshWords): Promise<void>;
   /** `date` is the riding date of the ride that ends: the screen's own `ride.date`. */
   planTomorrow(date: string): Promise<void>;
   backToToday(): Promise<void>;

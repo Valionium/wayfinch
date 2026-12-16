@@ -1,6 +1,8 @@
 // The shell's one piece of navigation state: which screen shows, mirrored to location.hash (spec section 3.1).
 import { signal } from '@preact/signals';
 
+export const DEPARTURE_CHECKLIST_HREF = '#/trip?before-you-leave';
+
 export const SCREEN_NAMES = ['ahead', 'trip', 'tools', 'tools/tyre', 'tools/care', 'you', 'you/legal'] as const;
 export type ScreenName = (typeof SCREEN_NAMES)[number];
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Ahead's page against the screen it was given (plan Tasks 15 and 16): the words are the screen's, in section 3.2's order, and
 // each tap does what its words say through the actions object, and nothing else.
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { options, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { AheadScreen } from '../../../src/ui/ahead/ahead.tsx';
@@ -9,15 +9,17 @@ import { railSignal } from '../../../src/ui/wide/wide.ts';
 import { buildScreen, type Screen } from '../../../src/core/screen/screen.ts';
 import type { Answer } from '../../../src/core/types.ts';
 import { showKm, W } from '../../../src/core/wording/en.ts';
+import { MP } from '../../../src/core/wording/en-position-picker.ts';
+import { PE } from '../../../src/core/wording/en-progress-editor.ts';
 import type { AheadTrip } from '../../../src/ui/ahead/actions.ts';
 import { flatRoute, pos, testTrip } from '../../fixtures/build.ts';
 import { bannedHits } from '../../fixtures/banned.ts';
 import { stamps } from '../core/engines/weather-helpers.ts';
 import { inputsOf } from '../core/screen/screen-helpers.ts';
 import { FRI, ownersDay, rainyStop, SAT } from './ahead-fixture.ts';
-import { buttonNamed, click, dialled, expandAll, fakeActions, host, show, typeInto, viewOf } from './ahead-helpers.tsx';
+import { buttonNamed, click, dialled, expandAll, fakeActions, host, openManualPicker, show, typeInto, viewOf } from './ahead-helpers.tsx';
 
-afterEach(() => { render(null, host); });
+afterEach(() => { render(null, host); railSignal.value = false; });
 
 const text = (): string => host.textContent ?? '';
 const trip = (v: ReturnType<typeof viewOf>): AheadTrip => { if (v.kind !== 'trip') throw new Error(v.kind); return v; };
@@ -296,8 +298,9 @@ describe('cards', () => {
     expect(v.stillAboutL).not.toBeNull();
     const { actions, calls } = fakeActions();
     await show(v, actions);
+    await click(host.querySelector('.ah-cards > summary'));
     const card = host.querySelector('[data-card="water"]')!;
-    expect(card.textContent).toContain('How much water do you have?');
+    await vi.waitFor(() => expect(card.textContent).toContain('How much water do you have?'));
     expect([...card.querySelectorAll('.ah-water .row:first-child button, fieldset .row:first-of-type button')].map((b) => b.textContent))
       .toEqual(['0 L', '0.25 L', '0.5 L', '0.75 L', '1 L', '1.5 L', '2 L', '3 L']);
     expect(card.textContent).toContain(W.waterStillAbout(String(v.stillAboutL)));
@@ -313,7 +316,7 @@ describe('cards', () => {
     railSignal.value = true; // a computer: the picker stays open once a position is set (spec 9.2)
     const before = trip(viewOf(rainyStop({ positions: [pos({ km: 40, at: `${SAT} 14:20` })] })));
     await show(before, actions);
-    if (!host.querySelector('#ah-picker')) await click(buttonNamed('Set position by hand'));
+    await openManualPicker();
     const kmField = () => host.querySelector<HTMLInputElement>('#ah-picker input[type=number]')!;
     expect(kmField().value).toBe(String(before.screen.ride.startKm));
     // A computer keeps the picker open; a fix then moves the rider on.
@@ -350,7 +353,7 @@ describe('cards', () => {
     const { actions, calls } = fakeActions();
     const at = (km: number, time: string) => trip(viewOf(rainyStop({ now: `${SAT} ${time}`, positions: [pos({ km, at: `${SAT} 14:20` })] })));
     await show(at(40, '14:20'), actions);
-    await click(buttonNamed('Set position by hand'));
+    await openManualPicker();
     const kmField = () => host.querySelector<HTMLInputElement>('#ah-picker input[type=number]');
     await typeInto(kmField()!, '7');
     for (const next of [at(40, '14:21'), at(40, '14:25'), at(141, '14:30')]) {
@@ -361,7 +364,7 @@ describe('cards', () => {
     await click(buttonNamed('Use this position'));
     expect(calls.filter((c) => c[0] === 'setManual')).toEqual([['setManual', 77]]);
     expect(kmField()).toBeNull(); // used: on a phone it closes
-    await click(buttonNamed('Set position by hand'));
+    await openManualPicker();
     expect(kmField()).not.toBeNull();
     await click(buttonNamed('Set position by hand'));
     expect(kmField()).toBeNull(); // closed by the rider
@@ -379,7 +382,7 @@ describe('cards', () => {
     expect(host.querySelectorAll('[data-card]')).toHaveLength(6);
     expect(host.querySelector('[data-update-position]')).not.toBeNull();
     // Being typed into: a fix arriving then leaves the picker and the typing alone.
-    await click(buttonNamed('Set position by hand'));
+    await openManualPicker();
     kmField()!.focus();
     await typeInto(kmField()!, '4');
     await act(async () => { render(<AheadScreen view={found} actions={actions} />, host); });
@@ -402,20 +405,20 @@ describe('cards', () => {
       const after = at(141);
       await show(before, actions);
       // folded at every width since the owner's ruling of 14 Nov 2026 (sweep item 23): the rider opens it first
-      await click(buttonNamed('Set position by hand'));
+      await openManualPicker();
       expect(kmField()!.value).toBe(String(before.screen.ride.startKm));
       await focusOnly(kmField()!);
       await focusOnly(slider()!);
       await again(after, actions);
       expect(kmField()!.value).toBe(String(after.screen.ride.startKm));
-      expect(text()).not.toContain(W.appAheadManualNewer(showKm(after.screen.ride.startKm)));
+      expect(text()).not.toContain(MP.appAheadManualNewer(showKm(after.screen.ride.startKm)));
     });
 
     test('[AH-MANUAL] on a phone a picker opened and only focused follows a new screen\'s position', async () => {
       const { actions } = fakeActions();
       const after = at(141);
       await show(at(40), actions);
-      await click(buttonNamed('Set position by hand'));
+      await openManualPicker();
       await focusOnly(kmField()!);
       await again(after, actions);
       expect(kmField()!.value).toBe(String(after.screen.ride.startKm));
@@ -426,9 +429,9 @@ describe('cards', () => {
         const { actions } = fakeActions();
         railSignal.value = rail;
         const after = at(141);
-        const newer = W.appAheadManualNewer(showKm(after.screen.ride.startKm));
+        const newer = MP.appAheadManualNewer(showKm(after.screen.ride.startKm));
         await show(at(40), actions);
-        if (!kmField()) await click(buttonNamed('Set position by hand'));
+        if (!kmField()) await openManualPicker();
         await typeInto(kmField()!, '42');
         expect(text()).not.toContain(newer);
         await again(after, actions);
@@ -436,7 +439,7 @@ describe('cards', () => {
         expect(host.querySelector('#ah-picker')!.textContent, rail ? 'computer' : 'phone').toContain(newer);
         // A pick and a slider move count as using it too.
         await show(at(40), actions);
-        if (!kmField()) await click(buttonNamed('Set position by hand'));
+        if (!kmField()) await openManualPicker();
         await typeInto(slider()!, '50');
         await again(after, actions);
         expect(kmField()!.value).toBe('50');
@@ -447,7 +450,7 @@ describe('cards', () => {
     test('[AH-MANUAL] a refused position keeps the typing, also through a new screen afterwards', async () => {
       const { actions, calls } = fakeActions({ kept: false });
       await show(at(40), actions);
-      await click(buttonNamed('Set position by hand'));
+      await openManualPicker();
       await typeInto(kmField()!, '77');
       await click(buttonNamed('Use this position'));
       expect(calls.filter((c) => c[0] === 'setManual')).toEqual([['setManual', 77]]);
@@ -463,7 +466,7 @@ describe('cards', () => {
       let shown = false;
       const actions = { ...base, setManual: async () => { await again(moved, actions); shown = true; return false; } };
       await show(at(40), actions);
-      await click(buttonNamed('Set position by hand'));
+      await openManualPicker();
       await typeInto(kmField()!, '77');
       buttonNamed('Use this position').click(); // outside act, so the new screen's effects are not held until the refusal
       await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
@@ -474,26 +477,26 @@ describe('cards', () => {
     test('[AH-MANUAL] on a phone Update position closes a picker the rider opened but has not used, so the warnings show; a used one stays open', async () => {
       const { actions, calls } = fakeActions();
       await show(at(40), actions);
-      await click(buttonNamed('Set position by hand'));
+      await openManualPicker();
       await focusOnly(kmField()!);
       await click(host.querySelector('[data-update-position]'));
       expect(calls.filter((c) => c[0] === 'updatePosition')).toHaveLength(1);
       expect(kmField()).toBeNull();
-      await click(buttonNamed('Set position by hand'));
+      await openManualPicker();
       await typeInto(kmField()!, '42');
       await click(host.querySelector('[data-update-position]'));
       expect(kmField()?.value).toBe('42');
       // Not kept (denied, no fix): nothing closes.
       const refused = fakeActions({ kept: false }).actions;
       await show(at(40), refused);
-      await click(buttonNamed('Set position by hand'));
+      await openManualPicker();
       await click(host.querySelector('[data-update-position]'));
       expect(kmField()).not.toBeNull();
       // On a computer an opened picker stays open (spec 9.2); since the owner's ruling of 14 Nov 2026 it starts folded there too.
       railSignal.value = true;
       await show(at(40), actions);
       expect(kmField()).toBeNull();
-      await click(buttonNamed('Set position by hand'));
+      await openManualPicker();
       await click(host.querySelector('[data-update-position]'));
       expect(kmField()).not.toBeNull();
     });
@@ -508,7 +511,7 @@ describe('cards', () => {
       expect(host.querySelector('#ah-picker')).toBeNull();
       const toggle = buttonNamed('Set position by hand');
       expect(toggle.getAttribute('aria-expanded')).toBe('false');
-      await click(toggle);
+      await openManualPicker();
       expect(toggle.getAttribute('aria-expanded')).toBe('true');
       expect(slider()).not.toBeNull();
       expect(kmField()).not.toBeNull();
@@ -536,6 +539,8 @@ describe('cards', () => {
     const card = host.querySelector('[data-card="water"]')!;
     expect(card.querySelector('.ah-toggle')!.getAttribute('aria-expanded')).toBe('false');
     expect(card.textContent).not.toContain('Yes, about');
+    await click(host.querySelector('.ah-cards > summary'));
+    await vi.waitFor(() => expect(card.querySelector('[data-water-question]')).not.toBeNull());
     await click(buttonNamed('2 L', card));
     expect(calls.filter((c) => c[0] === 'confirmWater')).toEqual([['confirmWater', 2]]);
     // opened, the card holds the whole question once, with another amount
@@ -694,13 +699,21 @@ describe('call ahead', () => {
 });
 
 describe('share progress', () => {
+  async function openProgress(): Promise<Element> {
+    await click(buttonNamed('Share progress'));
+    return vi.waitFor(() => {
+      const sheet = host.querySelector('[data-share="progress"]');
+      expect(sheet).not.toBeNull();
+      return sheet!;
+    });
+  }
+
   test('[AH-SHARE] an editable preview of the message; the map-link choice switches it and is kept; no share sheet: SMS and Copy', async () => {
     const v = trip(viewOf(rainyStop()));
     const { actions, calls } = fakeActions();
     await show(v, actions);
     expect(v.canShare).toBe(false);
-    await click(buttonNamed('Share progress'));
-    const sheet = host.querySelector('[data-share="progress"]')!;
+    const sheet = await openProgress();
     const box = sheet.querySelector('textarea')!;
     expect(box.value).toBe(v.screen.shareText);
     expect(() => buttonNamed('Share…', sheet)).toThrow();
@@ -713,14 +726,13 @@ describe('share progress', () => {
     await click(buttonNamed('Copy', sheet));
     expect(calls).toContainEqual(['copy', 'At the café, all well.']);
     expect(sheet.textContent).toContain(W.appAheadShareNothingSent);
-    expect(sheet.textContent).toContain(W.appAheadShareMapNote);
+    expect(sheet.textContent).toContain(PE.appAheadShareMapNote);
   });
 
   test("[AH-SHARE] the map-link choice adds or takes out the link line only: the rider's own words stay", async () => {
     const v = trip(viewOf(rainyStop()));
     await show(v, fakeActions().actions);
-    await click(buttonNamed('Share progress'));
-    const sheet = host.querySelector('[data-share="progress"]')!;
+    const sheet = await openProgress();
     const box = sheet.querySelector('textarea')!;
     const mapLine = v.screen.shareMapText!.slice(v.screen.shareText!.length);
     expect(mapLine).toMatch(/openstreetmap\.org/);
@@ -736,8 +748,8 @@ describe('share progress', () => {
     const v = trip(viewOf(rainyStop(), { share: () => Promise.resolve() }));
     const { actions, calls } = fakeActions();
     await show(v, actions);
-    await click(buttonNamed('Share progress'));
-    await click(buttonNamed('Share…'));
+    const sheet = await openProgress();
+    await click(buttonNamed('Share…', sheet));
     expect(calls).toContainEqual(['share', v.screen.shareText]);
     const none = trip(viewOf(rainyStop({ now: `${FRI} 10:00`, positions: [] })));
     await show(none, actions);

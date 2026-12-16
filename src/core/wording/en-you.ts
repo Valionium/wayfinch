@@ -148,3 +148,5 @@ export const Y = {
   youLicences: 'Licences and data',
   youLegalNote: 'Wayfinch is a planning aid. Water, weather and pressure figures are estimates.',
 } as const;
+
+export const overDrinkCaution = "You reported drinking more than you were likely losing. Drink to thirst and don't finish heavier than you started.";

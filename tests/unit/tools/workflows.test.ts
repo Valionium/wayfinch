@@ -34,6 +34,26 @@ const job = (file: string, name: string) => {
   if (found === undefined) throw new Error(`${file} has no job ${name}`);
   return found;
 };
+test('[CI-WEBKIT-RUNTIME] WebKit runs in the same versioned Playwright image as the other browsers', () => {
+  const packageJson = JSON.parse(read('package.json')) as { devDependencies: { '@playwright/test': string } };
+  const image = `mcr.microsoft.com/playwright:v${packageJson.devDependencies['@playwright/test']}-noble`;
+  const webkit = job('pull-request.yml', 'webkit-smoke');
+  for (const body of [webkit, job('pull-request.yml', 'browser-shard')]) expect(headOf(body)).toContain(`image: ${image}`);
+  expect(webkit).not.toMatch(/install-deps|--with-deps|\bdpkg\b|\bapt-get\b/);
+  expect(webkit).toContain('npx playwright test --project=app-webkit-smoke');
+});
+
+test('[CI-BROWSER-SHARDS] desktop browsers are split into three parts and stay in the required browser check', () => {
+  const shards = job('pull-request.yml', 'browser-shard');
+  expect(headOf(shards)).toMatch(/part: \['1\/3', '2\/3', '3\/3', 'phone 1\/5'/);
+  expect(shards).toContain('WAYFINCH_PHONE_APART=1 npx playwright test --shard="$part"');
+  expect(shards).toContain('phone 5/5');
+  expect(shards).toContain('node tools/build.mjs --launch=on --out="$WAYFINCH_E2E_SITES/launch"');
+  expect(shards).toContain('node tools/build.mjs --launch=on --test-hooks --out="$WAYFINCH_E2E_SITES/hooks"');
+  expect(shards).toContain("if [ \"$part\" = budgets ]; then npx playwright test --project=app-budgets");
+  expect(headOf(job('pull-request.yml', 'browser'))).toContain('needs: browser-shard');
+});
+
 const triggersOf = (text: string) => {
   const on = /^on:\n((?: {2}.*\n|\n)+)/m.exec(text)?.[1] ?? '';
   return [...on.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]);

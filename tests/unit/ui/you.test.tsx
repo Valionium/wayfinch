@@ -8,8 +8,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import full from '../../../contracts/load-summary/full.json';
 import sample from '../../../contracts/bike-library/sample.json';
 import { W } from '../../../src/core/wording/en.ts';
+import { keepFreshLabel } from '../../../src/core/wording/en-trip-fields.ts';
+import { YR } from '../../../src/core/wording/en-ride-refuse.ts';
 import { IR } from '../../../src/core/wording/en-import-refuse.ts';
-import { Y } from '../../../src/core/wording/en-you.ts';
+import { overDrinkCaution, Y } from '../../../src/core/wording/en-you.ts';
 import { clearCopies } from '../../../src/store/changed.ts';
 import { closeDb, openDb } from '../../../src/store/db.ts';
 import { readProfile } from '../../../src/store/profile.ts';
@@ -170,6 +172,23 @@ describe('Rider and water you can carry (spec section 3.5)', () => {
     await until(() => field('you-weight').value === '72', 'the field to show 72 after the refusal');
   });
 
+  test('[YOU-RIDER] a profile reload cannot erase a second draft before the rider leaves the field', async () => {
+    await show();
+    const weight = field('you-weight');
+    weight.focus();
+    await act(() => { weight.value = '900'; weight.dispatchEvent(new Event('input', { bubbles: true })); });
+
+    await services().writeProfile({ weightKg: 73, capacityL: 3 });
+    window.dispatchEvent(new StorageEvent('storage', { key: 'copilot:changed', newValue: localStorage.getItem('copilot:changed') }));
+    await until(() => field('you-capacity').value === '3', 'the other field to display the profile reload');
+    expect(weight.value).toBe('900');
+
+    await act(async () => { weight.dispatchEvent(new Event('change', { bubbles: true })); });
+    await until(() => text().includes(W.appStoreWeightRange), 'the second input to show its range error');
+    expect(weight.value).toBe('73');
+    expect((await readProfile()).weightKg).toBe(73);
+  });
+
   test('[YOU-RIDER] empty is allowed everywhere: a cleared weight is none, a cleared speed is the default, and nothing is required', async () => {
     await show();
     expect(field('you-weight').value).toBe('');
@@ -266,11 +285,11 @@ describe('Water learning (spec sections 3.5 and 6.3)', () => {
     // A ride under one hour, or a drink beyond 20 L, is not taken in.
     await report('0.5', '1');
     await click(button(Y.youRideAdd));
-    await until(() => text().includes(W.appStoreRideShort), 'the refusal');
+    await until(() => text().includes(YR.appStoreRideShort), 'the refusal');
     expect(await readRides()).toHaveLength(1);
     await report('4', '30');
     await click(button(Y.youRideAdd));
-    await until(() => text().includes(W.appStoreRideIntake), 'the intake refusal');
+    await until(() => text().includes(YR.appStoreRideIntake), 'the intake refusal');
     expect(await readRides()).toHaveLength(1);
   });
 
@@ -295,12 +314,12 @@ describe('Water learning (spec sections 3.5 and 6.3)', () => {
     await click(radio('ride-temp', 'cool'));
     await click(button(Y.youRideAdd));
     await until(() => host.querySelector('[data-ride-result]') !== null, 'the result');
-    expect(host.querySelector('[data-over-drinking]')!.textContent).toBe(W.waterOverDrinkCaution);
+    expect(host.querySelector('[data-over-drinking]')!.textContent).toBe(overDrinkCaution);
     await report('6', '1.5');
     await type(field('ride-loss'), '-0.8');
     await click(button(Y.youRideAdd));
     await until(() => host.querySelector('[data-over-drinking]') !== null && text().includes(Y.youLearnRides(2)), 'the gain result');
-    expect(host.querySelector('[data-over-drinking]')!.textContent).toBe(W.waterOverDrinkCaution);
+    expect(host.querySelector('[data-over-drinking]')!.textContent).toBe(overDrinkCaution);
     // A modest report shows no caution.
     await report('6', '1.5');
     await click(button(Y.youRideAdd));
@@ -346,14 +365,14 @@ describe('Settings (spec sections 3.5 and 6.6)', () => {
     const auto = services();
     expect(auto.weatherMode).toBe('auto');
     await show(auto);
-    expect(text()).toContain(W.weatherKeepFresh);
+    expect(text()).toContain(keepFreshLabel);
     const box = host.querySelector<HTMLInputElement>('input[name="keep-fresh"]')!;
     expect(box.checked).toBe(true);
     await click(box);
     await settle(30);
     expect((await readSettings()).keepFresh).toBe(false);
     await show(services({ weatherMode: 'tap' }));
-    expect(text()).not.toContain(W.weatherKeepFresh);
+    expect(text()).not.toContain(keepFreshLabel);
   });
 
   test("[YOU-INSTALL-ANDROID] You's settings say how to install on Android: with Chrome, since other browsers' installed apps may be blocked by Play Protect (owner, 7 Nov 2026)", async () => {
@@ -496,6 +515,9 @@ describe('Delete (spec section 3.5, Contract 3)', () => {
     await click(button(Y.youDelete));
     await click(button(Y.youDeleteConfirm));
     await until(() => text().includes(Y.youDeleted), 'the deletion');
+    const notice = host.querySelector('[data-delete] .action-notice');
+    expect(notice?.getAttribute('data-notice')).toBe(Y.youDeleted);
+    expect(notice?.hasAttribute('data-error')).toBe(false);
     expect(localStorage.getItem('copilot:delete-request:v1')).toBeNull();
     expect(deleteRequests).toEqual([]);
     expect(localStorage.getItem('loadcheck:bikeProfiles')).not.toBeNull();
@@ -520,6 +542,9 @@ describe('Delete (spec section 3.5, Contract 3)', () => {
     expect(Number.isFinite(Date.parse(request.createdAt))).toBe(true);
     expect(deleteRequests).toEqual([request.id]);
     expect(text()).not.toContain(Y.youDeleted);
+    const notice = host.querySelector('[data-delete] .action-notice');
+    expect(notice?.getAttribute('data-notice')).toBe(Y.youBagsPending);
+    expect(notice?.hasAttribute('data-error')).toBe(false);
     expect(host.querySelector('[data-bags-pending]')!.textContent).toContain(Y.youBagsPending);
     expect(host.querySelector<HTMLAnchorElement>('[data-bags-pending] a')!.getAttribute('href')).toBe(`/tools/bags/#copilot-delete=${request.id}`);
     // The bag planner has not applied it yet, so its data is still here (this app never writes a loadcheck key).
@@ -573,6 +598,7 @@ describe('What an import says before it replaces (review of PR 37)', () => {
   test('[YOU-EXPORT-UI] a file with a dated section older than the phone\'s, or none, is called older or undated; the same data needs no confirm', async () => {
     await show();
     await type(field('you-weight'), '82');
+    await vi.waitFor(async () => { expect((await readProfile()).weightKg).toBe(82); }, { timeout: 20_000 });
     const mine = JSON.parse(await exported()) as { profile: { updatedAt: string | null } };
     const older = JSON.parse(JSON.stringify(mine)) as typeof mine;
     older.profile.updatedAt = '2026-06-03T10:00:00.000Z';
@@ -634,6 +660,18 @@ describe('What an import says before it replaces (review of PR 37)', () => {
 
 
 describe('Delete and the theme after it (review of PR 37)', () => {
+  test('[YOU-DELETE-UI] an unsuccessful deletion keeps its alert and shows a red notice', async () => {
+    await show(services({ deleteAll: async () => ({ ok: false }) }));
+    await click(button(Y.youDelete));
+    await click(button(Y.youDeleteConfirm));
+    await until(() => text().includes(Y.youDeleteFailed), 'the deletion alert');
+    const notice = host.querySelector('[data-delete] .action-notice');
+    expect(notice?.getAttribute('data-notice')).toBe(Y.youDeleteFailed);
+    expect(notice?.getAttribute('data-error')).toBe('true');
+    expect(notice?.getAttribute('aria-hidden')).toBe('true');
+    expect(host.querySelector('[data-delete] [role=alert]')?.textContent).toBe(Y.youDeleteFailed);
+  });
+
   test('[YOU-DELETE-UI] after Delete now the screen shows the empty state without making the database again, and a slow delete shows a busy state', async () => {
     await saveTrip(testTrip());
     await show();

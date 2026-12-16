@@ -4,6 +4,9 @@
 // (tests/unit/core/wording-tyre-fields.test.ts).
 
 export const TK = {
+  tyreBikeLabel: 'Bike',
+  tyreBikeInPlan: ' (in your plan)',
+  tyreCardNone: 'Calculate front and rear pressure',
   tyreCardTitle: 'Tyre pressure',
   tyreCardLast: (front: string, rear: string): string => `front ${front} · rear ${rear} bar`,
   tyreCardBike: (name: string): string => `For ${name}`,

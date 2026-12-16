@@ -14,8 +14,6 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 export const W = {
   // ---- Fixed sentences of section 8: change none of them without the owner. ----
-  waterOverDrinkCaution:
-    "You reported drinking more than you were likely losing. Drink to thirst and don't finish heavier than you started.",
   weatherNoLightningProtection: 'Roofs, shelters and huts give no protection from lightning.',
   weatherCantForecastExact: "Exact places and times can't be forecast.",
   weatherNoOfficialWarnings: 'Official weather warnings are not included.',
@@ -220,7 +218,6 @@ export const W = {
   weatherNewest: (run: string | null, next: string | null): string => `You have the newest forecast${run ? ` (model run ${run})` : ''}.${next ? ` Next run expected about ${next}.` : ''}`,
   weatherSpaced: (fetched: string | null, again: string): string => (fetched ? `Forecast fetched ${fetched}. It can update again at ${again}.` : `No forecast saved. It can try again at ${again}.`),
   weatherNotKept: (fetched: string | null): string => `This phone didn't keep the new forecast. Check the phone's free storage. ${fetched ? `Forecast fetched ${fetched}.` : 'No forecast saved.'}`,
-  weatherKeepFresh: 'Keep trip data fresh when online',
   weatherIncomplete: (fetched: string | null): string => `The weather service's answer was incomplete. ${fetched ? `Forecast fetched ${fetched}.` : 'No forecast saved.'}`,
   weatherNotPrepared: 'Prepare this route first. Then Update weather can fetch a forecast.',
   weatherOtherWindow: 'Another window is updating the forecast.',
@@ -520,12 +517,11 @@ export const W = {
   climbBasis: "Climbing from the route file's heights",
   climbBasisNoHeights: 'The route file has no complete heights',
   climbCantWorkOut: "Climbing can't be worked out from these settings.",
-  climbLeft: (toStop: string, stopKm: string, toEnd: string): string => `${toStop} m of climbing to km ${stopKm}, ${toEnd} m to the end`,
-  climbLeftToEnd: (toEnd: string): string => `${toEnd} m of climbing to the end`,
-  climbNext: (km: string): string => `Next climb: km ${km}`,
-  climbNextDetail: (length: string, gain: string, avg: string, steep: string): string =>
-    `${length} km · +${gain} m · ${avg}% average · steepest 500 m ${steep}%`,
-  climbTop: (when: string): string => `top ${when}`,
+  climbLeft: '%1 m of climbing to km %2, %3 m to the end',
+  climbLeftToEnd: '%1 m of climbing to the end',
+  climbNext: 'Next climb: km %1',
+  climbNextDetail: '%1 km · +%2 m · %3% average · steepest 500 m %4%',
+  climbTop: 'top %1',
   climbNone: 'No more climbs of 100 m or more ahead',
 
   // ---- Sleep (section 6.8) and call ahead (section 6.13). ----
@@ -592,7 +588,7 @@ export const W = {
   shareProgressTomorrow: (where: string): string => `Tomorrow: planning to stop ${where}.`,
   shareProgressReachedEnd: (town: string | null, km: string): string => `reached the end of my route${town === null ? '' : ` near ${town}`} (km ${km}).`,
   shareProgressStoppedAtEnd: (town: string | null, km: string): string => `stopped for the night at the end of my route${town === null ? '' : ` near ${town}`} (km ${km}).`,
-  shareProgressMap: (lat: string, lon: string): string => `Map: https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=14/${lat}/${lon}`,
+  shareProgressMap: (lat: string, lon: string, label = 'Map'): string => `${label}: https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=14/${lat}/${lon}`,
 
   // ---- The app's shell (sub-project 5): tabs, the update prompt, status words, shared lists and the degraded situations of section 8. ----
   appNavLabel: 'Main',
@@ -615,25 +611,11 @@ export const W = {
   appNoSignalNoTrip: 'Offline. Distance, climbing and daylight are available. Go online and prepare the route to get places and weather.',
   // Tyre pressure (spec section 7.2): the calculation's words. Warnings are never silent changes.
   // Tyre pressure: the screen and the Tools cards.
-  tyreBikeLabel: 'Bike',
-  tyreBikeInPlan: ' (in your plan)',
-  tyreWheelLabel: 'Wheel size',
-  tyreFromBike: 'from your bike',
-  tyreChange: 'Change',
-  tyreBackToBike: "Back to your bike's value",
-  tyreCardNone: 'Calculate front and rear pressure',
   tyreCardOpen: 'Open',
   tyreBagCardTitle: 'Bag planner',
   tyreBagCardNone: 'Pack the bags you have',
   tyreBagCardLine: (count: number, kg: number): string => `${count} ${count === 1 ? 'bag' : 'bags'} · ${+kg.toFixed(1)} kg`,
   tyreBagCardAge: (date: string): string => `Saved ${date}`,
-  // Extras: heat and altitude, weighed loads and calipered widths, the SRAM cross-check.
-  tyreSectionHeat: 'Heat and altitude',
-  tyreHighestLabel: 'Highest point of the trip (m)',
-  tyreSectionMeasured: 'Measured values (optional)',
-  tyreMeasuredFrontLabel: 'Front wheel load (kg)',
-  tyreMeasuredRearLabel: 'Rear wheel load (kg)',
-  tyreCaliperFrontLabel: 'Front tyre width, calipered (mm)',
 
   // ---- The store (sub-project 5): why a value or a write was refused ----
   appStoreFlatKphRange: 'Flat speed goes from 15 to 40 km/h.',
@@ -664,8 +646,6 @@ export const W = {
   appStoreCapacityRange: 'Water you can carry goes from 0 to 20 L.',
   appStoreThirstChoice: 'Thirst is less, average or more.',
   appStoreEbikeChoice: 'E-bike is yes or no.',
-  appStoreRideShort: 'A ride under one hour is too short to learn from.',
-  appStoreRideIntake: 'What you drank goes from 0 to 20 L.',
 
   // ---- Prepare this route (sub-project 5): each step's note ----
   appPrepHeightsNotice: 'Open-Meteo receives route samples rounded to about 100 m to calculate climbing.',
@@ -705,7 +685,7 @@ export const W = {
   appTripClimbing: (m: string): string => `${m} m up`,
   appTripClimbingUnknown: 'Climbing unknown',
   appTripByDistance: 'Climbing is unknown, so the days are split by distance.',
-  appTripDayRow: (day: number, km: string): string => `Day ${day} · ${km} km`,
+  appTripDayRow: (day: number | string, km: string): string => `Day ${day} · ${km} km`,
   appTripDayLeaveBy: (about: string): string => `leave by ${about}`,
   appTripDayDetail: (hours: string, up: string | null): string => `${hours} h riding${up === null ? '' : `, ${up} m up`}`,
   appTripMapDate: (date: string, fromSource: boolean): string => `map data ${fromSource ? 'of' : 'from'} ${date}`,
@@ -721,9 +701,6 @@ export const W = {
   appTripRetryButton: 'Try again',
   appTripWorking: 'Working. Keep this screen open until it stops.',
   appTripReplanFailed: 'The setting was kept, but the days could not be updated. Change it again to try once more.',
-  // Only Trip details says it, where Trip plans the days again by itself (review of PR 181, I-1); here, not in en-trip-fields.ts, as the
-  // lazy parts have no bytes left (the first screen had them back from Prepare's one loader of heights.ts).
-  appTripDaysLater: 'The days update when Wayfinch can load again.',
   appTripPlaces: (n: string): string => `${n} ${n === '1' ? 'place' : 'places'}`,
   appTripNoPlaces: 'no places saved',
   appTripWeatherTo: (day: string): string => `weather to ${day}`,
@@ -743,7 +720,7 @@ export const W = {
   appTripLineEnded: (day: string): string => `Ended on ${day}`,
   appTripRouteDone: (km: string, up: string | null, days: number): string => `${km} km · ${up === null ? 'climbing unknown' : `${up} m up`} · ${days} ${days === 1 ? 'day' : 'days'}`,
   appTripStepsLabel: 'Steps of your trip',
-  appTripStepNo: (n: number): string => `Step ${n}: `,
+  appTripStepNo: (n: number | string): string => `Step ${n}: `,
   appTripStepRoute: 'Route',
   appTripStepBags: 'Bags',
   appTripStepGo: 'Go',
@@ -759,10 +736,6 @@ export const W = {
   // TRIP-DETAILS-ALL; the coordinator's ruling on review m-4 of PR 177).
   appTripDetailsLine: (pace: string, kph: string, stay: string, start: string, day?: string, nights?: number | null): string => `${day ? `${day} · ${nights ? `${nights} ${nights === 1 ? 'night' : 'nights'}` : 'day ride'} · ` : ''}${pace} · ${kph} km/h · ${stay} · start ${start}`,
   // Contract 2: the trip to the bag planner (spec section 7.1). The route and the settings you set go; the bag planner asks first.
-  appHandoffButton: 'Pack for this trip',
-  appHandoffNote: 'Uses this route and keeps your bags.',
-  appHandoffFailed: 'Planner unavailable.',
-  appHandoffHelp: 'What will be sent?',
   appHandoffNoRoute: 'Add a route first.',
 
   // Ahead (sub-project 5, group 6): the position, the picker, the strip, the cards' controls, the chips, the share step.
@@ -777,18 +750,7 @@ export const W = {
   appAheadNotKept: 'Position not saved. The route changed or the position is off route.',
   // The which-pass question's words are in en-ask.ts, loaded with Update position's tap (after the launch, 7 Nov 2026).
   appAheadManualToggle: 'Set position by hand',
-  appAheadManualTitle: 'Set your position by hand',
-  appAheadManualStrip: 'Along the route',
-  appAheadManualStripValue: (km: string, length: string): string => `km ${km} of ${length}`,
-  appAheadManualKm: 'Route kilometre',
-  appAheadManualTown: 'Town on the route',
-  appAheadManualTownPick: 'Choose a town',
-  appAheadManualTownOption: (name: string, km: string): string => `${name} (km ${km})`,
-  appAheadManualNoTowns: 'No towns are saved for this route yet.',
-  appAheadManualSet: 'Use this position',
   appAheadManualBadKm: (length: string): string => `Enter a kilometre from 0 to ${length}.`,
-  /** Beside a picker that holds what the rider typed, once a newer position is shown: Use would set the typed one. */
-  appAheadManualNewer: (km: string): string => `Newer position: km ${km}`,
   appAheadToTrip: 'Add a route in Trip',
   // Ahead before Prepare this route (guided Trip design §2.3).
   appAheadNeedTitle: 'En route needs Prepare this route',
@@ -827,11 +789,6 @@ export const W = {
   appAheadChipEmergency: 'Emergency',
   appAheadClose: 'Close',
   appAheadSetCapacity: 'Set the water you can carry',
-  appAheadWaterQuestion: 'How much water do you have?',
-  appAheadWaterLitres: (l: string): string => `${l} L`,
-  appAheadWaterCustom: 'Another amount (L)',
-  appAheadWaterSet: 'Set',
-  appAheadWaterYes: (l: string): string => `Yes, about ${l} L`,
   appAheadUpdateWeather: 'Update weather',
   appAheadUpdatingWeather: 'Asking for a new forecast…',
   appAheadWeatherUpdated: 'Forecast updated.',
@@ -839,10 +796,7 @@ export const W = {
   appAheadEmergencyNoPosition: 'Tap Update position to see your coordinates.',
   appAheadShare: 'Share progress',
   appAheadShareText: 'Your message',
-  appAheadShareMapLink: 'Add a map link',
-  appAheadShareMapNote: 'Messaging apps may load a preview of the link.',
   appAheadShareNothingSent: 'You send it from your chosen app. SMS works without mobile data.',
-  appAheadShareOld: (time: string, ago: string): string => `Your position is from ${time} (${ago})`,
   appAheadShareSystem: 'Share…',
   appAheadShareSms: 'SMS',
   appAheadShareCopy: 'Copy',

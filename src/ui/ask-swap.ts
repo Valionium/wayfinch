@@ -6,6 +6,7 @@ import { A } from '../core/wording/en-ask.ts';
 import { W } from '../core/wording/en.ts';
 
 export { A };
+export { H } from '../core/wording/en-here.ts';
 
 const escaped = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

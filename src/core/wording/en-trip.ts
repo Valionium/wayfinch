@@ -5,8 +5,9 @@
 
 export const appTripStepPlaces = 'Map data and places';
 export const appTripStepSave = 'Saving';
-export const appTripProgress = (n: number, total: number, name: string, done = 0, parts = 0): string =>
-  `Step ${n} of ${total}: ${name}${parts > 1 ? ` — ${done} of ${parts}` : ''}`;
+export const english = (text: string): string => text;
+export const appTripProgress = (n: number, total: number, name: string, done = 0, parts = 0, say = english): string =>
+  `${say('Step')} ${n} ${say('of')} ${total}: ${name}${parts > 1 ? ` — ${done} ${say('of')} ${parts}` : ''}`;
 
 export const TR = {
   appTripKeepFreshWhy: 'Updates only the weather, when the app opens with signal and a newer forecast exists. Places update only when you ask.',
@@ -16,7 +17,7 @@ export const TR = {
   appTripPrepareLine: 'Fetches places, opening hours, heights and weather for this route and keeps them on your phone, so En route works without signal.',
   appTripSettingsStageNote: 'Distance and pace suggest how many nights you need. Set 3 nights for 4 riding days.',
   appTripChooseHint: 'Use GPX for your exact route. Wayfinch helps with trip prep, bike repairs and stops.',
-  appTripRouteOr: 'or',
+  appTripRouteOr: 'or sketch a route between towns',
   appTripGpxHint: 'Exported from Komoot, Strava, Ride with GPS or another planner.',
   appTripGpxHelp: 'How do I get a GPX file?',
   appTripGpxMeaning: 'A GPX file contains your exact route.',

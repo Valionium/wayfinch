@@ -9,6 +9,10 @@ import { noteSeen } from '../bike/hint-seen.ts';
 import { bikeDetailsHref } from '../bike/link.ts';
 import { bikeSource } from '../bike/live.ts';
 import { Card } from '../card.tsx';
+import { InfoHelp } from '../info-help.tsx';
+import { fillText } from '../language.ts';
+import type { AppLanguage, Translate } from '../language.ts';
+import { W } from '../../core/wording/en.ts';
 import { toolHref } from '../tools/bike-link.ts';
 
 export type BikeRow = { bike: BikeRecord; mark: string | null };
@@ -35,41 +39,47 @@ function markBikes(event: MouseEvent): void {
   }
 }
 
-export function BikesCards() {
+export function BikesCards({ say = fillText, lang = 'en' }: { say?: Translate; lang?: AppLanguage } = {}) {
   const source = bikeSource.value;
   const rows = bikeRows(source.bike, source.bikes);
   // A place seen, for the first-run bike hint (wish 17).
   useEffect(() => noteSeen('y'), []);
   return (
     <>
-      <Card title={Y.youBikesTitle}>
+      <Card lang={lang} title={say(Y.youBikesTitle)}>
         <div data-bikes onClick={markBikes}>
           {/* No bike yet: the small grey typical bike beside what adding one changes (wish 17). */}
           {rows.length === 0 ? (
             <div class="you-bike you-bike-none">
-              <BikeDrawing bike={null} summary={null} size="small" back="you" caption={false} />
-              <p class="muted">{Y.youBikesNone}</p>
+              <BikeDrawing bike={null} summary={null} size="small" back="you" caption={false} linkLabel={lang === 'de' ? say(Y.youBikeAdd) : undefined} />
+              <p class="muted">{say(Y.youBikesNone)}</p>
             </div>
           ) : (
             <ul class="you-bikes">
-              {rows.map(({ bike, mark }) => (
-                <li key={bike.id} class="you-bike">
-                  <BikeDrawing bike={bike} summary={null} size="small" back="you" caption={false} known={source.known} />
-                  <div class="you-bike-text">
-                    <strong>{bike.name || Y.youBikeUnnamed}</strong>
-                    {mark ? <span class="you-bike-mark">{mark}</span> : null}
-                  </div>
-                  <a class="btn" href={bikeDetailsHref(bike.id, 'you')}>{Y.youBikeEdit}<span class="visually-hidden"> {bike.name || Y.youBikeUnnamed}</span></a>
-                  <a class="btn" href={toolHref('tools/care', bike.id)}>{CL.careForBike}<span class="visually-hidden"> {bike.name || Y.youBikeUnnamed}</span></a>
-                </li>
-              ))}
+              {rows.map(({ bike, mark }) => {
+                const name = bike.name || say(Y.youBikeUnnamed);
+                return (
+                  <li key={bike.id} class="you-bike">
+                    <BikeDrawing bike={bike} summary={null} size="small" back="you" caption={false} known={source.known}
+                      linkLabel={lang === 'de' ? say('%1 · Bike details', name) : undefined} />
+                    <div class="you-bike-text">
+                      <strong>{name}</strong>
+                      {mark ? <span class="you-bike-mark">{say(mark)}</span> : null}
+                    </div>
+                    <a class="btn" href={bikeDetailsHref(bike.id, 'you')}>{say(Y.youBikeEdit)}<span class="visually-hidden"> {name}</span></a>
+                    <a class="btn" href={toolHref('tools/care', bike.id)} aria-label={lang === 'de' ? say('Care for %1', name) : undefined}>{say(CL.careForBike)}<span class="visually-hidden"> {name}</span></a>
+                  </li>
+                );
+              })}
             </ul>
           )}
-          <a class="btn btn-primary" href={bikeDetailsHref('new', 'you')}>{Y.youBikeAdd}</a>
+          <a class="btn btn-primary" href={bikeDetailsHref('new', 'you')}>{say(Y.youBikeAdd)}</a>
         </div>
       </Card>
-      <Card title={Y.youTyreTitle} help={Y.youTyreBody}>
-        <a class="btn" href="#/tools/tyre">{Y.youTyreOpen}</a>
+      <Card lang={lang} title={say(Y.youTyreTitle)} help={
+        <InfoHelp title={say(Y.youTyreTitle)} closeLabel={say(W.appAheadClose)}>{say(Y.youTyreBody)}</InfoHelp>
+      }>
+        <a class="btn" href="#/tools/tyre">{say(Y.youTyreOpen)}</a>
       </Card>
     </>
   );

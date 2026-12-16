@@ -4,10 +4,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { stagesEndingAt } from '../../src/core/route/day-stops.ts';
 import { fixtureGpx } from '../fixtures/gpx.ts';
 import { loadFixtureRoute } from '../fixtures/packs/index.ts';
-import { goOffline, loadApp, removeBuilds, serveRainyWeather, servePack } from './helpers.ts';
+import { goOffline, loadApp, preparedTrip, removeBuilds, serveRainyWeather, servePack } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
+import type { StoreInPage } from './fixtures/store-page.ts';
+
+declare const __store: StoreInPage;
 
 let app: LoadedApp | undefined;
 test.afterEach(async () => { await app?.close(); app = undefined; });
@@ -67,6 +71,44 @@ async function riderPrepares(page: Page, afterPrepare?: () => Promise<void>): Pr
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
 }
+
+test('[TRIP-DAY-STOPS] German elevation profile and stop choices work on a saved route', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await riderPrepares(page);
+  await page.evaluate(() => localStorage.setItem('copilot:language:v1', 'de'));
+  await page.goto(`${app!.origin}/#/trip`, { waitUntil: 'domcontentloaded' });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Deine Strecke', exact: true })).toBeVisible();
+  const summary = page.locator('[data-summary]');
+  await expect(summary.locator('..')).toHaveAttribute('lang', 'de');
+  await expect(summary.getByRole('img', { name: /^Höhenprofil:/ })).toBeVisible();
+  await expect(summary.locator('.trip-days li').first()).toContainText(/^Etappe 1/);
+  const change = summary.getByRole('button', { name: /^Stopp für Etappe 1 ändern/ });
+  await change.click();
+  const choices = summary.locator('[data-stop-choices="1"]');
+  await choices.getByRole('button', { name: 'Kein Stopp: nach Aufwand aufteilen' }).click();
+  await expect(summary.locator('[data-stop-said]')).toHaveText('Etappe 1 endet an dem von dir gewählten Stopp.');
+  await summary.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(summary.getByRole('button', { name: 'Rückgängig' })).toHaveCount(0);
+});
+
+test('[TRIP-RESUPPLY] food and water suggestions are grouped by stage and available offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await riderPrepares(page);
+  await page.goto(`${app!.origin}/#/trip`, { waitUntil: 'domcontentloaded' });
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('[data-summary]')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+
+  const panel = page.locator('[data-resupply]');
+  await panel.getByText('Food and water stops', { exact: true }).click();
+  const dayOne = panel.locator('[data-resupply-day="1"]');
+  await expect(dayOne.getByRole('heading', { name: 'Day 1' })).toBeVisible();
+  await expect(dayOne.getByText(/^Water at km/).first()).toBeVisible();
+  await expect(dayOne.getByText(/^Food at km/).first()).toBeVisible();
+  await expect(panel.locator('[data-resupply-day="2"]').getByRole('heading', { name: 'Day 2' })).toBeVisible();
+});
 
 const SCREENS = [
   { hash: '#/trip', h1: 'Trip' }, { hash: '#/ahead', h1: 'En route' }, { hash: '#/tools', h1: 'Tools' },
@@ -182,6 +224,126 @@ test('[TRIP-PREP-RESULT] starting preparation brings its progress into view on a
   await expect(checklist).toBeHidden();
   await step.getByRole('button', { name: 'About the checklist' }).click();
   await expect(checklist).toBeVisible();
+});
+
+test('[TRIP-PREP-RESULT] German preparation explains downloads and saved results', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page);
+  await servePack(page, 'heidelberg-strasbourg');
+  await serveRainyWeather(page);
+  await page.route('https://archive-api.open-meteo.com/**', async (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    const points = query.get('latitude')!.split(',').length;
+    const day = Date.parse(query.get('start_date')!);
+    const count = (Date.parse(query.get('end_date')!) - day) / 86_400_000 + 1;
+    const days = Array.from({ length: count }, (_value, i) => new Date(day + i * 86_400_000).toISOString().slice(0, 10));
+    const reply = { daily: { time: days, temperature_2m_min: days.map(() => 4), temperature_2m_max: days.map(() => 12), precipitation_sum: days.map(() => 0) } };
+    await route.fulfill({ json: points === 1 ? reply : Array(points).fill(reply), headers: { 'access-control-allow-origin': '*' } });
+  });
+  await page.locator('[data-add-route] input[type=file]').setInputFiles({
+    name: 'heidelberg-strasbourg.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(await fixtureGpx('heidelberg-strasbourg')),
+  });
+  const form = page.locator('[data-getready]');
+  await expect(form).toHaveAttribute('lang', 'de');
+  const helpButton = form.getByRole('button', { name: 'Was wird für die Offline-Nutzung gespeichert?' });
+  await helpButton.click();
+  const help = form.getByRole('dialog', { name: 'Was wird für die Offline-Nutzung gespeichert?' });
+  await expect(help).toContainText('Auf diesem Gerät ist noch nichts für diese Strecke gespeichert.');
+  await help.getByRole('button', { name: 'Schließen' }).click();
+  await form.getByRole('button', { name: 'Strecke für offline vorbereiten', exact: true }).click();
+  await expect(form.getByRole('progressbar')).toBeVisible();
+  await expect(form.getByText(/^Schritt \d+ von 6:/)).toBeVisible();
+  const outcome = form.locator('[data-prepare-result]');
+  await expect(outcome).toBeInViewport({ timeout: 60_000 });
+  await expect(outcome).toContainText(/Gespeichert:.*Kartendaten und Orte/);
+  await expect(form.locator('.tool-line').filter({ hasText: /Wetter bis/ })).toHaveText(/\d+ Orte.*Wetter bis \p{L}+/u);
+  await expect(outcome.getByRole('link', { name: '„Unterwegs“ öffnen' })).toHaveAttribute('href', '#/ahead');
+  await outcome.getByRole('button', { name: 'Schließen' }).click();
+  await expect(form.getByRole('button', { name: /Aktualisieren|Erneut versuchen/ })).toBeFocused();
+  const checklist = form.locator('[data-prep]');
+  await expect(checklist.getByRole('heading', { name: 'Vor der Abfahrt' })).toBeVisible();
+  const brakes = checklist.getByRole('checkbox', { name: 'Beide Bremsen testen' });
+  await brakes.check();
+  await expect(brakes).toBeChecked();
+  const summary = page.locator('[data-step="getready"] .trip-step-line');
+  await page.locator('[data-step="route"] .trip-step-head .trip-step-change').click();
+  await expect(summary).toHaveText(/\d+ Orte.*Wetter bis \p{L}+/u);
+});
+
+test('[TRIP-STAGE-PACKING] independent stage notes save before preparation and reload offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  await preparedTrip(page, 'heidelberg-strasbourg', { nights: 2 });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const packing = page.locator('[data-stage-packing]');
+  const open = packing.locator('summary');
+  const stage = packing.getByLabel('Etappe auswählen');
+  const food = packing.getByLabel('Verpflegung zum Mitnehmen');
+  const water = packing.getByLabel('Wasser zum Mitnehmen');
+  const gear = packing.getByLabel('Weitere Ausrüstung');
+  const saved = packing.getByRole('status').filter({ hasText: 'Packnotizen auf diesem Gerät gespeichert.' });
+  await expect(food).toHaveCount(0);
+  await expect(open).toHaveText('Packnotizen je Etappe');
+  await open.click();
+  await expect(stage.getByRole('option')).toHaveCount(3);
+  await food.fill('2 belegte Brote');
+  await food.press('Tab');
+  await expect(saved).toBeVisible();
+  await water.fill('2 Flaschen');
+  await water.press('Tab');
+  await expect(saved).toBeVisible();
+  await stage.selectOption({ index: 1 });
+  await expect(food).toHaveValue('');
+  await expect(water).toHaveValue('');
+  await gear.fill('Regensachen');
+  await gear.press('Tab');
+  await expect(saved).toBeVisible();
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await open.click();
+  await expect(food).toHaveValue('2 belegte Brote');
+  await expect(water).toHaveValue('2 Flaschen');
+  await expect(gear).toHaveValue('');
+  await stage.selectOption({ index: 1 });
+  await expect(gear).toHaveValue('Regensachen');
+  await gear.clear();
+  await gear.press('Tab');
+  await expect(saved).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await open.click();
+  await stage.selectOption({ index: 1 });
+  await expect(gear).toHaveValue('');
+});
+
+test('[TRIP-LINE] a saved tour follows the route calendar in German, including offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  const day = (date: string) => new Date(`${date}T12:00:00Z`);
+  await page.clock.setFixedTime(day('2026-12-16'));
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  await expect(page.locator('[data-trip-line]')).toHaveText('Noch keine Tour');
+  const label = page.locator('.trip-line span');
+  await preparedTrip(page, 'heidelberg-strasbourg', { nights: 2 });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(label).toHaveText('Noch kein Datum');
+  await preparedTrip(page, 'heidelberg-strasbourg', { departureDate: '2026-12-19', nights: 2 });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(label).toHaveText(/Startet .*19\..*, in 3 Tagen/);
+  await goOffline(page);
+  for (const [date, text] of [
+    ['2026-12-18', /Startet morgen, .*19\./],
+    ['2026-12-19', 'Startet heute'],
+    ['2026-12-20', 'Tag 2 von 3'],
+    ['2026-12-23', /Beendet am .*21\./],
+  ] as const) {
+    await page.clock.setFixedTime(day(date));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(label).toHaveText(text);
+    await expect(page.locator('.trip-main')).toHaveAttribute('lang', 'de');
+  }
 });
 
 test('[FLOW-INSTALL-OFFLINE] as an installed app (standalone), offline: every tab works, Back stays in the app, and links stay in it or open outside', async ({ page }) => {
@@ -314,4 +476,84 @@ test('[FLOW-CHUNKS] opening_hours is not loaded on the first screen, with no tri
   await goOffline(page);
   for (const l of library) expect(await page.evaluate(async (u) => (await fetch(u)).ok, l)).toBe(true);
 
+});
+
+test('[TRIP-STOPS] the full profile group badge opens its own list on narrow phones', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await riderPrepares(page, async () => {
+    await page.locator('[data-prepare-result]').getByRole('button', { name: 'Close', exact: true }).click();
+    const group = page.locator('[data-profile-stops] .ah-icon-more').first();
+    const badge = group.locator('.ah-icon-n');
+    await expect(badge).toBeVisible();
+    const withinButton = await badge.evaluate((n) => {
+      const badge = n.getBoundingClientRect();
+      const button = n.closest('button')!.getBoundingClientRect();
+      return badge.right <= button.right && badge.bottom <= button.bottom;
+    });
+    expect(withinButton).toBe(true);
+    await badge.click();
+    await expect(group).toHaveAttribute('aria-expanded', 'true');
+    const choices = page.locator('[data-stop-list] li');
+    expect(await choices.count()).toBeGreaterThan(1);
+    await badge.click();
+    await expect(group).toHaveAttribute('aria-expanded', 'false');
+    await expect(choices).toHaveCount(0);
+  });
+});
+
+test('[TRIP-STAGE-AMOUNTS] German stage totals use the rider’s rates and survive an offline reload', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  const trip = await preparedTrip(page, 'heidelberg-strasbourg', { nights: 2 });
+  const km = trip.route.stages.at(-1)!.endKm;
+  trip.route.stages = stagesEndingAt(trip.route, [km * 0.2, km * 0.7], trip.flatKph);
+  await page.evaluate((withDifferentRidingTimes) => __store.saveTrip(withDifferentRidingTimes), trip);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const packing = page.locator('[data-stage-packing]');
+  const open = packing.locator(':scope > summary');
+  const stage = packing.getByLabel('Etappe auswählen');
+  const rates = packing.locator('[data-stage-supply]');
+  const estimate = rates.locator('summary');
+  const food = rates.getByLabel('Portionen pro Stunde');
+  const water = rates.getByLabel('Wasser pro Stunde (Liter)');
+  const foodTotal = rates.locator('output[data-supply-total="food"]');
+  const waterTotal = rates.locator('output[data-supply-total="water"]');
+  const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
+  const h0 = trip.route.stages[0]!.ridingHours;
+  const h1 = trip.route.stages[1]!.ridingHours;
+  expect(h0).not.toBe(h1);
+
+  await open.click();
+  await expect(estimate).toHaveText('Verpflegung und Wasser berechnen');
+  await estimate.click();
+  await expect(food).toHaveValue('');
+  await expect(water).toHaveValue('');
+  await expect(foodTotal).toHaveCount(0);
+  await expect(waterTotal).toHaveCount(0);
+  await food.fill('1,5');
+  await food.press('Tab');
+  await water.fill('0,6');
+  await water.press('Tab');
+  await expect(foodTotal).toHaveText(number.format(1.5 * h0));
+  await expect(waterTotal).toHaveText(number.format(0.6 * h0) + ' l');
+
+  await stage.selectOption({ index: 1 });
+  await expect(food).toHaveValue('1,5');
+  await expect(waterTotal).toHaveText(number.format(0.6 * h1) + ' l');
+  await water.fill('-1');
+  await water.press('Tab');
+  await expect(water).toHaveAttribute('aria-invalid', 'true');
+  await expect(waterTotal).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await open.click();
+  await estimate.click();
+  await expect(food).toHaveValue('1,5');
+  await expect(water).toHaveValue('0,6');
+  await expect(foodTotal).toHaveText(number.format(1.5 * h0));
+  await expect(waterTotal).toHaveText(number.format(0.6 * h0) + ' l');
 });

@@ -117,7 +117,8 @@ function roundLocal(t: Date, tz: string, stepMin: number, how: Rounding): Date {
   return new Date(n * step - off);
 }
 
-const about = (t: Date, tz: string): string => `about ${formatHm(t, tz)}`;
+const aboutTime = (time: string): string => `about ${time}`;
+const about = (t: Date, tz: string): string => aboutTime(formatHm(t, tz));
 
 /** "about 14:40": the nearest 5 minutes, half up. */
 export const formatAbout = (t: Date, tz: string): string => about(roundLocal(t, tz, 5, 'nearest'), tz);
@@ -128,6 +129,6 @@ export const formatLeaveBy = (t: Date, tz: string): string => about(roundLocal(t
 /** The instant leave-by shows: rounded down to 5 minutes of the zone's own clock. */
 export const roundedLeaveBy = (t: Date, tz: string): Date => roundLocal(t, tz, 5, 'down');
 /** A rain onset is rounded down to :00 or :30. */
-export const formatRainOnset = (t: Date, tz: string): string => about(roundLocal(t, tz, 30, 'down'), tz);
+export const formatRainOnset = (t: Date, tz: string, say = aboutTime): string => say(formatHm(roundLocal(t, tz, 30, 'down'), tz));
 /** A rain end is rounded up to :00 or :30. */
-export const formatRainEnd = (t: Date, tz: string): string => about(roundLocal(t, tz, 30, 'up'), tz);
+export const formatRainEnd = (t: Date, tz: string, say = aboutTime): string => say(formatHm(roundLocal(t, tz, 30, 'up'), tz));

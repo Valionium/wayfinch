@@ -21,7 +21,7 @@
 .ah-notes li + li { margin-top: 4px; }
 
 .ah-field { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; font-weight: 600; }
-.ah-field input[type='number'], .ah-field select, .ah-field textarea, .ah-water-custom input {
+.ah-field input[type='number'], .ah-field input[type='text'], .ah-field select, .ah-field textarea, .ah-water-custom input {
   min-height: 44px; width: 100%; max-width: 20rem; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--ground); color: var(--ink); font: inherit; font-weight: 400;
 }
 .ah-field textarea { max-width: none; min-height: 7rem; resize: vertical; }
@@ -62,15 +62,14 @@
 /* A 44 px target centred on the line; what shows is a 30 px disc, so a band under it stays in sight. */
 .ah-icon { position: absolute; top: 0; width: 44px; height: 44px; margin-left: -22px; border: 0; background: none; color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; pointer-events: auto; }
 .ah-icon > svg { width: 30px; height: 30px; padding: 4px; box-sizing: border-box; border-radius: 50%; border: 1px solid var(--line); background: var(--ground); }
-.ah-icon-n { position: absolute; right: -4px; bottom: -2px; min-width: 20px; padding: 0 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--ground); color: var(--ink); font-size: 0.75rem; font-weight: 600; line-height: 18px; }
+.ah-icon-n { position: absolute; right: 0; bottom: 0; min-width: 20px; padding: 0 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--ground); color: var(--ink); font-size: 0.75rem; font-weight: 600; line-height: 18px; }
 .ah-icon-water { color: var(--ice); }
 .ah-icon-food { color: var(--amber); }
 .ah-icon-sleep { color: var(--sage); }
 .ah-icon-cover { color: var(--blaze); }
-/* Keep the badge inside the button so it cannot overlap the next stop or the weather band below it. */
-.ah-strip .ah-icon-n { right: 0; bottom: 0; }
-.ah-strip .ah-icon[aria-expanded='true'] > svg { border-color: var(--blaze); }
-.ah-strip .ah-icon[aria-expanded='true'] .ah-icon-n { color: var(--ground); background: var(--blaze); border-color: var(--blaze); }
+/* Match the opened group to its target on the strip and the route profile. */
+.ah-icon[aria-expanded='true'] > svg { border-color: var(--blaze); }
+.ah-icon[aria-expanded='true'] .ah-icon-n { color: var(--ground); background: var(--blaze); border-color: var(--blaze); }
 .ah-strip-stops:not([hidden]) {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line);

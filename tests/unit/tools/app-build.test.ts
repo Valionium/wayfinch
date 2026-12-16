@@ -150,6 +150,16 @@ test('[PERF-JS-LAZY] all lazy chunks together sit under 260 KB gzipped (260,000 
   expect(figures.lazyJsGzip).toBeLessThanOrEqual(260_000);
 });
 
+test('[AH-FORMS-LAZY] En route forms share one offline script outside the initial screen', () => {
+  const bundle = files(on).filter((f) => /^assets\/ride-forms-[\w-]+\.js$/.test(f));
+  expect(bundle).toHaveLength(1);
+  const file = bundle[0]!;
+  expect(measure(on).firstFiles).not.toContain(file);
+  const code = text(on, file);
+  for (const mark of ['ah-picker-fields', 'data-water-question', '"progress"']) expect(code).toContain(mark);
+  expect(text(on, 'offline-worker.js')).toContain('/' + file);
+});
+
 // The glide back (the owner's device check of 5 November): Wayfinch's entry script holds the first frame until it has run, so the bike is
 // drawn, and named, when the page is revealed. The hold can keep back nothing a rider could see: before the script runs the page is
 // empty. It is the only thing that holds a frame, and the worker keeps it, so offline it comes from the phone itself.
@@ -280,6 +290,16 @@ test("[AH-ASK-NOTE] Ahead's which-pass words are their own chunk, loaded with th
   expect(lazy.filter((f) => text(on, f).includes('Choose which pass')).length).toBe(1);
 });
 
+test('[BW-OFFLINE-DATA] mechanical lesson steps are in one precached JSON file outside all scripts', () => {
+  const phrase = 'The bottom bracket is a pair of bearings';
+  const all = files(on).filter((f) => f.startsWith('assets/'));
+  const words = all.filter((f) => /^assets\/en-works-lessons-[\w-]+\.json$/.test(f));
+  expect(words).toHaveLength(1);
+  expect(text(on, words[0]!)).toContain(phrase);
+  expect(buildJson(on).files).toHaveProperty([`/${words[0]}`]);
+  expect(all.filter((f) => f.endsWith('.js') && text(on, f).includes(phrase))).toEqual([]);
+});
+
 // Review of PR 70, M2: the one top bar's style comes with the tool's chunk, never in the first screen's render-blocking stylesheet.
 test("[WF-BAR] the stylesheet the first screen links holds nothing of the top bar; the tyre tool's chunk brings it", () => {
   const html = text(on, 'index.html');
@@ -326,6 +346,10 @@ test("[TB-TOOLS-LAZY] the Tools screen (bike line, tyre card) is not among the f
   const figures = measure(on);
   const first = figures.firstFiles.map((f) => text(on, f)).join('\n');
   expect(first.includes('tools-bike')).toBe(false);
+  expect(first.includes('The days update when Wayfinch can load again.')).toBe(false);
+  expect(first.includes('You reported drinking more than you were likely losing.')).toBe(false);
+  for (const word of ['Highest point of the trip (m)', 'Measured values (optional)', 'Calculate front and rear pressure']) expect(first).not.toContain(word);
+  expect(first).not.toContain('Messaging apps may load a preview of the link.');
   expect(first.includes('copilot:bikeChoice:v1')).toBe(false);
   const lazy = files(on).filter((f) => f.startsWith('assets/') && f.endsWith('.js') && !figures.firstFiles.includes(f));
   const chunk = lazy.filter((f) => text(on, f).includes('tools-bike'));
@@ -348,6 +372,14 @@ test("[BC-CHUNK] Bike care is a lazy chunk; en-care is not in the first screen's
   const chunk = lazy.filter((f) => text(on, f).includes('care-filters'));
   expect(chunk.length).toBe(1);
   expect(text(on, chunk[0]!)).toContain('Lube the chain, after every wash');
+  const samples = ['Roll the bike and squeeze each lever.', 'Find the hole; spin it to the bottom.'];
+  for (const step of samples) {
+    expect(first).not.toContain(step);
+    expect(lazy.filter((f) => text(on, f).includes(step)), 'care instructions in a script').toEqual([]);
+  }
+  const instructions = files(on).filter((f) => f.startsWith('assets/') && f.endsWith('.json') && samples.every((step) => text(on, f).includes(step)));
+  expect(instructions).toHaveLength(1);
+  expect(Object.keys(buildJson(on).files)).toContain(`/${instructions[0]}`);
   // loaded by a dynamic import from the first screen, never a static one or a preload
   expect(first).toContain(`/${chunk[0]!.replace(/^assets\//, '')}`.slice(1));
   expect(text(on, 'index.html')).not.toContain(chunk[0]!);
@@ -555,4 +587,69 @@ test("[BF-LAZY] the Bike finder is a chunk of its own: its table, words and key 
   expect(masked).toBeLessThanOrEqual(140_706);
   // the finder's own chunk: within its share of the lazy total (the build's own gzip, level 9)
   expect(gzipBytes(readFileSync(join(on, chunk[0]!)))).toBeLessThanOrEqual(5_000);
+});
+
+
+test('[BF-OFFLINE-DATA] the detailed English buying notes are a precached file outside JavaScript', () => {
+  const phrase = 'A sturdy rack: check its load limit.';
+  const all = files(on).filter((f) => f.startsWith('assets/'));
+  const words = all.filter((f) => /^assets\/en-finder-details-[\w-]+\.json$/.test(f));
+  expect(words).toHaveLength(1);
+  expect(text(on, words[0]!)).toContain(phrase);
+  expect(buildJson(on).files).toHaveProperty([`/${words[0]}`]);
+  expect(all.filter((f) => f.endsWith('.js') && text(on, f).includes(phrase))).toEqual([]);
+});
+
+test('[BC-OFFLINE-NOTES] routine closing notes are in the precached instruction JSON outside all scripts', () => {
+  const phrase = 'Never touch the braking surface with bare or oily hands.';
+  const all = files(on).filter((f) => f.startsWith('assets/'));
+  const words = all.filter((f) => /^assets\/en-care-steps-[\w-]+\.json$/.test(f));
+  expect(words).toHaveLength(1);
+  expect(text(on, words[0]!)).toContain(phrase);
+  expect(buildJson(on).files).toHaveProperty([`/${words[0]}`]);
+  expect(all.filter((f) => f.endsWith('.js') && text(on, f).includes(phrase))).toEqual([]);
+});
+
+
+test('[BC-OFFLINE-SEARCH] all Bike care aliases are in a precached data file outside JavaScript', () => {
+  const assets = files(on).filter((f) => /^assets\/en-care-search-[\w-]+\.json$/.test(f));
+  expect(assets).toHaveLength(1);
+  const asset = assets[0]!;
+  const aliases = JSON.parse(text(on, asset)) as Record<string, string[]>;
+  expect(Object.keys(aliases)).toHaveLength(62);
+  expect(aliases['gears-shift-test']).toContain('ghost shift');
+  expect(aliases['puncture-tube']).toContain('pinch flat');
+  expect(text(on, 'offline-worker.js')).toContain('/' + asset);
+  const js = files(on).filter((f) => f.startsWith('assets/') && f.endsWith('.js')).map((f) => text(on, f)).join('\n');
+  expect(js).not.toContain('ghost shift');
+});
+
+test('[BC-OFFLINE-SUPPLIES] routine materials are in the precached instructions and outside JavaScript', () => {
+  const phrases = ['brake cleaner, clean rag, clean gloves', "wrong oil or overfill can damage the hub"];
+  const all = files(on).filter((f) => f.startsWith('assets/'));
+  const words = all.filter((f) => /^assets\/en-care-steps-[\w-]+\.json$/.test(f));
+  expect(words).toHaveLength(1);
+  const instructions = text(on, words[0]!);
+  const scripts = all.filter((f) => f.endsWith('.js')).map((f) => text(on, f)).join('\n');
+  expect(buildJson(on).files).toHaveProperty([`/${words[0]}`]);
+  for (const phrase of phrases) {
+    expect(instructions).toContain(phrase);
+    expect(scripts).not.toContain(phrase);
+  }
+  expect(scripts).toContain('do not open the motor or battery');
+});
+
+test('[BL-BUILD-COPY] the two language files precache assembly explanations outside JavaScript', () => {
+  const built = files(on).filter((file) => file.startsWith('assets/'));
+  const scripts = built.filter((file) => file.endsWith('.js'));
+  for (const [prefix, phrase] of [
+    ['en-learn-parts-', 'The frame comes first because it holds the bike together.'],
+    ['de-learn-', 'Der Rahmen kommt zuerst, denn er hält das Fahrrad zusammen.'],
+  ] as const) {
+    const asset = built.find((file) => file.startsWith(`assets/${prefix}`) && file.endsWith('.json'));
+    expect(asset).toBeDefined();
+    expect(buildJson(on).files).toHaveProperty([`/${asset!}`]);
+    expect(text(on, asset!)).toContain(phrase);
+    expect(scripts.some((file) => text(on, file).includes(phrase))).toBe(false);
+  }
 });

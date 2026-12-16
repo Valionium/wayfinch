@@ -2,6 +2,8 @@
 // task full screen, one step at a time, each with its picture where one is drawn. Back and Next only, no swiping (answer 4). Opening it adds
 // one history entry, so the phone's back gesture closes it in one go. While a roadside card is open the screen is kept awake (answer 5).
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { fillText } from '../../ui/language.ts';
+import type { LocalizedWords, Translate } from '../../ui/language.ts';
 import type { BikeRecord } from '../../core/bike/normalise.ts';
 import { careDetails, careFluid } from '../../core/care/fit.ts';
 import { stepsShown, stepWords } from '../../core/care/lines.ts';
@@ -9,17 +11,20 @@ import { pictureDetails, picturesFor, type Shown } from '../../core/care/picture
 import { resolveBikeSpec } from '../../core/bike/spec.ts';
 import { cardParts, linkSegments, STEP_PARTS } from '../../core/parts/links.ts';
 import type { PartId } from '../../core/parts/guide.ts';
-import type { CareTask, RoadCard } from '../../core/care/types.ts';
+import type { CareTaskOverview, CareTaskSupplies, RoadCardOverview } from '../../core/care/types.ts';
 import { riderType } from '../../core/care/type-order.ts';
 import { C, CARRY, taskName, WHO_LABEL } from '../../core/wording/en-care.ts';
 import { partsLine } from '../../core/wording/en-part-names.ts';
 import { IF_WORDS, KIND_WORDS, SWITCH_WORDS } from '../../core/wording/en-care-pictures.ts';
 import { loadPictures, Picture, pictureReady, stepTitle } from './picture.tsx';
+import { cachedCareNote, cachedCareSteps, cachedCareSupplies, loadCareSteps } from './task-steps.ts';
 
 /** The All steps choice, remembered on the phone: '1' or '0'. A copilot:* key, so Delete co-pilot data removes it. */
 export const ALL_STEPS_KEY = 'copilot:careAllSteps:v1';
 
-export type StepSource = { kind: 'road'; item: RoadCard } | { kind: 'task'; item: CareTask };
+export type StepSource =
+  | { kind: 'road'; item: RoadCardOverview & { steps?: string[] } }
+  | { kind: 'task'; item: CareTaskOverview & Partial<Omit<CareTaskSupplies, 'why'>> & { steps?: string[]; note?: string | null } };
 
 const readAll = (): boolean => { try { return localStorage.getItem(ALL_STEPS_KEY) === '1'; } catch { return false; } };
 const writeAll = (on: boolean): void => { try { localStorage.setItem(ALL_STEPS_KEY, on ? '1' : '0'); } catch { /* storage blocked: this visit only */ } };
@@ -58,24 +63,29 @@ function useAwake(on: boolean): void {
   }, [on]);
 }
 
-function Before({ source }: { source: StepSource }) {
+function suppliesOf(task: Extract<StepSource, { kind: 'task' }>['item']): CareTaskSupplies | null {
+  const { signs, tools, minutes } = task;
+  return signs !== undefined && tools !== undefined && minutes !== undefined ? { signs, tools, minutes } : cachedCareSupplies(task.id);
+}
+
+function Before({ source, say, supplies }: { source: StepSource; say: Translate; supplies: CareTaskSupplies | null }) {
   if (source.kind === 'road') {
     const c = source.item;
     return (
       <>
-        <p><strong>{C.careRoadCheckFirst}:</strong> {c.checkFirst}</p>
-          <strong>{C.careRoadCarry}</strong>
-          <ul class="care-kit-list">{c.carry.map((id) => <li key={id}>{CARRY.find((x) => x.id === id)!.name}</li>)}</ul>
+        <p><strong>{say(C.careRoadCheckFirst)}:</strong> <span lang="en">{c.checkFirst}</span></p>
+        <strong>{say(C.careRoadCarry)}</strong>
+        <ul class="care-kit-list">{c.carry.map((id) => <li key={id}>{say(CARRY.find((x) => x.id === id)!.name)}</li>)}</ul>
       </>
     );
   }
   const t = source.item;
   return (
     <>
-      <p><strong>{C.careSigns}:</strong> {t.signs}</p>
-      {t.alsoWet ? <p>{C.careAlsoWet}</p> : null}
-      <p><strong>{C.careTools}:</strong> {t.tools}{t.minutes ? ` · ${C.careTime(t.minutes[0], t.minutes[1])}` : ''}</p>
-      <p><strong>{C.careWho}:</strong> {t.why ?? WHO_LABEL[t.who]}</p>
+      {supplies ? <p><strong>{say(C.careSigns)}:</strong> <span lang="en">{supplies.signs}</span></p> : null}
+      {t.alsoWet ? <p lang="en">{C.careAlsoWet}</p> : null}
+      {supplies ? <p><strong>{say(C.careTools)}:</strong> <span lang="en">{supplies.tools}{supplies.minutes ? ` · ${C.careTime(supplies.minutes[0], supplies.minutes[1])}` : ''}</span></p> : null}
+      <p><strong>{say(C.careWho)}:</strong> <span lang="en">{t.why ?? supplies?.why ?? WHO_LABEL[t.who]}</span></p>
     </>
   );
 }
@@ -97,7 +107,7 @@ function Pictures({ shown, view }: { shown: Shown[]; view: string }) {
   const now = ready.find((p) => p.id === pick) ?? ready[0]!;
   const others = ready.filter((p) => p !== now && p.kind);
   return (
-    <div class="care-pics">
+    <div class="care-pics" lang="en">
       {now.assumed && now.kind && IF_WORDS[now.kind] ? <p class="care-pic-if">{IF_WORDS[now.kind]}</p> : null}
       <Picture key={now.id} id={now.id} view={view} />
       {others.length > 0 ? (
@@ -127,14 +137,14 @@ export const loadBikeView = (): Promise<Sheet | null> => (viewChunk ??= import('
  * The button under a step's text (design 2.1; the owner's answer 6 (a)): the card's parts on a second line; it opens the bike view
  * with no part tapped yet. Same place on every screen of the card.
  */
-function WhereButton({ parts, onPart }: { parts: readonly PartId[]; onPart: OnPart }) {
+function WhereButton({ parts, onPart, say }: { parts: readonly PartId[]; onPart: OnPart; say: Translate }) {
   if (parts.length === 0) return null;
   return (
     <button type="button" class="btn care-where" aria-haspopup="dialog" onClick={(e) => onPart(null, e.currentTarget)}>
       <svg class="care-where-bike" viewBox="0 0 28 16" aria-hidden="true" focusable="false">
         <circle cx="6" cy="10" r="5" /><circle cx="22" cy="10" r="5" /><path d="M6 10 L11 4 L19 4 L22 10 M11 4 L14 10 L19 4 M14 10 L6 10" />
       </svg>
-      <span class="care-where-words"><span class="care-where-name">{C.careWhere}</span><span class="care-where-parts">{partsLine(parts)}</span></span>
+      <span class="care-where-words"><span class="care-where-name">{say(C.careWhere)}</span><span class="care-where-parts" lang="en">{partsLine(parts)}</span></span>
     </button>
   );
 }
@@ -146,7 +156,7 @@ function WhereButton({ parts, onPart }: { parts: readonly PartId[]; onPart: OnPa
 function StepText({ id, at, text, onPart }: { id: string; at: number; text: string; onPart: OnPart }) {
   const links = STEP_PARTS[id]?.[at] ?? [];
   return (
-    <p class="care-step-t">
+    <p class="care-step-t" lang="en">
       {linkSegments(text, links).map((seg, i) => (typeof seg === 'string' ? seg : (
         <button key={i} type="button" class="care-part" aria-haspopup="dialog" onClick={(e) => onPart(seg.part, e.currentTarget)}>{seg.text}</button>
       )))}
@@ -155,24 +165,29 @@ function StepText({ id, at, text, onPart }: { id: string; at: number; text: stri
 }
 
 /** The end page's heading and words, or null where a task has nothing to add (its last step's Next then reads Done). */
-function endOf(source: StepSource): { title: string; body: preact.ComponentChildren } | null {
-  const unsure = source.item.critical ? <p class="care-unsure"><strong>{C.careUnsure}</strong></p> : null;
-  if (source.kind === 'road') return { title: C.careRideOn, body: <><p>{source.item.rideOn}</p>{unsure}</> };
+function endOf(source: StepSource, say: Translate): { title: string; body: preact.ComponentChildren } | null {
+  const unsure = source.item.critical ? <p class="care-unsure" lang="en"><strong>{C.careUnsure}</strong></p> : null;
+  if (source.kind === 'road') return { title: say(C.careRideOn), body: <><p lang="en">{source.item.rideOn}</p>{unsure}</> };
   const t = source.item;
-  return t.note || t.critical ? { title: C.careStepsEnd, body: <>{t.note ? <p>{t.note}</p> : null}{unsure}</> } : null;
+  const note = t.note === undefined ? cachedCareNote(t.id) : t.note;
+  return note || t.critical ? { title: say(C.careStepsEnd), body: <>{note ? <p lang="en">{note}</p> : null}{unsure}</> } : null;
 }
 
 /**
  * `bike`: the chosen bike (null for none): its details pick each picture's kind (care pictures redo, section 2) and which brake lines show
  * (T9), and the parts guide draws it with the part marked (the app's default bike when null).
  */
-export function StepView({ source, bike = null, addHref = null, onClose }: {
-  source: StepSource; bike?: BikeRecord | null; addHref?: string | null; onClose: () => void;
+export function StepView({ source, bike = null, addHref = null, onClose, words }: {
+  source: StepSource; bike?: BikeRecord | null; addHref?: string | null; onClose: () => void; words?: LocalizedWords;
 }) {
+  const say = words?.say ?? fillText;
   const box = useRef<HTMLDialogElement>(null);
   const head = useRef<HTMLHeadingElement>(null);
   const [at, setAt] = useState(0);
   const [all, setAll] = useState(readAll);
+  const [instructions, setInstructions] = useState(() => source.item.steps ?? cachedCareSteps(source.item.id));
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, retry] = useState(0);
   const [, setReady] = useState(0);
   // The bike view: its own chunk, loaded with the first tap on a part name or the button (or before, while Bike care was idle); the name
   // or button tapped gets focus back when it closes. `part` is the tapped part, 'card' for the button (no part tapped yet), else null.
@@ -186,23 +201,25 @@ export function StepView({ source, bike = null, addHref = null, onClose }: {
   };
   const closePart = (): void => { setPart(null); partFrom.current?.focus(); };
   // the steps that show for this bike, as indexes into the card's steps: pictures and part names keep their own step's index
-  const shownSteps = stepsShown(source.item.id, source.item.steps.length, careDetails(bike), pictureDetails(bike).rimBrake);
+  const shownSteps = stepsShown(source.item.id, instructions?.length ?? 0, careDetails(bike), pictureDetails(bike).rimBrake);
   // each step's words for the bike: its fluid and its gear shifting where a step says what the bike has (owner's wish of 14 November 2026)
   const facts = { fluid: careFluid(bike), shifting: careDetails(bike).shifting };
-  const texts = source.item.steps.map((t, i) => stepWords(source.item.id, i, t, facts));
+  const texts = (instructions ?? []).map((t, i) => stepWords(source.item.id, i, t, facts));
   const steps = shownSteps.map((i) => texts[i]!);
-  const end = endOf(source);
+  const end = instructions ? endOf(source, say) : null;
+  const roadAdvice = loadFailed && source.kind === 'road' ? endOf(source, say) : null;
   const last = end ? steps.length + 1 : steps.length;
-  const name = source.kind === 'road' ? source.item.problem : taskName(source.item, careDetails(bike));
+  const name = say(source.kind === 'road' ? source.item.problem : taskName(source.item, careDetails(bike)));
   const titleId = `care-steps-title-${source.item.id}`;
   const details = pictureDetails(bike);
   const pictures = shownSteps.map((i) => picturesFor(source.item.id, i, details));
   const parts = cardParts(source.item.id, texts, shownSteps);
   // the rider's bike, for its type and where its motor is, and nothing else (the owner's answer 1)
   const own = bike ? resolveBikeSpec(bike, null) : null;
+  const supplies = source.kind === 'road' ? null : suppliesOf(source.item);
   const tools = source.kind === 'road'
     ? source.item.carry.map((id) => CARRY.find((x) => x.id === id)?.name).filter(Boolean).join('; ')
-    : source.item.tools === 'none' ? '' : source.item.tools;
+    : supplies?.tools === 'none' ? '' : supplies?.tools ?? '';
 
   const close = (fromBack: boolean): void => {
     if (!fromBack) history.back();
@@ -222,10 +239,24 @@ export function StepView({ source, bike = null, addHref = null, onClose }: {
     // Only a pop that leaves this view's own entry closes it (a late popstate of the hash change before it opened does not).
     const onPop = (): void => { if ((history.state as { careSteps?: string } | null)?.careSteps !== source.item.id) closeRef.current(true); };
     window.addEventListener('popstate', onPop);
+    return () => { window.removeEventListener('popstate', onPop); };
+  }, []);
+  useEffect(() => {
+    if (instructions !== null) return;
+    let alive = true;
+    void loadCareSteps(source.item.id).then((steps) => {
+      if (!alive) return;
+      if (steps) setInstructions(steps);
+      else setLoadFailed(true);
+    });
+    return () => { alive = false; };
+  }, [instructions, attempt, source.item.id]);
+  useEffect(() => {
+    if (instructions === null) return;
     let alive = true;
     void loadPictures(pictures.flat().map((p) => p.id)).then(() => { if (alive) setReady((n) => n + 1); });
-    return () => { alive = false; window.removeEventListener('popstate', onPop); };
-  }, []);
+    return () => { alive = false; };
+  }, [instructions]);
   useEffect(() => { head.current?.focus(); }, [at, all]);
   useAwake(source.kind === 'road');
 
@@ -249,21 +280,21 @@ export function StepView({ source, bike = null, addHref = null, onClose }: {
   const toggleAll = (): void => { writeAll(!all); setAll(!all); setAt(0); };
 
   const onStep = at >= 1 && at <= steps.length;
-  const label = onStep ? C.careStepsCount(at, steps.length) : at === 0 ? C.careStepsBefore : end!.title;
+  const label = onStep ? say('Step %1 of %2', at, steps.length) : at === 0 ? say(C.careStepsBefore) : end!.title;
   const heading = onStep ? stepTitle(source.item.id, shownSteps[at - 1]!) : label;
   const pics = onStep ? pictures[at - 1]! : [];
   const hasPic = pics.some((p) => pictureReady(p.id));
 
   return (
-    <dialog ref={box} class="care-steps" aria-labelledby={titleId}
+    <dialog ref={box} class="care-steps" aria-labelledby={titleId} lang={words?.lang}
       onCancel={(e) => { e.preventDefault(); close(false); }}>
       <div class="care-steps-top">
-        <button type="button" class="care-steps-icon" aria-label={C.careStepsClose} onClick={() => close(false)}>✕</button>
+        <button type="button" class="care-steps-icon" aria-label={say(C.careStepsClose)} onClick={() => close(false)}>✕</button>
         <div class="care-steps-where">
           <span id={titleId} class="care-steps-name">{name}</span>
           {all || !onStep ? null : <span class="care-steps-count">{label}</span>}
         </div>
-        <button type="button" class="btn care-steps-all" aria-pressed={all} onClick={toggleAll}>{C.careStepsAll}</button>
+        <button type="button" class="btn care-steps-all" aria-pressed={all} onClick={toggleAll}>{say(C.careStepsAll)}</button>
       </div>
       {all ? null : (
         <div class="care-steps-progress" aria-hidden="true">
@@ -272,37 +303,53 @@ export function StepView({ source, bike = null, addHref = null, onClose }: {
       )}
       <p class="visually-hidden" aria-live="polite">{all ? '' : label}</p>
       <div class="care-steps-body">
+        {instructions === null ? (
+          <p class="notice" role={loadFailed ? 'alert' : 'status'}>{say(loadFailed ? C.careStepsFailed : C.careStepsLoading)}</p>
+        ) : null}
         {all ? (
           <div class="care-step care-step-list">
-            <h2 ref={head} tabIndex={-1} class="care-step-h">{C.careStepsAll}</h2>
-            <section class="care-step-before"><h3>{C.careStepsBefore}</h3><Before source={source} /><WhereButton parts={parts} onPart={openPart} /></section>
-            {steps.map((s, i) => (
-              <section key={i} class="care-step-all">
-                <Pictures shown={pictures[i]!} view={`a${i}`} />
-                <h3>{stepTitle(source.item.id, shownSteps[i]!) ?? C.careStepN(i + 1)}</h3>
-                <StepText id={source.item.id} at={shownSteps[i]!} text={s} onPart={openPart} />
-              </section>
-            ))}
+            <h2 ref={head} tabIndex={-1} class="care-step-h">{say(C.careStepsAll)}</h2>
+            <section class="care-step-before"><h3>{say(C.careStepsBefore)}</h3><Before source={source} say={say} supplies={supplies} /><WhereButton parts={parts} onPart={openPart} say={say} /></section>
+            {steps.map((s, i) => {
+              const title = stepTitle(source.item.id, shownSteps[i]!);
+              return (
+                <section key={i} class="care-step-all">
+                  <Pictures shown={pictures[i]!} view={`a${i}`} />
+                  <h3 lang={title ? 'en' : undefined}>{title ?? say('Step %1', i + 1)}</h3>
+                  <StepText id={source.item.id} at={shownSteps[i]!} text={s} onPart={openPart} />
+                </section>
+              );
+            })}
             {end ? <section class="care-step-end"><h3>{end.title}</h3>{end.body}</section> : null}
           </div>
         ) : (
           <div key={at} class={`care-step${hasPic ? ' care-step-pic' : ''}`}>
             <Pictures shown={pics} view={`s${at}`} />
             <div class="care-step-words">
-              <h2 ref={head} tabIndex={-1} class={heading ? 'care-step-h' : 'care-step-h visually-hidden'}>{heading ?? C.careStepN(at)}</h2>
-              {at === 0 ? <Before source={source} /> : onStep ? <StepText id={source.item.id} at={shownSteps[at - 1]!} text={steps[at - 1]!} onPart={openPart} /> : end!.body}
-              <WhereButton parts={parts} onPart={openPart} />
+              <h2 ref={head} tabIndex={-1} class={heading ? 'care-step-h' : 'care-step-h visually-hidden'}
+                lang={onStep && heading ? 'en' : undefined}>{heading ?? say('Step %1', at)}</h2>
+              {at === 0 ? <Before source={source} say={say} supplies={supplies} /> : onStep ? <StepText id={source.item.id} at={shownSteps[at - 1]!} text={steps[at - 1]!} onPart={openPart} /> : end!.body}
+              <WhereButton parts={parts} onPart={openPart} say={say} />
             </div>
           </div>
         )}
+        {roadAdvice ? <section class="care-step care-step-end"><h3>{roadAdvice.title}</h3>{roadAdvice.body}</section> : null}
       </div>
       <div class="care-steps-nav">
-        {all ? <button type="button" class="btn btn-primary" onClick={() => close(false)}>{C.careStepsDone}</button> : (
+        {instructions === null ? (
+          loadFailed
+            ? <button type="button" class="btn btn-primary" onClick={() => {
+              head.current?.focus();
+              setLoadFailed(false);
+              retry((n) => n + 1);
+            }}>{say(C.careStepsRetry)}</button>
+            : <button type="button" class="btn btn-primary" disabled>{say(C.careStepsNext)}</button>
+        ) : all ? <button type="button" class="btn btn-primary" onClick={() => close(false)}>{say(C.careStepsDone)}</button> : (
           <>
-            {at > 0 ? <button type="button" class="btn care-steps-back" onClick={() => go(at - 1)}>{C.careStepsBack}</button> : null}
+            {at > 0 ? <button type="button" class="btn care-steps-back" onClick={() => go(at - 1)}>{say(C.careStepsBack)}</button> : null}
             {at < last
-              ? <button type="button" class="btn btn-primary" onClick={() => go(at + 1)}>{C.careStepsNext}</button>
-              : <button type="button" class="btn btn-primary" onClick={() => close(false)}>{C.careStepsDone}</button>}
+              ? <button type="button" class="btn btn-primary" onClick={() => go(at + 1)}>{say(C.careStepsNext)}</button>
+              : <button type="button" class="btn btn-primary" onClick={() => close(false)}>{say(C.careStepsDone)}</button>}
           </>
         )}
       </div>

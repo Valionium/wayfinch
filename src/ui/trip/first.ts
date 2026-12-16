@@ -6,11 +6,13 @@ import type { TripSnapshot } from './services.ts';
 
 export async function openOnFirstScreen(services: { load: () => Promise<TripSnapshot> }, hasAddress: boolean): Promise<void> {
   const shown = screenSignal.value;
+  const hash = globalThis.location?.hash;
   const snap = await services.load();
   // A read that failed (`available` false) found out nothing about the route.
   if (snap.available) noteTripFacts(snap.trip !== null, snap.prepared !== null);
   else noteTripFacts(null, null);
-  if (hasAddress || screenSignal.value !== shown) return;
+  // Clicking the already visible tab can set its hash without changing the screen signal.
+  if (hasAddress || screenSignal.value !== shown || globalThis.location?.hash !== hash) return;
   // No history entry: the app opened here, and Back should leave it.
   screenSignal.value = defaultScreen(snap.running);
 }

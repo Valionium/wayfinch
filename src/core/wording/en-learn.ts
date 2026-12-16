@@ -2,7 +2,7 @@
 // (the guide's parts keep theirs, the bike view's PART_SHORT, here as a copy a test keeps equal: importing it would add a chunk to the
 // first screen's list), the descriptions in en-learn-parts.json, the list's headings, the build's steps and
 // how their parts attach. Under the banned-words test (tests/unit/core/parts/learn.test.ts).
-import type { LearnGroup, LearnId, LearnKind, LearnStep, LearnTag, StepLine } from '../parts/learn.ts';
+import type { LearnGroup, LearnId, LearnKind, LearnStep, LearnTag } from '../parts/learn.ts';
 import { TAG_WORDS } from './en-parts.ts';
 
 const NAMES: Readonly<Record<LearnId, string>> = {
@@ -37,32 +37,6 @@ export const STEP_NAMES: Readonly<Record<LearnStep, string>> = {
   saddle: 'Saddle and seatpost', ebike: 'Motor, battery and display',
 };
 
-/** How a step's parts attach, one short line. */
-export const STEP_LINES: Readonly<Record<StepLine, string>> = {
-  frame: 'The frame comes first because it holds the bike together.',
-  fork: 'The fork turns inside the head tube on a set of bearings called the headset.',
-  'fork-suspension': 'The suspension fork turns inside the head tube on a set of bearings called the headset.',
-  'wheels-thru': 'A thru-axle runs through each hub to hold the wheel in place.',
-  'wheels-qr': 'A quick release through each hub clamps the wheel in place.',
-  'wheels-nuts': 'Nuts on the axles hold the wheels in place.',
-  'wheels-thru-nuts': 'A thru-axle holds the front wheel, while axle nuts secure the rear wheel with its hub gears.',
-  'wheels-qr-nuts': 'A quick release holds the front wheel, while axle nuts secure the rear wheel with its hub gears.',
-  'drive-derailleur': 'The chain runs from the chainring to the rear gears through a derailleur attached to the hanger.',
-  'drive-two': 'The chain links the chainrings to the rear gears, with a derailleur at each end to shift it.',
-  'drive-hub': 'The chain links the front chainring to a single sprocket on the hub gears.',
-  'drive-belt': 'The belt passes through a gap in the frame and connects the front ring to the hub gears.',
-  'drive-chain': 'On a single speed the chain links the chainring to one sprocket on the rear wheel.',
-  'brakes-disc': 'Each caliper bolts to the frame or fork beside a disc on the wheel hub.',
-  'brakes-rim': 'Each rim brake attaches to the fork or frame so its pads can grip the rim.',
-  'cockpit-drop': 'The stem holds the curved bar, with tape for grip and shifters built into the brake levers.',
-  'cockpit-flat': 'The stem holds the bar, with grips at the ends and shifters within reach.',
-  'cockpit-drop-plain': 'The stem holds the curved bar, with brake levers attached and tape for grip.',
-  'cockpit-flat-plain': 'The stem holds the bar, with grips at the ends and brake levers within reach.',
-  saddle: 'The seat clamp holds the seatpost in the frame, and the saddle sits on top.',
-  'ebike-cranks': 'The motor holds the cranks, the battery sits on the down tube and the display clips onto the bar.',
-  'ebike-hub': 'The motor sits in a wheel hub, the battery on the down tube and the display on the bar.',
-};
-
 export const KIND_NAMES: Readonly<Record<LearnKind, string>> = {
   road: 'Road', gravel: 'Gravel', touring: 'Touring', city: 'City', mtb: 'Mountain hardtail', full: 'Mountain full suspension', fat: 'Fat',
   ebike: 'E-bike',
@@ -78,6 +52,8 @@ export const LN = {
   build: 'Build-up',
   // How it works (design of 14 Nov 2026): the switch's name and what shows if its chunk can't be loaded; its own words are en-works.ts's
   works: 'How it works',
+  partLesson: 'Open the matching lesson',
+  backPart: 'Back to the selected part',
   worksFailed: 'How it works couldn\'t be opened.',
   worksRetry: 'Try again',
   stepNumber: (n: number, of: number) => `Step ${n} of ${of}`,

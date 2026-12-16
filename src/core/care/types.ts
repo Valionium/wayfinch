@@ -36,8 +36,14 @@ export type CareTask = {
    */
   rimBrake?: readonly RimKind[];
 };
+/** Routine supporting details load with the instructions when the task opens. */
+type CareMaterials = Pick<CareTask, 'signs' | 'tools' | 'minutes'>;
+export type CareTaskSupplies = CareMaterials & { why?: string };
+export type CareTaskOverview = Omit<CareTask, 'steps' | 'note' | 'words' | keyof CareMaterials>;
+
 /** `part` is the part filter the card belongs to (group 3's ruling: the Care search's filters limit the cards too). */
-export type RoadCard = { id: string; problem: string; part: Part; applies: Conditions; checkFirst: string; steps: string[]; rideOn: string; carry: string[]; words: string[]; critical: boolean };
+export type RoadCardOverview = { id: string; problem: string; part: Part; applies: Conditions; checkFirst: string; rideOn: string; carry: string[]; critical: boolean };
+export type RoadCard = RoadCardOverview & { steps: string[]; words: string[] };
 export type CarryItem = { id: string; name: string; applies: Conditions };
 /** The keys a task depends on that are Not sure. */
 export type Fitted<T> = T & { tags: CareKey[] };

@@ -3,13 +3,16 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page, Request } from '@playwright/test';
-import { atPosition, goOffline, loadApp, preparedTrip, removeBuilds } from './helpers.ts';
+import { atPosition, goOffline, loadApp, preparedTrip, removeBuilds, withStore } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
+import type { StoreInPage } from './fixtures/store-page.ts';
 import { forecastBody, metaBody } from '../fixtures/openmeteo.ts';
 
 // A busy machine can be slow to draw a page from the worker's cache.
 test.use({ actionTimeout: 15_000 });
 expect.configure({ timeout: 15_000 });
+
+declare const __store: StoreInPage;
 
 let app: LoadedApp | undefined;
 test.afterEach(async () => { await app?.close(); app = undefined; });
@@ -102,6 +105,106 @@ test('[YOU-RIDER] You opens as its own screen with the rider, water, learning, b
   await expect(page.getByText('82 kg').first()).toBeVisible();
 });
 
+test('[YOU-RIDER-DE] German rider and water fields keep decimal values offline after a reload', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/#/you' });
+  await expect(page.getByRole('heading', { name: 'Fahrprofil' })).toBeVisible();
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await withStore(page);
+  await goOffline(page);
+  const weight = page.getByLabel('Dein Gewicht (kg)');
+  const speed = page.getByLabel('Tempo in der Ebene (km/h)');
+  const capacity = page.getByLabel('Fassungsvermögen (L)');
+  const profile = () => page.evaluate(() => __store.readProfile());
+  for (const [field, text] of [[weight, '74,5'], [speed, '21,5'], [capacity, '2,25']] as const) {
+    await expect(field).toHaveAttribute('inputmode', 'decimal');
+    await field.fill(text);
+    await field.blur();
+  }
+  await expect.poll(profile).toMatchObject({ weightKg: 74.5, capacityL: 2.25 });
+  await expect.poll(() => page.evaluate(() => __store.readSettings())).toMatchObject({ flatKph: 21.5 });
+  await capacity.fill('2,,5');
+  await capacity.blur();
+  await expect(page.getByRole('alert')).toHaveText('Der Wasservorrat muss zwischen 0 und 20 l liegen.');
+  await expect(capacity).toHaveValue('2,25');
+  await expect.poll(profile).toMatchObject({ capacityL: 2.25 });
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(weight).toHaveValue('74,5');
+  await expect(speed).toHaveValue('21,5');
+  await expect(capacity).toHaveValue('2,25');
+  await page.getByRole('button', { name: 'Hilfe zum Fahrprofil' }).click();
+  await expect(page.getByRole('dialog')).toContainText('75 kg');
+  await page.getByRole('button', { name: 'Schließen' }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('[YOU-BIKES-SETTINGS-DE] German bike links and appearance settings work offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => {
+    localStorage.setItem('copilot:language:v1', 'de');
+    const bike = { id: 'bike_g', name: 'Feldfalter', look: { colour: '#2e7d32', bars: 'drop', ebike: false } };
+    localStorage.setItem('loadcheck:bikeProfile', JSON.stringify(bike));
+    localStorage.setItem('loadcheck:bikeProfiles', JSON.stringify([bike]));
+  });
+  app = await loadApp(page, { launch: true, path: '/#/you' });
+  await expect(page.getByRole('heading', { name: 'Deine Fahrräder' })).toBeVisible();
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await goOffline(page);
+  const bikes = page.locator('[data-bikes]');
+  await expect(bikes.getByText('Im aktuellen Packplan', { exact: true })).toBeVisible();
+  await expect(bikes.getByRole('link', { name: 'Fahrraddetails für Feldfalter' })).toHaveAttribute('href', /bike_g/);
+  await expect(bikes.getByRole('link', { name: 'Bearbeiten Feldfalter' })).toHaveAttribute('href', /bike_g/);
+  await expect(bikes.getByRole('link', { name: 'Fahrradpflege für Feldfalter' })).toHaveAttribute('href', /bike_g/);
+  await expect(page.getByRole('link', { name: 'Reifendruckrechner öffnen' })).toHaveAttribute('href', '#/tools/tyre');
+
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+  const settings = page.locator('[data-you-settings]');
+  const theme = test.info().project.name === 'app-phone-light' ? 'dark' : 'light';
+  const display = settings.getByRole('radio', { name: theme === 'light' ? 'Hell' : 'Dunkel' });
+  await display.check();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(display).toBeChecked();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('[YOU-WATER-LEARN-DE] German ride reports keep decimal intake and weighing offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/#/you' });
+  await expect(page.getByRole('heading', { name: 'Dein Trinkprotokoll' })).toBeVisible();
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await goOffline(page);
+  await page.getByRole('button', { name: 'Fahrt protokollieren' }).click();
+  const hours = page.getByLabel('Wie lange bist du gefahren (Stunden)?');
+  const intake = page.getByLabel('Wie viel hast du getrunken (L)?');
+  await expect(hours).toBeFocused();
+  await hours.fill('2,5');
+  await intake.fill('1,2');
+  await page.getByText('Hast du dich davor und danach gewogen? (optional)', { exact: true }).click();
+  const loss = page.getByLabel('Gewichtsverlust (kg)');
+  await loss.fill('0,,2');
+  const save = page.getByRole('button', { name: 'Fahrt speichern' });
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('Prüfe die Wägung');
+  await expect(page.getByText('Du hast noch keine Fahrt protokolliert.')).toBeVisible();
+  await loss.fill('0,2');
+  await save.click();
+  const result = page.locator('[data-ride-result]');
+  await expect(result).toContainText(/Fahrt gespeichert\..*\d+,\d l\./);
+  await expect(result).toContainText('Trink nach Durst.');
+  await expect(page.getByText('1 Fahrt protokolliert. 1 davon mit Wägung.')).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('1 Fahrt protokolliert. 1 davon mit Wägung.')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('[YOU-EXPORT-UI] Export downloads a JSON file named by the day, with rider details and the saved bike', async ({ page }) => {
   const saved = await savedWeight(page);
   app = await loadApp(page);
@@ -119,6 +222,56 @@ test('[YOU-EXPORT-UI] Export downloads a JSON file named by the day, with rider 
   const body = JSON.parse(await (await import('node:fs/promises')).readFile((await file.path())!, 'utf8')) as { app: string; profile: { weightKg: number | null } };
   expect(body).toMatchObject({ app: 'copilot', profile: { weightKg: 82 } });
   expect(body).toMatchObject({ bagPlanner: { bikeProfiles: [{ id: bike.id, name: bike.name }] } });
+});
+
+test('[YOU-EXPORT-UI] [YOU-DELETE-UI] German backup preview, import and deletion work from Du offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  const saved = await savedWeight(page);
+  app = await loadApp(page, { launch: true, path: '/#/you' });
+  await page.getByLabel('Language for trip planning').selectOption('de');
+  const weight = page.getByLabel('Dein Gewicht (kg)');
+  await weight.fill('82');
+  await weight.blur();
+  await saved();
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  await page.getByRole('button', { name: 'Daten', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Deine Daten', exact: true })).toBeFocused();
+  await page.getByRole('button', { name: 'Was wird exportiert?' }).click();
+  const help = page.getByRole('dialog', { name: 'Was wird exportiert?' });
+  await expect(help).toContainText('gespeicherte Gepäckkonfigurationen und den aktuellen Packplan');
+  await help.getByRole('button', { name: 'Schließen' }).click();
+  const downloaded = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Daten exportieren', exact: true }).click();
+  const backup = await downloaded;
+  await expect(page.locator('[data-exported]')).toContainText('Datei gespeichert als');
+  const picker = page.getByLabel('Gespeicherte Wayfinch-Datei auswählen');
+  await picker.setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{') });
+  const preview = page.locator('[data-import-preview]');
+  await expect(preview.getByRole('alert')).toContainText('Die Datei konnte nicht als JSON gelesen werden.');
+  await picker.setInputFiles((await backup.path())!);
+  await expect(preview).toContainText('Diese Datei enthält:');
+  await expect(preview).toContainText('persönliche Angaben');
+  await preview.getByRole('button', { name: 'Datei importieren', exact: true }).click();
+  await expect(page.locator('[data-imported]')).toHaveText('Daten importiert.');
+
+  const remove = page.getByRole('button', { name: 'Wayfinch-Daten von diesem Handy löschen' });
+  await remove.click();
+  const confirmation = page.getByRole('alertdialog', { name: 'Daten von diesem Handy löschen?' });
+  await expect(confirmation.locator('#del-ask')).toBeFocused();
+  await confirmation.getByRole('checkbox', { name: 'Auch Daten des Gepäckplaners löschen' }).check();
+  await expect(confirmation).toContainText('gespeicherte Gepäckkonfigurationen und Fahrräder');
+  await confirmation.getByRole('button', { name: 'Daten behalten' }).click();
+  await expect(remove).toBeFocused();
+  await remove.click();
+  await expect(confirmation.getByRole('checkbox')).not.toBeChecked();
+  await confirmation.getByRole('button', { name: 'Jetzt löschen' }).click();
+  const deleted = page.locator('[data-delete] [role=status]');
+  await expect(deleted).toHaveAttribute('lang', 'de');
+  await expect(deleted).toHaveText('Daten auf diesem Handy gelöscht.');
+  await expect(page).toHaveURL(/#\/you$/);
 });
 
 test('[PRIV-LEGAL-REACH] the imprint, the privacy notice and the licences are two taps from every tab: the tab, You, the link', async ({ page }) => {
@@ -293,6 +446,10 @@ test('[YOU-DELETE-UI] after Delete now and a reload, no empty database comes bac
   await page.getByRole('button', { name: 'Delete Wayfinch data from this phone' }).click();
   await page.getByRole('button', { name: 'Delete now' }).click();
   await expect(page.getByText('Deleted from this phone.')).toBeVisible();
+  const notice = page.locator('[data-delete] .action-notice');
+  await expect(notice).toHaveAttribute('data-notice', 'Deleted from this phone.');
+  await expect(notice).toBeInViewport();
+  await expect(page).toHaveURL(/#\/you$/);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-you-loaded]')).toBeVisible();
   await page.waitForTimeout(1000);

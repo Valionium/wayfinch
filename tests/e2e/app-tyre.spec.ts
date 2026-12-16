@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { T } from '../../src/core/wording/en-tyre.ts';
-import { W } from '../../src/core/wording/en.ts';
+import { TS } from '../../src/core/wording/en-tyre-screen.ts';
 import { goOffline, loadApp, removeBuilds } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
 
@@ -112,7 +112,7 @@ test('[TY-UI-OFFLINE] the tool works in flight mode and sends nothing', async ({
 // Review of PR 50, M4: two notes moved from en.ts to the tyre screen's own words (en-tyre.ts), so the first screen does not carry them.
 test('[TY-UI-OFFLINE] tyre help opens on demand, online and in flight mode', async ({ page }) => {
   const checkHelp = async (): Promise<void> => {
-    for (const [title, text] of [[W.tyreSectionHeat, T.tyreHeatIntro], [W.tyreSectionMeasured, T.tyreCaliperHelp]] as const) {
+    for (const [title, text] of [[TS.tyreSectionHeat, T.tyreHeatIntro], [TS.tyreSectionMeasured, T.tyreCaliperHelp]] as const) {
       const help = page.getByRole('button', { name: title, exact: true });
       await expect(help).toBeVisible();
       await expect(page.getByText(text, { exact: true })).toBeHidden();
@@ -360,3 +360,98 @@ for (const typed of [false, true]) {
     else await expect(page.locator('#tyre-bike option:checked')).toHaveText('my bike');
   });
 }
+
+test('[TY-UI-LANGUAGE] German first use explains widths and confirms the pressure unit offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => { localStorage.setItem('copilot:language:v1', 'de'); });
+  app = await loadApp(page, { launch: true });
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise<void>((resolve) => navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true }));
+    }
+  });
+  await goOffline(page);
+  await page.getByRole('link', { name: 'Werkzeuge', exact: true }).click();
+  await page.getByRole('link', { name: 'Reifendruck öffnen' }).click();
+  await expect(page.getByRole('heading', { name: 'Reifendruck', level: 2, exact: true })).toBeVisible();
+  const inputs = page.getByRole('region', { name: 'Reifen und Felge' });
+  await expect(inputs).toHaveAttribute('lang', 'de');
+  await expect(inputs.getByText('Bei einem Reifen mit der Aufschrift 40-622 gibst du 40 mm ein.')).toBeVisible();
+  await expect(inputs.getByRole('radio', { name: 'Mit Haken' })).toBeInViewport();
+
+  const max = inputs.getByRole('textbox', { name: 'Maximaldruck am Reifen' });
+  await max.fill('65');
+  await expect(inputs.getByRole('alert')).toContainText('Meintest du 65 psi?');
+  await expect(page.locator('.tyre-big')).toHaveCount(0);
+  await inputs.getByRole('button', { name: 'Nein, bar' }).click();
+  await expect(inputs.getByRole('alert')).toContainText('65 bar liegt über 11 bar');
+  await expect(max).toHaveAttribute('aria-invalid', 'true');
+  await max.fill('');
+  await max.fill('65');
+  await inputs.getByRole('button', { name: 'Ja, 65 psi' }).click();
+  await expect(inputs.getByRole('group', { name: 'Einheit für Maximaldruck am Reifen' }).getByRole('radio', { name: 'psi' })).toBeChecked();
+  const width = inputs.getByRole('textbox', { name: 'Breite des Vorderreifens' });
+  await width.fill('40,5');
+  await expect(width).toHaveValue('40,5');
+  await inputs.getByRole('radio', { name: 'Mit Haken' }).check();
+  await inputs.getByRole('button', { name: 'Reifendruck ansehen' }).click();
+  await expect(page.getByRole('heading', { name: 'Dein Reifendruck' })).toBeFocused();
+  await expect(page.locator('.tyre-big')).toHaveText([/^\d+,\d{2} bar$/, /^\d+,\d{2} bar$/]);
+  await expect(page.getByRole('heading', { name: 'Person und Gepäck' })).toBeVisible();
+  await max.fill('165');
+  await expect(inputs.getByRole('alert')).toContainText('165 psi liegt über 160 psi');
+  await expect(page.locator('.tyre-big')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('[TY-UI-ADJUSTMENTS-DE] optional German settings fit at double text and retain typed values offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => { localStorage.setItem('copilot:language:v1', 'de'); });
+  app = await loadApp(page, { launch: true });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.getByRole('link', { name: 'Werkzeuge', exact: true }).click();
+  await page.getByRole('link', { name: 'Reifendruck öffnen' }).click();
+  await page.getByRole('textbox', { name: 'Maximaldruck am Reifen' }).fill('5');
+  await page.getByRole('textbox', { name: 'Breite des Vorderreifens' }).fill('40,5');
+  await page.getByRole('radio', { name: 'Mit Haken' }).check();
+  await expect(page.locator('.tyre-big')).toHaveCount(2);
+  const old = await page.locator('.tyre-big').allTextContents();
+
+  const surface = page.getByRole('button', { name: 'Untergrund', exact: true });
+  await surface.click();
+  const unpaved = page.getByRole('radio', { name: 'Unbefestigt', exact: true });
+  await unpaved.check();
+  await expect.poll(() => page.locator('.tyre-big').allTextContents()).not.toEqual(old);
+  await surface.click();
+  await expect(unpaved).toBeHidden();
+  await surface.click();
+  await expect(unpaved).toBeChecked();
+  const heat = page.getByRole('button', { name: 'Wärme und Höhenlage ändern', exact: true });
+  const help = page.getByRole('button', { name: 'Wärme und Höhenlage', exact: true });
+  await help.click();
+  const dialog = page.getByRole('dialog', { name: 'Wärme und Höhenlage' });
+  await expect(dialog).toContainText('Gib die Bedingungen beim Aufpumpen');
+  await dialog.getByRole('button', { name: 'Schließen' }).click();
+  await expect(help).toBeFocused();
+  await heat.click();
+  const pump = page.getByRole('textbox', { name: 'Temperatur beim Aufpumpen (°C)' });
+  await pump.fill('18x');
+  await heat.click();
+  await expect(pump).toBeHidden();
+  await page.locator('.tyre-result').getByRole('button', { name: /Temperatur beim Aufpumpen/ }).click();
+  await expect(pump).toBeFocused();
+  await pump.fill('18,5');
+  await expect(page.locator('.tyre-big')).toHaveCount(2);
+  const sram = page.locator('[data-group="sram"]');
+  await sram.getByRole('button', { name: 'Mit SRAM vergleichen ändern' }).click();
+  await expect(sram.getByRole('link', { name: 'Reifendruck-Rechner von SRAM öffnen' })).toHaveAttribute('href', /^https:\/\/axs\.sram\.com\//);
+  await expect(sram.locator('ul[lang="en"]')).toContainText('Rider weight');
+  await page.evaluate(async () => { document.documentElement.style.fontSize = '200%'; await document.fonts.ready; });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.getByRole('button', { name: 'Zurück zum Ergebnis' }).click();
+  await expect(page.getByRole('heading', { name: 'Dein Reifendruck' })).toBeFocused();
+});

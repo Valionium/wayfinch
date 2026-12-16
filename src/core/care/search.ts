@@ -50,9 +50,11 @@ function wholeForms(word: string): string[] {
 }
 
 /** The items whose text holds every query word, in the list's order; an empty query gives them all. */
-export function searchCare<T extends { id: string }>(query: string, items: readonly T[], text: (t: T) => string[]): T[] {
+export function searchCare<T extends { id: string }>(
+  query: string, items: readonly T[], text: (t: T) => string[], extraFiller?: ReadonlySet<string>,
+): T[] {
   const typed = normaliseQuery(query);
-  const wanted = typed.filter((w, i) => i === typed.length - 1 || !FILLER.has(w));
+  const wanted = typed.filter((w, i) => i === typed.length - 1 || (!FILLER.has(w) && !extraFiller?.has(w)));
   if (wanted.length === 0) return [...items];
   return items.filter((item) => {
     const words = text(item).flatMap(normaliseQuery);

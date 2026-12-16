@@ -10,7 +10,7 @@ import { usablePosition } from './locate.ts';
 import { usableFlatKph, type Schedule } from './pace.ts';
 import { cardNoteFor, zoneLookupOf } from './tripday.ts';
 import { detailFor, hourClass, modelsForRoute } from './weather-classes.ts';
-import { amountLine, chanceLine, dayStopsOf, gridOf, hourAt, hoursTouching, onTheRide, pointNearKm, pointNearPosition, rainWindows, ridePoints, routeForecast, shownKm, weekdayOf, windowWhen, type RidePoint } from './weather-windows.ts';
+import { amountLine, chanceLine, dayStopsOf, gridOf, hourAt, hoursTouching, onTheRide, pointNearKm, pointNearPosition, rainWindows, ridePoints, routeForecast, shownKm, weekdayOf, windowWhen, type RidePoint, type WindowWording } from './weather-windows.ts';
 
 export type WeatherFacts = Pick<ScreenInputs, 'forecast' | 'baseline' | 'trip' | 'now' | 'routeZones'> & { ride: DayRide; schedule: Schedule; position: Position | null };
 
@@ -194,10 +194,25 @@ export function weatherStatus(f: WeatherFacts, windows: RainWindow[]): { status:
 // ---- wording -------------------------------------------------------------------------------------------------------
 
 /** A fetch time: its clock time today, with its day on any other day, so that yesterday's 07:10 can't read as this morning's. */
-export function fetchedLabel(fetched: Date, now: Date, tz: string): string {
-  const sameDay = validDate(now) && localIsoDate(fetched, tz) === localIsoDate(now, tz);
-  return sameDay ? formatHm(fetched, tz) : W.timeDayAt(shortDay(fetched, tz), formatHm(fetched, tz));
+export function fetchedLabel(fetched: Date, now: Date, tz: string, render?: (iso: string | null, time: string) => string): string {
+  const day = localIsoDate(fetched, tz);
+  const sameDay = validDate(now) && day === localIsoDate(now, tz);
+  const time = formatHm(fetched, tz);
+  if (render) return render(sameDay ? null : day, time);
+  return sameDay ? time : W.timeDayAt(shortDay(fetched, tz), time);
 }
+
+type HeadlineKey = 'rainKm' | 'rainLikely' | 'rainPossible' | 'rainShowersLikely' | 'rainShowersPossible' | 'rainHeavy'
+  | 'weatherThunder' | 'weatherThunderNight' | 'weatherTonight' | 'weatherStormNow' | 'weatherLaterToday' | 'weatherOnTheNightOf'
+  | 'weatherRainHere' | 'weatherRainHereUntil' | 'weatherGustsTitle' | 'weatherLow' | 'weatherSummary' | 'weatherTemps'
+  | 'weatherRideToday' | 'weatherRideTomorrow' | 'weatherRideDayOne' | 'weatherRideRest' | 'weatherCantWorkOut' | 'weatherSetDate'
+  | 'weatherUnknown' | 'weatherSeasonalFromKm' | 'weatherSeasonalTitle' | 'weatherNoForecastFrom' | 'weatherNoForecastFor';
+export type WeatherHeadlineWords = Pick<typeof W, HeadlineKey> & WindowWording & {
+  km?: typeof showKm;
+  shortDay?: (at: Date, zone: string) => string;
+  about?: typeof formatAbout;
+};
+export type WeatherHeadline = (words: WeatherHeadlineWords) => string;
 
 const shortDay = (t: Date, tz: string): string => {
   const w = wallClock(t, tz);
@@ -205,24 +220,25 @@ const shortDay = (t: Date, tz: string): string => {
 };
 /** Whole degrees, a minus with a real minus sign (the owner's ruling of 14 Nov 2026). */
 const degrees = (c: number): string => String(Math.round(c) + 0).replace('-', '−');
+const headlineKm = (km: Km, words: WeatherHeadlineWords): string => (words.km ?? showKm)(km);
 
-const kmRange = (w: RainWindow, lengthKm: Km): string => {
+const kmRange = (w: RainWindow, lengthKm: Km, words: WeatherHeadlineWords = W): string => {
   const [a, b] = shownKm(w, lengthKm);
-  return W.rainKm(a, b);
+  return words.rainKm(a, b);
 };
 
 /** A moment on the ride, to the detail the forecast's range allows. */
-function timeText(f: WeatherFacts, t: Date, tz: string): string {
+function timeText(f: WeatherFacts, t: Date, tz: string, words: WeatherHeadlineWords): string {
   const detail = f.forecast ? detailFor(t, f.forecast.fetchedAt) : 'seasonal';
-  return detail === '30min' ? formatAbout(t, tz) : weekdayOf(t, tz);
+  return detail === '30min' ? (words.about ?? formatAbout)(t, tz) : (words.weekday ?? weekdayOf)(t, tz);
 }
 
-function windowLabel(w: RainWindow, f: WeatherFacts): string {
-  const km = kmRange(w, f.trip.route.lengthKm);
-  const when = windowWhen(w, zoneAt(f, w.fromKm));
-  if (w.kind === 'thunder') return W.weatherThunder(km, when);
-  if (w.cls === 'possible') return w.kind === 'showers' ? W.rainShowersPossible(km, when) : W.rainPossible(km, when);
-  return w.kind === 'showers' ? W.rainShowersLikely(km, when) : W.rainLikely(when);
+function windowLabel(w: RainWindow, f: WeatherFacts, words: WeatherHeadlineWords = W): string {
+  const km = kmRange(w, f.trip.route.lengthKm, words);
+  const when = windowWhen(w, zoneAt(f, w.fromKm), words);
+  if (w.kind === 'thunder') return words.weatherThunder(km, when);
+  if (w.cls === 'possible') return w.kind === 'showers' ? words.rainShowersPossible(km, when) : words.rainPossible(km, when);
+  return w.kind === 'showers' ? words.rainShowersLikely(km, when) : words.rainLikely(when);
 }
 
 function windowStamp(w: RainWindow): Answer['stamp'] {
@@ -238,10 +254,10 @@ export function stampLine(stamp: Answer['stamp'], startKm: Km, tz: string): stri
   return at ? `${where} · ${formatAbout(at, tz).replace('about ', '')}` : where;
 }
 
-const rideName = (ride: DayRide): string => {
-  if (ride.phase === 'before-trip') return W.weatherRideDayOne;
-  if (ride.phase === 'after-ride' && !ride.noRide) return W.weatherRideTomorrow;
-  return ride.phase === 'route-end' || ride.noRide ? W.weatherRideRest : W.weatherRideToday;
+const rideName = (ride: DayRide, words: WeatherHeadlineWords): string => {
+  if (ride.phase === 'before-trip') return words.weatherRideDayOne;
+  if (ride.phase === 'after-ride' && !ride.noRide) return words.weatherRideTomorrow;
+  return ride.phase === 'route-end' || ride.noRide ? words.weatherRideRest : words.weatherRideToday;
 };
 
 /** When the rain here eases: the end of the likely hours from now. Null when the next hours can't tell, or lie too far off. */
@@ -255,7 +271,7 @@ function easesAt(hours: GridHour[], current: GridHour, fetchedAt: Date): Date | 
   }
 }
 
-type Here = { title: string; line: string | null };
+type Here = { title: WeatherHeadline; line: string | null };
 
 /** "Rain likely here", never before the trip. */
 function rainHereTitle(f: WeatherFacts): Here | null {
@@ -268,34 +284,34 @@ function rainHereTitle(f: WeatherFacts): Here | null {
   const tz = zoneAt(f, p.km);
   const until = easesAt(g.hours, hour, forecast.fetchedAt);
   const n = Math.round((hour.pp as number) / 10);
-  return { title: until ? W.weatherRainHereUntil(formatRainEnd(until, tz)) : W.weatherRainHere, line: detailFor(f.now, forecast.fetchedAt) === '30min' ? W.weatherScenariosShowRain(n, formatRainEnd(f.now, tz).replace('about ', '')) : null };
+  return { title: (words) => until ? words.weatherRainHereUntil(formatRainEnd(until, tz, words.rainTime)) : words.weatherRainHere, line: detailFor(f.now, forecast.fetchedAt) === '30min' ? W.weatherScenariosShowRain(n, formatRainEnd(f.now, tz).replace('about ', '')) : null };
 }
 
 /** When a storm at the night's stop comes, in words: "now" while it is on, "later today" before the evening, else "tonight". */
-function stormWhen(f: WeatherFacts, from: Date, to: Date, tz: string): string {
-  if (f.ride.phase === 'before-trip') return W.weatherOnTheNightOf(shortDay(from, tz));
-  if (validDate(f.now) && from.getTime() <= f.now.getTime() && f.now.getTime() < to.getTime()) return W.weatherStormNow;
-  if (validDate(f.now) && from.getTime() > f.now.getTime() && localIsoDate(from, tz) === localIsoDate(f.now, tz) && wallClock(from, tz).hour < EVENING_HOUR) return W.weatherLaterToday;
-  return W.weatherTonight;
+function stormWhen(f: WeatherFacts, from: Date, to: Date, tz: string, words: WeatherHeadlineWords = W): string {
+  if (f.ride.phase === 'before-trip') return words.weatherOnTheNightOf((words.shortDay ?? shortDay)(from, tz));
+  if (validDate(f.now) && from.getTime() <= f.now.getTime() && f.now.getTime() < to.getTime()) return words.weatherStormNow;
+  if (validDate(f.now) && from.getTime() > f.now.getTime() && localIsoDate(from, tz) === localIsoDate(f.now, tz) && wallClock(from, tz).hour < EVENING_HOUR) return words.weatherLaterToday;
+  return words.weatherTonight;
 }
 const EVENING_HOUR = 18;
 
-function nightStormTitle(f: WeatherFacts, r: WeatherReason & { kind: 'night-thunder' }): string {
+function nightStormTitle(f: WeatherFacts, r: WeatherReason & { kind: 'night-thunder' }, words: WeatherHeadlineWords): string {
   const tz = zoneAt(f, r.km);
-  const hours = f.forecast && detailFor(r.to, f.forecast.fetchedAt) === '30min' ? W.rainHours(formatHm(r.from, tz), formatHm(r.to, tz)) : null;
-  return W.weatherThunderNight(showKm(r.km), stormWhen(f, r.from, r.to, tz), hours);
+  const hours = f.forecast && detailFor(r.to, f.forecast.fetchedAt) === '30min' ? words.rainHours(formatHm(r.from, tz), formatHm(r.to, tz)) : null;
+  return words.weatherThunderNight(headlineKm(r.km, words), stormWhen(f, r.from, r.to, tz, words), hours);
 }
 
-function seasonalLine(f: WeatherFacts, gap: Km): string | null {
+function seasonalLine(f: WeatherFacts, gap: Km, words: WeatherHeadlineWords): string | null {
   const tz = zoneAt(f, gap);
   const p = seasonalPoint(f.baseline, gap, f.ride.departure, tz);
   if (!p) return null;
-  const from = gap > f.ride.startKm ? W.weatherSeasonalFromKm(showKm(gap)) : '';
-  return W.weatherSeasonalTitle(from, degrees(p.meanHighC), degrees(p.meanLowC), String(Math.round(p.rainDays)));
+  const from = gap > f.ride.startKm ? words.weatherSeasonalFromKm(headlineKm(gap, words)) : '';
+  return words.weatherSeasonalTitle(from, degrees(p.meanHighC), degrees(p.meanLowC), String(Math.round(p.rainDays)));
 }
 
-function gapTitle(f: WeatherFacts, gap: Km): string {
-  return seasonalLine(f, gap) ?? (gap > f.ride.startKm ? W.weatherNoForecastFrom(showKm(gap)) : W.weatherNoForecastFor(rideName(f.ride)));
+function gapTitle(f: WeatherFacts, gap: Km, words: WeatherHeadlineWords = W): string {
+  return seasonalLine(f, gap, words) ?? (gap > f.ride.startKm ? words.weatherNoForecastFrom(headlineKm(gap, words)) : words.weatherNoForecastFor(rideName(f.ride, words)));
 }
 
 // ---- the card ------------------------------------------------------------------------------------------------------
@@ -396,14 +412,17 @@ function freshnessOf(f: WeatherFacts): Answer['freshness'] {
   };
 }
 
-export function weatherAnswer(f: WeatherFacts, windows: RainWindow[], plans: RainPlan[], waitOrGo: WaitOrGo | null): Answer {
+export function weatherAnswer(
+  f: WeatherFacts, windows: RainWindow[], plans: RainPlan[], waitOrGo: WaitOrGo | null, onHeadline?: (headline: WeatherHeadline) => void,
+): Answer {
+  const render = (headline: WeatherHeadline): string => { onHeadline?.(headline); return headline(W); };
   const anyWeather = held(f) !== null || seasonalPoint(f.baseline, f.ride.startKm, validDate(f.ride.departure) ? f.ride.departure : f.now, zoneAt(f, f.ride.startKm)) !== null;
-  const simple = (title: string, missing: Missing[]): Answer => makeAnswer({
-    topic: 'weather', status: 'unknown', title, stamp: null, detail: '', items: [], basis: basisOf({ ...f, position: null }, false), freshness: freshnessOf(f), missing,
+  const simple = (key: 'weatherCantWorkOut' | 'weatherSetDate' | 'weatherUnknown', missing: Missing[]): Answer => makeAnswer({
+    topic: 'weather', status: 'unknown', title: render((words) => words[key]), stamp: null, detail: '', items: [], basis: basisOf({ ...f, position: null }, false), freshness: freshnessOf(f), missing,
   });
-  if (!usableInputs(f)) return simple(W.weatherCantWorkOut, anyWeather ? [] : ['weather']);
-  if (!dated(f)) return simple(W.weatherSetDate, anyWeather ? ['date'] : ['date', 'weather']);
-  if (!anyWeather) return simple(W.weatherUnknown, ['weather']);
+  if (!usableInputs(f)) return simple('weatherCantWorkOut', anyWeather ? [] : ['weather']);
+  if (!dated(f)) return simple('weatherSetDate', anyWeather ? ['date'] : ['date', 'weather']);
+  if (!anyWeather) return simple('weatherUnknown', ['weather']);
 
   const { status, reasons } = weatherStatus(f, windows);
   const gap = firstGap(f);
@@ -412,9 +431,10 @@ export function weatherAnswer(f: WeatherFacts, windows: RainWindow[], plans: Rai
   const likely = today.filter((w) => w.cls === 'likely');
   const possible = today.filter((w) => w.cls === 'possible');
   const here = rainHereTitle(f);
+  const headingFor = (window: RainWindow): WeatherHeadline => (words) => windowLabel(window, f, words);
 
   // The title: the first that applies (section 3.2).
-  let title: string;
+  let title: WeatherHeadline;
   let stamp: Answer['stamp'] = null;
   const thunder = reasons.find((r) => r.kind === 'thunder');
   const nightStorm = reasons.find((r) => r.kind === 'night-thunder');
@@ -422,36 +442,36 @@ export function weatherAnswer(f: WeatherFacts, windows: RainWindow[], plans: Rai
   const gusts = reasons.find((r) => r.kind === 'gusts');
   const low = reasons.find((r) => r.kind === 'low');
   if (thunder?.kind === 'thunder') {
-    title = windowLabel(thunder.window, f);
+    title = headingFor(thunder.window);
     stamp = windowStamp(thunder.window);
   } else if (nightStorm?.kind === 'night-thunder') {
-    title = nightStormTitle(f, nightStorm);
+    title = (words) => nightStormTitle(f, nightStorm, words);
     stamp = { km: nightStorm.km };
   } else if (here) {
     title = here.title;
     stamp = { at: f.now };
   } else if (heavy?.kind === 'heavy') {
-    title = W.rainHeavy(kmRange(heavy.window, f.trip.route.lengthKm), windowWhen(heavy.window, zoneAt(f, heavy.window.fromKm)));
+    title = (words) => words.rainHeavy(kmRange(heavy.window, f.trip.route.lengthKm, words), windowWhen(heavy.window, zoneAt(f, heavy.window.fromKm), words));
     stamp = windowStamp(heavy.window);
   } else if (gusts?.kind === 'gusts') {
-    title = W.weatherGustsTitle(String(gusts.kmh), showKm(gusts.km), timeText(f, gusts.at, zoneAt(f, gusts.km)));
+    title = (words) => words.weatherGustsTitle(String(gusts.kmh), headlineKm(gusts.km, words), timeText(f, gusts.at, zoneAt(f, gusts.km), words));
     stamp = f.forecast && detailFor(gusts.at, f.forecast.fetchedAt) === '30min' ? { km: gusts.km, at: gusts.at } : { km: gusts.km };
   } else if (low?.kind === 'low') {
-    title = W.weatherLow(degrees(low.lowC), showKm(low.km));
+    title = (words) => words.weatherLow(degrees(low.lowC), headlineKm(low.km, words));
     stamp = { km: low.km };
   } else if (likely[0]) {
-    title = windowLabel(likely[0], f);
+    title = headingFor(likely[0]);
     stamp = windowStamp(likely[0]);
   } else if (gap !== null) {
-    title = gapTitle(f, gap);
+    title = (words) => gapTitle(f, gap, words);
   } else if (possible[0]) {
-    title = windowLabel(possible[0], f);
+    title = headingFor(possible[0]);
   } else {
     const temps = onRide(f).flatMap((p) => {
       const h = hourAt(p.g.hours, p.t);
       return h && Number.isFinite(h.t) ? [h.t] : [];
     });
-    title = W.weatherSummary(rideName(f.ride), temps.length > 0 ? W.weatherTemps(degrees(Math.min(...temps)), degrees(Math.max(...temps))) : '');
+    title = (words) => words.weatherSummary(rideName(f.ride, words), temps.length > 0 ? words.weatherTemps(degrees(Math.min(...temps)), degrees(Math.max(...temps))) : '');
   }
 
   const items: AnswerItem[] = [];
@@ -474,7 +494,7 @@ export function weatherAnswer(f: WeatherFacts, windows: RainWindow[], plans: Rai
   const warm = low?.kind === 'low' ? W.weatherPackWarm(degrees(low.lowC)) : '';
   const detail = [here?.line ?? '', note ?? '', warm].filter(Boolean).join(' ');
   return makeAnswer({
-    topic: 'weather', status, title, stamp, detail, items, basis: basisOf(f, gap !== null || night.seasonal),
+    topic: 'weather', status, title: render(title), stamp, detail, items, basis: basisOf(f, gap !== null || night.seasonal),
     freshness: freshnessOf(f), missing: [...missing],
   });
 }

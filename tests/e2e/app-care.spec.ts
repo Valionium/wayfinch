@@ -237,6 +237,14 @@ test('[BC-SCREEN] Bike care opens offline after one visit, and works there', asy
   await goOffline(page);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Bike care', level: 2 })).toBeVisible();
+  await roadTab(page).click();
+  await card(page, 'puncture-tubeless').getByRole('button').click();
+  const roadside = page.getByRole('dialog', { name: 'Puncture (tubeless)' });
+  await roadside.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(roadside).toContainText('Find the hole; spin it to the bottom.');
+  await page.keyboard.press('Escape');
+  await expect(roadside).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Care', exact: true }).click();
   await expandSchedule(page);
   await page.getByRole('button', { name: 'Parts', exact: true }).click();
   await expect(task(page, 'brakes-pads-disc')).toBeVisible();
@@ -246,10 +254,87 @@ test('[BC-SCREEN] Bike care opens offline after one visit, and works there', asy
   await expect(page.getByText('Nothing matches.')).toBeVisible();
   await page.getByRole('button', { name: 'Clear search and filter' }).click();
   await expect(page.locator('.care-task')).toHaveCount(35);
+  await task(page, 'brakes-lever-test').getByRole('button').click();
+  const guide = page.getByRole('dialog', { name: 'Test both brakes' });
+  await guide.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(guide).toContainText('Roll the bike and squeeze each lever.');
+  await page.keyboard.press('Escape');
+  await expect(guide).toHaveCount(0);
   // the Roadside tab and the carry list work offline too
   await page.getByRole('tab', { name: 'Roadside repairs' }).click();
   await expect(page.locator('.care-road[data-id="puncture-tubeless"]')).toBeVisible();
   await expect(page.locator('.care-carry li[data-id="carry-plug-kit"]')).toBeVisible();
+});
+
+
+test('[BC-OFFLINE-SEARCH] the first offline care visit can search for an English symptom', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  app = await loadApp(page);
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await goOffline(page);
+  await page.goto(`${app.origin}/#/tools/care`, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Bike care', level: 2 })).toBeVisible();
+  await page.getByLabel('Search').fill('ghost shift');
+  await expect(task(page, 'gears-shift-test')).toBeVisible();
+  await roadTab(page).click();
+  await page.getByLabel('Find a repair').fill('pinch flat');
+  await expect(card(page, 'puncture-tube')).toBeVisible();
+});
+
+test.describe('An instructions download that fails', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('[BC-CHUNK] a routine task opens its dialog and retries a failed instructions request', async ({ page }) => {
+    let requests = 0;
+    await page.route('**/assets/en-care-steps-*.json', async (route) => {
+      requests++;
+      if (requests === 1) await route.fulfill({ status: 503 });
+      else await route.continue();
+    });
+
+    app = await loadApp(page, { launch: true, path: '/#/tools/care' });
+    await expandSchedule(page);
+    const opener = task(page, 'brakes-lever-test').getByRole('button');
+    expect(requests).toBe(0);
+    await opener.click();
+    const guide = page.getByRole('dialog', { name: 'Test both brakes' });
+    await expect(guide.getByRole('alert')).toHaveText('The instructions could not open.');
+    await expect(guide.getByRole('heading', { name: 'Before you start' })).toBeVisible();
+    await expect(guide).toContainText('shop if it feels wrong (brakes are critical; a mistake can cause a crash)');
+    await expect(guide.getByRole('button', { name: 'Next', exact: true })).toHaveCount(0);
+
+    await guide.getByRole('button', { name: 'Try again' }).press('Enter');
+    await expect(guide.getByRole('heading', { name: 'Before you start' })).toBeFocused();
+    await guide.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(guide).toContainText('Roll the bike and squeeze each lever.');
+    await page.keyboard.press('Escape');
+    await expect(opener).toBeFocused();
+    await opener.press('Enter');
+    await expect(guide.getByRole('button', { name: 'Next', exact: true })).toBeEnabled();
+    expect(requests).toBe(2);
+  });
+
+  test('[BC-CHUNK] a roadside card keeps its existing Ride on advice if the instructions file fails', async ({ page }) => {
+    let requests = 0;
+    await page.route('**/assets/en-care-steps-*.json', async (route) => {
+      requests++;
+      if (requests === 1) await route.fulfill({ status: 503 });
+      else await route.continue();
+    });
+
+    app = await loadApp(page, { launch: true, path: '/#/tools/care' });
+    await roadTab(page).click();
+    expect(requests).toBe(0);
+    await card(page, 'puncture-tube').getByRole('button').click();
+    const guide = page.getByRole('dialog', { name: 'Puncture (inner tube)' });
+    await expect(guide.getByRole('heading', { name: 'Before you start' })).toBeVisible();
+    await expect(guide.getByRole('alert')).toHaveText('The instructions could not open.');
+    await expect(guide.getByRole('heading', { name: 'Ride on?' })).toBeVisible();
+    await guide.getByRole('button', { name: 'Try again' }).click();
+    await guide.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(guide).toContainText('Take the wheel off');
+    expect(requests).toBe(2);
+  });
 });
 
 // ---- Roadside repairs and What to carry (sub-project 12, group 3) ----
@@ -829,4 +914,86 @@ test('[BV-NO-FLASH] a tap on the bike view flashes no box: no tap highlight on t
     return { part: b.classList.contains('bv-part'), visible: b.matches(':focus-visible'), button: getComputedStyle(b).outlineStyle, canvas: getComputedStyle(c).outlineStyle, stop: c.tabIndex };
   });
   expect(ring).toEqual({ part: true, visible: true, button: 'solid', canvas: 'none', stop: -1 });
+});
+
+test('[BC-CARE-LANGUAGE] find a weekly check, a puncture and the repair kit from German Tools offline', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => { localStorage.setItem('copilot:language:v1', 'de'); });
+  app = await loadApp(page, { launch: true });
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise<void>((resolve) => navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true }));
+    }
+  });
+  await goOffline(page);
+  await page.getByRole('link', { name: 'Werkzeuge' }).click();
+  await page.getByRole('link', { name: 'Fahrradpflege öffnen' }).click();
+  await expect(page.getByRole('heading', { name: 'Fahrradpflege', level: 2 })).toBeVisible();
+  const week = page.getByRole('button', { name: /Jede Woche.*10 Aufgaben/ });
+  await week.click();
+  const check = page.getByRole('button', { name: /^Reifendruck und Reifen prüfen/ });
+  await check.click();
+  const steps = page.getByRole('dialog', { name: 'Reifendruck und Reifen prüfen' });
+  await expect(steps).toBeVisible();
+  await steps.getByRole('button', { name: 'Schließen' }).click();
+  await expect(check).toBeFocused();
+  const maintenance = page.getByRole('searchbox', { name: 'Suchen' });
+  await maintenance.fill('Reifendruck');
+  await expect(check).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Schaltung prüfen/ })).toBeHidden();
+  await page.getByRole('tab', { name: 'Pannenhilfe' }).click();
+  const symptoms = page.getByRole('searchbox', { name: 'Reparatur suchen' });
+  await symptoms.fill('mein Reifen ist platt');
+  await expect(page.locator('.care-road')).toHaveCount(2);
+  const puncture = page.getByRole('button', { name: /^Reifenpanne \(mit Schlauch\)/ });
+  await puncture.click();
+  const repair = page.getByRole('dialog', { name: 'Reifenpanne (mit Schlauch)' });
+  await repair.getByRole('button', { name: 'Alle Schritte' }).click();
+  await expect(repair.locator('.care-step-t[lang="en"]').first()).toBeVisible();
+  await repair.getByRole('button', { name: 'Schließen' }).click();
+  await expect(puncture).toBeFocused();
+  await page.getByRole('button', { name: 'Reparaturset' }).click();
+  await expect(page.getByRole('heading', { name: 'Reparaturset' })).toBeFocused();
+  await expect(page.getByText('Reifenheber', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await seed(page, [A, B], 'bike_b');
+  await page.getByRole('tab', { name: 'Pannenhilfe' }).click();
+  await symptoms.fill('Plattfuß');
+  await expect(page.getByRole('button', { name: /^Reifenpanne \(schlauchlos\)/ })).toBeVisible();
+  await expect(puncture).toBeHidden();
+});
+
+
+test('[BC-OFFLINE-NOTES] [BC-OFFLINE-SUPPLIES] the first offline routine task shows the preparation details and closing note in both views', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  app = await loadApp(page, { launch: true });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.getByRole('link', { name: 'Tools' }).click();
+  await page.getByRole('link', { name: 'Open Bike care' }).click();
+  await expandSchedule(page);
+  const opener = task(page, 'brakes-rotor-wipe').getByRole('button');
+  await opener.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('squeal or weak brakes after wet or muddy rides');
+  await expect(dialog).toContainText(/brake cleaner, clean rag, clean gloves.*5 min/);
+  const end = dialog.getByText('Never touch the braking surface with bare or oily hands.', { exact: true });
+  const all = dialog.getByRole('button', { name: 'All steps' });
+  await all.click();
+  await expect(end).toBeVisible();
+  await all.click();
+  const next = dialog.getByRole('button', { name: 'Next', exact: true });
+  await expect(next).toBeEnabled();
+  for (let i = 0; i < 10 && await next.count(); i += 1) await next.click();
+  await expect(dialog.getByRole('heading', { name: 'At the end' })).toBeVisible();
+  await expect(end).toBeVisible();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(opener).toBeFocused();
+
+  const hub = task(page, 'gears-hub-oil').getByRole('button');
+  await hub.click();
+  await expect(dialog).toContainText("Yourself with the maker's kit, or a shop (wrong oil or overfill can damage the hub)");
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(hub).toBeFocused();
 });

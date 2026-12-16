@@ -6,6 +6,8 @@ import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { C, CARE_TASKS, CARRY, PART_LABEL, ROAD_CARDS, SECTION_LABEL, SECTIONS, TAG_LABEL } from '../../../../src/core/wording/en-care.ts';
 import { CL } from '../../../../src/core/wording/en-care-link.ts';
+import taskSteps from '../../../../src/core/wording/en-care-steps.json';
+import searchWords from '../../../../src/core/wording/en-care-search.json';
 import { ALL_STEPS_KEY } from '../../../../src/tools/care/steps.tsx';
 import { careDetails } from '../../../../src/core/care/fit.ts';
 import { stepsShown } from '../../../../src/core/care/lines.ts';
@@ -20,8 +22,11 @@ import { BIKE_CHOICE_KEY } from '../../../../src/ui/tools/bike-choice.ts';
 const NOW = new Date('2026-11-07T10:00:00Z');
 const host = document.createElement('div');
 document.body.append(host);
-afterEach(() => { render(null, host); vi.restoreAllMocks(); });
+afterEach(() => { render(null, host); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('en-care-steps.json')
+    ? Response.json(taskSteps)
+    : url.includes('en-care-search.json') ? Response.json(searchWords) : new Response(null, { status: 404 })));
   go('tools/care');
   localStorage.clear();
   // the step view's Close takes its history entry back; here that is only counted
@@ -66,6 +71,9 @@ async function stepsOf(item: HTMLElement): Promise<{ text: string; steps: string
   localStorage.setItem(ALL_STEPS_KEY, '1');
   await click(item.querySelector<HTMLElement>('.care-open')!);
   const d = host.querySelector('dialog.care-steps')!;
+  if (item.classList.contains('care-task')) {
+    await vi.waitFor(() => expect(d.querySelector('.care-step-all .care-step-t')).not.toBeNull());
+  }
   const out = { text: d.textContent!, steps: [...d.querySelectorAll('.care-step-all .care-step-t')].map((x) => x.textContent!) };
   await click([...d.querySelectorAll<HTMLElement>('button')].find((b) => b.getAttribute('aria-label') === C.careStepsClose)!);
   expect(host.querySelector('dialog.care-steps')).toBeNull();
