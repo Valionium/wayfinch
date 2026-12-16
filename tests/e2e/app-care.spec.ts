@@ -300,6 +300,7 @@ test.describe('An instructions download that fails', () => {
     const guide = page.getByRole('dialog', { name: 'Test both brakes' });
     await expect(guide.getByRole('alert')).toHaveText('The instructions could not open.');
     await expect(guide.getByRole('heading', { name: 'Before you start' })).toBeVisible();
+    await expect(guide).toContainText('shop if it feels wrong (brakes are critical; a mistake can cause a crash)');
     await expect(guide.getByRole('button', { name: 'Next', exact: true })).toHaveCount(0);
 
     await guide.getByRole('button', { name: 'Try again' }).press('Enter');
@@ -989,4 +990,10 @@ test('[BC-OFFLINE-NOTES] [BC-OFFLINE-SUPPLIES] the first offline routine task sh
   await expect(end).toBeVisible();
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(opener).toBeFocused();
+
+  const hub = task(page, 'gears-hub-oil').getByRole('button');
+  await hub.click();
+  await expect(dialog).toContainText("Yourself with the maker's kit, or a shop (wrong oil or overfill can damage the hub)");
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(hub).toBeFocused();
 });

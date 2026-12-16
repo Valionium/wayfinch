@@ -238,7 +238,7 @@ export const CARE_TASK_INDEX: CareTaskOverview[] = [
     applies: { gears: ['derailleur'] }, critical: false,
   },
   {
-    id: 'chain-wear-check', name: 'Check the chain for wear', part: 'chain', section: 'week', alsoWet: false, who: 'you-check', why: 'Yourself to check; replace yourself or a shop',
+    id: 'chain-wear-check', name: 'Check the chain for wear', part: 'chain', section: 'week', alsoWet: false, who: 'you-check', why: null,
     applies: { drive: ['chain'] }, critical: false,
   },
   {
@@ -281,7 +281,7 @@ export const CARE_TASK_INDEX: CareTaskOverview[] = [
     applies: { tyres: ['tubeless'] }, critical: false,
   },
   {
-    id: 'belt-inspect', name: 'Inspect the belt', part: 'chain', section: 'month', alsoWet: false, who: 'you-check', why: 'Yourself to check; shop to replace',
+    id: 'belt-inspect', name: 'Inspect the belt', part: 'chain', section: 'month', alsoWet: false, who: 'you-check', why: null,
     applies: { drive: ['belt'] }, critical: false,
   },
   {
@@ -297,7 +297,7 @@ export const CARE_TASK_INDEX: CareTaskOverview[] = [
     applies: { suspension: ['front', 'full'] }, critical: false,
   },
   {
-    id: 'gears-cassette-wear', name: 'Check the rear gears and chainrings for wear', part: 'gears', section: 'month', alsoWet: false, who: 'you', why: 'Yourself or shop',
+    id: 'gears-cassette-wear', name: 'Check the rear gears and chainrings for wear', part: 'gears', section: 'month', alsoWet: false, who: 'you', why: null,
     applies: { gears: ['derailleur'] }, critical: false,
   },
   {
@@ -314,11 +314,11 @@ export const CARE_TASK_INDEX: CareTaskOverview[] = [
     applies: { tyres: ['tubeless'] }, critical: false,
   },
   {
-    id: 'susp-lowers-service', name: 'Service the fork lower legs', part: 'suspension', section: 'half-year', alsoWet: false, who: 'shop', why: 'Shop (needs fork tools, correct oil and seals)',
+    id: 'susp-lowers-service', name: 'Service the fork lower legs', part: 'suspension', section: 'half-year', alsoWet: false, who: 'shop', why: null,
     applies: { suspension: ['front', 'full'] }, critical: false,
   },
   {
-    id: 'gears-hub-oil', name: 'Service the hub gear oil', part: 'gears', section: 'half-year', alsoWet: false, who: 'you', why: "Yourself with the maker's kit, or a shop (wrong oil or overfill can damage the hub)",
+    id: 'gears-hub-oil', name: 'Service the hub gear oil', part: 'gears', section: 'half-year', alsoWet: false, who: 'you', why: null,
     // On every chain-hub or belt bike; a single speed is stored the same way, so without a known shifter it is tagged (coordinator's
     // ruling R3 on PR 58: a hub-gear rider never loses it, a single-speed rider sees one tagged task).
     applies: { gears: ['hub'] }, critical: false,
@@ -326,15 +326,15 @@ export const CARE_TASK_INDEX: CareTaskOverview[] = [
     soft: { applies: { shifting: ['cable', 'electronic'] }, tag: 'If your hub has gears', replaces: ['gears'] },
   },
   {
-    id: 'gears-cables-replace', name: 'Replace the gear cables and casing', part: 'gears', section: 'half-year', alsoWet: false, who: 'you', why: 'Yourself or shop',
+    id: 'gears-cables-replace', name: 'Replace the gear cables and casing', part: 'gears', section: 'half-year', alsoWet: false, who: 'you', why: null,
     applies: { shifting: ['cable'] }, critical: false,
   },
   {
-    id: 'susp-fork-service', name: 'Full fork service', part: 'suspension', section: 'half-year', alsoWet: false, who: 'shop', why: 'Shop (needs tools, oil and seal kits)',
+    id: 'susp-fork-service', name: 'Full fork service', part: 'suspension', section: 'half-year', alsoWet: false, who: 'shop', why: null,
     applies: { suspension: ['front', 'full'] }, critical: false,
   },
   {
-    id: 'susp-shock-service', name: 'Full shock service', part: 'suspension', section: 'half-year', alsoWet: false, who: 'you-check', why: 'Yourself to check every 20 h; shop to service',
+    id: 'susp-shock-service', name: 'Full shock service', part: 'suspension', section: 'half-year', alsoWet: false, who: 'you-check', why: null,
     applies: { suspension: ['full'] }, critical: false,
   },
   {
@@ -376,7 +376,7 @@ export const CARE_TASK_INDEX: CareTaskOverview[] = [
     applies: { brakes: ['rim'] }, rimBrake: ['hydraulic'], critical: true,
   },
   {
-    id: 'chain-replace', name: 'Replace a worn chain', part: 'chain', section: 'notice', alsoWet: false, who: 'you', why: 'Yourself or shop',
+    id: 'chain-replace', name: 'Replace a worn chain', part: 'chain', section: 'notice', alsoWet: false, who: 'you', why: null,
     applies: { drive: ['chain'] }, critical: false,
   },
   {
@@ -384,12 +384,12 @@ export const CARE_TASK_INDEX: CareTaskOverview[] = [
     applies: { drive: ['chain'] }, critical: false,
   },
   {
-    id: 'gears-indexing', name: 'Fix gears that shift badly', part: 'gears', section: 'notice', alsoWet: false, who: 'you', why: 'Yourself or shop',
+    id: 'gears-indexing', name: 'Fix gears that shift badly', part: 'gears', section: 'notice', alsoWet: false, who: 'you', why: null,
     applies: { gears: ['derailleur'], shifting: ['cable'] }, critical: false,
   },
   {
     // the owner's ruling of 14 November 2026: electronic gears have no cable to adjust; the maker's app or the shifter buttons set them
-    id: 'gears-electronic-adjust', name: 'Adjust electronic gears', part: 'gears', section: 'notice', alsoWet: false, who: 'you', why: 'Yourself or shop',
+    id: 'gears-electronic-adjust', name: 'Adjust electronic gears', part: 'gears', section: 'notice', alsoWet: false, who: 'you', why: null,
     applies: { gears: ['derailleur'], shifting: ['electronic'] }, critical: false,
   },
   {
@@ -405,7 +405,7 @@ export const CARE_TASK_INDEX: CareTaskOverview[] = [
     applies: {}, critical: true,
   },
   {
-    id: 'ebike-range-drop', name: 'Investigate lost range', part: 'ebike', section: 'notice', alsoWet: false, who: 'shop', why: 'Shop (battery test needs maker tools)',
+    id: 'ebike-range-drop', name: 'Investigate lost range', part: 'ebike', section: 'notice', alsoWet: false, who: 'shop', why: null,
     applies: { ebike: ['yes'] }, critical: false,
   },
 ];
@@ -423,7 +423,8 @@ const searchLists: Record<string, string[]> = searchWords;
 const closingNotes = taskSteps.notes as Partial<Record<string, string>>;
 const taskSupplies = taskSteps.supplies as unknown as Record<string, CareTaskSupplies>;
 export const CARE_TASKS: CareTask[] = /* @__PURE__ */ CARE_TASK_INDEX.map((task) => ({
-  ...task, ...taskSupplies[task.id]!, words: searchLists[task.id]!, steps: stepLists[task.id] as string[], note: closingNotes[task.id] ?? null,
+  ...task, ...taskSupplies[task.id]!, why: task.why ?? taskSupplies[task.id]?.why ?? null,
+  words: searchLists[task.id]!, steps: stepLists[task.id] as string[], note: closingNotes[task.id] ?? null,
 }));
 
 export const ROAD_CARD_INDEX: RoadCardOverview[] = [

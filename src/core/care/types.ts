@@ -36,9 +36,10 @@ export type CareTask = {
    */
   rimBrake?: readonly RimKind[];
 };
-/** The routine task as the schedule lists it. Instructions and closing notes load when it opens. */
-export type CareTaskSupplies = Pick<CareTask, 'signs' | 'tools' | 'minutes'>;
-export type CareTaskOverview = Omit<CareTask, 'steps' | 'note' | 'words' | keyof CareTaskSupplies>;
+/** Routine supporting details load with the instructions when the task opens. */
+type CareMaterials = Pick<CareTask, 'signs' | 'tools' | 'minutes'>;
+export type CareTaskSupplies = CareMaterials & { why?: string };
+export type CareTaskOverview = Omit<CareTask, 'steps' | 'note' | 'words' | keyof CareMaterials>;
 
 /** `part` is the part filter the card belongs to (group 3's ruling: the Care search's filters limit the cards too). */
 export type RoadCardOverview = { id: string; problem: string; part: Part; applies: Conditions; checkFirst: string; rideOn: string; carry: string[]; critical: boolean };
