@@ -36,8 +36,8 @@ function ItemControl({ name, label, v, actions, onShelter, copy: { say, lang } }
   return null;
 }
 
-export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, copy }: CardContext & {
-  name: CardName; open: boolean; onToggle: () => void; later: boolean;
+export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, copy, headline }: CardContext & {
+  name: CardName; open: boolean; onToggle: () => void; later: boolean; headline?: string;
 }) {
   const { say, lang } = copy;
   if (later) return <LaterCard name={name} copy={copy} />;
@@ -55,7 +55,7 @@ export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, 
         </p>
       </div>
       <h2 class="ah-card-title">
-        <button type="button" class="ah-toggle" aria-expanded={open} aria-controls={body} onClick={onToggle}>{answer.title}</button>
+        <button type="button" class="ah-toggle" aria-expanded={open} aria-controls={body} onClick={onToggle} lang={headline ? lang : 'en'}>{headline ?? answer.title}</button>
       </h2>
       {/* A forecast over 12 hours old is labelled on the card itself, not only in its basis (section 8, rule 3). */}
       {answer.freshness.stale ? <p class="ah-stale" data-stale lang={lang}>{say(W.weatherStale)}</p> : null}

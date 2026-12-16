@@ -5,6 +5,7 @@ import { TR } from '../../core/wording/en-trip.ts';
 import { AB } from '../../core/wording/en-plan.ts';
 import { shortIsoDay, showKm, W } from '../../core/wording/en.ts';
 import { appAbHelp, TF } from '../../core/wording/en-trip-fields.ts';
+import { germanWeatherHeadline } from '../../core/wording/de-weather-headline.ts';
 import { fillText, germanTripText, language } from '../language.ts';
 import type { Translate } from '../language.ts';
 
@@ -25,7 +26,7 @@ export const englishGpx = {
 export type RouteEntryWords = typeof englishGpx;
 type GpxErrors = Record<GpxErrorReason, string>;
 type TripStrings = Record<string, string>;
-type Locale = Partial<Record<keyof RouteEntryWords, string>> & { errors: GpxErrors; preparation?: TripStrings; details?: TripStrings; overview?: TripStrings; status?: TripStrings };
+type Locale = Partial<Record<keyof RouteEntryWords, string>> & { errors: GpxErrors; preparation?: TripStrings; details?: TripStrings; overview?: TripStrings; status?: TripStrings; weatherHeadline?: TripStrings };
 
 const germanDate = {
   weekday: new Intl.DateTimeFormat('de-DE', { weekday: 'long', timeZone: 'UTC' }),
@@ -48,7 +49,7 @@ export async function loadGermanGpx(): Promise<void> {
   try {
     const response = await fetch('/locales/de-gpx.json');
     if (!response.ok) return;
-    const { errors, preparation, details, overview, status, ...locale } = await response.json() as Locale;
+    const { errors, preparation, details, overview, status, weatherHeadline, ...locale } = await response.json() as Locale;
     const translated = Object.fromEntries(Object.entries(locale).map(([key, value]) => {
       return [key, typeof englishGpx[key as keyof RouteEntryWords] === 'function'
         ? (...values: (string | number)[]) => fillText(value, ...values)
@@ -58,6 +59,7 @@ export async function loadGermanGpx(): Promise<void> {
     germanGpx.value = { words: { ...englishGpx, ...translated }, errors, tripText };
     germanTripText.value = {
       say: tripText,
+      weatherHeadline: weatherHeadline ? germanWeatherHeadline(weatherHeadline) : undefined,
       positionLine: (readout) => readout({
         routePositionKm: (km, length) => tripText('km %1 of %2', km, length),
         routePositionNear: (town) => tripText('near %1', town),

@@ -1,5 +1,6 @@
 import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
+import type { WeatherHeadlineWords } from '../core/engines/weather.ts';
 import type { PositionReadout } from '../core/screen/screen.ts';
 import type { W, shortMapDate } from '../core/wording/en.ts';
 import type { Translate } from '../core/wording/template.ts';
@@ -24,6 +25,7 @@ export type SavedStatus = {
 type GermanTripText = {
   say: Translate;
   positionLine: (readout: PositionReadout) => string;
+  weatherHeadline?: WeatherHeadlineWords;
   calendar: TripCalendar;
   saved: SavedStatus;
   details: (pace: string, speed: number, stay: string, start: string, date: string | null | undefined, nights: number | null) => string;

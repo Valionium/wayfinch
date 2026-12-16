@@ -3,6 +3,9 @@ import { latestPosition } from '../../../../src/core/engines/locate.ts';
 import { headwind, isStale, nightLow, stampLine, weatherAnswer, weatherStatus, weatherWindows, type WaitOrGo, type WeatherFacts } from '../../../../src/core/engines/weather.ts';
 import type { Answer, Baseline, ModelRun, StoredForecast } from '../../../../src/core/types.ts';
 import { W } from '../../../../src/core/wording/en.ts';
+import { germanWeatherHeadline } from '../../../../src/core/wording/de-weather-headline.ts';
+import type { WeatherHeadline } from '../../../../src/core/engines/weather.ts';
+import germanLocale from '../../../../public/locales/de-gpx.json';
 import { bannedHits } from '../../../fixtures/banned.ts';
 import { at, flatRoute, pos, testTrip } from '../../../fixtures/build.ts';
 import { forecastOf, momentOf, SAT, stamps, SUN, type ForecastOpts, type Moment, type Spell } from './weather-helpers.ts';
@@ -580,4 +583,23 @@ describe('cold nights and temperature ranges', () => {
     expect(text).toMatch(/−1 to \d+ °C/);
     expect(text).not.toMatch(/-\d+ °C|\d–-?\d+ °C/);
   });
+});
+
+
+test('[WX-HEADLINE-DE] the same thunderstorm and no-forecast headlines can be rendered in German', () => {
+  const cases = [
+    factsOf([{ km: 78, stamps: [`${SAT} 13:00`], pp: 40, code: 95 }]),
+    factsOf([], {}, {}, { forecast: null }),
+  ];
+  const expected = [
+    'Gewitter möglich zwischen km 75 und 80, 12:00–13:00 Uhr. Ort und Zeitpunkt lassen sich nicht genau vorhersagen.',
+    'Wetter unbekannt. Es sind weder Vorhersage noch saisonale Daten gespeichert.',
+  ];
+  for (const [i, f] of cases.entries()) {
+    let headline: WeatherHeadline = () => '';
+    const original = weatherAnswer(f, weatherWindows(f), [], null, (word) => { headline = word; });
+    expect(original).toEqual(answerOf(f));
+    expect(headline(W)).toBe(original.title);
+    expect(headline(germanWeatherHeadline(germanLocale.weatherHeadline))).toBe(expected[i]);
+  }
 });
