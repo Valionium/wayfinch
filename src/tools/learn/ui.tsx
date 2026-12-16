@@ -394,7 +394,7 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
               <p class="notice" role="status">{say(LN.unavailable)} <button type="button" class="btn"
                 onClick={() => { nextBtn.current?.focus(); setRetry(retry + 1); }}>{say(LN.worksRetry)}</button></p>
             )}
-            {last ? <p class="muted bl-built">{say(takingApart ? 'Only the frame remains.' : LN.built)}</p> : null}
+            {last && !takingApart ? <p class="muted bl-built">{say(LN.built)}</p> : null}
             <div class="bl-steps">
               <button type="button" ref={backBtn} class="btn bl-back" disabled={index === 0} onClick={() => turn(index - 1)}>{say(LN.back)}</button>
               <button type="button" ref={nextBtn} class="btn btn-primary bl-next" onClick={() => turn(last ? 0 : index + 1, takingApart && !last)}>
