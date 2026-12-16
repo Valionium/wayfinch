@@ -23,8 +23,11 @@ import { Glyph, ICON_WORD, slotsOf, useStripWidth } from '../ahead/strip.tsx';
 import { bikeSource } from '../bike/live.ts';
 import { Card } from '../card.tsx';
 import { InfoHelp } from '../info-help.tsx';
+import { fillText } from '../language.ts';
+import type { Translate } from '../language.ts';
 import { lazy } from '../lazy.tsx';
 import { OsmCredit } from './credit.tsx';
+import { useGermanTrip } from './gpx-words.ts';
 import { PROFILE_BOX, packDate, profileY, summaryOf } from './model.ts';
 import { runningSignal } from './run-state.ts';
 import type { TripServices, TripSnapshot } from './services.ts';
@@ -37,19 +40,19 @@ const ClimbList = lazy(() => import('./climb-check.tsx').then((m) => m.ClimbList
  * `pending`: the route has no heights; the summary's line saying so follows, except while Climb check is open and says it (sweep 2 of
  * 15 Nov 2026, #3: once, not twice).
  */
-function ClimbCheck({ trip, pending }: { trip: Trip; pending: boolean }) {
+function ClimbCheck({ trip, pending, say }: { trip: Trip; pending: boolean; say: Translate }) {
   const [open, setOpen] = useState(false);
   const ebike = bikeSource.value.bike?.look?.ebike === true;
   return (
     <>
       <div data-climb-check>
         <div class="with-info">
-          <button type="button" class="btn" aria-expanded={open ? 'true' : 'false'} aria-controls={open ? 'trip-climb-check' : undefined} onClick={() => setOpen(!open)}>{CC.appClimbButton}</button>
-          {open ? null : <InfoHelp title={CC.appClimbHelp}>{CC.appClimbAbout}</InfoHelp>}
+          <button type="button" class="btn" aria-expanded={open ? 'true' : 'false'} aria-controls={open ? 'trip-climb-check' : undefined} onClick={() => setOpen(!open)}>{say(CC.appClimbButton)}</button>
+          {open ? null : <InfoHelp title={say(CC.appClimbHelp)} closeLabel={say(W.appAheadClose)}>{say(CC.appClimbAbout)}</InfoHelp>}
         </div>
-        {open ? <div id="trip-climb-check"><ClimbList route={trip.route} flatKph={trip.flatKph} ebike={ebike} /></div> : null}
+        {open ? <div id="trip-climb-check" lang="en"><ClimbList route={trip.route} flatKph={trip.flatKph} ebike={ebike} /></div> : null}
       </div>
-      {pending && !open ? <p class="muted">{TR.appTripHeightsPending}</p> : null}
+      {pending && !open ? <p class="muted">{say(TR.appTripHeightsPending)}</p> : null}
     </>
   );
 }
@@ -61,17 +64,21 @@ function ClimbCheck({ trip, pending }: { trip: Trip; pending: boolean }) {
  */
 const ROOM_PX = 46;
 const ICON_PX = 44;
-const stopWords = (s: RouteStop): string => (s.label ? `${ICON_WORD[s.kind](showKm(s.km))} · ${s.label}` : ICON_WORD[s.kind](showKm(s.km)));
+const localizedKm = (km: number): string => showKm(km).replace('.', ',');
 
 /**
  * The stops on the profile (TRIP-STOPS): Ahead's strip icons for each day, on the line at their km and the height there, grouped as
  * the strip groups them. A tap lists a group's stops under the profile; it opens no Ahead card.
  */
-function ProfileStops({ route, stops }: { route: Route; stops: RouteStop[] }) {
+function ProfileStops({ route, stops, km, say }: { route: Route; stops: RouteStop[]; km: typeof showKm; say: Translate }) {
   const { ref, width } = useStripWidth();
   const [picked, setPicked] = useState<number | null>(null);
   const slots = slotsOf(stops, { startKm: 0, endKm: route.lengthKm }, width);
   const shown = picked === null ? null : slots[picked];
+  const stopWords = (stop: RouteStop): string => {
+    const label = say(ICON_WORD[stop.kind]('%1'), km(stop.km));
+    return stop.label ? `${label} · ${stop.label}` : label;
+  };
   return (
     <>
       <div class="trip-profile-stops" ref={ref} data-profile-stops>
@@ -91,57 +98,60 @@ function ProfileStops({ route, stops }: { route: Route; stops: RouteStop[] }) {
         })}
       </div>
       {shown ? <ul class="trip-stop-list" id="trip-stop-list" data-stop-list>{shown.icons.map((s, i) => <li key={i}>{stopWords(s)}</li>)}</ul> : null}
-      <ul class="visually-hidden" aria-label={TF.appTripStopsLabel} data-stops-all>{stops.map((s, i) => <li key={i}>{stopWords(s)}</li>)}</ul>
+      <ul class="visually-hidden" aria-label={say(TF.appTripStopsLabel)} data-stops-all>{stops.map((s, i) => <li key={i}>{stopWords(s)}</li>)}</ul>
     </>
   );
 }
 
 /** The line under a day: where to sleep near its end, or that none is mapped there (TRIP-DAY-BEDS). */
-function bedLine(b: DayBed | undefined, dayKm: number): string | null {
+function bedLine(b: DayBed | undefined, dayKm: number, say: Translate, km: typeof showKm): string | null {
   if (!b || b.last) return null;
-  const w = showKm(windowKm(dayKm));
-  if (b.bed) return BD.appTripBedNear(b.bed.name, showKm(b.bed.km), b.bed.town);
-  return b.town ? BD.appTripBedTown(b.town.name, showKm(b.town.km), w) : BD.appTripBedNone(w);
+  const w = km(windowKm(dayKm));
+  if (b.bed) return say(BD.appTripBedNear('%1', '%2', b.bed.town ? '%3' : null), b.bed.name, km(b.bed.km), b.bed.town ?? '');
+  return b.town ? say(BD.appTripBedTown('%1', '%2', '%3'), b.town.name, km(b.town.km), w) : say(BD.appTripBedNone('%1'), w);
 }
 
 /**
  * The words of a day that ends at a stop (TRIP-DAY-STOPS): its first line, and the line under it. Null: no stop holds for it.
  * `town`: the nearest town near a planned end with no place to sleep (review of PR 101, M1).
  */
-export function dayEndWords(trip: Trip, i: number, text: string, town: { name: string; km: number } | null = null): { text: string; below: string | null } | null {
+export function dayEndWords(
+  trip: Trip, i: number, text: string, town: { name: string; km: number } | null = null, say: Translate = fillText, kmOf: typeof showKm = showKm,
+): { text: string; below: string | null } | null {
   const stop = dayStopOf(trip, i);
   const s = trip.route.stages[i];
   if (!stop || !s || !trip.stops) return null;
-  const km = showKm(s.endKm - s.startKm);
+  const km = kmOf(s.endKm - s.startKm);
   if (stop.placeId !== null && stop.name) {
     // Day 1's leave-by time, when there is one, stays after the stop's name.
-    const rest = text.slice(W.appTripDayRow(s.day, km).length);
-    const below = stop.closed ? BD.appTripStopClosed : stop.was ? BD.appTripStopGone(stop.was) : stop.town ? BD.appTripStopBy(stop.town) : null;
-    return { text: `${BD.appTripDayTo(s.day, km, stop.name)}${rest}`, below };
+    const rest = text.slice(say(W.appTripDayRow('%1', '%2'), s.day, km).length);
+    const below = stop.closed ? say(BD.appTripStopClosed) : stop.was ? say(BD.appTripStopGone('%1'), stop.was)
+      : stop.town ? say(BD.appTripStopBy('%1'), stop.town) : null;
+    return { text: `${say(BD.appTripDayTo('%1', '%2', '%3'), s.day, km, stop.name)}${rest}`, below };
   }
-  if (stop.by === 'rider') return { text, below: BD.appTripStopSplit };
+  if (stop.by === 'rider') return { text, below: say(BD.appTripStopSplit) };
   // The window the places were searched in: the planned day's (M2).
   const basis = trip.stops.basis;
-  const w = showKm(windowKm(basis[i]! - (basis[i - 1] ?? 0)));
-  return { text, below: town ? BD.appTripBedTown(town.name, showKm(town.km), w) : BD.appTripStopNone(w) };
+  const w = kmOf(windowKm(basis[i]! - (basis[i - 1] ?? 0)));
+  return { text, below: town ? say(BD.appTripBedTown('%1', '%2', '%3'), town.name, kmOf(town.km), w) : say(BD.appTripStopNone('%1'), w) };
 }
 
 /** Change a day's stop: the places near its planned end and "No stop", each a button (TRIP-DAY-STOPS). */
-function StopChoices({ day, choices, current, pick }: { day: number; choices: BedChoice[] | null; current: string | null; pick: (to: BedChoice | null) => void }) {
+function StopChoices({ day, choices, current, pick, km, say }: { day: number; choices: BedChoice[] | null; current: string | null; pick: (to: BedChoice | null) => void; km: typeof showKm; say: Translate }) {
   return (
     <div data-stop-choices={day} id={`trip-stop-choices-${day}`}>
-      {choices === null ? <p class="muted">{TR.appAbSearching}</p> : (
+      {choices === null ? <p class="muted">{say(TR.appAbSearching)}</p> : (
         <>
-          {choices.length === 0 ? <p class="muted">{BD.appTripStopNoChoice}</p> : null}
+          {choices.length === 0 ? <p class="muted">{say(BD.appTripStopNoChoice)}</p> : null}
           <ul class="trip-stop-choices">
             {choices.map((c) => (
               <li key={c.placeId}>
                 <button type="button" class="btn hit" aria-current={c.placeId === current ? 'true' : undefined} onClick={() => pick(c)}>
-                  {BD.appTripStopPick(c.name, showKm(c.km))}{c.placeId === current ? ` (${BD.appTripStopCurrent})` : ''}
+                  {say(BD.appTripStopPick('%1', '%2'), c.name, km(c.km))}{c.placeId === current ? ` (${say(BD.appTripStopCurrent)})` : ''}
                 </button>
               </li>
             ))}
-            <li><button type="button" class="btn hit" aria-current={current === null ? 'true' : undefined} onClick={() => pick(null)}>{BD.appTripStopNo}</button></li>
+            <li><button type="button" class="btn hit" aria-current={current === null ? 'true' : undefined} onClick={() => pick(null)}>{say(BD.appTripStopNo)}</button></li>
           </ul>
         </>
       )}
@@ -177,6 +187,9 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
   snap: TripSnapshot; stops: TripServices['stops']; beds?: TripServices['dayBeds'];
   settle?: (change?: StopChange) => Promise<TripStops | null>; choices?: (day: number) => Promise<BedChoice[]>;
 }) {
+  const german = useGermanTrip();
+  const say = german?.tripText ?? fillText;
+  const km = german ? localizedKm : showKm;
   const { trip } = snap;
   // A route added, or one Trip opens with: its zones, if none are stored yet.
   useEffect(() => { if (trip) findZones().catch(() => undefined); }, [trip?.route.id]);
@@ -213,7 +226,7 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
     if (!settle || !trip) return;
     const before = trip.stops ?? null;
     setOpen(null);
-    settle({ day, to }).then((after) => { setUndo({ day, before, after }); setSaid(BD.appTripStopChanged(day)); focusChange(day); }, () => undefined);
+    settle({ day, to }).then((after) => { setUndo({ day, before, after }); setSaid(say(BD.appTripStopChanged('%1'), day)); focusChange(day); }, () => undefined);
   };
   const undoPick = (): void => {
     if (!settle || !undo) return;
@@ -239,30 +252,38 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
     return () => { alive = false; };
   }, [key, beds]);
   if (!trip) return null;
-  const s = summaryOf(trip, { day1LeaveBy: snap.day1LeaveBy });
+  const s = summaryOf(trip, { day1LeaveBy: snap.day1LeaveBy, km, words: german ? {
+    appTripClimbingUnknown: say(W.appTripClimbingUnknown),
+    appTripClimbing: (up) => say(W.appTripClimbing('%1'), up.replaceAll(',', '.')),
+    appTripDayDetail: (hours, up) => say(W.appTripDayDetail('%1', up === null ? null : '%2'), hours.replace('.', ','), up?.replaceAll(',', '.') ?? ''),
+    appTripDayLeaveBy: (time) => say(W.appTripDayLeaveBy('%1'), time.startsWith('about ') ? say('about %1', time.slice(6)) : time),
+    appTripDayRow: (day, length) => say(W.appTripDayRow('%1', '%2'), day, length),
+    appTripByDistance: say(W.appTripByDistance),
+    appTripDistance: W.appTripDistance,
+  } : undefined });
   const missingHeights = trip.route.ascentM === null;
   return (
-    <Card title={TF.appTripSummaryTitle}>
+    <Card title={say(TF.appTripSummaryTitle)} lang={german ? 'de' : undefined}>
       <div data-summary>
         <p class="tool-line"><strong>{s.name}</strong></p>
         <p class="tool-line">{s.distance} · {s.climbing}</p>
         {s.profile ? (
           <div class={ready ? 'trip-profile-box trip-profile-room' : 'trip-profile-box'}>
-            <svg class="trip-profile" viewBox={`0 0 ${PROFILE_BOX.w} ${PROFILE_BOX.h}`} role="img" aria-label={TF.appTripProfileLabel(s.profile.minM, s.profile.maxM)} preserveAspectRatio="none">
+            <svg class="trip-profile" viewBox={`0 0 ${PROFILE_BOX.w} ${PROFILE_BOX.h}`} role="img" aria-label={say(TF.appTripProfileLabel('%1', '%2'), s.profile.minM, s.profile.maxM)} preserveAspectRatio="none">
               <path d={s.profile.path} fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" />
             </svg>
-            {found && found.length > 0 ? <ProfileStops route={trip.route} stops={found} /> : null}
+            {found && found.length > 0 ? <ProfileStops route={trip.route} stops={found} km={km} say={say} /> : null}
           </div>
-        ) : <p class="muted">{TR.appTripProfileNone}</p>}
-        {ready ? null : <p class="muted">{W.appAheadStopsAfter} {BD.appTripBedsAfter}</p>}
+        ) : <p class="muted">{say(TR.appTripProfileNone)}</p>}
+        {ready ? null : <p class="muted">{say(W.appAheadStopsAfter)} {say(BD.appTripBedsAfter)}</p>}
         {s.note ? <p class="notice">{s.note}</p> : null}
         <ol class="trip-days">
           {s.stages.map((stage, i) => {
             const day = trip.route.stages[i];
             const near = day && bedsFound?.days.find((b) => b.day === day.day && b.endKm === day.endKm);
-            const stop = dayEndWords(trip, i, stage.text, near?.town ?? null);
+            const stop = dayEndWords(trip, i, stage.text, near?.town ?? null, say, km);
             const held = dayStopOf(trip, i);
-            const bed = !stop && day ? bedLine(near, day.endKm - day.startKm) : null;
+            const bed = !stop && day ? bedLine(near, day.endKm - day.startKm, say, km) : null;
             const site = stop ? held : near?.bed;
             const href = websiteLink(bedsFound?.websites.get(site?.placeId ?? '') ?? '');
             const n = i + 1;
@@ -272,24 +293,25 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
                 <span class="muted trip-day-detail">{stage.detail}</span>
                 {stop?.below ? <span class="muted trip-day-detail" data-day-stop>{stop.below}</span> : null}
                 {bed ? <span class="muted trip-day-detail" data-day-bed>{bed}</span> : null}
-                {href && site?.name ? <a class="btn linky" href={href} target="_blank" rel="noopener noreferrer" aria-label={`${BD.appTripBedWebsite} · ${site.name}`}>{BD.appTripBedWebsite}</a> : null}
+                {href && site?.name ? <a class="btn linky" href={href} target="_blank" rel="noopener noreferrer" aria-label={`${say(BD.appTripBedWebsite)} · ${site.name}`}>{say(BD.appTripBedWebsite)}</a> : null}
                 {stop ? (
                   <span class="trip-stop-actions">
                     <button type="button" class="btn linky" data-stop-change={n} aria-expanded={open?.day === n} aria-controls={open?.day === n ? `trip-stop-choices-${n}` : undefined}
-                      aria-label={BD.appTripStopChangeLabel(n, held?.placeId ? held.name : null)} onClick={() => openChoices(n)}>{BD.appTripStopChange}</button>
-                    {undo?.day === n ? <><span class="muted">{BD.appTripStopChanged(n)}</span> <button type="button" class="btn linky" onClick={undoPick}>{BD.appTripStopUndo}</button></> : null}
+                      aria-label={say(BD.appTripStopChangeLabel('%1', held?.placeId ? '%2' : null), n, held?.name ?? '')}
+                      onClick={() => openChoices(n)}>{say(BD.appTripStopChange)}</button>
+                    {undo?.day === n ? <><span class="muted">{say(BD.appTripStopChanged('%1'), n)}</span> <button type="button" class="btn linky" onClick={undoPick}>{say(BD.appTripStopUndo)}</button></> : null}
                   </span>
                 ) : null}
-                {open?.day === n ? <StopChoices day={n} choices={open.list} current={held?.placeId ?? null} pick={(to) => pick(n, to)} /> : null}
+                {open?.day === n ? <StopChoices day={n} choices={open.list} current={held?.placeId ?? null} pick={(to) => pick(n, to)} km={km} say={say} /> : null}
               </li>
             );
           })}
         </ol>
         <p class="visually-hidden" role="status" aria-live="polite" data-stop-said>{said}</p>
-        <ClimbCheck trip={trip} pending={missingHeights} />
-        {!missingHeights && snap.heightsLookedUp ? <p class="muted">{TF.appTripHeightsCredit}</p> : null}
-        {trip.route.source === 'planned' || snap.prepared?.build ? <OsmCredit lead={TF.appTripOsmLead} date={packDate(snap.prepared?.build)} /> : null}
-        <p class="muted"><a href="/legal/licences/">{TF.appTripLicences}</a></p>
+        <ClimbCheck trip={trip} pending={missingHeights} say={say} />
+        {!missingHeights && snap.heightsLookedUp ? <p class="muted">{say(TF.appTripHeightsCredit)}</p> : null}
+        {trip.route.source === 'planned' || snap.prepared?.build ? <OsmCredit lead={say(TF.appTripOsmLead)} date={packDate(snap.prepared?.build)} /> : null}
+        <p class="muted"><a href="/legal/licences/">{say(TF.appTripLicences)}</a></p>
       </div>
     </Card>
   );

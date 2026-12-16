@@ -705,7 +705,7 @@ export const W = {
   appTripClimbing: (m: string): string => `${m} m up`,
   appTripClimbingUnknown: 'Climbing unknown',
   appTripByDistance: 'Climbing is unknown, so the days are split by distance.',
-  appTripDayRow: (day: number, km: string): string => `Day ${day} · ${km} km`,
+  appTripDayRow: (day: number | string, km: string): string => `Day ${day} · ${km} km`,
   appTripDayLeaveBy: (about: string): string => `leave by ${about}`,
   appTripDayDetail: (hours: string, up: string | null): string => `${hours} h riding${up === null ? '' : `, ${up} m up`}`,
   appTripMapDate: (date: string, fromSource: boolean): string => `map data ${fromSource ? 'of' : 'from'} ${date}`,

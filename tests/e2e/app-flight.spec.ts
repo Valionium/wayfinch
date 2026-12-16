@@ -68,6 +68,26 @@ async function riderPrepares(page: Page, afterPrepare?: () => Promise<void>): Pr
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
 }
 
+test('[TRIP-DAY-STOPS] German elevation profile and stop choices work on a saved route', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await riderPrepares(page);
+  await page.evaluate(() => localStorage.setItem('copilot:language:v1', 'de'));
+  await page.goto(`${app!.origin}/#/trip`, { waitUntil: 'domcontentloaded' });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Deine Strecke', exact: true })).toBeVisible();
+  const summary = page.locator('[data-summary]');
+  await expect(summary.locator('..')).toHaveAttribute('lang', 'de');
+  await expect(summary.getByRole('img', { name: /^Höhenprofil:/ })).toBeVisible();
+  await expect(summary.locator('.trip-days li').first()).toContainText(/^Etappe 1/);
+  const change = summary.getByRole('button', { name: /^Stopp für Etappe 1 ändern/ });
+  await change.click();
+  const choices = summary.locator('[data-stop-choices="1"]');
+  await choices.getByRole('button', { name: 'Kein Stopp: nach Aufwand aufteilen' }).click();
+  await expect(summary.locator('[data-stop-said]')).toHaveText('Etappe 1 endet an dem von dir gewählten Stopp.');
+  await summary.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(summary.getByRole('button', { name: 'Rückgängig' })).toHaveCount(0);
+});
+
 const SCREENS = [
   { hash: '#/trip', h1: 'Trip' }, { hash: '#/ahead', h1: 'En route' }, { hash: '#/tools', h1: 'Tools' },
   { hash: '#/tools/tyre', h1: 'Tools' }, { hash: '#/you', h1: 'You' },

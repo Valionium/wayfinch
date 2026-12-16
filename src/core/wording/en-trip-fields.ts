@@ -39,7 +39,7 @@ export const TF = {
   appTripStay: 'Stay type',
   appTripCampWater: 'Camp water per night (L)',
   appTripSummaryTitle: 'Your route',
-  appTripProfileLabel: (low: number, high: number): string => `Elevation profile: lowest ${low} m, highest ${high} m`,
+  appTripProfileLabel: (low: number | string, high: number | string): string => `Elevation profile: lowest ${low} m, highest ${high} m`,
   appTripOsmLead: 'Places and routes: ',
   appTripStopsLabel: 'Stops along the route',
   appTripStorage: (mb: string): string => `Wayfinch uses ${mb} MB on this phone (all trips).`,

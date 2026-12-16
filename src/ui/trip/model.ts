@@ -82,23 +82,25 @@ const hoursText = (h: number): string => (Math.round(h * 10) / 10).toFixed(1);
  * The summary of §3.3. The days are the stored ones, which are what Ahead, the forecast grid and the leave-by time read: Trip
  * works out no days of its own. Changing pace, speed or nights makes the engine plan them again and stores them.
  */
-export function summaryOf(trip: Trip, o: { day1LeaveBy: string | null }): Summary {
+type SummaryWords = Pick<typeof W, 'appTripClimbingUnknown' | 'appTripClimbing' | 'appTripDayDetail' | 'appTripDayLeaveBy' | 'appTripDayRow' | 'appTripByDistance' | 'appTripDistance'>;
+export function summaryOf(trip: Trip, o: { day1LeaveBy: string | null; words?: SummaryWords; km?: typeof showKm }): Summary {
+  const { words = W, km = showKm } = o;
   const { route } = trip;
   const plan = route.stages;
   const unknown = route.ascentM === null;
   return {
     name: route.name,
-    distance: W.appTripDistance(showKm(route.lengthKm)),
-    climbing: unknown ? W.appTripClimbingUnknown : W.appTripClimbing(thousands(route.ascentM!)),
+    distance: words.appTripDistance(km(route.lengthKm)),
+    climbing: unknown ? words.appTripClimbingUnknown : words.appTripClimbing(thousands(route.ascentM!)),
     profile: profileOf(route),
     stages: plan.map((s) => {
-      const lead = W.appTripDayRow(s.day, showKm(s.endKm - s.startKm));
+      const lead = words.appTripDayRow(s.day, km(s.endKm - s.startKm));
       return {
-        text: s.day === 1 && o.day1LeaveBy ? `${lead} · ${W.appTripDayLeaveBy(o.day1LeaveBy)}` : lead,
-        detail: W.appTripDayDetail(hoursText(s.ridingHours), s.ascentM === null ? null : thousands(shownAscentM(s.ascentM))),
+        text: s.day === 1 && o.day1LeaveBy ? `${lead} · ${words.appTripDayLeaveBy(o.day1LeaveBy)}` : lead,
+        detail: words.appTripDayDetail(hoursText(s.ridingHours), s.ascentM === null ? null : thousands(shownAscentM(s.ascentM))),
       };
     }),
-    note: unknown ? W.appTripByDistance : null,
+    note: unknown ? words.appTripByDistance : null,
   };
 }
 
