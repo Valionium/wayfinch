@@ -916,7 +916,7 @@ test('[BV-NO-FLASH] a tap on the bike view flashes no box: no tap highlight on t
   expect(ring).toEqual({ part: true, visible: true, button: 'solid', canvas: 'none', stop: -1 });
 });
 
-test('[BC-PUNCTURE-DE] [BC-CARE-LANGUAGE] find a weekly check, both puncture guides and the repair kit from German Tools offline', async ({ page }) => {
+test('[BC-PUNCTURE-DE] [BC-CARE-LANGUAGE] [BC-ROUTINE-DE] find translated care steps, both puncture guides and the repair kit from German Tools offline', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.addInitScript(() => { localStorage.setItem('copilot:language:v1', 'de'); });
   app = await loadApp(page, { launch: true });
@@ -935,9 +935,18 @@ test('[BC-PUNCTURE-DE] [BC-CARE-LANGUAGE] find a weekly check, both puncture gui
   const check = page.getByRole('button', { name: /^Reifendruck und Reifen prüfen/ });
   await check.click();
   const steps = page.getByRole('dialog', { name: 'Reifendruck und Reifen prüfen' });
-  await expect(steps).toBeVisible();
+  await steps.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await expect(steps.locator('.care-step-t:lang(de)').getByRole('button', { name: 'Reifen', exact: true })).toBeVisible();
   await steps.getByRole('button', { name: 'Schließen' }).click();
   await expect(check).toBeFocused();
+
+  await page.getByRole('button', { name: /^Nach Regen oder Schlamm/ }).click();
+  await page.getByRole('button', { name: /^Fahrrad abspülen und trocknen/ }).click();
+  const rinse = page.getByRole('dialog', { name: 'Fahrrad abspülen und trocknen' });
+  await rinse.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await expect(rinse.locator('.care-step-t:lang(de)')).toContainText('einem Eimer Wasser');
+  await rinse.getByRole('button', { name: 'Schließen' }).click();
+
   const maintenance = page.getByRole('searchbox', { name: 'Suchen' });
   await maintenance.fill('Reifendruck');
   await expect(check).toBeVisible();

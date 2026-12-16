@@ -1116,6 +1116,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - in German, Bike care shows localized intervals, task and repair names, search and kit controls. German symptoms find the existing fitted cards offline. Procedure text uses the language in which it is written [BC-CARE-LANGUAGE]
 - Both puncture guides show German preparation, steps and ride-on advice offline. The linked bike parts remain available [BC-PUNCTURE-DE]
 - All roadside repair procedures also have German preparation, steps, bike variants and ride-on advice. Their original part links and shop advice remain available [BC-ROADSIDE-DE]
+- The riding-day checks, wet-weather care and weekly routines have German step instructions offline and retain their original part links [BC-ROUTINE-DE]
 - the Care search also finds Roadside cards, in every form of a word as the plain word ("punctures", "Punctured"): they show under their own heading "Roadside repairs" below the Care results, only while something is typed, limited by the bike and the part filter; a tap opens the Roadside tab and that card's step view, and closed, focus is on that card (review of PR 72) [BC-ROAD-SEARCH]
 - the Roadside tab has its own search and a shortcut to What to carry; at the bottom of the Roadside tab, What to carry is a plain list, not ticks, of the carry items that fit the bike in the content's order, each tagged when it depends on a Not sure detail: a tubeless bike lists plugs and a knife, a tube bike a spare tube, levers and a patch kit [BC-CARRY]
 
