@@ -34,6 +34,15 @@ const job = (file: string, name: string) => {
   if (found === undefined) throw new Error(`${file} has no job ${name}`);
   return found;
 };
+test('[CI-WEBKIT-RUNTIME] WebKit runs in the same versioned Playwright image as the other browsers', () => {
+  const packageJson = JSON.parse(read('package.json')) as { devDependencies: { '@playwright/test': string } };
+  const image = `mcr.microsoft.com/playwright:v${packageJson.devDependencies['@playwright/test']}-noble`;
+  const webkit = job('pull-request.yml', 'webkit-smoke');
+  for (const body of [webkit, job('pull-request.yml', 'browser-shard')]) expect(headOf(body)).toContain(`image: ${image}`);
+  expect(webkit).not.toMatch(/install-deps|--with-deps|\bdpkg\b|\bapt-get\b/);
+  expect(webkit).toContain('npx playwright test --project=app-webkit-smoke');
+});
+
 const triggersOf = (text: string) => {
   const on = /^on:\n((?: {2}.*\n|\n)+)/m.exec(text)?.[1] ?? '';
   return [...on.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]);
