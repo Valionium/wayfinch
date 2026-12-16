@@ -171,6 +171,23 @@ describe('Rider and water you can carry (spec section 3.5)', () => {
     await until(() => field('you-weight').value === '72', 'the field to show 72 after the refusal');
   });
 
+  test('[YOU-RIDER] a profile reload cannot erase a second draft before the rider leaves the field', async () => {
+    await show();
+    const weight = field('you-weight');
+    weight.focus();
+    await act(() => { weight.value = '900'; weight.dispatchEvent(new Event('input', { bubbles: true })); });
+
+    await services().writeProfile({ weightKg: 73, capacityL: 3 });
+    window.dispatchEvent(new StorageEvent('storage', { key: 'copilot:changed', newValue: localStorage.getItem('copilot:changed') }));
+    await until(() => field('you-capacity').value === '3', 'the other field to display the profile reload');
+    expect(weight.value).toBe('900');
+
+    await act(async () => { weight.dispatchEvent(new Event('change', { bubbles: true })); });
+    await until(() => text().includes(W.appStoreWeightRange), 'the second input to show its range error');
+    expect(weight.value).toBe('73');
+    expect((await readProfile()).weightKg).toBe(73);
+  });
+
   test('[YOU-RIDER] empty is allowed everywhere: a cleared weight is none, a cleared speed is the default, and nothing is required', async () => {
     await show();
     expect(field('you-weight').value).toBe('');
