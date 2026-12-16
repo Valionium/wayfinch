@@ -62,7 +62,12 @@ export async function loadGermanGpx(): Promise<void> {
     germanGpx.value = { words: { ...englishGpx, ...translated }, errors, tripText };
     germanTripText.value = {
       say: tripText,
-      lookup,
+      headline: (answer) => {
+        if (!answer.placeTitle) return lookup(answer.title);
+        const [template, place, km] = answer.placeTitle;
+        const text = lookup(template);
+        return text && fillText(text, place, km.replace('.', ','));
+      },
       tyre: (text, ...values) => fillText(tyre?.[text] ?? text, ...values),
       care: (text, ...values) => fillText(care?.[text] ?? tools?.[text] ?? text, ...values),
       weatherHeadline: weatherHeadline ? germanWeatherHeadline(weatherHeadline) : undefined,

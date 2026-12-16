@@ -137,7 +137,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
     if (name === 'water') return v.waterHeadline({
       say, number, date: (iso) => german.saved.forecastDay(iso, false),
     });
-    return name === 'food' || name === 'sleep' ? german.lookup(s.cards[name].title) : undefined;
+    return german.headline(s.cards[name]);
   };
   const topic = (name: CardName) => (
     <TopicCard key={name} name={name} copy={copy} open={open.has(name)} onToggle={() => toggle(name)} waterReady={waterReady}
