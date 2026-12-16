@@ -3,8 +3,10 @@
 // En route start over as on the very first open. A chunk of its own, with its words: the first screen carries none of it.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { RT } from '../../core/wording/en-remove.ts';
+import { fillText } from '../../core/wording/template.ts';
 import { announceHere, RefusedError } from '../../store/changed.ts';
 import { NotPutBackError, removeTrip } from '../../store/remove-trip.ts';
+import { useGermanTrip } from './gpx-words.ts';
 import { runningSignal } from './run-state.ts';
 import type { TripSnapshot } from './services.ts';
 
@@ -32,9 +34,10 @@ const SAID_MS = 10_000;
  * Says it to a screen reader (review of PR 86, M6): from outside Trip's own markup, which is then that of a fresh start; gone
  * after a while.
  */
-function say(text: string): void {
+function announceRemoved(text: string, lang: string): void {
   const line = document.createElement('p');
   line.className = 'visually-hidden';
+  line.lang = lang;
   line.setAttribute('role', 'status');
   document.body.append(line);
   // Put in after the live region is there, so it is read out.
@@ -43,6 +46,9 @@ function say(text: string): void {
 }
 
 export function RemoveTrip({ snap, reload }: { snap: TripSnapshot; reload: () => Promise<void> }) {
+  const german = useGermanTrip();
+  const say = german?.tripText ?? fillText;
+  const lang = german ? 'de' : 'en';
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -83,27 +89,27 @@ export function RemoveTrip({ snap, reload }: { snap: TripSnapshot; reload: () =>
     await reload();
     // This block goes with the trip: Trip's first step, open again as on the first day, takes the focus once Trip shows the fresh start.
     document.querySelector<HTMLElement>('[data-step="route"] h2')?.focus();
-    say(RT.appTripRemoved);
+    announceRemoved(say(RT.appTripRemoved), lang);
   };
 
   return (
-    <div class="trip-remove" data-remove-trip>
+    <div class="trip-remove" lang={lang} data-remove-trip>
       {asking ? (
         <div
           class="notice" role="alertdialog" aria-labelledby="trip-remove-title" aria-describedby="trip-remove-goes trip-remove-stays" data-remove-ask
           onKeyDown={(e) => { if (e.key === 'Escape') keep(); }}
         >
-          <h3 id="trip-remove-title" tabIndex={-1} ref={title}>{RT.appTripRemoveAsk}</h3>
-          <p id="trip-remove-goes">{RT.appTripRemoveGoes(trip.route.name)}</p>
-          <p id="trip-remove-stays">{RT.appTripRemoveStays}</p>
-          <p>{RT.appTripRemoveAfter}</p>
+          <h3 id="trip-remove-title" tabIndex={-1} ref={title}>{say(RT.appTripRemoveAsk)}</h3>
+          <p id="trip-remove-goes">{say(RT.appTripRemoveGoes('%1'), trip.route.name)}</p>
+          <p id="trip-remove-stays">{say(RT.appTripRemoveStays)}</p>
+          <p>{say(RT.appTripRemoveAfter)}</p>
           <div class="row">
-            <button type="button" class="btn btn-primary" disabled={busy} aria-busy={busy ? 'true' : undefined} onClick={() => void confirm()}>{busy ? RT.appTripRemoving : RT.appTripRemoveYes}</button>
-            <button type="button" class="btn" disabled={busy} onClick={keep}>{RT.appTripRemoveNo}</button>
+            <button type="button" class="btn btn-primary" disabled={busy} aria-busy={busy ? 'true' : undefined} onClick={() => void confirm()}>{say(busy ? RT.appTripRemoving : RT.appTripRemoveYes)}</button>
+            <button type="button" class="btn" disabled={busy} onClick={keep}>{say(RT.appTripRemoveNo)}</button>
           </div>
         </div>
-      ) : <button type="button" class="btn" ref={opener} onClick={() => { setFailed(null); setAsking(true); }}>{RT.appTripRemove}</button>}
-      {failed ? <p class="field-problem" role="alert">{failed}</p> : null}
+      ) : <button type="button" class="btn" ref={opener} onClick={() => { setFailed(null); setAsking(true); }}>{say(RT.appTripRemove)}</button>}
+      {failed ? <p class="field-problem" role="alert">{say(failed)}</p> : null}
     </div>
   );
 }

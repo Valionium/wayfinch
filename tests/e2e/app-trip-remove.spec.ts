@@ -203,6 +203,30 @@ test('[TRIP-REMOVE-WINDOWS] Prepare this route under way stops at its next step:
   expect(await tripLeft(page)).toEqual({ stores: Object.fromEntries(TRIP_STORES.map((n) => [n, 0])), meta: [] });
 });
 
+test('[TRIP-REMOVE-ASK] the German confirmation names what is removed and kept, even offline', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  const app = await tripPhone(page, { places: false });
+  await underWorker(page, app.origin);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  const remove = page.getByRole('button', { name: 'Diese Tour entfernen' });
+  await remove.press('Enter');
+  const ask = page.getByRole('alertdialog', { name: 'Diese Tour entfernen?' });
+  await expect(ask).toHaveAccessibleDescription(/Wayfinch entfernt die aktive Tour.*Erhalten bleiben deine gespeicherten Strecken, Fahrräder/);
+  await expect(ask).toContainText(ROUTE_NAME);
+  await expect(ask.getByRole('heading')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(remove).toBeFocused();
+  await expect(page.locator('[data-trip-line]')).toContainText(ROUTE_NAME);
+
+  await remove.press('Enter');
+  await ask.getByRole('button', { name: 'Tour entfernen', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Tour entfernt.' })).toHaveAttribute('lang', 'de');
+  await expect(page.locator('input[type=file]').first()).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('loadcheck:bikeProfiles'))).toBe(BAGS['loadcheck:bikeProfiles']);
+});
+
 test('[TRIP-REMOVE-ASK] keyboard and screen reader reach the button and the confirm step; 44 px targets; no sideways scroll from 320 px to wide; no accessibility violations', async ({ page }) => {
   const app = await tripPhone(page, { places: false });
   await openTrip(page, app.origin);
