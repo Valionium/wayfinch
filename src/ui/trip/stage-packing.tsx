@@ -3,12 +3,13 @@ import type { Route } from '../../core/types.ts';
 import type { showKm } from '../../core/wording/en.ts';
 import { EMPTY_PACKING, PACKING_TEXT_LIMIT, packingStageKey, readStagePacking, saveStagePackingField } from '../../store/stage-packing.ts';
 import type { PackingField, StagePacking } from '../../store/stage-packing.ts';
-import type { Translate } from '../language.ts';
+import type { AppLanguage, Translate } from '../language.ts';
+import { StageSupplyEstimate } from './stage-supply-estimate.tsx';
 
 const FIELDS = { food: 'Food to pack', water: 'Water to take', gear: 'Other gear' } as const;
 const fieldNames = Object.keys(FIELDS) as PackingField[];
 
-export function StagePackingPlan({ route, km, say }: { route: Route; km: typeof showKm; say: Translate }) {
+export function StagePackingPlan({ route, km, say, lang }: { route: Route; km: typeof showKm; say: Translate; lang: AppLanguage }) {
   const [picked, setPicked] = useState('');
   const selected = route.stages.find((stage) => packingStageKey(stage) === picked) ?? route.stages[0];
   if (!selected) return null;
@@ -22,6 +23,7 @@ export function StagePackingPlan({ route, km, say }: { route: Route; km: typeof 
         </select>
       </div> : null}
       <StagePackingFields key={route.id + '/' + key} routeId={route.id} stage={key} say={say} />
+      <StageSupplyEstimate routeId={route.id} hours={selected.ridingHours} say={say} lang={lang} />
     </div>
   );
 }

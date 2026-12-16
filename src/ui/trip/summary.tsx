@@ -71,12 +71,12 @@ const stopWords = (stop: RouteStop, km: typeof showKm, say: Translate): string =
   return stop.label ? `${label} · ${stop.label}` : label;
 };
 
-function PackingNotes({ route, km, say }: { route: Route; km: typeof showKm; say: Translate }) {
+function PackingNotes({ route, km, say, german }: { route: Route; km: typeof showKm; say: Translate; german: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <details data-stage-packing onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary class="btn linky">{say('Packing notes by stage')}</summary>
-      {open ? <StagePackingPlan route={route} km={km} say={say} /> : null}
+      {open ? <StagePackingPlan route={route} km={km} say={say} lang={german ? 'de' : 'en'} /> : null}
     </details>
   );
 }
@@ -343,7 +343,7 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
         </ol>
         <p class="visually-hidden" role="status" aria-live="polite" data-stop-said>{said}</p>
         {found && <ResupplyStops route={trip.route} stops={found} km={km} say={say} />}
-        <PackingNotes key={trip.route.id} route={trip.route} km={km} say={say} />
+        <PackingNotes key={trip.route.id} route={trip.route} km={km} say={say} german={!!german} />
         <ClimbCheck trip={trip} pending={missingHeights} say={say} german={!!german} />
         {!missingHeights && snap.heightsLookedUp ? <p class="muted">{say(TF.appTripHeightsCredit)}</p> : null}
         {trip.route.source === 'planned' || snap.prepared?.build ? <OsmCredit lead={say(TF.appTripOsmLead)} date={packDate(snap.prepared?.build)} /> : null}

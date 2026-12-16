@@ -4,6 +4,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { stagesEndingAt } from '../../src/core/route/day-stops.ts';
 import { fixtureGpx } from '../fixtures/gpx.ts';
 import { loadFixtureRoute } from '../fixtures/packs/index.ts';
 import { goOffline, loadApp, preparedTrip, removeBuilds, serveRainyWeather, servePack } from './helpers.ts';
@@ -496,4 +497,60 @@ test('[TRIP-STOPS] the full profile group badge opens its own list on narrow pho
     await expect(group).toHaveAttribute('aria-expanded', 'false');
     await expect(choices).toHaveCount(0);
   });
+});
+
+test('[TRIP-STAGE-AMOUNTS] German stage totals use the rider’s rates and survive an offline reload', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  const trip = await preparedTrip(page, 'heidelberg-strasbourg', { nights: 2 });
+  const km = trip.route.stages.at(-1)!.endKm;
+  trip.route.stages = stagesEndingAt(trip.route, [km * 0.2, km * 0.7], trip.flatKph);
+  await page.evaluate((withDifferentRidingTimes) => __store.saveTrip(withDifferentRidingTimes), trip);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const packing = page.locator('[data-stage-packing]');
+  const open = packing.locator(':scope > summary');
+  const stage = packing.getByLabel('Etappe auswählen');
+  const rates = packing.locator('[data-stage-supply]');
+  const estimate = rates.locator('summary');
+  const food = rates.getByLabel('Portionen pro Stunde');
+  const water = rates.getByLabel('Wasser pro Stunde (Liter)');
+  const foodTotal = rates.locator('output[data-supply-total="food"]');
+  const waterTotal = rates.locator('output[data-supply-total="water"]');
+  const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
+  const h0 = trip.route.stages[0]!.ridingHours;
+  const h1 = trip.route.stages[1]!.ridingHours;
+  expect(h0).not.toBe(h1);
+
+  await open.click();
+  await expect(estimate).toHaveText('Verpflegung und Wasser berechnen');
+  await estimate.click();
+  await expect(food).toHaveValue('');
+  await expect(water).toHaveValue('');
+  await expect(foodTotal).toHaveCount(0);
+  await expect(waterTotal).toHaveCount(0);
+  await food.fill('1,5');
+  await food.press('Tab');
+  await water.fill('0,6');
+  await water.press('Tab');
+  await expect(foodTotal).toHaveText(number.format(1.5 * h0));
+  await expect(waterTotal).toHaveText(number.format(0.6 * h0) + ' l');
+
+  await stage.selectOption({ index: 1 });
+  await expect(food).toHaveValue('1,5');
+  await expect(waterTotal).toHaveText(number.format(0.6 * h1) + ' l');
+  await water.fill('-1');
+  await water.press('Tab');
+  await expect(water).toHaveAttribute('aria-invalid', 'true');
+  await expect(waterTotal).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await open.click();
+  await estimate.click();
+  await expect(food).toHaveValue('1,5');
+  await expect(water).toHaveValue('0,6');
+  await expect(foodTotal).toHaveText(number.format(1.5 * h0));
+  await expect(waterTotal).toHaveText(number.format(0.6 * h0) + ' l');
 });
