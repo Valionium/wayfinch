@@ -62,15 +62,17 @@ type Pending = (id: string, label: string | null) => void;
 function Adjustment({ name, title, help, note, children }: {
   name: string; title: string; help?: ComponentChildren; note?: ComponentChildren; children: ComponentChildren;
 }) {
+  const { say } = tyreWords();
   const [open, setOpen] = useState(false);
   const id = `tyre-more-${name}`;
+  const heading = say(title);
   return (
     <section class="card tyre-more" data-group={name}>
       <h2>
-        <button type="button" aria-controls={id} aria-expanded={open} aria-label={help ? `${W.tyreChange} ${title}` : undefined}
-          onClick={() => setOpen(!open)}>{title}</button>
+        <button type="button" aria-controls={id} aria-expanded={open} aria-label={help ? say('Change %1', heading) : undefined}
+          onClick={() => setOpen(!open)}>{heading}</button>
       </h2>
-      {help ? <InfoHelp title={title}>{help}</InfoHelp> : null}
+      {help ? <InfoHelp title={heading} closeLabel={say(W.appAheadClose)}>{typeof help === 'string' ? say(help) : help}</InfoHelp> : null}
       {note}
       <div id={id} hidden={!open}>{children}</div>
     </section>
@@ -96,15 +98,15 @@ function Field({ label, source, plan, valueText, editor, onReset, id, resetLabel
     <div class="tyre-field" data-source={source} data-needed={needed}>
       {fromElsewhere && !editing ? (
         <div class="tyre-from">
-          <span class="tyre-label" id={`${id}-label`}>{label}</span>
-          <span class="tyre-value">{valueText}</span>
+          <span class="tyre-label" id={`${id}-label`}>{say(label)}</span>
+          <span class="tyre-value">{say(valueText)}</span>
           <span class="muted"><SourceLine source={source} plan={plan} /></span>
           <button type="button" class="btn" onClick={() => setEditing(true)} aria-describedby={`${id}-label`}>{say(W.tyreChange)}</button>
         </div>
       ) : (
         <>
           {editor}
-          {source === 'entered' && onReset ? <button type="button" class="btn" onClick={() => { onReset(); setEditing(false); }}>{resetLabel}</button> : null}
+          {source === 'entered' && onReset ? <button type="button" class="btn" onClick={() => { onReset(); setEditing(false); }}>{say(resetLabel)}</button> : null}
         </>
       )}
     </div>
@@ -120,7 +122,7 @@ function NumberInput({ id, label, value, onCommit, onPending, unit, assumed, sig
   const [bad, setBad] = useState(false);
   useEffect(() => {
     if (!bad) return;
-    onPending(id, label);
+    onPending(id, say(label));
     return () => onPending(id, null);
   }, [bad]);
   useEffect(() => {
@@ -130,7 +132,7 @@ function NumberInput({ id, label, value, onCommit, onPending, unit, assumed, sig
   }, [value]);
   return (
     <label class="tyre-input" for={id}>
-      <span class="tyre-label">{label}</span>
+      <span class="tyre-label">{say(label)}</span>
       <input
         id={id} type="text" inputMode="decimal" autoComplete="off" value={text} required={required} placeholder={placeholder}
         aria-invalid={bad ? 'true' : undefined}
@@ -145,7 +147,7 @@ function NumberInput({ id, label, value, onCommit, onPending, unit, assumed, sig
         }}
       />
       {unit && !label.includes(`(${unit}`) ? <span class="muted tyre-unit">{unit}</span> : null}
-      {value === undefined && text.trim() === '' && assumed !== undefined ? <span class="muted">{TC.tyreAssumedTag(`${assumed}${unit ? ' ' + unit : ''}`)}</span> : null}
+      {value === undefined && text.trim() === '' && assumed !== undefined ? <span class="muted">{say('assumed %1', `${assumed}${unit ? ' ' + unit : ''}`)}</span> : null}
       {bad ? <span class="tyre-error" id={`${id}-err`} role="alert">{say(TF.tyreNotANumber)}</span> : null}
     </label>
   );
@@ -157,12 +159,12 @@ function Choice<V extends string>({ id, label, value, options, onChange, source,
   const { say } = tyreWords();
   return (
     <fieldset class="tyre-choice" data-needed={needed}>
-      <legend id={`${id}-label`} class="tyre-label">{label}{source === 'bike' ? <span class="muted"> · {say(W.tyreFromBike)}</span> : null}</legend>
+      <legend id={`${id}-label`} class="tyre-label">{say(label)}{source === 'bike' ? <span class="muted"> · {say(W.tyreFromBike)}</span> : null}</legend>
       <div class="tyre-options">
         {options.map((o) => (
           <label key={o.value} class="tyre-option">
             <input type="radio" name={id} value={o.value} checked={o.value === value} onChange={() => onChange(o.value)} />
-            <span>{o.label}</span>
+            <span>{say(o.label)}</span>
           </label>
         ))}
       </div>
@@ -245,6 +247,7 @@ function LimitInput({ id, label, required, value, min, onCommit, onPending, need
 
 /** Both weighed wheel loads, or neither: one alone cannot give a split. */
 function MeasuredFields({ value, onCommit, onPending }: { onPending: Pending; value: Details['measured']; onCommit: (m: { frontKg: number; rearKg: number } | undefined) => void }) {
+  const { say } = tyreWords();
   const [front, setFront] = useState<number | undefined>(value?.frontKg);
   const [rear, setRear] = useState<number | undefined>(value?.rearKg);
   const commit = (f: number | undefined, r: number | undefined): void => {
@@ -254,7 +257,7 @@ function MeasuredFields({ value, onCommit, onPending }: { onPending: Pending; va
   };
   return (
     <>
-      <p class="muted">{T.tyreMeasuredHelp}</p>
+      <p class="muted">{say(T.tyreMeasuredHelp)}</p>
       <NumberInput onPending={onPending} id="tyre-mfront" label={W.tyreMeasuredFrontLabel} value={front} onCommit={(n) => commit(n, rear)} unit="kg" />
       <NumberInput onPending={onPending} id="tyre-mrear" label={W.tyreMeasuredRearLabel} value={rear} onCommit={(n) => commit(front, n)} unit="kg" />
     </>
@@ -428,7 +431,7 @@ export function TyreScreen({ services }: { services: TyreServices }) {
   const follows = resolved.rearFollowsFront && src.frontMm !== 'assumed' && !pending['tyre-front'] && !pending['tyre-rear'];
   const own = (field: FieldName, value: number): number | undefined => (src[field] === 'assumed' ? undefined : value);
   const planDate = host.summary ? (savedDay(host.summary.at) ?? '') : '';
-  const planNote = TQ.tyreFromPlan(planDate);
+  const planNote = lang === 'de' ? say('saved from your bag plan %1', planDate) : TQ.tyreFromPlan(planDate);
   const bikeKey = (name: string) => `tyre-${name}`;
   const changeHeat = (patch: NonNullable<Details['heat']>): void => {
     const heat = { ...details.heat, ...patch };
@@ -555,7 +558,7 @@ export function TyreScreen({ services }: { services: TyreServices }) {
         ) : null}
         {resolved.input && blockedBy === null && resolved.assumed.length ? (
           <details class="tyre-assumed">
-            <summary>{TZ.tyreAssumedList(String(resolved.assumed.length))}</summary>
+            <summary>{say(TZ.tyreAssumedList('%1'), resolved.assumed.length)}</summary>
             <ul>{resolved.assumed.map((f) => <li key={f}>{resultLine(ASSUMED_WORDS[f])}</li>)}</ul>
           </details>
         ) : null}
@@ -602,7 +605,7 @@ export function TyreScreen({ services }: { services: TyreServices }) {
         <Field id={bikeKey('wheel')} label={W.tyreWheelLabel} source={src.wheelBsdMm} valueText={WHEELS.find((w) => w.bsdMm === (v.wheelBsdMm))?.label ?? ''} resetLabel={resetFor('wheelBsdMm')} onReset={resetter('wheelBsdMm')}
           editor={
             <label class="tyre-input" for="tyre-wheel">
-              <span class="tyre-label">{W.tyreWheelLabel}</span>
+              <span class="tyre-label">{say(W.tyreWheelLabel)}</span>
               <select id="tyre-wheel" value={String(v.wheelBsdMm)} onChange={(e) => change({ wheelBsdMm: Number((e.currentTarget as HTMLSelectElement).value) })}>
                 {WHEELS.map((w) => <option key={w.bsdMm} value={String(w.bsdMm)}>{w.label}</option>)}
               </select>
@@ -616,17 +619,17 @@ export function TyreScreen({ services }: { services: TyreServices }) {
           options={[{ value: 'paved', label: TQ.tyreSurfacePaved }, { value: 'rough', label: TF.tyreSurfaceRough }, { value: 'unpaved', label: TQ.tyreSurfaceUnpaved }]} />
         <label class="tyre-check">
           <input type="checkbox" checked={details.wet ?? false} onChange={(e) => change({ wet: (e.currentTarget as HTMLInputElement).checked })} />
-          <span>{TF.tyreWetLabel}</span>
+          <span>{say(TF.tyreWetLabel)}</span>
         </label>
       </Adjustment>
 
       <Adjustment name="heat" title={W.tyreSectionHeat} help={T.tyreHeatIntro}
-        note={!v.heat ? <p class="notice">{TS.tyreHeatSkipped}</p> : null}>
+        note={!v.heat ? <p class="notice">{say(TS.tyreHeatSkipped)}</p> : null}>
         <NumberInput onPending={onPending} key={`hp-${key}`} id="tyre-heat-pump" label={TS.tyreHeatPumpLabel} signed value={details.heat?.pumpC} onCommit={(n) => changeHeat({ pumpC: n })} unit="°C" />
         <NumberInput onPending={onPending} key={`hm-${key}`} id="tyre-heat-max" label={TS.tyreHeatMaxLabel} signed value={details.heat?.maxC} onCommit={(n) => changeHeat({ maxC: n })} unit="°C" />
         <NumberInput onPending={onPending} key={`hh-${key}`} id="tyre-heat-pumph" label={TN.tyrePumpHeightLabel} signed value={details.heat?.pumpHeightM} onCommit={(n) => changeHeat({ pumpHeightM: n })} unit="m" />
         <NumberInput onPending={onPending} key={`hv-${key}`} id="tyre-heat-high" label={W.tyreHighestLabel} signed value={details.heat?.highestM} onCommit={(n) => changeHeat({ highestM: n })} unit="m" />
-        {v.heat && showFigures && front && rear && !front.heat?.advise && !rear.heat?.advise ? <p class="muted">{TN.tyreHeatFits}</p> : null}
+        {v.heat && showFigures && front && rear && !front.heat?.advise && !rear.heat?.advise ? <p class="muted">{say(TN.tyreHeatFits)}</p> : null}
       </Adjustment>
 
       <Adjustment name="measured" title={W.tyreSectionMeasured} help={T.tyreCaliperHelp}>
@@ -637,16 +640,16 @@ export function TyreScreen({ services }: { services: TyreServices }) {
 
       {resolved.input && blockedBy === null ? (
         <Adjustment name="sram" title={TF.tyreSramTitle} help={<>
-          <p>{TN.tyreSramIntro}</p>
-          <p>{TS.tyreSramNothingSent} {TN.tyreSramDiffer}</p>
+          <p>{say(TN.tyreSramIntro)}</p>
+          <p>{say(TS.tyreSramNothingSent)} {say(TN.tyreSramDiffer)}</p>
         </>}>
-          <ul class="tyre-sram">
+          <ul class="tyre-sram" lang="en">
             {sramList(v).map((row) => <li key={row.label}><strong>{row.label}:</strong> {row.value}</li>)}
           </ul>
-          <p><a class="btn btn-primary" href={SRAM_URL} target="_blank" rel="noopener noreferrer">{TN.tyreSramLink}</a></p>
+          <p><a class="btn btn-primary" href={SRAM_URL} target="_blank" rel="noopener noreferrer">{say(TN.tyreSramLink)}</a></p>
         </Adjustment>
       ) : null}
-      {resolved.input ? <button type="button" class="btn tyre-return" onClick={viewResult}>{TS.tyreBackResult}</button> : null}
+      {resolved.input ? <button type="button" class="btn tyre-return" onClick={viewResult}>{say(TS.tyreBackResult)}</button> : null}
     </div>
   );
 }

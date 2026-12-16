@@ -905,6 +905,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 ## Tool: Tyre pressure
 
 - the German first-use flow displays the same rolling pressure limits and unit confirmations, accepts a decimal comma, reports bar pressures with a decimal comma, and works offline [TY-UI-LANGUAGE]
+- optional tyre-pressure settings and help use the rider's language, including focus after correcting a folded field. The SRAM field labels match its English calculator. The settings fit offline at 320 px with double text [TY-UI-ADJUSTMENTS-DE]
 
 - the twenty research cases, every input stated: Berto and Bicycle Quarterly within 10 percent, Schwalbe 12, ENVE, Vittoria and SILCA 15, limit cases exact to 0.01 bar [TY-CASES]
 - 120 kg on a 28 mm tubeless tyre, 25 mm hookless rim, 5.0 bar maximum: exactly 5.00 bar at both ends, capped, below the ETRTO minimum width (29 mm); a rim type not set counts as hookless for the limits, said beside the figure, and a hookless or unset rim with no tyre width given shows no figure [TY-HOOKLESS]
