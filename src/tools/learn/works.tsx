@@ -2,12 +2,42 @@
 // press of its switch (ui.tsx). The Topic drop-down, and under the drawing the step: "Step n of N: <topic>", its words, a line when the
 // bike shown lacks the step's own part, its parts as buttons, Back and Next. ui.tsx keeps the topic and the step, and marks the parts.
 import type { Ref } from 'preact';
+import { signal } from '@preact/signals';
 import type { LocalizedWords, Translate } from '../../ui/language.ts';
 import { missingOf, stepMarked, TOPICS, WORK_STEPS } from '../../core/parts/works.ts';
 import type { WorkTopic } from '../../core/parts/works.ts';
 import type { LearnBike, LearnId } from '../../core/parts/learn.ts';
 import { KIND_NAMES, LN, nameOf } from '../../core/wording/en-learn.ts';
-import { LW, TOPIC_NAMES, TOPIC_STEPS } from '../../core/wording/en-works.ts';
+import { IMMEDIATE_STEPS, LW, TOPIC_NAMES } from '../../core/wording/en-works.ts';
+
+type MechanicalTopic = Exclude<WorkTopic, keyof typeof IMMEDIATE_STEPS>;
+const mechanics: readonly MechanicalTopic[] = ['cranks', 'chain', 'gears', 'freehub'];
+const url = Object.values(import.meta.glob('../../core/wording/en-works-lessons.json', { query: '?url', import: 'default', eager: true }))[0] as string;
+const lessons = signal<Partial<Record<WorkTopic, readonly string[]>>>({});
+const lessonFailed = signal(false);
+let request: Promise<void> | null = null;
+
+export function loadLessons(): Promise<void> {
+  if (lessons.peek().cranks) return Promise.resolve();
+  request ??= fetch(url).then(async (response) => {
+    if (!response.ok) throw new Error('Failed to load mechanics lessons');
+    const data: unknown = await response.json();
+    if (!data || typeof data !== 'object') throw new Error('Invalid mechanics lessons');
+    const sets = data as Partial<Record<MechanicalTopic, unknown>>;
+    for (const topic of mechanics) {
+      const steps = sets[topic];
+      if (!Array.isArray(steps) || steps.length !== stepCount(topic)
+        || steps.some((text) => typeof text !== 'string' || !text.trim())) throw new Error('Invalid mechanics lesson');
+    }
+    lessons.value = sets as Record<MechanicalTopic, string[]>;
+  }).catch(() => { lessonFailed.value = true; }).finally(() => { request = null; });
+  lessonFailed.value = false;
+  return request;
+}
+
+export function stepText(topic: WorkTopic, i: number): string | undefined {
+  return topic === 'brakes' || topic === 'pressure' ? IMMEDIATE_STEPS[topic][i] : lessons.value[topic]?.[i];
+}
 
 export { stepMarked };
 export const stepCount = (topic: WorkTopic): number => WORK_STEPS[topic].length;
@@ -22,7 +52,8 @@ function missingLine(miss: NonNullable<ReturnType<typeof missingOf>>, { lang, sa
 /** What the page announces for the shown bike, including a part it lacks. */
 export function sayStep(bike: LearnBike, topic: WorkTopic, i: number, words: LocalizedWords): string {
   const miss = missingOf(bike, topic, i);
-  return `${worksHeading(topic, i, words.say)}. ${words.say(TOPIC_STEPS[topic][i]!)}${miss ? ' ' + missingLine(miss, words) : ''}`;
+  const text = stepText(topic, i);
+  return text ? `${worksHeading(topic, i, words.say)}. ${words.say(text)}${miss ? ' ' + missingLine(miss, words) : ''}` : '';
 }
 
 export function TopicPick({ topic, onTopic, say }: { topic: WorkTopic; onTopic: (t: WorkTopic) => void; say: Translate }) {
@@ -45,6 +76,13 @@ export type StepsProps = {
 
 export function WorksSteps({ bike, topic, at, picked, onPick, onTurn, backRef, nextRef, words }: StepsProps) {
   const { say } = words;
+  const text = stepText(topic, at);
+  if (!text) return <p class="notice" role="status">{lessonFailed.value ? <>
+    {say(LN.worksFailed)} <button type="button" class="btn" onClick={(event) => {
+      event.currentTarget.closest('.bl')?.querySelector<HTMLSelectElement>('.bw-topic select')?.focus();
+      void loadLessons();
+    }}>{say(LN.worksRetry)}</button>
+  </> : say('Loading the lesson…')}</p>;
   const last = at === stepCount(topic) - 1;
   const miss = missingOf(bike, topic, at);
   const parts = stepMarked(bike, topic, at);
@@ -54,7 +92,7 @@ export function WorksSteps({ bike, topic, at, picked, onPick, onTurn, backRef, n
       <h3 id="bw-step" class="bl-step bw-step">
         {say('Step %1 of %2', at + 1, stepCount(topic))}<span class="visually-hidden">: {say(TOPIC_NAMES[topic])}</span>
       </h3>
-      <p class="bl-line bw-text">{say(TOPIC_STEPS[topic][at]!)}</p>
+      <p class="bl-line bw-text">{say(text)}</p>
       {miss ? <p class="muted bw-none">{missingLine(miss, words)}</p> : null}
       {topic === 'pressure' && last ? <p class="bw-tyre"><a href={LW.tyreHref}>{say(LW.tyreLink)}</a></p> : null}
       <div class="bl-steps">

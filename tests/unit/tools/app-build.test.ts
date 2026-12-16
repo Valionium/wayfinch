@@ -280,6 +280,16 @@ test("[AH-ASK-NOTE] Ahead's which-pass words are their own chunk, loaded with th
   expect(lazy.filter((f) => text(on, f).includes('Choose which pass')).length).toBe(1);
 });
 
+test('[BW-OFFLINE-DATA] mechanical lesson steps are in one precached JSON file outside all scripts', () => {
+  const phrase = 'The bottom bracket is a pair of bearings';
+  const all = files(on).filter((f) => f.startsWith('assets/'));
+  const words = all.filter((f) => /^assets\/en-works-lessons-[\w-]+\.json$/.test(f));
+  expect(words).toHaveLength(1);
+  expect(text(on, words[0]!)).toContain(phrase);
+  expect(buildJson(on).files).toHaveProperty([`/${words[0]}`]);
+  expect(all.filter((f) => f.endsWith('.js') && text(on, f).includes(phrase))).toEqual([]);
+});
+
 // Review of PR 70, M2: the one top bar's style comes with the tool's chunk, never in the first screen's render-blocking stylesheet.
 test("[WF-BAR] the stylesheet the first screen links holds nothing of the top bar; the tyre tool's chunk brings it", () => {
   const html = text(on, 'index.html');
