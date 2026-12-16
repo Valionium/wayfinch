@@ -2,12 +2,14 @@
 // reach riders in the field they belong to, no step that could hurt a rider, a source for every card and item, and the search finds
 // cards in every form of a word as it finds the plain word.
 import { expect, test } from 'vitest';
+import { care as germanCare } from '../../../../public/locales/de-gpx.json';
 import { careDetails, fitOf } from '../../../../src/core/care/fit.ts';
 import { normaliseBike } from '../../../../src/core/bike/normalise.ts';
 import { searchCare } from '../../../../src/core/care/search.ts';
 import { SOURCES } from '../../../../src/core/care/sources.ts';
 import type { CareKey, CareValue, RoadCard } from '../../../../src/core/care/types.ts';
-import { C, CARE_TASKS, CARRY, PART_LABEL, PARTS, ROAD_CARDS } from '../../../../src/core/wording/en-care.ts';
+import { linkSegments, STEP_PARTS } from '../../../../src/core/parts/links.ts';
+import { C, CARE_TASKS, CARRY, PART_LABEL, PARTS, ROAD_CARDS, STEP_VARIANTS } from '../../../../src/core/wording/en-care.ts';
 import { CARRY_NAMES, ROAD_CARRY, ROAD_FIGURES, ROAD_STEP_COUNTS } from './road-figures.ts';
 import type { RoadFigure } from './road-figures.ts';
 
@@ -18,6 +20,25 @@ const VALUES: { [K in CareKey]: readonly CareValue[K][] } = {
 const filled = (s: unknown): boolean => typeof s === 'string' && s.trim().length > 0 && s.trim() === s;
 /** The cards on a brakes part, the wheels, and the steerer, stem and bar bolts: "If unsure, a shop." (decision 5). */
 const CRITICAL_CARDS = ['spoke-snapped', 'brake-rub-rim', 'brake-rub-disc', 'brake-weak-rim', 'brake-weak-disc', 'bolt-loose'];
+
+test('[BC-ROADSIDE-DE] every roadside instruction is translated, including bike variants and linked parts', () => {
+  const words: Readonly<Record<string, string>> = germanCare;
+  const partsIn = (text: string, links: Parameters<typeof linkSegments>[1]) =>
+    linkSegments(text, links).flatMap((piece) => typeof piece === 'string' ? [] : [piece.part]).sort();
+  expect(filled(words[C.careUnsure])).toBe(true);
+  for (const card of ROAD_CARDS) {
+    for (const line of [card.checkFirst, card.rideOn]) expect(filled(words[line]), line).toBe(true);
+    for (const [at, text] of card.steps.entries()) {
+      const links = STEP_PARTS[card.id]?.[at] ?? [];
+      const localized = links.map(([term, part]) => [words['care part:' + term.toLowerCase()] ?? term, part] as const);
+      const variant = STEP_VARIANTS[card.id]?.[at];
+      for (const line of [text, ...Object.values(variant?.words ?? {})]) {
+        expect(filled(words[line]), `${card.id}: ${line}`).toBe(true);
+        expect(partsIn(words[line]!, localized), line).toEqual(partsIn(line, links));
+      }
+    }
+  }
+});
 
 test('[BC-ROAD] the draft has 12 cards, each with every field of design 3.4 filled; 3 to 7 steps; unique ids; valid parts and conditions', () => {
   expect(ROAD_CARDS.map((c) => c.id)).toEqual(Object.keys(ROAD_FIGURES));

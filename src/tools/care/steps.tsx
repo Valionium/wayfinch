@@ -170,7 +170,8 @@ function StepText({ id, at, text, onPart, say }: { id: string; at: number; text:
 
 /** The end page's heading and words, or null where a task has nothing to add (its last step's Next then reads Done). */
 function endOf(source: StepSource, say: Translate): { title: string; body: preact.ComponentChildren } | null {
-  const unsure = source.item.critical ? <p class="care-unsure" lang="en"><strong>{C.careUnsure}</strong></p> : null;
+  const shop = say(C.careUnsure);
+  const unsure = source.item.critical ? <p class="care-unsure" lang={shop === C.careUnsure ? 'en' : undefined}><strong>{shop}</strong></p> : null;
   if (source.kind === 'road') {
     const advice = say(source.item.rideOn);
     return { title: say(C.careRideOn), body: <><p lang={advice === source.item.rideOn ? 'en' : undefined}>{advice}</p>{unsure}</> };
