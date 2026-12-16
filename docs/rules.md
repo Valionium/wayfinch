@@ -481,7 +481,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 
 ## Builds, the new worker and the handover
 
-- Desktop browser checks run in three parts. The separate phone and performance jobs remain part of the required browser result [CI-BROWSER-SHARDS]
+- Desktop browser checks run in three parts. Each browser job builds the launch site once per variant and gives each test its own origin. The separate phone and performance jobs remain part of the required browser result [CI-BROWSER-SHARDS]
 
 - The build holds exactly the page, the worker, the headers and build.json while the launch is off (§9.7) [SW-BUILD-FILES]
 - Two builds from one commit are byte for byte the same (§9.7) [SW-BUILD-SAME]
