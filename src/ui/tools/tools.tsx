@@ -22,7 +22,6 @@ import { choiceVersion } from './bike-choice.ts';
 import { fillText, useGermanTripText } from '../language.ts';
 import type { LocalizedWords, Translate } from '../language.ts';
 import { lazy } from '../lazy.tsx';
-import { savedDay } from '../saved-day.ts';
 // These five cards arrive after the bike. Bring their icons in this chunk so rendering them starts no more requests.
 import advisorIcon from './icons/advisor.svg?inline';
 import pressureIcon from './icons/pressure.svg?inline';
@@ -135,18 +134,17 @@ function ToolsCards({ services }: { services: TyreServices }) {
     } catch { /* the plan's bike is drawn first then, as before */ }
   });
   const packTitle = say(W.tyreBagCardTitle);
-  const bagCopy = german ? { title: packTitle, open: openTool(say, packTitle) } : undefined;
-  const at = host.summary?.at;
-  const stamp = at ? savedDay(at) : null;
-  const savedBag = at && stamp ? (german
-    ? say('Saved %1', savedDate.format(new Date(at)))
-    : W.tyreBagCardAge(stamp)) : null;
+  const at = host.summary?.at ? new Date(host.summary.at) : null;
+  const bagCopy = german ? {
+    title: packTitle, open: openTool(say, packTitle),
+    saved: at && Number.isFinite(at.getTime()) ? say('Saved %1', savedDate.format(at)) : null,
+  } : undefined;
   const number = german?.saved.number;
   const packed = bagLine(host.summary, source.summary, say, number);
   const pressure = (value: number) => (number ?? String)(trimBar(value));
   return (
     <>
-      <BagCard services={services} chosen={chosen} copy={bagCopy} line={packed} saved={savedBag}>
+      <BagCard services={services} chosen={chosen} copy={bagCopy} line={packed}>
         <BikeLine services={services} tick={tick} words={words} none={source.bike ? null : (
           <p class="bike-line" data-hint-line>
             <span>{say(W.tyreBikeLabel)}: {say(HN.hintToolsTypical)}</span>
