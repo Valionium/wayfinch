@@ -139,7 +139,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - a climb over a night names its days ("Days 1 to 2") and says where each day ends on it, as Trip's days do (review of PR 150, I1) [CC-DAYS]
 - the steepest 500 m (here and on En route's Climbing card) is read on the heights averaged over 500 m, never under the climb's average, so recording noise or a bridge in the heights barely moves it; the lead says such heights can make a stretch look steeper (review of PR 150, I2) [CC-STEEP]
 - every figure says it is an estimate and that short ramps can be steeper; no gear and no health advice [CC-HONEST]
-- on Trip, Climb check is one button under the days in the route summary, folded until opened; its list is its own chunk, opens offline, and works by keyboard at 320 px in both themes [CC-TRIP]
+- on Trip, Climb check is one button under the days in the route summary, folded until opened; its list is its own chunk, opens offline in the selected Trip language, and works by keyboard at 320 px in both themes [CC-TRIP]
 
 ## Pace
 

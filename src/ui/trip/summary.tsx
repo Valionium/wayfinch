@@ -40,7 +40,7 @@ const ClimbList = lazy(() => import('./climb-check.tsx').then((m) => m.ClimbList
  * `pending`: the route has no heights; the summary's line saying so follows, except while Climb check is open and says it (sweep 2 of
  * 15 Nov 2026, #3: once, not twice).
  */
-function ClimbCheck({ trip, pending, say }: { trip: Trip; pending: boolean; say: Translate }) {
+function ClimbCheck({ trip, pending, say, german }: { trip: Trip; pending: boolean; say: Translate; german: boolean }) {
   const [open, setOpen] = useState(false);
   const ebike = bikeSource.value.bike?.look?.ebike === true;
   return (
@@ -50,7 +50,7 @@ function ClimbCheck({ trip, pending, say }: { trip: Trip; pending: boolean; say:
           <button type="button" class="btn" aria-expanded={open ? 'true' : 'false'} aria-controls={open ? 'trip-climb-check' : undefined} onClick={() => setOpen(!open)}>{say(CC.appClimbButton)}</button>
           {open ? null : <InfoHelp title={say(CC.appClimbHelp)} closeLabel={say(W.appAheadClose)}>{say(CC.appClimbAbout)}</InfoHelp>}
         </div>
-        {open ? <div id="trip-climb-check" lang="en"><ClimbList route={trip.route} flatKph={trip.flatKph} ebike={ebike} /></div> : null}
+        {open ? <div id="trip-climb-check" lang={german ? 'de' : 'en'}><ClimbList route={trip.route} flatKph={trip.flatKph} ebike={ebike} say={say} german={german} /></div> : null}
       </div>
       {pending && !open ? <p class="muted">{say(TR.appTripHeightsPending)}</p> : null}
     </>
@@ -332,7 +332,7 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
         </ol>
         <p class="visually-hidden" role="status" aria-live="polite" data-stop-said>{said}</p>
         {found && <ResupplyStops route={trip.route} stops={found} km={km} say={say} />}
-        <ClimbCheck trip={trip} pending={missingHeights} say={say} />
+        <ClimbCheck trip={trip} pending={missingHeights} say={say} german={!!german} />
         {!missingHeights && snap.heightsLookedUp ? <p class="muted">{say(TF.appTripHeightsCredit)}</p> : null}
         {trip.route.source === 'planned' || snap.prepared?.build ? <OsmCredit lead={say(TF.appTripOsmLead)} date={packDate(snap.prepared?.build)} /> : null}
         <p class="muted"><a href="/legal/licences/">{say(TF.appTripLicences)}</a></p>
