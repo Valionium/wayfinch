@@ -12,6 +12,8 @@ Map data from OpenStreetMap for ten countries, rebuilt by itself every Tuesday a
 
 One or more countries kept last week's data. Riders only see an older date; nothing is broken. Open the issue and read which country and since when. If the same country shows up three weeks in a row, ask a helper or tool to read the failed job's log (Actions → Place packs → the red run).
 
+If the Geofabrik entry point is unreachable for Germany, the job tries the GWDG mirror directly. It still downloads the extract and checksum from the same resolved address and verifies the checksum before building.
+
 ## If the log says the token was rejected
 
 Make a new token and paste it over the old secret. On `https://dash.cloudflare.com` go to My Profile → API Tokens → Create Token → Create Custom Token. Name it `wayfinch-github-actions`, give it one right only (Account · Cloudflare Pages · Edit), leave the time limit empty. Then in GitHub open Settings → Secrets and variables → Actions and replace `CLOUDFLARE_API_TOKEN`. Never paste the token into a chat, file or email.
