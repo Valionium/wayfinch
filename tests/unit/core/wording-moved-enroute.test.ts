@@ -14,7 +14,7 @@ const SAMPLES: Record<string, unknown[]> = {
 
 test('[HON-BANNED] no word moved out of en.ts for En route\'s fixes uses a banned word, and none is also in en.ts', () => {
   const all = { ...RF, ...WL, ...TZ, ...YR };
-  expect(Object.keys(all)).toHaveLength(11);
+  expect(Object.keys(all)).toHaveLength(13);
   for (const [key, value] of Object.entries(all)) {
     expect(key in W, key).toBe(false);
     const text = typeof value === 'function' ? (value as (...a: unknown[]) => string)(...SAMPLES[key]!) : value;

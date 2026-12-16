@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import full from '../../../contracts/load-summary/full.json';
 import sample from '../../../contracts/bike-library/sample.json';
 import { W } from '../../../src/core/wording/en.ts';
+import { YR } from '../../../src/core/wording/en-ride-refuse.ts';
 import { IR } from '../../../src/core/wording/en-import-refuse.ts';
 import { Y } from '../../../src/core/wording/en-you.ts';
 import { clearCopies } from '../../../src/store/changed.ts';
@@ -266,11 +267,11 @@ describe('Water learning (spec sections 3.5 and 6.3)', () => {
     // A ride under one hour, or a drink beyond 20 L, is not taken in.
     await report('0.5', '1');
     await click(button(Y.youRideAdd));
-    await until(() => text().includes(W.appStoreRideShort), 'the refusal');
+    await until(() => text().includes(YR.appStoreRideShort), 'the refusal');
     expect(await readRides()).toHaveLength(1);
     await report('4', '30');
     await click(button(Y.youRideAdd));
-    await until(() => text().includes(W.appStoreRideIntake), 'the intake refusal');
+    await until(() => text().includes(YR.appStoreRideIntake), 'the intake refusal');
     expect(await readRides()).toHaveLength(1);
   });
 
