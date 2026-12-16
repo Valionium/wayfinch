@@ -36,6 +36,9 @@ export type CareTask = {
    */
   rimBrake?: readonly RimKind[];
 };
+/** The routine task as the schedule lists it. Its instructions load when it opens. */
+export type CareTaskOverview = Omit<CareTask, 'steps'>;
+
 /** `part` is the part filter the card belongs to (group 3's ruling: the Care search's filters limit the cards too). */
 export type RoadCard = { id: string; problem: string; part: Part; applies: Conditions; checkFirst: string; steps: string[]; rideOn: string; carry: string[]; words: string[]; critical: boolean };
 export type CarryItem = { id: string; name: string; applies: Conditions };
