@@ -66,7 +66,14 @@ export function NumberField({ id, label, value, step, min, max, placeholder, onC
 }) {
   const germanDecimal = lang === 'de';
   const shown = value === null ? '' : germanDecimal ? String(value).replace('.', ',') : String(value);
-  const [draft, setDraft] = useFollowing(shown);
+  const [draft, setDraft] = useState(shown);
+  const editing = useRef(false);
+  const focusedAt = useRef(shown);
+  const latest = useRef(shown);
+  const revision = useRef(0);
+  latest.current = shown;
+  useEffect(() => { if (!editing.current) setDraft(shown); }, [shown]);
+
   const field = {
     id,
     inputMode: 'decimal' as const,
@@ -74,11 +81,26 @@ export function NumberField({ id, label, value, step, min, max, placeholder, onC
     placeholder,
     'aria-describedby': problem ? `${id}-problem` : undefined,
     'aria-invalid': problem ? 'true' as const : undefined,
-    onInput: (e: TargetedInputEvent<HTMLInputElement>) => setDraft(e.currentTarget.value),
+    onFocus: (e: TargetedEvent<HTMLInputElement>) => { focusedAt.current = e.currentTarget.value; },
+    onInput: (e: TargetedInputEvent<HTMLInputElement>) => {
+      editing.current = true;
+      revision.current++;
+      setDraft(e.currentTarget.value);
+    },
+    onBlur: (e: TargetedEvent<HTMLInputElement>) => {
+      // The browser sends no change when the rider types and then returns to the value they started with.
+      if (editing.current && e.currentTarget.value === focusedAt.current) {
+        editing.current = false;
+        setDraft(latest.current);
+      }
+    },
     onChange: async (e: TargetedEvent<HTMLInputElement>) => {
       const text = e.currentTarget.value.trim();
       const entered = germanDecimal ? (parseDecimal(text, true) ?? Number.NaN) : Number(text);
-      if (!(await onCommit(text === '' ? null : entered))) setDraft(shown);
+      const turn = revision.current;
+      editing.current = false;
+      const kept = await onCommit(text === '' ? null : entered);
+      if (!kept && turn === revision.current) setDraft(latest.current);
     },
   };
   return (
