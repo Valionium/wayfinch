@@ -8,7 +8,12 @@ declare module '*.svg?inline' {
   export default url;
 }
 
-/** Vite's import.meta.glob, as Bike care's pictures use it: each file's built address (src/tools/care/picture.tsx). */
+declare module '*.json?url' {
+  const url: string;
+  export default url;
+}
+
+/** Vite's import.meta.glob returns each file's built address. */
 interface ImportMeta {
   glob(pattern: string, options: { query: '?url'; import: 'default'; eager: true }): Record<string, string>;
 }
