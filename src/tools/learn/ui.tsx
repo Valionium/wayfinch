@@ -88,8 +88,8 @@ async function descriptions(lang: AppLanguage): Promise<LessonWords | null> {
 }
 
 const partsCount = (say: Translate, n: number) => say(n === 1 ? '1 part' : '%1 parts', n);
-const buildHeading = (say: Translate, n: number, count: number, step: keyof typeof STEP_NAMES) =>
-  say('Step %1 of %2: %3', n, count, say(STEP_NAMES[step]));
+const buildHeading = (say: Translate, n: number, count: number, step: keyof typeof STEP_NAMES, takingApart: boolean) =>
+  say(takingApart ? 'Take-apart step %1 of %2: %3' : 'Step %1 of %2: %3', n, count, say(STEP_NAMES[step]));
 
 function PartList({ parts, now, onPick, say }: {
   parts: readonly LearnId[]; now: LearnId | null; onPick: (id: LearnId, button: HTMLButtonElement) => void; say: Translate;
@@ -216,10 +216,12 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
   const build = mode === 'build';
   const steps = stepsOf(bike);
   const [at, setAt] = useState(0);
-  const i = Math.min(at, steps.length - 1);
+  const [takingApart, setTakingApart] = useState(false);
+  const index = Math.min(at, steps.length - 1);
+  const i = takingApart ? steps.length - 1 - index : index;
   const step = steps[i]!;
   const inStep = stepParts(bike, step);
-  const last = i === steps.length - 1;
+  const last = index === steps.length - 1;
   // Back turns itself off on the first step: the focus then goes to Next, never to the page (review of PR 128, I5).
   const backBtn = useRef<HTMLButtonElement>(null);
   const nextBtn = useRef<HTMLButtonElement>(null);
@@ -244,7 +246,7 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
   }, [works, wk, wkTry]);
   const stepCopy = works && wk ? wk.stepText(topic, wi) : null;
   useEffect(() => { if (wk && stepCopy) setSaid(wk.sayStep(bike, topic, wi, wording)); }, [works, stepCopy, lang]);
-  const stepper = build ? { at: i, count: steps.length } : stepCopy ? { at: wi, count: wCount } : null;
+  const stepper = build ? { at: index, count: steps.length } : stepCopy ? { at: wi, count: wCount } : null;
   const modes = useRef<HTMLDivElement>(null);
   const controlsReady = stepper !== null;
   // On short screens reveal the first step's controls, keeping the switch that opened it in view.
@@ -266,7 +268,7 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
     figure.current?.querySelector('.bl-figure')?.scrollIntoView({ block: 'nearest' });
     nextBtn.current?.scrollIntoView?.({ block: 'nearest' });
   });
-  const turn = (to: number): void => {
+  const turn = (to: number, reverse = takingApart): void => {
     const count = stepper?.count ?? 1;
     const n = (to + count) % count;
     setPicked(null);
@@ -275,8 +277,10 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
       setSaid(wk.sayStep(bike, topic, n, wording));
     } else {
       setAt(n);
-      const heading = buildHeading(say, n + 1, steps.length, steps[n]!);
-      const line = lesson?.build[stepLine(bike, steps[n]!)];
+      setTakingApart(reverse);
+      const shown = steps[reverse ? steps.length - 1 - n : n]!;
+      const heading = buildHeading(say, n + 1, steps.length, shown, reverse);
+      const line = reverse ? undefined : lesson?.build[stepLine(bike, shown)];
       setSaid(line ? `${heading}. ${line}` : heading);
     }
     if (n === 0 && document.activeElement === backBtn.current) nextBtn.current?.focus();
@@ -321,7 +325,8 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
     ? say('A typical %1 bike', say(KIND_NAMES[kind])) : LN.typical(KIND_NAMES[kind]);
   const addHref = savedBikeIds(services.storage).length === 0 ? bikeDetailsHref('new', 'tools') : null;
   const tag = now ? tagOf(now) : undefined;
-  const buildLine = build ? lesson?.build[stepLine(bike, step)] : undefined;
+  const buildLine = build && !takingApart ? lesson?.build[stepLine(bike, step)] : undefined;
+  const heading = buildHeading(say, index + 1, steps.length, step, takingApart);
 
   return (
     <div class="bl" data-tick={tick} lang={lang}>
@@ -362,7 +367,7 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
             marked={now ? [now] : build ? inStep : wMarked}
             labelled={labelled} labelsOn={labels[mode]} onLabels={() => setLabels({ ...labels, [mode]: !labels[mode] })}
             onPick={(id) => pick(id)} upto={build ? step : 'ebike'} lang={lang} say={say} roll={mode === 'explore'}
-            name={build ? `${name}. ${buildHeading(say, i + 1, steps.length, step)}` : works && wk ? `${name}. ${wk.worksHeading(topic, wi, say)}` : name} />
+            name={build ? `${name}. ${heading}` : works && wk ? `${name}. ${wk.worksHeading(topic, wi, say)}` : name} />
           {now ? (
             <section class="bl-entry" aria-labelledby="bl-part-name">
               <h3 class="bl-name" tabIndex={-1} ref={nameEl} id="bl-part-name">{say(nameOf(now))}</h3>
@@ -383,16 +388,19 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
         </div>
         {build ? (
           <section class="bl-build" aria-labelledby="bl-step-title">
-            <progress max={steps.length} value={i + 1} aria-hidden="true" />
-            <h3 id="bl-step-title" class="bl-step">{buildHeading(say, i + 1, steps.length, step)}</h3>
-            {buildLine ? <p class="bl-line">{buildLine}</p> : (words === null || lesson) && (
+            <progress max={steps.length} value={index + 1} aria-hidden="true" />
+            <h3 id="bl-step-title" class="bl-step">{heading}</h3>
+            {buildLine ? <p class="bl-line">{buildLine}</p> : !takingApart && (words === null || lesson) && (
               <p class="notice" role="status">{say(LN.unavailable)} <button type="button" class="btn"
                 onClick={() => { nextBtn.current?.focus(); setRetry(retry + 1); }}>{say(LN.worksRetry)}</button></p>
             )}
-            {last ? <p class="muted bl-built">{say(LN.built)}</p> : null}
+            {last ? <p class="muted bl-built">{say(takingApart ? 'Only the frame remains.' : LN.built)}</p> : null}
             <div class="bl-steps">
-              <button type="button" ref={backBtn} class="btn bl-back" disabled={i === 0} onClick={() => turn(i - 1)}>{say(LN.back)}</button>
-              <button type="button" ref={nextBtn} class="btn btn-primary bl-next" onClick={() => turn(last ? 0 : i + 1)}>{say(last ? LN.again : LN.next)}</button>
+              <button type="button" ref={backBtn} class="btn bl-back" disabled={index === 0} onClick={() => turn(index - 1)}>{say(LN.back)}</button>
+              <button type="button" ref={nextBtn} class="btn btn-primary bl-next" onClick={() => turn(last ? 0 : index + 1, takingApart && !last)}>
+                {say(takingApart ? (last ? 'Build again' : 'Remove these parts') : (last ? LN.again : LN.next))}
+              </button>
+              {last && !takingApart ? <button type="button" class="btn" onClick={() => turn(0, true)}>{say('Take the bike apart')}</button> : null}
             </div>
             <ul class="bl-parts" aria-label={say(LN.stepParts)}>
               {inStep.map((p) => (
