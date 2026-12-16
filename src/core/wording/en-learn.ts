@@ -78,6 +78,8 @@ export const LN = {
   build: 'Build-up',
   // How it works (design of 14 Nov 2026): the switch's name and what shows if its chunk can't be loaded; its own words are en-works.ts's
   works: 'How it works',
+  partLesson: 'Open the matching lesson',
+  backPart: 'Back to the selected part',
   worksFailed: 'How it works couldn\'t be opened.',
   worksRetry: 'Try again',
   stepNumber: (n: number, of: number) => `Step ${n} of ${of}`,

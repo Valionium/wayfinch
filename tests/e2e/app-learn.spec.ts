@@ -53,6 +53,37 @@ test('[BL-TAP] Explore starts with a clear drawing, a direct tap names just one 
   await expect(page.locator('.bl-layer')).toHaveCSS('animation-name', 'none');
 });
 
+test('[BL-PART-LESSON] a selected part opens its mechanics lesson and returns to the drawing offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  const de = test.info().project.name === 'app-phone-light';
+  if (de) await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  await page.setViewportSize({ width: 320, height: 640 });
+  app = await loadApp(page);
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await goOffline(page);
+  await page.goto(`${app.origin}/#/tools?learn`, { waitUntil: 'domcontentloaded' });
+
+  const search = page.getByRole('searchbox', { name: de ? 'Teil suchen' : 'Find a part' });
+  await search.fill(de ? 'Kette' : 'Chain');
+  await part(page, 'chain').click();
+  const partName = page.locator('#bl-part-name');
+  await expect(partName).toHaveText(de ? 'Kette' : 'Chain');
+  await page.getByRole('button', { name: de ? 'Passende Lektion öffnen' : 'Open the matching lesson' }).click();
+  const mode = page.getByRole('button', { name: de ? 'So funktioniert es' : 'How it works', exact: true });
+  await expect(mode).toBeFocused();
+  await expect(page.locator('.bw-topic select')).toHaveValue('chain');
+  const step = page.locator('#bw-step');
+  await expect(step).toContainText(de ? 'Schritt 1 von 5' : 'Step 1 of 5');
+  await page.getByRole('button', { name: de ? 'Weiter' : 'Next', exact: true }).click();
+  await expect(step).toContainText(de ? 'Schritt 2 von 5' : 'Step 2 of 5');
+  await page.getByRole('button', { name: de ? 'Zurück zum ausgewählten Teil' : 'Back to the selected part' }).click();
+  await expect(partName).toBeFocused();
+  await expect(partName).toHaveText(de ? 'Kette' : 'Chain');
+  await expect(page.locator('.bl-label-hot')).toHaveAttribute('data-part', 'chain');
+  await expect(page).toHaveURL(/#\/tools\?learn$/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('[BL-OPEN] if the part descriptions fail the drawing still works and Try again restores the words', async ({ page }) => {
   await page.addInitScript(() => {
     const fetch = window.fetch;
