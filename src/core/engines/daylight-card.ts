@@ -3,12 +3,13 @@
 // judges the arrival there on the riding date it was reached, and otherwise gives the daylight left.
 // It lives apart from daylight.ts because the trip day reads daylight.ts, and this card reads the trip day.
 import { formatAbout, formatLeaveBy, makeAnswer } from '../answers/index.ts';
-import { addDaysIso, formatHm, instantAt, localIsoDate, roundedLeaveBy, wallClock } from '../answers/time.ts';
+import { addDaysIso, formatHm, formatNearestHm, instantAt, localIsoDate, roundedLeaveBy, wallClock } from '../answers/time.ts';
 import { pointAtRouteKm } from '../geo/project.ts';
 import type { Answer, AnswerItem, DayRide, Km, Missing, Status, SunTimes } from '../types.ts';
 import { showKm, W } from '../wording/en.ts';
 import { newestMapDate, savedCovers, shortMapDate } from './covers.ts';
-import { arrivalStatus, daylightLeft } from './daylight.ts';
+import { arrivalLight, arrivalStatus, daylightLeft } from './daylight.ts';
+import { fillText, type Translate } from '../wording/template.ts';
 import { bindingPlace, closingDay, closingWord, leaveBy, routeZoneAt, stopStamp, sunReadable, type LeaveBy, type LeaveFacts } from './leaveby.ts';
 import { adjusted, latestPosition, usablePosition } from './locate.ts';
 import { usableFlatKph } from './pace.ts';
@@ -193,15 +194,22 @@ function daylightLeftNow(f: LeaveFacts, ride: DayRide): string {
   return daylightLeft(f.now, f.sun(at.lat, at.lon, today), f.sun(at.lat, at.lon, addDaysIso(today, 1)), tz);
 }
 
-const arrivalTitle = (f: LeaveFacts, ride: DayRide, arrival: Date, line: string | null, sun: SunTimes): string => {
+export type DaylightHeadline = (say: Translate, distance: (km: string) => string) => string;
+
+function arrivalTitle(f: LeaveFacts, ride: DayRide, arrival: Date, sun: SunTimes, giveHeadline?: (headline: DaylightHeadline) => void) {
   const tz = zoneAt(f, ride.stopKm);
-  const what = line ?? (sun.sunset ? W.daylightBeforeSunset(formatHm(sun.sunset, tz)) : '');
-  return W.daylightArrival(showKm(ride.stopKm), formatAbout(arrival, tz), what);
-};
+  const { status, line } = arrivalLight(arrival, sun, f.schedule.ridingMinTo(ride.stopKm), tz);
+  const reason = line ?? (sun.sunset ? [W.daylightBeforeSunset('%1'), formatHm(sun.sunset, tz)] as const : null);
+  const km = showKm(ride.stopKm);
+  const time = formatNearestHm(arrival, tz);
+  const words: DaylightHeadline = (say, distance) => say(W.daylightArrival('%1', '%2', '%3'), distance(km), say('about %1', time), reason ? say(reason[0], ...reason.slice(1)) : '');
+  giveHeadline?.(words);
+  return { status, title: words(fillText, (value) => value) };
+}
 
 const atLeastAction = (status: Status): Status => (status === 'fine' ? 'action' : status);
 
-export function daylightAnswer(f: LeaveFacts): Answer {
+export function daylightAnswer(f: LeaveFacts, giveHeadline?: (headline: DaylightHeadline) => void): Answer {
   const ride = f.ride;
   const simple = (title: string, status: Status, missing: Missing[], items: AnswerItem[] = []): Answer => makeAnswer({
     topic: 'daylight', status, title, stamp: null, detail: cardNoteFor(ride) ?? '', items, basis: [W.daylightBasis], freshness: freshnessOf(f), missing,
@@ -222,9 +230,9 @@ export function daylightAnswer(f: LeaveFacts): Answer {
   if (ride.phase === 'route-end' || ride.noRide) {
     if (ride.phase === 'route-end' && ride.routeEndReachedOn === ride.date && ride.startKm < ride.stopKm) {
       const arrival = f.schedule.atKm(ride.stopKm);
-      const j = arrivalStatus(arrival, stopSun, f.schedule.ridingMinTo(ride.stopKm), zoneAt(f, ride.stopKm));
+      const { status, title } = arrivalTitle(f, ride, arrival, stopSun, giveHeadline);
       return makeAnswer({
-        topic: 'daylight', status: noHeights(f) ? atLeastAction(j.status) : j.status, title: arrivalTitle(f, ride, arrival, j.line, stopSun), stamp: { km: ride.stopKm, at: arrival },
+        topic: 'daylight', status: noHeights(f) ? atLeastAction(status) : status, title, stamp: { km: ride.stopKm, at: arrival },
         detail: noHeights(f) ? W.leavebyNoHeights : '', items: sunItems(f, ride), basis: basisOf(f, ride, null), freshness: freshnessOf(f), missing: noHeights(f) ? ['heights'] : [],
       });
     }
@@ -237,10 +245,10 @@ export function daylightAnswer(f: LeaveFacts): Answer {
   // While riding: the arrival at the day's stop.
   if (ride.phase === 'riding') {
     const arrival = f.schedule.atKm(ride.stopKm);
-    const j = arrivalStatus(arrival, stopSun, f.schedule.ridingMinTo(ride.stopKm), zoneAt(f, ride.stopKm));
+    const { status, title } = arrivalTitle(f, ride, arrival, stopSun, giveHeadline);
     const here: AnswerItem[] = r.unrounded ? [{ label: W.leavebyHereBy(formatLeaveBy(r.unrounded, zoneAt(f, ride.startKm))), stamp: null, status: 'fine' }] : [];
     return makeAnswer({
-      topic: 'daylight', status: noHeights(f) ? atLeastAction(j.status) : j.status, title: arrivalTitle(f, ride, arrival, j.line, stopSun), stamp: { km: ride.stopKm, at: arrival },
+      topic: 'daylight', status: noHeights(f) ? atLeastAction(status) : status, title, stamp: { km: ride.stopKm, at: arrival },
       detail: notes.filter(Boolean).join(' '), items: [...here, ...limitItems(f, ride, r), usualItem(f, ride), ...sunItems(f, ride), ...offers], basis: basisOf(f, ride, r), freshness: freshnessOf(f), missing: missingOf(f, ride, r),
     });
   }

@@ -43,6 +43,7 @@ export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, 
   const { say, lang } = copy;
   if (later) return <LaterCard name={name} copy={copy} />;
   const answer = v.screen.cards[name];
+  const daylightHeadline = lang === 'de' && name === 'daylight' ? v.daylightHeadline?.(say, (km) => km.replace('.', ',')) : undefined;
   const stamp = v.screen.stamps[name];
   const body = `card-${name}-body`;
   const asksWater = name === 'water' && (answer.title === W.waterConfirm || answer.title === W.waterConfirmAtEnd);
@@ -56,7 +57,7 @@ export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, 
         </p>
       </div>
       <h2 class="ah-card-title">
-        <button type="button" class="ah-toggle" aria-expanded={open} aria-controls={body} onClick={onToggle}>{answer.title}</button>
+        <button type="button" class="ah-toggle" aria-expanded={open} aria-controls={body} onClick={onToggle} lang={daylightHeadline ? lang : 'en'}>{daylightHeadline ?? answer.title}</button>
       </h2>
       {/* A forecast over 12 hours old is labelled on the card itself, not only in its basis (section 8, rule 3). */}
       {answer.freshness.stale ? <p class="ah-stale" data-stale lang={lang}>{say(W.weatherStale)}</p> : null}

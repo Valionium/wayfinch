@@ -8,7 +8,7 @@ import { compareFinal, formatAbout, formatHm, makeAnswer } from '../answers/inde
 import { formatNearestHm } from '../answers/time.ts';
 import { climbingAnswer } from '../engines/climbing.ts';
 import type { StopFacts } from '../engines/covers.ts';
-import { daylightAnswer } from '../engines/daylight-card.ts';
+import { daylightAnswer, type DaylightHeadline } from '../engines/daylight-card.ts';
 import { emergencyCard, type EmergencyCard } from '../engines/emergency.ts';
 import { foodAnswer } from '../engines/food.ts';
 import { helpChip, type HelpKind } from '../engines/help.ts';
@@ -292,6 +292,7 @@ const describe = (e: unknown): string => {
 
 /** What the screen was assembled from, for the simulator's checks: they judge a screen against the very values it was built on. */
 export type ScreenParts = {
+  daylightHeadline: DaylightHeadline | null;
   schedule: Schedule; position: Position | null; forecast: StoredForecast | null; stop: StopFacts; water: WaterFacts; leave: LeaveFacts; weather: WeatherFacts; food: StopFacts & Pick<ScreenInputs, 'holidays'>;
   windows: RainWindow[]; plans: RainPlan[]; lb: LeaveBy | null; wg: WaitOrGo | null; targets: ReturnType<typeof findS1S2> | null; ideas: Ideas | null;
 };
@@ -333,13 +334,14 @@ export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string
   const food = { ...stop, holidays: i.holidays };
   const ideas: Ideas | null = lb ? part('ideas', () => stopIdeas(food, plans, lb, waterTarget, wg), () => null) : null;
 
+  let daylightHeadline: DaylightHeadline | null = null;
   const cards: Record<CardName, Answer> = {
     water: part('water', () => waterAnswer(water), () => fallbackAnswer('water', W.waterCantWorkOut)),
     food: part('food', () => {
       if (!ideas) throw new Error('no stop ideas');
       return foodAnswer(food, ideas);
     }, () => fallbackAnswer('food', W.stopCantWorkOut)),
-    daylight: part('daylight', () => daylightAnswer(leave), () => fallbackAnswer('daylight', W.daylightCantWorkOut)),
+    daylight: part('daylight', () => daylightAnswer(leave, (title) => { daylightHeadline = title; }), () => fallbackAnswer('daylight', W.daylightCantWorkOut)),
     weather: part('weather', () => weatherAnswer(weather, windows, plans, wg), () => fallbackAnswer('weather', W.weatherCantWorkOut)),
     climbing: part('climbing', () => climbingAnswer({ route: trip.route, ride, schedule, climbs: trip.route.climbs, routeZones }), () => fallbackAnswer('climbing', W.climbCantWorkOut)),
     sleep: part('sleep', () => sleepAnswer({ trip, places, matches, hours, savedKm, now, routeZones, sun, ride, schedule }), () => fallbackAnswer('sleep', W.sleepCantWorkOut)),
@@ -372,7 +374,7 @@ export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string
     notes: part('notes', () => notesOf(i, ride, position), () => []),
     stamps: stampsOf(i, ride, cards, chips),
   };
-  return { screen, faults, parts: { schedule, position, forecast, stop, water, leave, weather, food, windows, plans, lb, wg, targets, ideas } };
+  return { screen, faults, parts: { daylightHeadline, schedule, position, forecast, stop, water, leave, weather, food, windows, plans, lb, wg, targets, ideas } };
 }
 
 export const screen = (inputs: ScreenInputs): Screen => buildScreen(inputs).screen;

@@ -4,6 +4,7 @@ import { getPosition, getTimes } from 'suncalc';
 import { formatHm } from '../answers/time.ts';
 import type { Status, SunSource, SunTimes } from '../types.ts';
 import { W } from '../wording/en.ts';
+import { fillText } from '../wording/template.ts';
 
 const MIN = 60_000;
 const MARGIN_MIN = 30;
@@ -32,15 +33,20 @@ export function fineLimit(sun: SunTimes, ridingMin: number): Date | null {
  * The status of an arrival, judged on the ride's date whatever date it falls on. `tz` is the zone of the place the sun
  * times belong to. A day the sun never rises has no fine limit: dark from dusk, or all day without a dusk.
  */
-export function arrivalStatus(arrival: Date, sun: SunTimes, ridingMin: number, tz: string): { status: Status; line: string | null } {
+export function arrivalLight(arrival: Date, sun: SunTimes, ridingMin: number, tz: string): { status: Status; line: [string, ...string[]] | null } {
   if (!Number.isFinite(arrival.getTime()) || !Number.isFinite(ridingMin)) return { status: 'unknown', line: null };
-  if (sun.lightAllNight) return { status: 'fine', line: W.daylightAllNight };
+  if (sun.lightAllNight) return { status: 'fine', line: [W.daylightAllNight] };
   const dark = sun.dusk ? arrival.getTime() >= sun.dusk.getTime() : false;
-  if (dark) return { status: 'warning', line: W.daylightDarkFrom(formatHm(sun.dusk!, tz)) };
+  if (dark) return { status: 'warning', line: [W.daylightDarkFrom('%1'), formatHm(sun.dusk!, tz)] };
   const limit = fineLimit(sun, ridingMin);
-  if (!limit) return sun.dusk ? { status: 'action', line: W.daylightLightsOnAllDay } : { status: 'warning', line: W.daylightDarkAllDay };
+  if (!limit) return sun.dusk ? { status: 'action', line: [W.daylightLightsOnAllDay] } : { status: 'warning', line: [W.daylightDarkAllDay] };
   if (arrival.getTime() <= limit.getTime()) return { status: 'fine', line: null };
-  return { status: 'action', line: W.daylightLightsOnFrom(formatHm(sun.sunset!, tz)) };
+  return { status: 'action', line: [W.daylightLightsOnFrom('%1'), formatHm(sun.sunset!, tz)] };
+}
+
+export function arrivalStatus(arrival: Date, sun: SunTimes, ridingMin: number, tz: string): { status: Status; line: string | null } {
+  const { status, line } = arrivalLight(arrival, sun, ridingMin, tz);
+  return { status, line: line ? fillText(...line) : null };
 }
 
 const span = (ms: number): string => {
