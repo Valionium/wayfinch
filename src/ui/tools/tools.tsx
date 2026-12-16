@@ -19,6 +19,8 @@ import { bikeSource, refreshBikeSource } from '../bike/live.ts';
 import { BagCard, DRAWN_KEY } from './bag-card.tsx';
 import { BikeLine } from './bike-line.tsx';
 import { choiceVersion } from './bike-choice.ts';
+import { fillText, useGermanTripText } from '../language.ts';
+import type { LocalizedWords, Translate } from '../language.ts';
 import { lazy } from '../lazy.tsx';
 // These five cards arrive after the bike. Bring their icons in this chunk so rendering them starts no more requests.
 import advisorIcon from './icons/advisor.svg?inline';
@@ -71,14 +73,25 @@ export function ToolsScreen({ services }: { services: TyreServices }) {
 
 // The advisor in the bag planner; closing it comes back here (GA-BACK).
 const ADVISOR_HREF = '/tools/bags/#gear-advisor&back=tools';
-const trimBar = (n: number): string => String(Number(n.toFixed(2)));
+const trimBar = (n: number): number => Number(n.toFixed(2));
 
 /** The bag card's line once this screen is here: with the bottles in the plan's cages, as the load summary has them; none, the card's own. */
-function bagLine(sum: SummaryInfo | null, full: LoadSummary | null): string | undefined {
+function bagLine(sum: SummaryInfo | null, full: LoadSummary | null, say: Translate, number?: (value: number) => string): string | undefined {
+  if (!sum) return say(W.tyreBagCardNone);
   const bottles = full && !('empty' in full) ? full.water.bottles.length : 0;
-  return sum && bottles ? TK.tyreBagCardBottles(sum.bagCount, bottles, sum.carriedKg) : undefined;
+  if (!number) return bottles ? TK.tyreBagCardBottles(sum.bagCount, bottles, sum.carriedKg) : undefined;
+  const bags = say(sum.bagCount === 1 ? '%1 bag' : '%1 bags', number(sum.bagCount));
+  const luggage = bottles ? `${bags}, ${say(bottles === 1 ? '%1 bottle' : '%1 bottles', number(bottles))}` : bags;
+  return `${luggage} · ${number(Number(sum.carriedKg.toFixed(1)))} kg`;
 }
+
+const savedDate = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
+const openTool = (say: Translate, title: string) => say(W.tyreCardOpen + ' %1', title);
+
 function ToolsCards({ services }: { services: TyreServices }) {
+  const german = useGermanTripText();
+  const say = german?.say ?? fillText;
+  const words: LocalizedWords = { say, lang: german ? 'de' : 'en' };
   // The bag planner's bikes and plan may change in another tab, or while the phone was elsewhere: read them again when told and when the
   // page shows again (as the tyre tool does), so a removed bike is never offered and the cards follow the plan.
   const [tick, redraw] = useState(0);
@@ -120,34 +133,48 @@ function ToolsCards({ services }: { services: TyreServices }) {
       else sessionStorage.setItem(DRAWN_KEY, JSON.stringify([chosen?.id ?? null, source.bike?.id ?? null]));
     } catch { /* the plan's bike is drawn first then, as before */ }
   });
+  const packTitle = say(W.tyreBagCardTitle);
+  const at = host.summary?.at ? new Date(host.summary.at) : null;
+  const bagCopy = german ? {
+    title: packTitle, open: openTool(say, packTitle),
+    saved: at && Number.isFinite(at.getTime()) ? say('Saved %1', savedDate.format(at)) : null,
+  } : undefined;
+  const number = german?.saved.number;
+  const packed = bagLine(host.summary, source.summary, say, number);
+  const pressure = (value: number) => (number ?? String)(trimBar(value));
   return (
     <>
-      <BagCard services={services} chosen={chosen} line={bagLine(host.summary, source.summary)}>
-        <BikeLine services={services} tick={tick} none={source.bike ? null : (
+      <BagCard services={services} chosen={chosen} copy={bagCopy} line={packed}>
+        <BikeLine services={services} tick={tick} words={words} none={source.bike ? null : (
           <p class="bike-line" data-hint-line>
-            <span>{W.tyreBikeLabel}: {HN.hintToolsTypical}</span>
-            <a href={bikeDetailsHref('new', 'tools')}>{HN.hintToolsAdd}</a>
+            <span>{say(W.tyreBikeLabel)}: {say(HN.hintToolsTypical)}</span>
+            <a href={bikeDetailsHref('new', 'tools')}>{say(HN.hintToolsAdd)}</a>
           </p>
         )} />
-        {chosen === null ? <p class="muted tools-no-bike">{TL.toolsNoBike}</p> : null}
+        {chosen === null ? <p class="muted tools-no-bike">{say(TL.toolsNoBike)}</p> : null}
       </BagCard>
       {[
-        { title: GA.advisorCardTitle, href: ADVISOR_HREF, icon: advisorIcon, line: GA.advisorCardLine, onClick: () => noteSeen('g') },
+        { title: GA.advisorCardTitle, href: ADVISOR_HREF, icon: advisorIcon, line: say(GA.advisorCardLine), onClick: () => noteSeen('g') },
         {
           title: TK.tyreCardTitle, href: '#/tools/tyre', icon: pressureIcon,
-          line: last ? TK.tyreCardLast(trimBar(last.frontBar), trimBar(last.rearBar)) : W.tyreCardNone,
-          bike: last?.bike ? TK.tyreCardBike(last.bike) : undefined,
+          line: last ? (german
+            ? say('front %1 · rear %2 bar', pressure(last.frontBar), pressure(last.rearBar))
+            : TK.tyreCardLast(pressure(last.frontBar), pressure(last.rearBar))) : say(W.tyreCardNone),
+          bike: last?.bike ? (german ? say('For %1', last.bike) : TK.tyreCardBike(last.bike)) : undefined,
         },
-        { title: CL.careCardTitle, href: '#/tools/care', icon: careIcon, line: TL.toolsCare },
-        { title: FL.finderCardTitle, href: FINDER_HREF, icon: finderIcon, line: FL.finderCardBody },
-        { title: LL.learnCardTitle, href: LEARN_HREF, icon: learnIcon, line: TL.toolsLearn },
-      ].map(({ title, href, icon, line, bike, onClick }) => (
-        <section key={href} class="card tool-entry" style={{ '--symbol': `url("${icon}")` }}>
-          <h2 aria-label={title}><a href={href} aria-label={W.tyreCardOpen + ' ' + title} onClick={onClick}>{title}</a></h2>
-          {line ? <p>{line}</p> : null}
-          {bike ? <p>{bike}</p> : null}
-        </section>
-      ))}
+        { title: CL.careCardTitle, href: '#/tools/care', icon: careIcon, line: say(TL.toolsCare) },
+        { title: FL.finderCardTitle, href: FINDER_HREF, icon: finderIcon, line: say(FL.finderCardBody) },
+        { title: LL.learnCardTitle, href: LEARN_HREF, icon: learnIcon, line: say(TL.toolsLearn) },
+      ].map(({ title, href, icon, line, bike, onClick }) => {
+        const name = say(title);
+        return (
+          <section key={href} class="card tool-entry" lang={words.lang} style={{ '--symbol': `url("${icon}")` }}>
+            <h2 aria-label={name}><a href={href} aria-label={openTool(say, name)} onClick={onClick}>{name}</a></h2>
+            {line ? <p>{line}</p> : null}
+            {bike ? <p>{bike}</p> : null}
+          </section>
+        );
+      })}
     </>
   );
 }

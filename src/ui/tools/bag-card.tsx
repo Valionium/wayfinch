@@ -17,25 +17,28 @@ import './tools.css';
  * bike", the grey standard bike, with the bike line saying so (owner, 7 Nov 2026). `line`, from the full Tools screen, also counts the bottles in the
  * plan's cages (the owner's ruling of 14 Nov 2026, sweep #26); while that screen loads, the line counts the bags only.
  */
-export function BagCard({ services, chosen, line, children }: {
+export function BagCard({ services, chosen, line, copy, children }: {
   services: TyreServices;
   chosen?: BikeRecord | null | undefined;
   line?: string | undefined;
+  copy?: { title: string; open: string; saved: string | null } | undefined;
   children?: ComponentChildren;
 }) {
   const sum = services.host().summary;
-  const saved = sum ? savedDay(sum.at) : null;
+  const date = sum && !copy ? savedDay(sum.at) : null;
+  const saved = copy?.saved ?? (date ? W.tyreBagCardAge(date) : null);
+  const title = copy?.title ?? W.tyreBagCardTitle;
   const bike = bikeSource.value;
   return (
-    <section class="card tool-pack">
+    <section class="card tool-pack" lang={copy ? 'de' : undefined}>
       <div class="tool-ride">
         <BikeDrawing bike={chosen === undefined ? bike.bike : chosen} summary={bike.summary} known={bike.known} back="tools" caption={false} />
         {children}
       </div>
       <div class="tool-entry">
-        <h2 aria-label={W.tyreBagCardTitle}><a href="/tools/bags/" aria-label={W.tyreCardOpen + ' ' + W.tyreBagCardTitle}>{W.tyreBagCardTitle}</a></h2>
-        <p class="tool-line">{sum ? line ?? W.tyreBagCardLine(sum.bagCount, sum.carriedKg) : W.tyreBagCardNone}</p>
-        {saved ? <p>{W.tyreBagCardAge(saved)}</p> : null}
+        <h2 aria-label={title}><a href="/tools/bags/" aria-label={copy?.open ?? W.tyreCardOpen + ' ' + title}>{title}</a></h2>
+        <p class="tool-line">{line ?? (sum ? W.tyreBagCardLine(sum.bagCount, sum.carriedKg) : W.tyreBagCardNone)}</p>
+        {saved ? <p>{saved}</p> : null}
       </div>
     </section>
   );
