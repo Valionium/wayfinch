@@ -4229,7 +4229,40 @@ function lookPreviewBike(){
   const look=currentLook()||{colour:null,bars:null,ebike:null};
   return raw ? normaliseBikeProfile({...raw,look:lookFromTaps(LOOK_PREVIEW ? {...look,colour:LOOK_PREVIEW} : look,LOOK_PREVIEW_TAPS)}) : null;
 }
-let LOOK_READY=null;
+let LOOK_READY=null,LOOK_PLAIN_DRAWING=null;
+function checkLookChoice(name,value){
+  document.querySelectorAll?.(`input[name="${name}"]`).forEach(r=>{r.checked=r.value===value;});
+}
+function renderLookColour(look){
+  const swatch=lookSwatches().some(w=>w.hex===look.colour);
+  checkLookChoice('lookColour',look.colour===null ? '' : swatch ? look.colour : '\u0000');
+  $('lookPickerChip').classList.toggle('on',!!look.colour && !swatch);
+  $('lookPickerDot').style.background=look.colour && !swatch ? look.colour : '';
+  if(LOOK_COLOURS)LOOK_COLOURS.show(look.colour);
+}
+function renderLookStatus(){
+  const swap=liveBikeSwap();
+  $('lookUndo').classList.toggle('hidden',!LOOK_CHANGED && !(swap && BIKE_PROFILE_EDITOR_ID===swap.newId));
+  $('lookStatus').textContent=LOOK_MESSAGE;
+}
+function repaintPlainLook(previous,next,look){
+  const drawing=LOOK_PLAIN_DRAWING,B=bikeModule(),colour=look?.colour;
+  if(!drawing || !previous || previous!==drawing.bike || !next || !colour || look.paint ||
+    bikeTheme()!==drawing.theme || !B?.casingFor || !B?.labelOf)return false;
+  const tone=B.casingFor(colour,drawing.theme);
+  for(const path of drawing.paint)path.setAttribute('stroke',colour);
+  if(tone!==drawing.tone){
+    const casing=tone==='muted' ? 'bk-casing' : 'bk-casing bk-casing-'+tone;
+    for(const path of drawing.casing)path.setAttribute('class',casing);
+    drawing.tone=tone;
+  }
+  drawing.spec.colour={value:colour,mark:'entered'};
+  drawing.frame.setAttribute('aria-label',B.labelOf(drawing.spec));
+  drawing.bike=next;
+  renderLookColour(look);
+  renderLookStatus();
+  return true;
+}
 function renderLook(){
   const box=$('lookPreview');if(!box)return;
   const B=bikeModule();
@@ -4241,34 +4274,35 @@ function renderLook(){
   const look=currentLook()||{colour:null,bars:null,ebike:null},bike=lookPreviewBike();
   // Personalising is about the bike alone (owner's video, 9 Nov 2026): Look draws it with no bags, bottles, decks or rack, even when
   // it is the plan's bike, which the rig behind still draws with them.
-  const art=bikeDrawing(bike,null,{theme:bikeTheme()}),spec=art.spec,guess=[];
+  const theme=bikeTheme(),art=bikeDrawing(bike,null,{theme}),spec=art.spec,guess=[];
   box.innerHTML=art.svg;   // drawn by bikeDrawing, the function the drawing-set check covers
   if(!look.bars)guess.push(bikeWord('lookGuessBars',{value:spec.bars.value}));
   if(look.ebike===null)guess.push(bikeWord('lookGuessEbike',{value:spec.ebike.value ? 'yes' : 'no'}));
   if(look.ebike===true && !look.motor)guess.push(bikeWord('lookGuessMotor'));
   $('lookGuess').textContent=guess.join(' · ');
-  const swatch=lookSwatches().some(w=>w.hex===look.colour);
-  const check=(name,value)=>document.querySelectorAll?.(`input[name="${name}"]`).forEach(r=>{r.checked=r.value===value;});
-  check('lookColour',look.colour===null ? '' : swatch ? look.colour : '\u0000');
-  check('lookBars',look.bars||'');
-  check('lookEbike',look.ebike===null ? '' : String(look.ebike));
+  renderLookColour(look);
+  checkLookChoice('lookBars',look.bars||'');
+  checkLookChoice('lookEbike',look.ebike===null ? '' : String(look.ebike));
   // only for an e-bike, its chips in the page only then; an answer given before stays on the bike, shown again when it is one
   const motorShown=look.ebike===true;
   if($('lookMotorSet').hidden===motorShown){
     $('lookMotor').innerHTML=motorShown ? LOOK_MOTOR_CHIPS : '';$('lookMotorSet').hidden=!motorShown;
     const ready=typeof DRAFT_READY!=='undefined' && DRAFT_READY;document.querySelectorAll?.('#lookMotor input').forEach(i=>{i.disabled=!ready;});
   }
-  check('lookMotor',look.motor||'');
+  checkLookChoice('lookMotor',look.motor||'');
   syncLookExtras(look);
   renderForkZoom(bike,art);
-  $('lookPickerChip').classList.toggle('on',!!look.colour && !swatch);
-  $('lookPickerDot').style.background=look.colour && !swatch ? look.colour : '';
-  if(LOOK_COLOURS)LOOK_COLOURS.show(look.colour);
+  // Only a plain, already painted drawing can reuse its paths for a colour-only change on the same bike.
+  LOOK_PLAIN_DRAWING=null;
+  const frame=box.querySelector?.('svg'),fork=$('lookForkZoom')?.querySelector?.('svg');
+  if(spec.colour.value && !bike?.look?.paint && !LOOK_PHOTO && frame && fork && B.casingFor){
+    const paint=[...frame.querySelectorAll('.bk-paint'),...fork.querySelectorAll('.bk-paint')];
+    const casing=[...frame.querySelectorAll('.bk-casing'),...fork.querySelectorAll('.bk-casing')];
+    LOOK_PLAIN_DRAWING={bike:lookTarget().bike,theme,spec,frame,paint,casing,tone:B.casingFor(spec.colour.value,theme)};
+  }
   const ready=typeof DRAFT_READY!=='undefined' && DRAFT_READY;
   if(LOOK_READY!==ready){LOOK_READY=ready;document.querySelectorAll?.('#bikeLook input').forEach(i=>{i.disabled=!ready;});$('lookPickerChip').disabled=!ready;}
-  const swap=liveBikeSwap();
-  $('lookUndo').classList.toggle('hidden',!LOOK_CHANGED && !(swap && BIKE_PROFILE_EDITOR_ID===swap.newId));
-  $('lookStatus').textContent=LOOK_MESSAGE;
+  renderLookStatus();
 }
 // The fork close-up (owner, 7 Nov 2026): the same drawing cut to the fork, 2.5 times the preview's size, so each tap on its colours
 // shows where it lands. A second picture of the bike: hidden from screen readers, and never named for the glide (the preview is).
@@ -4315,17 +4349,23 @@ function layoutForkZoom(){
     marginTop:r2(-(after+panelH-down))+'px',marginBottom:r2(after+panelH-down-zoomH)+'px'});
 }
 let FORK_LAYOUT_FRAME=0;
-function queueForkLayout(){ if(FORK_LAYOUT_FRAME)return; FORK_LAYOUT_FRAME=requestAnimationFrame(()=>{FORK_LAYOUT_FRAME=0;layoutForkZoom();}); }
+function queueForkLayout(){
+  if(typeof requestAnimationFrame!=='function'){layoutForkZoom();return;}
+  if(FORK_LAYOUT_FRAME)return;
+  FORK_LAYOUT_FRAME=requestAnimationFrame(()=>{FORK_LAYOUT_FRAME=0;layoutForkZoom();});
+}
 function renderForkZoom(bike,art){
   const box=$('lookForkZoom');if(!box)return;
-  const show=!!art && !!art.anchors;   // the fork as the frame too: the close-up is there before any tap (owner, 9 Nov 2026)
-  const zoom=show ? bikeDrawing(bike,null,{theme:bikeTheme(),idPrefix:'bkz'}) : null;
-  if(!zoom){FORK_CUT=null;box.innerHTML='';layoutForkZoom();return;}
+  if(!art || !art.anchors){FORK_CUT=null;box.innerHTML='';layoutForkZoom();return;}
+  // Use the frame drawing for the fork when the SVG has no definitions that need their own IDs.
+  const svg=art.svg.includes(' id="') ? bikeDrawing(bike,null,{theme:bikeTheme(),idPrefix:'bkz'}).svg : art.svg;
   const p=art.anchors.points,x=Math.max(0,p.headBottom[0]-22),y=Math.max(0,p.headTop[1]-6);
   const w=Math.min(320-x,p.front[0]-p.headBottom[0]+40),h=Math.min(150-y,p.front[1]-p.headTop[1]+14);
+  const resized=!FORK_CUT || FORK_CUT.w!==w || FORK_CUT.h!==h;
   FORK_CUT={w,h};
-  box.innerHTML=zoom.svg.replace(/viewBox="[^"]*"/,`viewBox="${r2(x)} ${r2(y)} ${r2(w)} ${r2(h)}"`).replace(/ role="img" aria-label="[^"]*"/,' focusable="false"');
-  layoutForkZoom();
+  box.innerHTML=svg.replace(/viewBox="[^"]*"/,`viewBox="${r2(x)} ${r2(y)} ${r2(w)} ${r2(h)}"`).replace(/ role="img" aria-label="[^"]*"/,' focusable="false"');
+  // Paint is synchronous. When the cut has the same size, measure the layout at the next frame.
+  if(resized)layoutForkZoom();else queueForkLayout();
 }
 // One write chain with the plan's bike, so a burst of taps lands in the order it was tapped, under the format guard.
 function persistSavedBikes(){
@@ -4378,10 +4418,13 @@ function queueRig(onlyColour){
 function setLook(change,store=true){
   if(typeof DRAFT_READY!=='undefined' && !DRAFT_READY)return;
   if(LOOK_PHOTO && 'colour' in change)closeLookPhoto();   // a swatch or the picker ends the photo
+  const previous=lookTarget().bike;
   writeLook({...(currentLook()||{colour:null,bars:null,ebike:null}),...change},store);
   followShownBike();
-  LOOK_CHANGED=JSON.stringify(currentLook())!==JSON.stringify(LOOK_OPENING.look);
-  renderLook();
+  const next=lookTarget().bike,look=currentLook();
+  LOOK_CHANGED=JSON.stringify(look)!==JSON.stringify(LOOK_OPENING.look);
+  const colourOnly='colour' in change && Object.keys(change).length===1;
+  if(!colourOnly || !repaintPlainLook(previous,next,look))renderLook();
 }
 // Undo: the replaced plan bike when a tap swapped it, else the look of the bike Bike details opened with, on that bike only.
 function undoLook(){
