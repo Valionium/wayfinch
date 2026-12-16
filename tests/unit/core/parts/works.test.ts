@@ -7,6 +7,7 @@ import { hasPart, KINDS, kindBike, LEARN_PARTS, ownBike, partsOf } from '../../.
 import type { LearnBike, LearnId } from '../../../../src/core/parts/learn.ts';
 import { missingOf, stepMarked, TOPICS, WORK_STEPS } from '../../../../src/core/parts/works.ts';
 import { LN } from '../../../../src/core/wording/en-learn.ts';
+import DE_LEARN from '../../../../src/core/wording/de-learn.json';
 import { LW, TOPIC_NAMES, TOPIC_STEPS, worksHeading, worksSaid } from '../../../../src/core/wording/en-works.ts';
 import { bannedHits } from '../../../fixtures/banned.ts';
 import { setBike } from '../bike/drawing-set.ts';
@@ -158,4 +159,16 @@ test('[BW-FACTS] the words say what is so: the ratio sum, easy and hard gears, c
   expect(text('pressure')).toMatch(/highest pressure the tyre or the rim allows/);
   expect(LW.tyreLink).toBe('Open Tyre pressure');
   expect(LW.tyreHref).toBe('#/tools/tyre');
+});
+
+test('[BW-LANGUAGE] every lesson topic and step has a German translation in the precached catalog', () => {
+  const keys = [
+    LW.topic, LW.tyreLink, 'Step %1 of %2', 'Step %1 of %2: %3', 'No %1 on the bike shown: choose %2 in %3.',
+    ...Object.values(TOPIC_NAMES), ...Object.values(TOPIC_STEPS).flat(),
+  ];
+  const words: Readonly<Record<string, string>> = DE_LEARN.words;
+  for (const key of keys) {
+    expect(words[key]?.trim(), key).toBeTruthy();
+    expect(words[key]?.match(/%[1-9]/g)?.sort(), key).toEqual(key.match(/%[1-9]/g)?.sort());
+  }
 });

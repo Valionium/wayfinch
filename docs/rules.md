@@ -1184,6 +1184,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - How it works is a chunk of its own, loaded by a dynamic import from the learn page's chunk on its press: none of its words in the first screen's JavaScript or the learn page's chunk [BW-LAZY]
 - How it works is the third switch beside Explore and Build-up: a press keeps the focus on the pressed switch, step 1 of the first topic shows with its parts marked and named, Explore's list is not shown, leaving and coming back keeps the topic and the step, nothing is stored [BW-OPEN]
 - Back and Next turn a topic's steps (Back off on the first, Next "Start again" on the last), the arrow keys too while the focus is in it; a step is said politely; a part button shows that part's words; Back reaching step 1 hands the focus to Next; an arrow key that turns the step away from the focused part button or link hands the focus to Next (review of PR 157, I3); the Topic drop-down keeps the focus and a new topic starts at its step 1 [BW-STEPS]
+- all six How it works lessons, their step announcements, part hints and pressure-tool link follow the rider’s selected language offline [BW-LANGUAGE]
 - How it works opens offline, and at 320 px and wide, in both themes: no sideways scroll, every target at least 44 px, nothing axe objects to; the tyre pressure topic's last step links to the Tyre pressure tool [BW-PHONE]
 
 ## Tool: Bike finder (design of 14 November 2026, 2026-11-14-bike-finder-design.md; the owner's idea 2 of 14 November, types only)

@@ -196,3 +196,48 @@ test('[BW-PHONE] How it works opens offline, and at 320 px and in this project\'
   const results = await new AxeBuilder({ page }).include('.bl').analyze();
   expect(results.violations.map((v) => v.id)).toEqual([]);
 });
+
+test('[BW-LANGUAGE] German function lessons keep their steps, drawing and pressure limit offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => { localStorage.setItem('copilot:language:v1', 'de'); });
+  app = await loadApp(page, { launch: true });
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise<void>((resolve) => navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true }));
+    }
+  });
+  await goOffline(page);
+  await page.getByRole('link', { name: 'Werkzeuge' }).click();
+  await page.getByRole('link', { name: 'Fahrradteile erklärt öffnen' }).click();
+  const mode = page.getByRole('button', { name: 'So funktioniert es' });
+  await mode.press('Enter');
+  await expect(mode).toBeFocused();
+  await expect(step(page)).toHaveText('Schritt 1 von 5: Kurbeln und Tretlager');
+  await expect(page.locator('.bw-works:lang(de)')).toBeVisible();
+  const topic = page.getByLabel('Thema');
+  const next = page.getByRole('button', { name: 'Weiter' });
+  await topic.focus();
+  await topic.selectOption('chain');
+  await expect(topic).toBeFocused();
+  await next.click();
+  await next.click();
+  await expect(step(page)).toHaveText('Schritt 3 von 5: Kette und Übersetzung');
+  await expect(page.locator('.bw-text')).toContainText('40 Zähnen vorn und 20 hinten');
+  await expect(page.locator('[aria-live="polite"]')).toContainText('Übersetzung 2');
+  await expect(label(page, 'chainring')).toBeAttached();
+  await expect(page.locator('.bl-canvas')).toHaveAttribute('aria-label', /Schritt 3 von 5: Kette und Übersetzung/);
+
+  await topic.selectOption('brakes');
+  for (let i = 0; i < 4; i += 1) await next.click();
+  await expect(page.locator('.bw-text')).toContainText('Mische die Flüssigkeiten nie');
+  await expect(page.locator('.bw-text')).toContainText('für deine Bremse vorgesehene Flüssigkeit');
+
+  await topic.selectOption('pressure');
+  for (let i = 0; i < 3; i += 1) await next.click();
+  await expect(page.locator('.bw-text')).toContainText('Überschreite niemals den für Reifen oder Felge zulässigen Höchstdruck.');
+  await next.click();
+  await expect(page.getByRole('link', { name: 'Reifendruck öffnen' })).toHaveAttribute('href', '#/tools/tyre');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

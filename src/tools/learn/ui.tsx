@@ -4,7 +4,7 @@
 // chunk; it reads the bag planner's bikes and the tools' bike choice, and writes nothing.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { fillText, language } from '../../ui/language.ts';
-import type { AppLanguage, Translate } from '../../ui/language.ts';
+import type { AppLanguage, LocalizedWords, Translate } from '../../ui/language.ts';
 import { bikeArt } from '../../core/bike/art.ts';
 import { normaliseBike } from '../../core/bike/normalise.ts';
 import type { BikeRecord } from '../../core/bike/normalise.ts';
@@ -173,6 +173,7 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
   const lesson = words?.lang === wanted ? words : null;
   const lang = lesson?.lang ?? 'en';
   const say = lesson?.say ?? fillText;
+  const wording: LocalizedWords = { lang, say };
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
@@ -226,9 +227,10 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
   useEffect(() => {
     if (!works || wk) return undefined;
     let alive = true;
-    import('./works.tsx').then((m) => { worksChunk = m; if (alive) { setWk(m); setSaid(m.sayStep(bike, topic, wi)); } }, () => { if (alive) setWkFailed(true); });
+    import('./works.tsx').then((m) => { worksChunk = m; if (alive) setWk(m); }, () => { if (alive) setWkFailed(true); });
     return () => { alive = false; };
   }, [works, wk, wkTry]);
+  useEffect(() => { if (works && wk) setSaid(wk.sayStep(bike, topic, wi, wording)); }, [works, wk, lang]);
   const stepper = build ? { at: i, count: steps.length } : works && wk ? { at: wi, count: wCount } : null;
   const modes = useRef<HTMLDivElement>(null);
   // On short screens reveal the first step's controls, keeping the switch that opened it in view.
@@ -256,7 +258,7 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
     setPicked(null);
     if (works && wk) {
       setWat(n);
-      setSaid(wk.sayStep(bike, topic, n));
+      setSaid(wk.sayStep(bike, topic, n, wording));
     } else {
       setAt(n);
       setSaid(`${buildHeading(say, n + 1, steps.length, steps[n]!)}. ${say(STEP_LINES[stepLine(bike, steps[n]!)])}`);
@@ -264,13 +266,13 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
     if (n === 0 && document.activeElement === backBtn.current) nextBtn.current?.focus();
     refocus.current = true;
   };
-  const onTopic = (t: WorkTopic): void => { setTopic(t); setWat(0); setPicked(null); if (wk) setSaid(wk.sayStep(bike, t, 0)); };
+  const onTopic = (t: WorkTopic): void => { setTopic(t); setWat(0); setPicked(null); if (wk) setSaid(wk.sayStep(bike, t, 0, wording)); };
   // Another bike shown: the step is said again, with or without its line for a part this bike lacks (review of PR 157, M3).
   const shownKind = useRef(kind);
   useEffect(() => {
     if (shownKind.current === kind) return;
     shownKind.current = kind;
-    if (works && wk) setSaid(wk.sayStep(bike, topic, wi));
+    if (works && wk) setSaid(wk.sayStep(bike, topic, wi, wording));
   }, [kind]);
   const onKey = (e: KeyboardEvent): void => {
     if (!stepper || (e.target as Element | null)?.closest?.('select, input')) return;
@@ -312,18 +314,18 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
       ) : null}
       <div class="bl-modes" role="group" aria-label={say(LN.modes)} ref={modes}>
         {MODES.map((m) => (
-          <button key={m} type="button" class="btn bl-mode" aria-pressed={mode === m} onClick={() => { setMode(m); setPicked(null); if (m === 'works' && wk) setSaid(wk.sayStep(bike, topic, wi)); }}>{say(MODE_NAMES[m])}</button>
+          <button key={m} type="button" class="btn bl-mode" aria-pressed={mode === m} onClick={() => { setMode(m); setPicked(null); }}>{say(MODE_NAMES[m])}</button>
         ))}
       </div>
       <div class="bl-main" onKeyDown={(e) => onKey(e as unknown as KeyboardEvent)}>
         <div class="bl-left" ref={figure}>
-          {works && wk ? <wk.TopicPick topic={topic} onTopic={onTopic} /> : null}
+          {works && wk ? <wk.TopicPick topic={topic} onTopic={onTopic} say={say} /> : null}
           {/* A zoom of its own in each mode: one made in Explore never crops a Build-up step (sweep 2 of 15 Nov 2026, #7). */}
           <LearnDrawing key={`${kind} ${mode}`} bike={bike} art={art} picked={now}
             marked={now ? [now] : build ? inStep : wMarked}
             labelled={labelled} labelsOn={labels[mode]} onLabels={() => setLabels({ ...labels, [mode]: !labels[mode] })}
             onPick={(id) => pick(id)} upto={build ? step : 'ebike'} lang={lang} say={say}
-            name={build ? `${name}. ${buildHeading(say, i + 1, steps.length, step)}` : works && wk ? `${name}. ${wk.worksHeading(topic, wi)}` : name} />
+            name={build ? `${name}. ${buildHeading(say, i + 1, steps.length, step)}` : works && wk ? `${name}. ${wk.worksHeading(topic, wi, say)}` : name} />
           {now ? (
             <section class="bl-entry" aria-labelledby="bl-part-name">
               <h3 class="bl-name" tabIndex={-1} ref={nameEl} id="bl-part-name">{say(nameOf(now))}</h3>
@@ -358,13 +360,13 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
             </ul>
           </section>
         ) : null}
-        {works && wk ? <wk.WorksSteps bike={bike} topic={topic} at={wi} picked={now} onPick={pick} onTurn={turn} backRef={backBtn} nextRef={nextBtn} /> : null}
+        {works && wk ? <wk.WorksSteps bike={bike} topic={topic} at={wi} picked={now} onPick={pick} onTurn={turn} backRef={backBtn} nextRef={nextBtn} words={wording} /> : null}
         {works && !wk && wkFailed ? (
           <p class="notice" role="status">{say(LN.worksFailed)} <button type="button" class="btn" onClick={() => { setWkFailed(false); setWkTry((n) => n + 1); }}>{say(LN.worksRetry)}</button></p>
         ) : null}
         {build || works ? null : <PartList parts={parts} now={now} onPick={pick} say={say} />}
       </div>
-      <p class="visually-hidden" aria-live="polite" lang={works && !now ? 'en' : undefined}>{said}</p>
+      <p class="visually-hidden" aria-live="polite">{said}</p>
     </div>
   );
 }
