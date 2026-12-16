@@ -327,10 +327,14 @@ test('[AH-CALL-CONFIRM] offline at 360 px: Call 112 asks with the number and who
   const now = box.getByRole('link', { name: 'Call 112 now' });
   await expect(now).toHaveAttribute('href', 'tel:112');
   expect(await telLinks(page)).toBe(1);
-  for (const el of [now, box.getByRole('button', { name: 'Cancel' })]) {
-    const b = (await el.boundingBox())!;
-    expect(b.height).toBeGreaterThanOrEqual(43.5);
-    expect(b.width).toBeGreaterThanOrEqual(43.5);
+  const targets = await box.evaluate((dialog) => [...dialog.querySelectorAll('a, button')].map((control) => {
+    const { width, height } = control.getBoundingClientRect();
+    return { width, height };
+  }));
+  expect(targets).toHaveLength(2);
+  for (const { width, height } of targets) {
+    expect(height).toBeGreaterThanOrEqual(43.5);
+    expect(width).toBeGreaterThanOrEqual(43.5);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   // a scroll does not close it; Cancel does, and leaves the card as it was
