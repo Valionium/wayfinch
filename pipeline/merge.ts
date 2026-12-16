@@ -46,6 +46,15 @@ export function chooseCountryInputs(
   return result;
 }
 
+/** A staged import must build from its new extract, never from the fallback. */
+export function requireFreshCountry(cc: CountryCode, input: CountryInput | undefined, previous: CountryOutput | undefined): void {
+  if (input?.status !== 'fresh' || input.output?.cc !== cc ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(input.output.sourceDate) ||
+      (previous && input.output.sourceDate <= previous.sourceDate)) {
+    throw new Error(`The staged file must provide a fresh ${cc} extract newer than the last good source.`);
+  }
+}
+
 const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex');
 const tileKey = (t: TileId): string => `${t.z}/${t.x}/${t.y}`;
 const DROPPED_WITHOUT_DRINKS = ['drink', 'ice_cream'];
@@ -182,6 +191,13 @@ async function main(): Promise<number> {
   const inDir = path.resolve(arg('--in') ?? 'pipeline/in');
   const outDir = path.resolve(arg('--out') ?? 'pipeline/build');
   const useState = !process.argv.includes('--no-state');
+  const stagedArg = process.argv.includes('--require-fresh-country') ? arg('--require-fresh-country') ?? ''
+    : process.argv.includes('--require-fresh-france') ? 'FR' : null;
+  const staged = stagedArg as CountryCode | null;
+  if (staged !== null && (!COUNTRY_CODES.includes(staged) || !useState)) {
+    console.error('A staged pack requires a supported country and last-good state.');
+    return 1;
+  }
 
   const files = new Map<CountryCode, string>();
   const fresh = new Map<CountryCode, CountryOutput>();
@@ -203,15 +219,7 @@ async function main(): Promise<number> {
     }
   }
   const inputs = chooseCountryInputs(fresh, lastGood, SETTINGS.countDropLimit);
-  if (process.argv.includes('--require-fresh-france')) {
-    const france = inputs.get('FR');
-    const latest = lastGood.get('FR')?.sourceDate;
-    if (france?.status !== 'fresh' || france.output?.cc !== 'FR' ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(france.output.sourceDate) || (latest && france.output.sourceDate <= latest)) {
-      console.error('The staged file must provide a fresh France extract newer than the last good source.');
-      return 1;
-    }
-  }
+  if (staged !== null) requireFreshCountry(staged, inputs.get(staged), lastGood.get(staged));
   mkdirSync(outDir, { recursive: true });
   const { manifest, problems, warnings, dir } = await mergeBuild(inputs, { buildId, builtAt, maxPerTile: SETTINGS.maxPlacesPerTile, drinkPlaces: SETTINGS.drinkPlaces, outDir: path.join(outDir, buildId) });
   const text = summary(manifest, inputs) + (process.argv.includes('--size-report') ? await sizeSection(inputs, builtAt) : '');
