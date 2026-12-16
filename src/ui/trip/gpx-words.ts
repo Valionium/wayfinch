@@ -3,9 +3,10 @@ import { useEffect } from 'preact/hooks';
 import type { GpxErrorReason } from '../../core/route/gpx.ts';
 import { TR } from '../../core/wording/en-trip.ts';
 import { AB } from '../../core/wording/en-plan.ts';
-import { W } from '../../core/wording/en.ts';
+import { shortIsoDay, W } from '../../core/wording/en.ts';
 import { appAbHelp, TF } from '../../core/wording/en-trip-fields.ts';
-import { language } from '../language.ts';
+import { fillText, germanTripText, language } from '../language.ts';
+import type { Translate } from '../language.ts';
 
 export const englishGpx = {
   ...TR,
@@ -23,9 +24,9 @@ export const englishGpx = {
 
 export type RouteEntryWords = typeof englishGpx;
 type GpxErrors = Record<GpxErrorReason, string>;
-type PreparationStrings = Record<string, string>;
-type Locale = Partial<Record<keyof RouteEntryWords, string>> & { errors: GpxErrors; preparation: PreparationStrings };
-export const germanGpx = signal<{ words: RouteEntryWords; errors: GpxErrors; prepareText: (text: string) => string } | null>(null);
+type TripStrings = Record<string, string>;
+type Locale = Partial<Record<keyof RouteEntryWords, string>> & { errors: GpxErrors; preparation?: TripStrings; details?: TripStrings };
+export const germanGpx = signal<{ words: RouteEntryWords; errors: GpxErrors; tripText: Translate } | null>(null);
 
 export function useGermanTrip() {
   const de = language.value === 'de';
@@ -34,22 +35,31 @@ export function useGermanTrip() {
 }
 
 let loading = false;
-async function loadGermanGpx(): Promise<void> {
+export async function loadGermanGpx(): Promise<void> {
   if (loading || germanGpx.value) return;
   loading = true;
   try {
     const response = await fetch('/locales/de-gpx.json');
     if (!response.ok) return;
-    const { errors, preparation, ...locale } = await response.json() as Locale;
+    const { errors, preparation, details, ...locale } = await response.json() as Locale;
     const translated = Object.fromEntries(Object.entries(locale).map(([key, value]) => {
       return [key, typeof englishGpx[key as keyof RouteEntryWords] === 'function'
-        ? (...args: string[]) => value.replace(/%([1-3])/g, (_, i) => args[Number(i) - 1] ?? '')
+        ? (...values: (string | number)[]) => fillText(value, ...values)
         : value];
     }));
-    germanGpx.value = {
-      words: { ...englishGpx, ...translated },
-      errors,
-      prepareText: (text) => preparation?.[text] ?? text,
+    const tripText: Translate = (text, ...values) => fillText(details?.[text] ?? preparation?.[text] ?? text, ...values);
+    germanGpx.value = { words: { ...englishGpx, ...translated }, errors, tripText };
+    germanTripText.value = {
+      say: tripText,
+      details: (pace, speed, stay, start, date, nights) => {
+        const words = tripText('%1 · %2 km/h · %3 · start %4', tripText(pace), speed, tripText(stay), start);
+        if (date === undefined) return words;
+        const day = date && shortIsoDay(date)
+          ? new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(date))
+          : tripText(W.appTripLineNoDate);
+        const duration = nights ? tripText(nights === 1 ? '%1 night' : '%1 nights', nights) : tripText('day ride');
+        return `${day} · ${duration} · ${words}`;
+      },
     };
   } catch {
     // Fall back to the built-in words if the locale file is unavailable.

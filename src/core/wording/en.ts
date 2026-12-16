@@ -743,7 +743,7 @@ export const W = {
   appTripLineEnded: (day: string): string => `Ended on ${day}`,
   appTripRouteDone: (km: string, up: string | null, days: number): string => `${km} km · ${up === null ? 'climbing unknown' : `${up} m up`} · ${days} ${days === 1 ? 'day' : 'days'}`,
   appTripStepsLabel: 'Steps of your trip',
-  appTripStepNo: (n: number): string => `Step ${n}: `,
+  appTripStepNo: (n: number | string): string => `Step ${n}: `,
   appTripStepRoute: 'Route',
   appTripStepBags: 'Bags',
   appTripStepGo: 'Go',

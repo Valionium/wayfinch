@@ -30,7 +30,7 @@ export function GetReady(props: Props | { snap: TripSnapshot }) {
 
 function Body({ services, snap, reload, lead = null, onRun }: Props) {
   const german = useGermanTrip();
-  const say = german?.prepareText ?? english;
+  const say = german?.tripText ?? english;
   const run = usePrepareRun(services.prepare, reload);
   const { progress, reports } = run;
   const [dismissed, dismiss] = useState<typeof reports>(null);

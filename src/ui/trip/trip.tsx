@@ -12,6 +12,8 @@ import { incomingGpx } from '../nav.ts';
 import { degradedSignal, noteTripFacts } from '../degraded.ts';
 import { installOffer, promptInstall } from '../install.ts';
 import { InfoHelp } from '../info-help.tsx';
+import { fillText, germanTripText, language } from '../language.ts';
+import type { Translate } from '../language.ts';
 import { runningSignal } from './run-state.ts';
 import { TripBike } from './bike-hint.tsx';
 import { savedLine } from './saved-line.ts';
@@ -32,7 +34,7 @@ const GetReady = lazy(() => import('./getready.tsx').then((m) => m.GetReady));
 const RouteSummary = lazy(() => import('./summary.tsx').then((m) => m.RouteSummary));
 
 /** Contract 2: open the planner with this trip. */
-function PlanBags({ handOff }: { handOff: NonNullable<TripServices['handOff']> }) {
+function PlanBags({ handOff, say }: { handOff: NonNullable<TripServices['handOff']>; say: Translate }) {
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState<string | null>(null);
   return (
@@ -44,10 +46,10 @@ function PlanBags({ handOff }: { handOff: NonNullable<TripServices['handOff']> }
           const out = await handOff().catch(() => undefined);
           setBusy(false);
           if (!out?.ok) setReason(out?.reason ?? W.appHandoffFailed);
-        }}>{busy ? W.appLazyLoading : W.appHandoffButton}</button>
-        <InfoHelp title={W.appHandoffHelp}><p>{W.appHandoffNote}</p></InfoHelp>
+        }}>{say(busy ? W.appLazyLoading : W.appHandoffButton)}</button>
+        <InfoHelp title={say(W.appHandoffHelp)} closeLabel={say(W.appAheadClose)}><p>{say(W.appHandoffNote)}</p></InfoHelp>
       </div>
-      {reason ? <p class="notice" role="alert">{reason}<ActionNotice text={reason} error /></p> : null}
+      {reason ? <p class="notice" role="alert">{say(reason)}<ActionNotice text={say(reason)} error /></p> : null}
     </div>
   );
 }
@@ -59,14 +61,15 @@ type StepState = 'done' | 'next' | 'later';
  * One of the four steps (guided Trip design §2.2). Open, it shows its body; folded, one line: done, its summary and Change (or
  * Update); otherwise what it will do, its title a button when it can be opened.
  */
-function Step({ name, n, title, state, open, line, change, canOpen, onOpen, children, below, beside }: {
+function Step({ name, n, title: heading, state, open, line, change, canOpen, onOpen, say, children, below, beside }: {
   name: StepName; n: number; title: string; state: StepState; open: boolean; line: string | null; change?: string; canOpen: boolean;
-  onOpen: () => void; children?: ComponentChildren; below?: ComponentChildren;
+  onOpen: () => void; say: Translate; children?: ComponentChildren; below?: ComponentChildren;
   /** The empty trip line, or a folded step's second action after Change. */
   beside?: ComponentChildren;
 }) {
-  const no = <span class="visually-hidden">{W.appTripStepNo(n)}</span>;
-  const word = change ?? W.appTripStepChange;
+  const no = <span class="visually-hidden">{say(W.appTripStepNo('%1'), n)}</span>;
+  const title = say(heading);
+  const word = say(change ?? W.appTripStepChange);
   return (
     <li class={`trip-step trip-step-${state}`} data-step={name} data-state={state} data-open={open ? 'true' : undefined}>
       <span class="trip-dot" aria-hidden="true">{state === 'done' ? '✓' : n}</span>
@@ -79,7 +82,7 @@ function Step({ name, n, title, state, open, line, change, canOpen, onOpen, chil
           {!open && state === 'done' ? <button type="button" class="trip-step-change" aria-label={`${word}: ${title}`} onClick={onOpen}>{word}</button> : null}
           {open && state === 'done' ? null : beside}
         </div>
-        {open ? children : line ? <p class={state === 'done' ? 'trip-step-line' : 'trip-step-line muted'}>{line}</p> : null}
+        {open ? children : line ? <p class={state === 'done' ? 'trip-step-line' : 'trip-step-line muted'}>{say(line)}</p> : null}
         {below}
       </div>
     </li>
@@ -92,7 +95,22 @@ let asks = 0;
 const PACE_WORD = { steady: W.appTripPaceSteady, sporting: W.appTripPaceSporting, hard: W.appTripPaceHard } as const;
 const STAY_WORD = { camping: W.appTripStayCamping, mixed: W.appTripStayMixed, accommodation: W.appTripStayAccommodation } as const;
 
+function detailLine(snap: TripSnapshot, nights: number | null, german: typeof germanTripText.value): string {
+  const { settings, trip } = snap;
+  const { flatKph, startTime } = settings;
+  const pace = PACE_WORD[settings.pace];
+  const stay = STAY_WORD[settings.stay];
+  const date = trip?.departureDate;
+  return german
+    ? german.details(pace, flatKph, stay, startTime, date, nights)
+    : W.appTripDetailsLine(pace, String(flatKph), stay, startTime, trip ? shortIsoDay(date ?? '') ?? W.appTripLineNoDate : undefined, nights);
+}
+
 export function TripScreen({ services }: { services: TripServices }) {
+  const de = language.value === 'de';
+  const german = de ? germanTripText.value : null;
+  const say = german?.say ?? fillText;
+  useEffect(() => { if (de) void import('./gpx-words.ts').then((locale) => locale.loadGermanGpx()).catch(() => undefined); }, [de]);
   const [snap, setSnap] = useState<TripSnapshot | null>(null);
   // The step the rider opened; null: the one the trip suggests.
   const [chosen, setChosen] = useState<StepName | null>(null);
@@ -157,30 +175,27 @@ export function TripScreen({ services }: { services: TripServices }) {
   const stateOf = (name: StepName, done: boolean): StepState => (done ? 'done' : name === suggested ? 'next' : 'later');
   const choose = (name: StepName) => () => { focusTo.current = name; setChosen(name); };
   const line = snap ? tripLineOf(snap.trip, localIsoDate(snap.now, snap.zone)) : null;
-  const goLink = <p><a class="btn btn-primary" href="#/ahead">{W.appTripOpenAhead}</a></p>;
+  const goLink = <p><a class="btn btn-primary" href="#/ahead">{say(W.appTripOpenAhead)}</a></p>;
   return (
     <div class="trip" aria-busy={!snap || undefined} data-trip-loaded={snap ? 'true' : undefined} data-trip-drop ref={zone}>
       {/* Two panes on a wide screen: the bike, the trip line and the steps; then the route's summary (design §2.2). */}
-      <div class="trip-main">
+      <div class="trip-main" lang={german ? 'de' : 'en'}>
         <TripBike bike={bike} trip={snap ? hasTrip : null} />
-        {trip && line ? <p class="trip-line" data-trip-line><strong>{line.name}</strong><span>{line.when}</span>
-          <button type="button" class="trip-step-change" onClick={() => setDetails(++asks)}>{W.appTripChangeDate}</button></p> : null}
+        {trip && line ? <p class="trip-line" data-trip-line><strong>{line.name}</strong><span lang="en">{line.when}</span>
+          <button type="button" class="trip-step-change" onClick={() => setDetails(++asks)}>{say(W.appTripChangeDate)}</button></p> : null}
         {/* The shell says it already when the browser refuses storage outright; once is enough. */}
         {snap && !snap.available && !degradedSignal.value.includes('storageBlocked') ? <p class="notice" role="status">{W.appStorageBlocked}</p> : null}
-        {snap ? <ol class="trip-steps-list" aria-label={W.appTripStepsLabel} ref={list}>
+        {snap ? <ol class="trip-steps-list" aria-label={say(W.appTripStepsLabel)} ref={list}>
           <Step
-            name="route" n={1} title={W.appTripStepRoute} state={stateOf('route', hasTrip)} open={openStep === 'route'} canOpen onOpen={choose('route')}
+            name="route" say={say} n={1} title={W.appTripStepRoute} state={stateOf('route', hasTrip)} open={openStep === 'route'} canOpen onOpen={choose('route')}
             line={trip ? routeDoneLine(trip) : null}
             below={(
               // With a trip, departure date and nights are the first fields (TRIP-DETAILS-ALL).
               <div class="trip-details" data-trip-details>
                 <div class="with-info">
-                  <button type="button" class="trip-step-change" aria-expanded={!!details} onClick={() => setDetails(details ? 0 : -1)}>{W.appTripDetails}</button>
-                  <InfoHelp title={W.appTripDetailsHelp}>
-                    <p>{W.appTripDetailsLine(
-                      PACE_WORD[snap.settings.pace], String(snap.settings.flatKph), STAY_WORD[snap.settings.stay], snap.settings.startTime,
-                      trip ? shortIsoDay(trip.departureDate ?? '') ?? W.appTripLineNoDate : undefined, nights,
-                    )}</p>
+                  <button type="button" class="trip-step-change" aria-expanded={!!details} onClick={() => setDetails(details ? 0 : -1)}>{say(W.appTripDetails)}</button>
+                  <InfoHelp title={say(W.appTripDetailsHelp)} closeLabel={say(W.appAheadClose)}>
+                    <p>{detailLine(snap, nights, german)}</p>
                   </InfoHelp>
                 </div>
                 {details && trip ? <TripSettings services={services} snap={snap} reload={reload} part="when" focusDate={details} /> : null}
@@ -192,9 +207,9 @@ export function TripScreen({ services }: { services: TripServices }) {
             <AddRoute services={services} snap={snap} reload={reload} dropped={dropped} onDropTaken={() => setDropped(null)} onAdded={(said) => { setAdded(said); setChosen(null); }} />
           </Step>
           <Step
-            name="getready" n={2} title={W.appTripGetReadyTitle} state={stateOf('getready', readyDone)} open={openStep === 'getready'} canOpen={hasTrip}
+            name="getready" say={say} n={2} title={W.appTripGetReadyTitle} state={stateOf('getready', readyDone)} open={openStep === 'getready'} canOpen={hasTrip}
             onOpen={choose('getready')} change={W.appTripUpdateButton} line={runningSignal.value ? W.appTripWorking : readyDone ? savedLine(snap) : W.appTripGetReadyLater}
-            below={hasTrip && snap.nothingSaved ? <p class="notice trip-need" data-need>{W.appAheadNeedTitle}</p> : null} beside={readyDone ? <GetReady snap={snap} /> : null}
+            below={hasTrip && snap.nothingSaved ? <p class="notice trip-need" data-need>{say(W.appAheadNeedTitle)}</p> : null} beside={readyDone ? <GetReady snap={snap} /> : null}
           >
             {trip ? (
               <GetReady
@@ -203,22 +218,22 @@ export function TripScreen({ services }: { services: TripServices }) {
               />
             ) : null}
           </Step>
-          <Step name="bags" n={3} title={W.appTripStepBags} state={stateOf('bags', plan !== null)} open={openStep === 'bags'} canOpen={hasTrip} onOpen={choose('bags')}
+          <Step name="bags" say={say} n={3} title={W.appTripStepBags} state={stateOf('bags', plan !== null)} open={openStep === 'bags'} canOpen={hasTrip} onOpen={choose('bags')}
             line={plan ? W.tyreBagCardLine(plan.bags.count, plan.weight.carriedKg) : W.appTripBagsLater}
           >
-            {services.handOff ? <PlanBags handOff={services.handOff} /> : null}
-            <p><a class="btn" href="/tools/bags/">{W.appTripOpenBagPlanner}</a></p>
+            {services.handOff ? <PlanBags handOff={services.handOff} say={say} /> : null}
+            <p><a class="btn" href="/tools/bags/">{say(W.appTripOpenBagPlanner)}</a></p>
           </Step>
           {/* Open En route shows as soon as Get ready offline is done, whichever step is open (owner's finding J, 8 Nov 2026). */}
           <Step
-            name="go" n={4} title={W.appTripStepGo} state={stateOf('go', false)} open={openStep === 'go'} canOpen onOpen={choose('go')} line={W.appTripGoLater}
+            name="go" say={say} n={4} title={W.appTripStepGo} state={stateOf('go', false)} open={openStep === 'go'} canOpen onOpen={choose('go')} line={W.appTripGoLater}
             below={readyDone && openStep !== 'go' ? goLink : null}
           >
-            <p>{W.appTripFlightMode}</p>
+            <p>{say(W.appTripFlightMode)}</p>
             {goLink}
           </Step>
         </ol> : null}
-        {offer ? <button type="button" class="btn gap" onClick={() => void promptInstall()}>{W.appTripInstall}</button> : null}
+        {offer ? <button type="button" class="btn gap" onClick={() => void promptInstall()}>{say(W.appTripInstall)}</button> : null}
       </div>
       <div class="trip-side">
         {snap ? <RouteSummary snap={snap} stops={services.stops} beds={services.dayBeds} /> : null}

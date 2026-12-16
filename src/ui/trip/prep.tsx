@@ -23,7 +23,7 @@ type Snap = Pick<TripSnapshot, 'trip'> & Partial<Pick<TripSnapshot, 'now' | 'zon
 /** The list for Trip's snapshot and Trip's bike (the bag planner's current one, as Trip draws it); nothing without a trip. */
 export function BeforeYouGo({ snap }: { snap: Snap }) {
   const german = useGermanTrip();
-  const say = german?.prepareText ?? english;
+  const say = german?.tripText ?? english;
   const trip: Trip | null = snap.trip;
   const bike = bikeSource.value.bike;
   const route = trip?.route.id ?? '';
@@ -89,7 +89,7 @@ export function PrepBeside({ snap }: { snap: Snap }) {
   const flip = (): void => { besideShown = !shown; setShown(besideShown); };
   return (
     <div class="prep-beside">
-      <button type="button" class="trip-step-change" aria-expanded={shown} aria-controls="prep-beside-list" lang={german ? 'de' : 'en'} onClick={flip}>{german?.prepareText(PR.prepTitle) ?? PR.prepTitle}</button>
+      <button type="button" class="trip-step-change" aria-expanded={shown} aria-controls="prep-beside-list" lang={german ? 'de' : 'en'} onClick={flip}>{german?.tripText(PR.prepTitle) ?? PR.prepTitle}</button>
       {shown ? <div id="prep-beside-list" class="prep-beside-list"><BeforeYouGo snap={snap} /></div> : null}
     </div>
   );

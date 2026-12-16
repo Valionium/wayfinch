@@ -289,6 +289,42 @@ test('[AB-FORM] German route entry covers place search, privacy help and saving 
   await expect(page.locator('[data-summary]')).toContainText(/Heidelberg.*Speyer/);
 });
 
+test('[TRIP-DETAILS-ALL] German trip details keep a date, nights and pace after reopening', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page);
+  await page.locator('[data-add-route] input[type=file]').first().setInputFiles({
+    name: 'heidelberg-strasbourg.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(await fixtureGpx('heidelberg-strasbourg')),
+  });
+  const route = page.locator('[data-step="route"]');
+  await route.getByRole('button', { name: 'Ändern: Strecke' }).click();
+  const panel = route.locator('[data-trip-details]');
+  await panel.getByRole('button', { name: 'Datum, Nächte und Einstellungen' }).click();
+  const date = panel.getByLabel('Abreisedatum');
+  await date.fill('2026-12-20');
+  await date.blur();
+  const nights = panel.getByRole('spinbutton', { name: 'Nächte', exact: true });
+  await nights.fill('1');
+  await nights.blur();
+  await panel.getByRole('radio', { name: 'Gemütlich' }).check();
+  await expect(panel.getByText('Vorschlag:', { exact: false })).toBeVisible();
+  await expect(panel.getByRole('spinbutton', { name: 'Tempo in der Ebene, ohne Gepäck (km/h)' })).toBeVisible();
+
+  const helpButton = panel.getByRole('button', { name: 'Tourdetails', exact: true });
+  await helpButton.click();
+  const help = panel.getByRole('dialog', { name: 'Tourdetails' });
+  await expect(help).toContainText(/20\. Dez.*1 Nacht.*Gemütlich/);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await route.getByRole('button', { name: 'Ändern: Strecke' }).click();
+  await helpButton.click();
+  await expect(help).toContainText(/20\. Dez.*1 Nacht.*Gemütlich/);
+  await help.getByRole('button', { name: 'Schließen' }).click();
+  await panel.getByRole('button', { name: 'Datum, Nächte und Einstellungen' }).click();
+  await expect(date).toHaveValue('2026-12-20');
+  await expect(nights).toHaveValue('1');
+  await expect(panel.getByRole('radio', { name: 'Gemütlich' })).toBeChecked();
+});
+
 // The owner's device check of 5 November: the link opened #/you/legal, which showed only the heading "You".
 test('[TRIP-ATTRIBUTION] Licences under the route opens the licences page, in flight mode too; #/you/legal shows You at its legal links', async ({ page }) => {
   const problems = watch(page);
