@@ -277,6 +277,27 @@
     "Places and routes: ": "Orte und Routen: ",
     "Licences": "Lizenzen"
   },
+  "status": {
+    "No trip yet": "Noch keine Tour",
+    "Starts today": "Startet heute",
+    "Starts tomorrow, %1": "Startet morgen, %1",
+    "Starts %1, in %2 days": "Startet %1, in %2 Tagen",
+    "Day %1 of %2": "Tag %1 von %2",
+    "Ended on %1": "Beendet am %1",
+    "%1 place": "%1 Ort",
+    "%1 places": "%1 Orte",
+    "no places saved": "keine Orte gespeichert",
+    "map data of %1": "Kartendaten vom %1",
+    "map data from %1": "Kartenpaket vom %1",
+    "no weather saved": "kein Wetter gespeichert",
+    "weather to %1": "Wetter bis %1",
+    "forecast ended %1": "Vorhersage endete %1",
+    "fetched %1": "%1 abgerufen",
+    "just now": "gerade eben",
+    "%1 min ago": "vor %1 Min.",
+    "%1 h ago": "vor %1 Std.",
+    "%1 days ago": "vor %1 Tagen"
+  },
   "errors": {
     "too-large": "Die GPX-Datei ist größer als 20 MB.",
     "too-many-points": "Die GPX-Datei enthält zu viele Streckenpunkte.",

@@ -16,7 +16,6 @@ import { fillText, germanTripText, language } from '../language.ts';
 import type { Translate } from '../language.ts';
 import { runningSignal } from './run-state.ts';
 import { TripBike } from './bike-hint.tsx';
-import { savedLine } from './saved-line.ts';
 import { lineKey, routeDoneLine, suggestedNights, tripLineOf } from './model.ts';
 import { lazy } from '../lazy.tsx';
 import type { TripServices, TripSnapshot } from './services.ts';
@@ -62,7 +61,7 @@ type StepState = 'done' | 'next' | 'later';
  * Update); otherwise what it will do, its title a button when it can be opened.
  */
 function Step({ name, n, title: heading, state, open, line, change, canOpen, onOpen, say, children, below, beside }: {
-  name: StepName; n: number; title: string; state: StepState; open: boolean; line: string | null; change?: string; canOpen: boolean;
+  name: StepName; n: number; title: string; state: StepState; open: boolean; line: ComponentChildren; change?: string; canOpen: boolean;
   onOpen: () => void; say: Translate; children?: ComponentChildren; below?: ComponentChildren;
   /** The empty trip line, or a folded step's second action after Change. */
   beside?: ComponentChildren;
@@ -82,7 +81,7 @@ function Step({ name, n, title: heading, state, open, line, change, canOpen, onO
           {!open && state === 'done' ? <button type="button" class="trip-step-change" aria-label={`${word}: ${title}`} onClick={onOpen}>{word}</button> : null}
           {open && state === 'done' ? null : beside}
         </div>
-        {open ? children : line ? <p class={state === 'done' ? 'trip-step-line' : 'trip-step-line muted'}>{say(line)}</p> : null}
+        {open ? children : line ? <p class={state === 'done' ? 'trip-step-line' : 'trip-step-line muted'}>{typeof line === 'string' ? say(line) : line}</p> : null}
         {below}
       </div>
     </li>
@@ -174,14 +173,14 @@ export function TripScreen({ services }: { services: TripServices }) {
   const openStep: StepName = chosen && (hasTrip || chosen === 'route' || chosen === 'go') ? chosen : suggested;
   const stateOf = (name: StepName, done: boolean): StepState => (done ? 'done' : name === suggested ? 'next' : 'later');
   const choose = (name: StepName) => () => { focusTo.current = name; setChosen(name); };
-  const line = snap ? tripLineOf(snap.trip, localIsoDate(snap.now, snap.zone)) : null;
+  const line = snap ? tripLineOf(snap.trip, localIsoDate(snap.now, snap.zone), german?.calendar) : null;
   const goLink = <p><a class="btn btn-primary" href="#/ahead">{say(W.appTripOpenAhead)}</a></p>;
   return (
     <div class="trip" aria-busy={!snap || undefined} data-trip-loaded={snap ? 'true' : undefined} data-trip-drop ref={zone}>
       {/* Two panes on a wide screen: the bike, the trip line and the steps; then the route's summary (design §2.2). */}
       <div class="trip-main" lang={german ? 'de' : 'en'}>
         <TripBike bike={bike} trip={snap ? hasTrip : null} />
-        {trip && line ? <p class="trip-line" data-trip-line><strong>{line.name}</strong><span lang="en">{line.when}</span>
+        {trip && line ? <p class="trip-line" data-trip-line><strong>{line.name}</strong><span>{line.when}</span>
           <button type="button" class="trip-step-change" onClick={() => setDetails(++asks)}>{say(W.appTripChangeDate)}</button></p> : null}
         {/* The shell says it already when the browser refuses storage outright; once is enough. */}
         {snap && !snap.available && !degradedSignal.value.includes('storageBlocked') ? <p class="notice" role="status">{W.appStorageBlocked}</p> : null}
@@ -208,7 +207,7 @@ export function TripScreen({ services }: { services: TripServices }) {
           </Step>
           <Step
             name="getready" say={say} n={2} title={W.appTripGetReadyTitle} state={stateOf('getready', readyDone)} open={openStep === 'getready'} canOpen={hasTrip}
-            onOpen={choose('getready')} change={W.appTripUpdateButton} line={runningSignal.value ? W.appTripWorking : readyDone ? savedLine(snap) : W.appTripGetReadyLater}
+            onOpen={choose('getready')} change={W.appTripUpdateButton} line={runningSignal.value ? W.appTripWorking : readyDone ? <GetReady snap={snap} statusOnly locale={german?.saved} /> : W.appTripGetReadyLater}
             below={hasTrip && snap.nothingSaved ? <p class="notice trip-need" data-need>{say(W.appAheadNeedTitle)}</p> : null} beside={readyDone ? <GetReady snap={snap} /> : null}
           >
             {trip ? (

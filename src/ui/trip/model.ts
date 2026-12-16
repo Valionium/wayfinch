@@ -6,6 +6,7 @@ import { planStages, shownAscentM } from '../../core/route/stages.ts';
 import type { Pace } from '../../core/route/stages.ts';
 import type { Route, Trip } from '../../core/types.ts';
 import { shortIsoDay, shortMapDate, showKm, W } from '../../core/wording/en.ts';
+import type { AgeWords, TripCalendar } from '../language.ts';
 
 /** 1214 as "1,214". */
 export const thousands = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -126,20 +127,20 @@ export const suggestedNights = (trip: Trip): number =>
   planStages(trip.route, { flatKph: trip.flatKph, pace: trip.pace ?? 'sporting', nights: 0 }).suggestedNights;
 
 /** "just now", "12 min ago", "2 h ago", "3 days ago": how long since `at`. A time ahead of now reads as now. */
-export function agoText(at: Date, now: Date): string {
+export function agoText(at: Date, now: Date, words: AgeWords = W): string {
   const minutes = Math.floor((now.getTime() - at.getTime()) / 60_000);
-  if (!Number.isFinite(minutes) || minutes < 1) return W.appTripJustNow;
-  if (minutes < 60) return W.routeAgeMin(String(minutes));
-  if (minutes < 48 * 60) return W.routeAgeHours(String(Math.floor(minutes / 60)));
-  return W.routeAgeDays(String(Math.floor(minutes / 1440)));
+  if (!Number.isFinite(minutes) || minutes < 1) return words.appTripJustNow;
+  if (minutes < 60) return words.routeAgeMin(String(minutes));
+  if (minutes < 48 * 60) return words.routeAgeHours(String(Math.floor(minutes / 60)));
+  return words.routeAgeDays(String(Math.floor(minutes / 1440)));
 }
 
 /** The date of the map data: the pack's own source date when it gives one, else its build date, and which it is. */
-export function packDate(build: { builtAt: string; countries: Record<string, string | null> } | null | undefined): { date: string; fromSource: boolean } | null {
+export function packDate(build: { builtAt: string; countries: Record<string, string | null> } | null | undefined, show: typeof shortMapDate = shortMapDate): { date: string; fromSource: boolean } | null {
   if (!build) return null;
   const sources = Object.values(build.countries).filter((d): d is string => typeof d === 'string' && d !== '').sort();
   const newest = sources[sources.length - 1];
-  const shown = shortMapDate(newest ?? build.builtAt);
+  const shown = show(newest ?? build.builtAt);
   return shown === null ? null : { date: shown, fromSource: newest !== undefined };
 }
 
@@ -149,16 +150,16 @@ const daysApart = (from: string, to: string): number => Math.round((Date.parse(`
  * The trip line at the top of Trip (guided Trip design, §2.1): the route's name and where the rider is in time. `today` is the date
  * in the route's start zone; the days are the stored stage plan's.
  */
-export function tripLineOf(trip: Trip | null, today: string): { name: string; when: string | null } {
-  if (!trip) return { name: W.appTripNoTrip, when: null };
+export function tripLineOf(trip: Trip | null, today: string, { words, day }: TripCalendar = { words: W, day: shortIsoDay }): { name: string; when: string | null } {
+  if (!trip) return { name: words.appTripNoTrip, when: null };
   const { departureDate } = trip;
-  if (departureDate === null) return { name: trip.route.name, when: W.appTripLineNoDate };
+  if (departureDate === null) return { name: trip.route.name, when: words.appTripLineNoDate };
   const days = Math.max(1, trip.route.stages.length);
   const apart = daysApart(today, departureDate);
   const lastDay = addDaysIso(departureDate, days - 1);
-  const when = apart >= 0 ? W.appTripLineStarts(shortIsoDay(departureDate) ?? departureDate, apart)
-    : today <= lastDay ? W.appTripLineDay(1 - apart, days)
-      : W.appTripLineEnded(shortIsoDay(lastDay) ?? lastDay);
+  const when = apart >= 0 ? words.appTripLineStarts(day(departureDate) ?? departureDate, apart)
+    : today <= lastDay ? words.appTripLineDay(1 - apart, days)
+      : words.appTripLineEnded(day(lastDay) ?? lastDay);
   return { name: trip.route.name, when };
 }
 

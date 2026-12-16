@@ -6,6 +6,8 @@ import { english, TR } from '../../core/wording/en-trip.ts';
 import { appTripJump, appTripPrepareHelp, TF } from '../../core/wording/en-trip-fields.ts';
 import { askForHomeScreen } from '../install.ts';
 import { InfoHelp } from '../info-help.tsx';
+import { germanTripText } from '../language.ts';
+import type { SavedStatus } from '../language.ts';
 import { focusSection } from '../section-focus.ts';
 import { railSignal } from '../wide/wide.ts';
 import { useGermanTrip } from './gpx-words.ts';
@@ -24,8 +26,10 @@ type Props = { services: TripServices; snap: TripSnapshot; reload: () => Promise
  * The step's body; with the snapshot alone, what goes beside the folded step's Update instead: Before you leave (prep.tsx; the sweep
  * of 15 Nov 2026, finding 1). Through this component, so Trip's code in the first screen names no lazy component more.
  */
-export function GetReady(props: Props | { snap: TripSnapshot }) {
-  return 'services' in props ? <Body {...props} /> : <PrepBeside snap={props.snap} />;
+export function GetReady(props: Props | { snap: TripSnapshot; statusOnly?: true; locale?: SavedStatus }) {
+  if ('services' in props) return <Body {...props} />;
+  if (props.statusOnly) return <>{savedLine(props.snap, props.locale)}</>;
+  return <PrepBeside snap={props.snap} />;
 }
 
 function Body({ services, snap, reload, lead = null, onRun }: Props) {
@@ -56,7 +60,7 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
   const result = showResult ? `${say(TR.appTripPrepSaved)}: ${savedLabels}. `
     + (missingLabels ? `${say(TR.appTripPrepMissing)}: ${missingLabels}. ` : '')
     + say(TR.appTripPrepFindResults) : '';
-  const line = savedLine(snap);
+  const line = savedLine(snap, german ? germanTripText.value?.saved : undefined);
   const ask = askForHomeScreen({ userAgent: services.env.userAgent, maxTouchPoints: services.env.maxTouchPoints, platform: services.env.platform, standalone: services.env.standalone })
     && snap.prepared === null && snap.places === 0;
   const verb = snap.prepared === null && reports === null ? W.appTripGetReadyButton : failed.length > 0 ? W.appTripRetryButton : W.appTripUpdateButton;
@@ -90,7 +94,7 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
         </aside>
       ) : null}
       {progress ? null : <NotSaved failed={failed} say={say} />}
-      {line ? <p class="tool-line" lang="en">{line}</p> : null}
+      {line ? <p class="tool-line">{line}</p> : null}
       <p class="tool-line">{say(W.appTripFlightMode)}</p>
       <button type="button" class="trip-step-change trip-jump" onClick={() => focusSection('.trip-side h2')}>{say(appTripJump)}</button>
       <BeforeYouGo snap={snap} />
