@@ -11,8 +11,6 @@ export const englishGpx = {
   appAbHelp,
   appAbPlan: AB.appAbPlan,
   appAbWhatIsSent: AB.appAbWhatIsSent,
-  appAbChangeFrom: `${TR.appAbChange} ${TR.appAbFrom.toLowerCase()}`,
-  appAbChangeTo: `${TR.appAbChange} ${TR.appAbTo.toLowerCase()}`,
   appAbBuildFailed: 'That route could not be read.',
   closeHelp: W.appAheadClose,
   appTripGpxKomootRegion: 'The start region must be unlocked in Komoot.',
