@@ -6,7 +6,7 @@ import type { ReportTemp, RideOutcome } from '../../core/engines/ride-report.ts'
 import { uncertainty } from '../../core/engines/water-base.ts';
 import { W } from '../../core/wording/en.ts';
 import { YR } from '../../core/wording/en-ride-refuse.ts';
-import { Y } from '../../core/wording/en-you.ts';
+import { overDrinkCaution, Y } from '../../core/wording/en-you.ts';
 import { Card } from '../card.tsx';
 import type { YouServices, YouSnapshot } from './services.ts';
 
@@ -138,7 +138,7 @@ export function LearnCard({ services, snap, reload }: { services: YouServices; s
             {added.ride.hilly === true ? <p data-hilly-kept>{Y.youRideHillyKept}</p> : null}
             <h3>{Y.youRideAdviceTitle}</h3>
             <ul>{added.advice.lines.map((line) => <li key={line}>{line}</li>)}</ul>
-            {added.over ? <p class="notice" data-over-drinking>{W.waterOverDrinkCaution}</p> : null}
+            {added.over ? <p class="notice" data-over-drinking>{overDrinkCaution}</p> : null}
           </div>
         ) : null}
       </div>

@@ -326,6 +326,8 @@ test("[TB-TOOLS-LAZY] the Tools screen (bike line, tyre card) is not among the f
   const figures = measure(on);
   const first = figures.firstFiles.map((f) => text(on, f)).join('\n');
   expect(first.includes('tools-bike')).toBe(false);
+  expect(first.includes('The days update when Wayfinch can load again.')).toBe(false);
+  expect(first.includes('You reported drinking more than you were likely losing.')).toBe(false);
   for (const word of ['Highest point of the trip (m)', 'Measured values (optional)', 'Calculate front and rear pressure']) expect(first).not.toContain(word);
   expect(first.includes('copilot:bikeChoice:v1')).toBe(false);
   const lazy = files(on).filter((f) => f.startsWith('assets/') && f.endsWith('.js') && !figures.firstFiles.includes(f));

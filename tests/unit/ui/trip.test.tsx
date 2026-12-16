@@ -10,7 +10,7 @@ import { planStages } from '../../../src/core/route/stages.ts';
 import { W } from '../../../src/core/wording/en.ts';
 import { AB } from '../../../src/core/wording/en-plan.ts';
 import { appTripProgress, appTripStepPlaces, appTripStepSave, TR } from '../../../src/core/wording/en-trip.ts';
-import { TF } from '../../../src/core/wording/en-trip-fields.ts';
+import { keepFreshLabel, TF } from '../../../src/core/wording/en-trip-fields.ts';
 import { HO } from '../../../src/core/wording/en-handoff.ts';
 import { TK } from '../../../src/core/wording/en-track.ts';
 import type { StepName, StepReport } from '../../../src/data/prepare.ts';
@@ -442,7 +442,7 @@ describe('Settings and Get ready (spec sections 3.3 and 9.4)', () => {
     expect(auto.env.weatherMode).toBe('auto');
     await show(auto);
     await openDetails();
-    expect(text()).toContain(W.weatherKeepFresh);
+    expect(text()).toContain(keepFreshLabel);
     const box = host.querySelector<HTMLInputElement>('input[type=checkbox]')!;
     expect(box.checked).toBe(true);
     await click(box);
@@ -452,7 +452,7 @@ describe('Settings and Get ready (spec sections 3.3 and 9.4)', () => {
     const tap = services({ env: { ...auto.env, weatherMode: 'tap' } });
     await show(tap);
     await openDetails();
-    expect(text()).not.toContain(W.weatherKeepFresh);
+    expect(text()).not.toContain(keepFreshLabel);
   });
 
   test('[TRIP-PREP-RESULT] the steps show their progress, and the result has saved details, Update and an En route shortcut', async () => {

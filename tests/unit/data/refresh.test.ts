@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build as esbuild } from 'esbuild';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { screen } from '../../../src/core/screen/screen.ts';
+import { keepFreshLabel } from '../../../src/core/wording/en-trip-fields.ts';
 import type { ModelRun, ScreenInputs, StoredForecast, Trip, ZoneSpan } from '../../../src/core/types.ts';
 import { W } from '../../../src/core/wording/en.ts';
 import { fillText } from '../../../src/core/wording/template.ts';
@@ -50,7 +51,7 @@ describe('tap only', () => {
   test('[WXR-MODE-ONE-LINE] the mode alone decides whether "Keep trip data fresh when online" is offered', () => {
     expect(keepFreshOffered('tap')).toBe(false);
     expect(keepFreshOffered('auto')).toBe(true);
-    expect(W.weatherKeepFresh).toBe('Keep trip data fresh when online');
+    expect(keepFreshLabel).toBe('Keep trip data fresh when online');
   });
 });
 

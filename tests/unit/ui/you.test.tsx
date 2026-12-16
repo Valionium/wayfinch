@@ -8,8 +8,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import full from '../../../contracts/load-summary/full.json';
 import sample from '../../../contracts/bike-library/sample.json';
 import { W } from '../../../src/core/wording/en.ts';
+import { keepFreshLabel } from '../../../src/core/wording/en-trip-fields.ts';
 import { IR } from '../../../src/core/wording/en-import-refuse.ts';
-import { Y } from '../../../src/core/wording/en-you.ts';
+import { overDrinkCaution, Y } from '../../../src/core/wording/en-you.ts';
 import { clearCopies } from '../../../src/store/changed.ts';
 import { closeDb, openDb } from '../../../src/store/db.ts';
 import { readProfile } from '../../../src/store/profile.ts';
@@ -295,12 +296,12 @@ describe('Water learning (spec sections 3.5 and 6.3)', () => {
     await click(radio('ride-temp', 'cool'));
     await click(button(Y.youRideAdd));
     await until(() => host.querySelector('[data-ride-result]') !== null, 'the result');
-    expect(host.querySelector('[data-over-drinking]')!.textContent).toBe(W.waterOverDrinkCaution);
+    expect(host.querySelector('[data-over-drinking]')!.textContent).toBe(overDrinkCaution);
     await report('6', '1.5');
     await type(field('ride-loss'), '-0.8');
     await click(button(Y.youRideAdd));
     await until(() => host.querySelector('[data-over-drinking]') !== null && text().includes(Y.youLearnRides(2)), 'the gain result');
-    expect(host.querySelector('[data-over-drinking]')!.textContent).toBe(W.waterOverDrinkCaution);
+    expect(host.querySelector('[data-over-drinking]')!.textContent).toBe(overDrinkCaution);
     // A modest report shows no caution.
     await report('6', '1.5');
     await click(button(Y.youRideAdd));
@@ -346,14 +347,14 @@ describe('Settings (spec sections 3.5 and 6.6)', () => {
     const auto = services();
     expect(auto.weatherMode).toBe('auto');
     await show(auto);
-    expect(text()).toContain(W.weatherKeepFresh);
+    expect(text()).toContain(keepFreshLabel);
     const box = host.querySelector<HTMLInputElement>('input[name="keep-fresh"]')!;
     expect(box.checked).toBe(true);
     await click(box);
     await settle(30);
     expect((await readSettings()).keepFresh).toBe(false);
     await show(services({ weatherMode: 'tap' }));
-    expect(text()).not.toContain(W.weatherKeepFresh);
+    expect(text()).not.toContain(keepFreshLabel);
   });
 
   test("[YOU-INSTALL-ANDROID] You's settings say how to install on Android: with Chrome, since other browsers' installed apps may be blocked by Play Protect (owner, 7 Nov 2026)", async () => {
