@@ -6,6 +6,7 @@ import { wallClock } from '../answers/time.ts';
 import { effortProfile, shownAscentM } from '../route/stages.ts';
 import type { Answer, Climb, DayRide, Km, Route, ZoneSpan } from '../types.ts';
 import { showKm, W } from '../wording/en.ts';
+import { fillText } from '../wording/template.ts';
 import { routeZoneAt } from './leaveby.ts';
 import type { Schedule } from './pace.ts';
 import { weekdayOf } from './weather-windows.ts';
@@ -76,7 +77,7 @@ export function climbingAnswer(f: ClimbingFacts, onReadout?: (readout: ClimbingR
   const toStop = String(shownAscentM(between(up, startKm, stopKm)));
   const atEnd = stopKm >= lengthKm;
   const km = showKm(stopKm);
-  const title = atEnd ? W.climbLeftToEnd(toEnd) : W.climbLeft(toStop, km, toEnd);
+  const title = atEnd ? fillText(W.climbLeftToEnd, toEnd) : fillText(W.climbLeft, toStop, km, toEnd);
 
   // The first climb whose top lies ahead; a climb the rider is on still counts.
   const next = f.climbs.filter(validClimb).sort((a, b) => a.startKm - b.startKm).find((c) => c.topKm > startKm);
@@ -87,12 +88,12 @@ export function climbingAnswer(f: ClimbingFacts, onReadout?: (readout: ClimbingR
     const timed = Number.isFinite(arrival.getTime());
     const tz = routeZoneAt(f, next.topKm);
     const later = timed && f.schedule.rideOf(next.topKm).date !== f.ride.date;
-    const top = timed ? [W.climbTop(later ? `${shortDay(arrival, tz)}, ${formatAbout(arrival, tz)}` : formatAbout(arrival, tz))] : [];
+    const top = timed ? [fillText(W.climbTop, later ? `${shortDay(arrival, tz)}, ${formatAbout(arrival, tz)}` : formatAbout(arrival, tz))] : [];
     const start = showKm(next.startKm), length = showKm(next.topKm - next.startKm), gain = String(shownAscentM(next.gainM));
     const average = next.avgGradePct.toFixed(1), steepest = next.steepest500mPct.toFixed(1);
-    const detail = [W.climbNextDetail(length, gain, average, steepest), ...top].join(' · ');
+    const detail = [fillText(W.climbNextDetail, length, gain, average, steepest), ...top].join(' · ');
     nextLabel = { start, length, gain, average, steepest, at: timed ? arrival : null, tz, later };
-    items.push({ label: W.climbNext(start), stamp: timed ? { km: next.topKm, at: arrival } : { km: next.topKm }, status: 'fine' as const, detail });
+    items.push({ label: fillText(W.climbNext, start), stamp: timed ? { km: next.topKm, at: arrival } : { km: next.topKm }, status: 'fine' as const, detail });
   }
   onReadout?.({ atEnd, toStop, stopKm: km, toEnd, next: nextLabel });
   return makeAnswer({

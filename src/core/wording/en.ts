@@ -520,12 +520,11 @@ export const W = {
   climbBasis: "Climbing from the route file's heights",
   climbBasisNoHeights: 'The route file has no complete heights',
   climbCantWorkOut: "Climbing can't be worked out from these settings.",
-  climbLeft: (toStop: string, stopKm: string, toEnd: string): string => `${toStop} m of climbing to km ${stopKm}, ${toEnd} m to the end`,
-  climbLeftToEnd: (toEnd: string): string => `${toEnd} m of climbing to the end`,
-  climbNext: (km: string): string => `Next climb: km ${km}`,
-  climbNextDetail: (length: string, gain: string, avg: string, steep: string): string =>
-    `${length} km · +${gain} m · ${avg}% average · steepest 500 m ${steep}%`,
-  climbTop: (when: string): string => `top ${when}`,
+  climbLeft: '%1 m of climbing to km %2, %3 m to the end',
+  climbLeftToEnd: '%1 m of climbing to the end',
+  climbNext: 'Next climb: km %1',
+  climbNextDetail: '%1 km · +%2 m · %3% average · steepest 500 m %4%',
+  climbTop: 'top %1',
   climbNone: 'No more climbs of 100 m or more ahead',
 
   // ---- Sleep (section 6.8) and call ahead (section 6.13). ----
