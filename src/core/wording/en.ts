@@ -742,10 +742,6 @@ export const W = {
   // TRIP-DETAILS-ALL; the coordinator's ruling on review m-4 of PR 177).
   appTripDetailsLine: (pace: string, kph: string, stay: string, start: string, day?: string, nights?: number | null): string => `${day ? `${day} · ${nights ? `${nights} ${nights === 1 ? 'night' : 'nights'}` : 'day ride'} · ` : ''}${pace} · ${kph} km/h · ${stay} · start ${start}`,
   // Contract 2: the trip to the bag planner (spec section 7.1). The route and the settings you set go; the bag planner asks first.
-  appHandoffButton: 'Pack for this trip',
-  appHandoffNote: 'Uses this route and keeps your bags.',
-  appHandoffFailed: 'Planner unavailable.',
-  appHandoffHelp: 'What will be sent?',
   appHandoffNoRoute: 'Add a route first.',
 
   // Ahead (sub-project 5, group 6): the position, the picker, the strip, the cards' controls, the chips, the share step.
