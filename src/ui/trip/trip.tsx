@@ -7,7 +7,6 @@ import { localIsoDate } from '../../core/answers/time.ts';
 import { shortIsoDay, W } from '../../core/wording/en.ts';
 import { onChanged } from '../../store/changed.ts';
 import { bikeSource } from '../bike/live.ts';
-import { ActionNotice } from '../card.tsx';
 import { DEPARTURE_CHECKLIST_HREF, incomingGpx } from '../nav.ts';
 import { degradedSignal, noteTripFacts } from '../degraded.ts';
 import { installOffer, promptInstall } from '../install.ts';
@@ -28,30 +27,12 @@ const AddRoute = lazy(() => import('./add-route.tsx').then((m) => m.AddRoute));
 // so the guided Trip adds nothing to the first screen (TRIP-GUIDED-FIRST).
 const TripSettings = lazy(() => import('./settings.tsx').then((m) => m.TripSettings));
 // Get ready offline's step body is one more: it opens with its step (its run is shared with Ahead's card, run.tsx).
-const GetReady = lazy(() => import('./getready.tsx').then((m) => m.GetReady));
+const preparation = () => import('./getready.tsx');
+const GetReady = lazy(() => preparation().then((m) => m.GetReady));
+const PlanBags = lazy(() => preparation().then((m) => m.PlanBags), () => null);
 // The route's summary, with its profile and the stops on it, is its own chunk as well.
 const RouteSummary = lazy(() => import('./summary.tsx').then((m) => m.RouteSummary));
 
-/** Contract 2: open the planner with this trip. */
-function PlanBags({ handOff, say }: { handOff: NonNullable<TripServices['handOff']>; say: Translate }) {
-  const [busy, setBusy] = useState(false);
-  const [reason, setReason] = useState<string | null>(null);
-  return (
-    <div data-handoff>
-      <div class="with-info">
-        <button type="button" class="btn btn-primary" disabled={busy} onClick={async () => {
-          setBusy(true);
-          setReason(null);
-          const out = await handOff().catch(() => undefined);
-          setBusy(false);
-          if (!out?.ok) setReason(out?.reason ?? W.appHandoffFailed);
-        }}>{say(busy ? W.appLazyLoading : W.appHandoffButton)}</button>
-        <InfoHelp title={say(W.appHandoffHelp)} closeLabel={say(W.appAheadClose)}><p>{say(W.appHandoffNote)}</p></InfoHelp>
-      </div>
-      {reason ? <p class="notice" role="alert">{say(reason)}<ActionNotice text={say(reason)} error /></p> : null}
-    </div>
-  );
-}
 
 type StepName = 'route' | 'getready' | 'bags' | 'go';
 type StepState = 'done' | 'next' | 'later';
