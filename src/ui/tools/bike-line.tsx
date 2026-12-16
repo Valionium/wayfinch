@@ -6,13 +6,18 @@ import { T } from '../../core/wording/en-tyre.ts';
 import { W } from '../../core/wording/en.ts';
 import { savedBikeIds, toolBike } from '../../tools/tyre/choice.ts';
 import type { TyreServices } from '../../tools/tyre/services.ts';
+import { fillText } from '../language.ts';
+import type { LocalizedWords } from '../language.ts';
 import { choiceVersion, noteBikeChoice } from './bike-choice.ts';
 
 const NONE = 'default';
 
 // `tick` changes when the bikes or the plan were read again, so the line (which reads a signal, and so skips a redraw for equal props) follows.
 // `none`: what shows with no saved bike (wish 17: Tools' typical-bike line, Bike care's "fits better" line); without it, nothing.
-export function BikeLine({ services, none = null }: { services: TyreServices; tick?: number; none?: ComponentChildren }) {
+export function BikeLine({ services, none = null, words }: {
+  services: TyreServices; tick?: number; none?: ComponentChildren; words?: LocalizedWords;
+}) {
+  const say = words?.say ?? fillText;
   // Reading the version here redraws the line when the choice changes in another window or the tyre tool.
   void choiceVersion.value;
   const host = services.host();
@@ -22,12 +27,12 @@ export function BikeLine({ services, none = null }: { services: TyreServices; ti
   const { id } = toolBike(services.storage, host, saved);
   const current = bikes.find((b) => b.id === id);
   return (
-    <p class="bike-line">
+    <p class="bike-line" lang={words?.lang}>
       <label for="tools-bike">
-        <span class="tyre-label">{W.tyreBikeLabel}</span>{' '}
+        <span class="tyre-label">{say(W.tyreBikeLabel)}</span>{' '}
         <select id="tools-bike" value={current ? current.id : NONE} onChange={(e) => { const v = (e.currentTarget as HTMLSelectElement).value; noteBikeChoice(v === NONE ? null : v, services.now(), services.storage); }}>
-          {bikes.map((b) => <option key={b.id} value={b.id}>{b.name}{b.id === host.planBikeId ? W.tyreBikeInPlan : ''}</option>)}
-          <option value={NONE}>{T.tyreBikeWithout}</option>
+          {bikes.map((b) => <option key={b.id} value={b.id}>{b.name}{b.id === host.planBikeId ? say(W.tyreBikeInPlan) : ''}</option>)}
+          <option value={NONE}>{say(T.tyreBikeWithout)}</option>
         </select>
       </label>
     </p>

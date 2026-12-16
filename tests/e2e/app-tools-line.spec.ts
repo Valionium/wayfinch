@@ -1,7 +1,8 @@
 // The bike line at the top of Tools in a real browser (sub-project 11, group 2): a long bike name never widens the page, and the select is
 // a real touch target, at 320 and 360 px, in both themes (the projects give the theme).
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { loadApp, removeBuilds } from './helpers.ts';
+import { goOffline, loadApp, removeBuilds } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
 
 let app: LoadedApp | undefined;
@@ -37,3 +38,52 @@ for (const width of [320, 360]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }
+
+test('[TB-TOOLS-LANGUAGE] German Tools labels and saved values survive a first offline visit on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const at = '2026-10-28T15:00:00Z';
+  const full = JSON.parse(readFileSync(new URL('../../contracts/load-summary/full.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+  await page.addInitScript(({ bikes, summary, saved }) => {
+    localStorage.setItem('copilot:language:v1', 'de');
+    localStorage.setItem('loadcheck:bikeProfiles', JSON.stringify(bikes));
+    localStorage.setItem('loadcheck:bikeProfile', JSON.stringify(bikes[0]));
+    localStorage.setItem('loadcheck:summary:v1', JSON.stringify(summary));
+    localStorage.setItem('copilot:tyre:v1', JSON.stringify(saved));
+  }, {
+    bikes: BIKES,
+    summary: { ...full, at, planUpdatedAt: at, bikeId: BIKES[0]!.id },
+    saved: { v: 1, updatedAt: at, entries: { bike_a: { details: {}, last: { at, frontBar: 2.15, rearBar: 2.4, bike: 'Mein Reiserad' } } } },
+  });
+  app = await loadApp(page, { launch: true });
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise<void>((resolve) => navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true }));
+    }
+  });
+  await goOffline(page);
+  await page.getByRole('link', { name: 'Werkzeuge' }).click();
+  for (const [name, href] of [
+    ['Gepäckplaner', '/tools/bags/'], ['Taschenberatung', '/tools/bags/#gear-advisor&back=tools'],
+    ['Reifendruck', '#/tools/tyre'], ['Fahrradpflege', '#/tools/care'],
+    ['Fahrradtyp finden', '#/tools?finder'], ['Fahrradteile erklärt', '#/tools?learn'],
+  ] as const) {
+    const link = page.getByRole('link', { name: name + ' öffnen', exact: true });
+    await expect(link).toHaveAttribute('href', href);
+    await expect(link.locator('xpath=ancestor::section[1]')).toHaveAttribute('lang', 'de');
+  }
+  await expect(page.getByText('3 Taschen, 2 Flaschen · 10,2 kg')).toBeVisible();
+  await expect(page.getByText(/Gespeichert am 28\./)).toBeVisible();
+  await expect(page.getByText('vorn 2,15 · hinten 2,4 bar')).toBeVisible();
+  await expect(page.getByText('Für Mein Reiserad')).toBeVisible();
+  const select = page.getByRole('combobox', { name: 'Fahrrad' });
+  await expect(select).toHaveValue('bike_a');
+  await expect(select.locator('option[value="bike_a"]')).toHaveText(LONG.slice(0, 100) + ' (im Packplan)');
+  await select.selectOption('default');
+  await expect(page.getByText('Kein Fahrrad ausgewählt. Der Gepäckplaner verwendet ein Standardrad.')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole('link', { name: 'Fahrradteile erklärt öffnen' }).click();
+  await expect(page).toHaveURL(/#\/tools\?learn$/);
+  await page.goBack();
+  await expect(page.getByRole('link', { name: 'Fahrradteile erklärt öffnen' })).toBeFocused();
+});
