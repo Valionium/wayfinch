@@ -16,7 +16,8 @@ import { savePrepared } from '../../../src/store/prepared.ts';
 import { readTrip } from '../../../src/store/trip.ts';
 import { refreshBikeSource } from '../../../src/ui/bike/live.ts';
 import { installOffer } from '../../../src/ui/install.ts';
-import { summaryOf } from '../../../src/ui/trip/summary-model.ts';
+import { TRIP_SUMMARY_WORDS } from '../../../src/core/wording/en-trip-summary.ts';
+import { summaryOf } from '../../../src/ui/trip/model.ts';
 import { browserTripServices } from '../../../src/ui/trip/services.ts';
 import type { TripServices } from '../../../src/ui/trip/services.ts';
 import { TripScreen } from '../../../src/ui/trip/trip.tsx';
@@ -170,7 +171,7 @@ describe('Trip\'s words say what they mean (sweep #6, #7, #10)', () => {
     expect(W.appTripDetailsLine('Sporting', '25', 'Camping', '08:30')).toBe('Sporting · 25 km/h · Camping · start 08:30');
     await withRoute();
     const trip = (await readTrip())!;
-    const s = summaryOf(trip, { day1LeaveBy: 'about 13:45' });
+    const s = summaryOf(trip, { words: TRIP_SUMMARY_WORDS, day1LeaveBy: 'about 13:45' });
     expect(s.climbing).toMatch(/^[\d,]+ m up$/);
     expect(host.querySelector('[data-summary]')!.textContent).not.toMatch(/m climbing/);
   });

@@ -29,8 +29,7 @@ import type { Translate } from '../language.ts';
 import { lazy } from '../lazy.tsx';
 import { OsmCredit } from './credit.tsx';
 import { useGermanTrip } from './gpx-words.ts';
-import { PROFILE_BOX, packDate, profileY } from './model.ts';
-import { summaryOf } from './summary-model.ts';
+import { PROFILE_BOX, packDate, profileY, summaryOf } from './model.ts';
 import { TRIP_SUMMARY_WORDS } from '../../core/wording/en-trip-summary.ts';
 import { runningSignal } from './run-state.ts';
 import type { TripServices, TripSnapshot } from './services.ts';
@@ -289,7 +288,7 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
     return () => { alive = false; };
   }, [key, beds]);
   if (!trip) return null;
-  const s = summaryOf(trip, { day1LeaveBy: snap.day1LeaveBy, km, say, lang: german ? 'de' : 'en' });
+  const s = summaryOf(trip, { day1LeaveBy: snap.day1LeaveBy, km, say, lang: german ? 'de' : 'en', words: TRIP_SUMMARY_WORDS });
   const missingHeights = trip.route.ascentM === null;
   return (
     <Card title={say(TF.appTripSummaryTitle)} lang={german ? 'de' : undefined}>
