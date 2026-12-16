@@ -57,6 +57,13 @@ type Shown = 'own' | LearnKind;
 type Mode = 'explore' | 'build' | 'works';
 const MODES: readonly Mode[] = ['explore', 'build', 'works'];
 const MODE_NAMES: Readonly<Record<Mode, string>> = { explore: LN.explore, build: LN.build, works: LN.works };
+const PART_LESSON: Partial<Record<LearnId, WorkTopic>> = {
+  'bottom-bracket': 'cranks', pedal: 'cranks', crank: 'cranks', motor: 'cranks',
+  chain: 'chain', belt: 'chain', chainring: 'chain',
+  cassette: 'gears', derailleur: 'gears', 'front-derailleur': 'gears', 'hub-gears': 'gears', shifter: 'gears', 'gear-cable': 'gears',
+  'brake-lever': 'brakes', 'brake-cable': 'brakes', caliper: 'brakes', disc: 'brakes', pads: 'brakes', 'rim-brake': 'brakes',
+  tyre: 'pressure', rim: 'pressure', tube: 'pressure', valve: 'pressure', 'tubeless-valve': 'pressure',
+};
 
 // How it works (design of 14 Nov 2026, "How a bike works"): its topics and words are a chunk of their own, loaded on the first press.
 type WorksChunk = typeof import('./works.tsx');
@@ -165,6 +172,7 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
 
   const parts = partsOf(bike);
   const [picked, setPicked] = useState<LearnId | null>(null);
+  const [lessonPart, setLessonPart] = useState<LearnId | null>(null);
   const now = picked && parts.includes(picked) ? picked : null;
   const [said, setSaid] = useState('');
   const figure = useRef<HTMLDivElement>(null);
@@ -273,6 +281,24 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
     refocus.current = true;
   };
   const onTopic = (t: WorkTopic): void => { setTopic(t); setWat(0); setPicked(null); if (wk) setSaid(wk.sayStep(bike, t, 0, wording)); };
+  const openPartLesson = (part: LearnId, topic: WorkTopic): void => {
+    setLessonPart(part);
+    onTopic(topic);
+    setMode('works');
+    modes.current?.querySelector<HTMLButtonElement>('[data-mode="works"]')?.focus();
+  };
+  const backToPart = (part: LearnId): void => {
+    setLessonPart(null);
+    setMode('explore');
+    if (parts.includes(part)) {
+      toName.current = true;
+      pick(part);
+    } else {
+      setPicked(null);
+      modes.current?.querySelector<HTMLButtonElement>('[data-mode="explore"]')?.focus();
+    }
+  };
+  const matchingLesson = mode === 'explore' && now ? PART_LESSON[now] : undefined;
   // Another bike shown: the step is said again, with or without its line for a part this bike lacks (review of PR 157, M3).
   const shownKind = useRef(kind);
   useEffect(() => {
@@ -320,11 +346,13 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
       ) : null}
       <div class="bl-modes" role="group" aria-label={say(LN.modes)} ref={modes}>
         {MODES.map((m) => (
-          <button key={m} type="button" class="btn bl-mode" aria-pressed={mode === m} onClick={() => { setMode(m); setPicked(null); }}>{say(MODE_NAMES[m])}</button>
+          <button key={m} type="button" class="btn bl-mode" data-mode={m} aria-pressed={mode === m}
+            onClick={() => { setMode(m); setPicked(null); if (m !== 'works') setLessonPart(null); }}>{say(MODE_NAMES[m])}</button>
         ))}
       </div>
       <div class="bl-main" onKeyDown={(e) => onKey(e as unknown as KeyboardEvent)}>
         <div class="bl-left" ref={figure}>
+          {works && lessonPart ? <p><button type="button" class="btn" onClick={() => backToPart(lessonPart)}>{say(LN.backPart)}</button></p> : null}
           {works && wk ? <wk.TopicPick topic={topic} onTopic={onTopic} say={say} /> : null}
           {/* A zoom of its own in each mode: one made in Explore never crops a Build-up step (sweep 2 of 15 Nov 2026, #7). */}
           <LearnDrawing key={`${kind} ${mode}`} bike={bike} art={art} picked={now}
@@ -340,6 +368,7 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
                 <p class="notice" role="status">{say(LN.unavailable)} <button type="button" class="btn" onClick={() => { nameEl.current?.focus(); setRetry(retry + 1); }}>{say(LN.worksRetry)}</button></p>
               ) : null}
               {tag ? <p class="muted bl-tag">{say('Only on bikes with %1.', say(tagWords(tag)))}</p> : null}
+              {matchingLesson ? <p><button type="button" class="btn" onClick={() => openPartLesson(now, matchingLesson)}>{say(LN.partLesson)}</button></p> : null}
               {connected.length ? <h4 class="bl-connects">{say(LN.connects)}</h4> : null}
               <ul class="bl-links">
                 {connected.map((l) => (
