@@ -194,9 +194,12 @@ export function weatherStatus(f: WeatherFacts, windows: RainWindow[]): { status:
 // ---- wording -------------------------------------------------------------------------------------------------------
 
 /** A fetch time: its clock time today, with its day on any other day, so that yesterday's 07:10 can't read as this morning's. */
-export function fetchedLabel(fetched: Date, now: Date, tz: string): string {
-  const sameDay = validDate(now) && localIsoDate(fetched, tz) === localIsoDate(now, tz);
-  return sameDay ? formatHm(fetched, tz) : W.timeDayAt(shortDay(fetched, tz), formatHm(fetched, tz));
+export function fetchedLabel(fetched: Date, now: Date, tz: string, render?: (iso: string | null, time: string) => string): string {
+  const day = localIsoDate(fetched, tz);
+  const sameDay = validDate(now) && day === localIsoDate(now, tz);
+  const time = formatHm(fetched, tz);
+  if (render) return render(sameDay ? null : day, time);
+  return sameDay ? time : W.timeDayAt(shortDay(fetched, tz), time);
 }
 
 const shortDay = (t: Date, tz: string): string => {

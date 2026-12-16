@@ -3,6 +3,7 @@
 // real actions, and a test can hand in its own.
 import type { BikeRecord } from '../../core/bike/normalise.ts';
 import type { EmergencyCard } from '../../core/engines/emergency.ts';
+import type { WeatherRefreshWords } from '../../core/wording/weather-refresh.ts';
 import type { Km } from '../../core/types.ts';
 import type { Screen } from '../../core/screen/screen.ts';
 import type { Prepare } from '../trip/run.tsx';
@@ -67,7 +68,7 @@ export type AheadActions = {
   /** One of the two kilometres a position near two passes was asked about. */
   choosePass(km: Km): Promise<boolean>;
   confirmWater(litres: number): Promise<string | null>;
-  updateWeather(): Promise<void>;
+  updateWeather(words?: WeatherRefreshWords): Promise<void>;
   /** `date` is the riding date of the ride that ends: the screen's own `ride.date`. */
   planTomorrow(date: string): Promise<void>;
   backToToday(): Promise<void>;

@@ -686,6 +686,27 @@ test('[AH-MANUAL] denied location explains the German picker, which opens for th
   await expect(manual).toHaveAttribute('aria-expanded', 'false');
 });
 
+test('[WXR-UPDATE-LANGUAGE] prevents an offline weather request and explains the outcome in German', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page);
+  await preparedTrip(page, 'heidelberg-strasbourg', { places: true });
+  await page.goto(`${app.origin}/#/ahead`);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const weather = page.locator('#card-weather');
+  await weather.getByRole('heading', { level: 2 }).getByRole('button').click();
+  const update = weather.getByRole('button', { name: 'Wetter aktualisieren' });
+  const network = sent(page);
+  await update.click();
+  const status = weather.locator('.ah-weather-update [role="status"]');
+  await expect(status).toHaveAttribute('lang', 'de');
+  await expect(status).toHaveText('Keine Internetverbindung. Keine Wettervorhersage gespeichert.');
+  expect(network.filter((request) => !request.includes(app!.origin))).toEqual([]);
+});
+
 test('[AH-RIDE-DETAILS] German shortcuts and ride topics stay usable offline in a narrow view', async ({ page }) => {
   test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
   await page.setViewportSize({ width: 360, height: 640 });

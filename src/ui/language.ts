@@ -1,5 +1,6 @@
 import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
+import type { WeatherRefreshWords } from '../core/wording/weather-refresh.ts';
 import type { W, shortMapDate } from '../core/wording/en.ts';
 import type { Translate } from '../core/wording/template.ts';
 
@@ -23,6 +24,7 @@ export type SavedStatus = {
 type GermanTripText = {
   say: Translate;
   tyre: Translate;
+  weatherRefresh: WeatherRefreshWords;
   calendar: TripCalendar;
   saved: SavedStatus;
   details: (pace: string, speed: number, stay: string, start: string, date: string | null | undefined, nights: number | null) => string;

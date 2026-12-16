@@ -127,6 +127,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   };
   const topic = (name: CardName) => (
     <TopicCard key={name} name={name} copy={copy} open={open.has(name)} onToggle={() => toggle(name)}
+      weatherWords={german?.weatherRefresh}
       later={v.beforeReady && AFTER_READY.has(name)} v={v} actions={dayActions} onShelter={() => openChip('shelter')} />
   );
 

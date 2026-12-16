@@ -3,6 +3,7 @@
 // are the controls the items name: Plan tomorrow and Back to today, "Raining anyway? Shelter", Update weather, the water question.
 import type { CardName } from '../../core/screen/screen.ts';
 import { W } from '../../core/wording/en.ts';
+import type { WeatherRefreshWords } from '../../core/wording/weather-refresh.ts';
 import { ListMore } from '../card.tsx';
 import { StatusBadge } from '../status.tsx';
 import type { LocalizedWords } from '../language.ts';
@@ -36,8 +37,8 @@ function ItemControl({ name, label, v, actions, onShelter, copy: { say, lang } }
   return null;
 }
 
-export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, copy }: CardContext & {
-  name: CardName; open: boolean; onToggle: () => void; later: boolean;
+export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, copy, weatherWords }: CardContext & {
+  name: CardName; open: boolean; onToggle: () => void; later: boolean; weatherWords?: WeatherRefreshWords;
 }) {
   const { say, lang } = copy;
   if (later) return <LaterCard name={name} copy={copy} />;
@@ -86,8 +87,8 @@ export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, 
             {name === 'water' ? <WaterQuestion stillAboutL={v.stillAboutL} actions={actions} /> : null}
             {name === 'weather' ? (
               <div class="ah-weather-update">
-                <button type="button" class="btn" lang={lang} onClick={() => void actions.updateWeather()} aria-busy={v.weatherBusy ? 'true' : undefined}>{say(W.appAheadUpdateWeather)}</button>
-                <p role="status">{v.weatherBusy ? <span lang={lang}>{say(W.appAheadUpdatingWeather)}</span> : v.weatherSay ?? ''}</p>
+                <button type="button" class="btn" lang={lang} onClick={() => void actions.updateWeather(weatherWords)} aria-busy={v.weatherBusy ? 'true' : undefined}>{say(W.appAheadUpdateWeather)}</button>
+                <p role="status" lang={lang}>{v.weatherBusy ? say(W.appAheadUpdatingWeather) : v.weatherSay ?? ''}</p>
               </div>
             ) : null}
             <Basis lines={answer.basis} />
