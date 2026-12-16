@@ -378,3 +378,44 @@ test('[BL-LANGUAGE] German Tools opens the drawing, part search and build steps 
   await expect(page.locator('.bl-bike .bk-fork').first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('[BL-WHEEL-MOTION] the existing front spokes follow scrolling and stay still with reduced motion', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  app = await loadApp(page, { launch: true, path: '/#/tools?learn' });
+  await expand(page);
+  await page.evaluate(() => document.fonts.ready);
+  const spokes = page.locator('.bl-bike .bl-roll');
+  await expect(spokes).toHaveCount(1);
+  const supports = await page.evaluate(() => CSS.supports('animation-timeline', 'scroll(root block)'));
+  if (!supports) {
+    await expect(spokes).toHaveCSS('transform', 'none');
+    return;
+  }
+  const position = await spokes.evaluate((el) => {
+    const tyre = el.parentElement!.querySelectorAll('circle.bk-tyre');
+    const front = tyre[tyre.length - 1]!;
+    return {
+      origin: getComputedStyle(el).transformOrigin.split(' ').map(Number.parseFloat),
+      centre: [Number(front.getAttribute('cx')), Number(front.getAttribute('cy'))],
+    };
+  });
+  expect(position.origin[0]).toBeCloseTo(position.centre[0]!, 1);
+  expect(position.origin[1]).toBeCloseTo(position.centre[1]!, 1);
+  const matrix = () => spokes.evaluate((el) => getComputedStyle(el).transform);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(spokes).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+  const down = () => page.evaluate(() => window.scrollTo(0, 120));
+  await down();
+  await expect.poll(matrix).not.toBe('matrix(1, 0, 0, 1, 0, 0)');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(spokes).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await down();
+  await expect(spokes).toHaveCSS('transform', 'none');
+  await page.locator('.bl-bike .bk-saddle').first().click({ force: true });
+  await expect(page.locator('.bl-name')).toHaveText('Saddle');
+  await expect(spokes).toHaveCount(0);
+});

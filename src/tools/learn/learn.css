@@ -81,6 +81,15 @@
   .bl-layer { animation: learn-mark 170ms ease-out; }
   @keyframes learn-mark { from { opacity: .3; } }
 }
+@supports (animation-timeline: scroll(root block)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .bl-bike .bl-roll {
+      animation: learn-roll 1ms linear both;
+      animation-timeline: scroll(root block);
+    }
+    @keyframes learn-roll { to { transform: rotate(1turn); } }
+  }
+}
 @media (forced-colors: active) {
   .bl-hot, .bl-leader, .bl-arrow line { stroke: Highlight; }
   .bl-hot-fill, .bl-dot, .bl-arrow polygon, .bl-label text { fill: CanvasText; }

@@ -324,7 +324,7 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
           <LearnDrawing key={`${kind} ${mode}`} bike={bike} art={art} picked={now}
             marked={now ? [now] : build ? inStep : wMarked}
             labelled={labelled} labelsOn={labels[mode]} onLabels={() => setLabels({ ...labels, [mode]: !labels[mode] })}
-            onPick={(id) => pick(id)} upto={build ? step : 'ebike'} lang={lang} say={say}
+            onPick={(id) => pick(id)} upto={build ? step : 'ebike'} lang={lang} say={say} roll={mode === 'explore'}
             name={build ? `${name}. ${buildHeading(say, i + 1, steps.length, step)}` : works && wk ? `${name}. ${wk.worksHeading(topic, wi, say)}` : name} />
           {now ? (
             <section class="bl-entry" aria-labelledby="bl-part-name">
