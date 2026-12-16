@@ -617,6 +617,41 @@ for (const [name, range, what] of [['wider than the icon', [100, 137], 'Cover'],
 
 // Review of PR 73, M3: Ahead's own Prepare this route button is wired to Trip's very prepare, not a stand-in: on the fixture route
 // with nothing saved it saves the places, and the cards that waited for them answer.
+test('[AH-EMPTY] [AH-BEFORE-READY] German route invitation, offline help and retry work on a small phone', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/#/ahead' });
+  const empty = page.locator('[data-empty]');
+  const add = empty.getByRole('link', { name: 'Strecke in „Tour“ hinzufügen', exact: true });
+  await expect(empty).toHaveAttribute('lang', 'de');
+  await expect(add).toBeInViewport();
+  await empty.getByRole('button', { name: 'Was zeigt „Unterwegs“?' }).click();
+  const help = empty.getByRole('dialog');
+  await expect(help).toContainText('Finde Wasser, Verpflegung und Schlafplätze.');
+  await help.getByRole('button', { name: 'Schließen' }).click();
+  await add.click();
+  await expect(page.getByRole('heading', { name: 'Tour', level: 1 })).toBeVisible();
+
+  await preparedTrip(page, 'heidelberg-strasbourg');
+  await servePack(page, 'heidelberg-strasbourg');
+  await page.route('https://api.open-meteo.com/**', (route) => route.abort());
+  await page.goto(`${app.origin}/#/ahead`);
+  const ready = page.locator('[data-need-ready]');
+  await expect(ready).toHaveAttribute('lang', 'de');
+  await expect(ready.getByRole('heading', { name: '„Unterwegs“ ohne Netz nutzen' })).toBeVisible();
+  await ready.getByRole('button', { name: 'Was wird für die Offline-Nutzung gespeichert?' }).click();
+  await expect(ready.getByRole('dialog')).toContainText('Bis dahin verwendet „Unterwegs“ nur deine Streckendaten.');
+  await ready.getByRole('button', { name: 'Schließen' }).click();
+  await ready.getByRole('button', { name: 'Strecke für offline vorbereiten', exact: true }).click();
+  await expect(ready.getByRole('progressbar')).toBeVisible();
+  await expect(ready.getByText(/^Schritt \d+ von 6:/)).toBeVisible();
+  await expect(ready.getByRole('heading', { name: 'Nicht gespeichert' })).toBeVisible({ timeout: 120_000 });
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(ready.getByRole('button', { name: 'Erneut versuchen', exact: true })).toBeVisible();
+});
+
 test('[AH-BEFORE-READY] on the real site, Ahead’s Prepare this route saves the places and the waiting cards answer', async ({ page }) => {
   app = await loadApp(page);
   const later = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
