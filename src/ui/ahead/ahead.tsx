@@ -132,8 +132,10 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   const translatedTitle = (name: CardName): string | undefined => {
     if (!german) return undefined;
     if (name === 'weather' && german.weatherHeadline) return v.weatherHeadline(german.weatherHeadline);
+    const number = (value: string): string => value.replace('.', ',');
+    if (name === 'daylight') return v.daylightHeadline?.(say, number);
     if (name === 'water') return v.waterHeadline({
-      say, number: (value) => value.replace('.', ','), date: (iso) => german.saved.forecastDay(iso, false),
+      say, number, date: (iso) => german.saved.forecastDay(iso, false),
     });
     return undefined;
   };

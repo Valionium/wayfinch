@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { daylightAnswer } from '../../../../src/core/engines/daylight-card.ts';
+import { daylightAnswer, type DaylightHeadline } from '../../../../src/core/engines/daylight-card.ts';
+import { fillText, type Translate } from '../../../../src/core/wording/template.ts';
+import german from '../../../../public/locales/de-gpx.json';
 import { leaveBy, stopStamp } from '../../../../src/core/engines/leaveby.ts';
 import type { Answer } from '../../../../src/core/types.ts';
 import { bakery, flatRoute, pos, supermarket, tap, testTrip } from '../../../fixtures/build.ts';
@@ -283,6 +285,22 @@ describe('by phase', () => {
     const dark = daylightAnswer(leaveFacts(riding('17:00', 105)));
     expect(dark.status).toBe('warning');
     expect(dark.title).toContain('dark from 19:17');
+  });
+
+  test('[AH-DAYLIGHT-ARRIVAL-DE] the German title keeps the same arrival time, sunset and warning thresholds', () => {
+    const overview: Record<string, string> = german.overview;
+    const say: Translate = (text, ...values) => fillText(overview[text] ?? text, ...values);
+    const examples = [
+      ['12:00', 'fine', 'Bei km 150 etwa 14:30 Uhr · vor Sonnenuntergang (18:42 Uhr)'],
+      ['16:10', 'action', 'Bei km 150 etwa 18:40 Uhr · ab 18:42 Uhr mit Licht fahren'],
+      ['17:00', 'warning', 'Bei km 150 etwa 19:30 Uhr · dunkel ab 19:17 Uhr'],
+    ] as const;
+    for (const [when, status, title] of examples) {
+      const headlines: DaylightHeadline[] = [];
+      const answer = daylightAnswer(leaveFacts(riding(when, 105)), (headline) => headlines.push(headline));
+      expect(answer.status).toBe(status);
+      expect(headlines[0]?.(say, (km) => km.replace('.', ','))).toBe(title);
+    }
   });
 
   test('[LB-SINGLE-DAY-RIDE] after the ride: "Tomorrow: leave by about 14:05 · your usual start 08:30", with Back to today', () => {

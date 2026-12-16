@@ -8,7 +8,7 @@ import { compareFinal, formatAbout, formatHm, makeAnswer } from '../answers/inde
 import { formatNearestHm } from '../answers/time.ts';
 import { climbingAnswer, type ClimbingReadout } from '../engines/climbing.ts';
 import type { StopFacts } from '../engines/covers.ts';
-import { daylightAnswer } from '../engines/daylight-card.ts';
+import { daylightAnswer, type DaylightHeadline } from '../engines/daylight-card.ts';
 import { emergencyCard, type EmergencyCard } from '../engines/emergency.ts';
 import { foodAnswer } from '../engines/food.ts';
 import { helpChip, type HelpKind } from '../engines/help.ts';
@@ -304,6 +304,7 @@ const describe = (e: unknown): string => {
 export type ScreenParts = {
   shareIn: (words: ProgressWording) => { text: string | null; mapText: string | null };
   weatherHeadline: WeatherHeadline;
+  daylightHeadline: DaylightHeadline | null;
   waterHeadline: WaterHeadline;
   climbReadout: ClimbingReadout | null;
   schedule: Schedule; position: Position | null; readout: PositionReadout | null; forecast: StoredForecast | null; stop: StopFacts; water: WaterFacts; leave: LeaveFacts; weather: WeatherFacts; food: StopFacts & Pick<ScreenInputs, 'holidays'>;
@@ -350,13 +351,14 @@ export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string
   let climbReadout: ClimbingReadout | null = null;
   let waterHeadline: WaterHeadline = ({ say }) => say(W.waterCantWorkOut);
   let weatherHeadline: WeatherHeadline = (words) => words.weatherCantWorkOut;
+  let daylightHeadline: DaylightHeadline | null = null;
   const cards: Record<CardName, Answer> = {
     water: part('water', () => waterAnswer(water, (heading) => { waterHeadline = heading; }), () => fallbackAnswer('water', W.waterCantWorkOut)),
     food: part('food', () => {
       if (!ideas) throw new Error('no stop ideas');
       return foodAnswer(food, ideas);
     }, () => fallbackAnswer('food', W.stopCantWorkOut)),
-    daylight: part('daylight', () => daylightAnswer(leave), () => fallbackAnswer('daylight', W.daylightCantWorkOut)),
+    daylight: part('daylight', () => daylightAnswer(leave, (title) => { daylightHeadline = title; }), () => fallbackAnswer('daylight', W.daylightCantWorkOut)),
     weather: part('weather', () => weatherAnswer(weather, windows, plans, wg, (heading) => { weatherHeadline = heading; }), () => fallbackAnswer('weather', W.weatherCantWorkOut)),
     climbing: part('climbing', () => climbingAnswer({ route: trip.route, ride, schedule, climbs: trip.route.climbs, routeZones },
       (readout) => { climbReadout = readout; }), () => fallbackAnswer('climbing', W.climbCantWorkOut)),
@@ -392,7 +394,7 @@ export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string
     stamps: stampsOf(i, ride, cards, chips),
   };
   const shareIn: ScreenParts['shareIn'] = (words) => ({ text: share(false, words), mapText: share(true, words) });
-  return { screen, faults, parts: { schedule, position, readout, shareIn, weatherHeadline, waterHeadline, climbReadout, forecast, stop, water, leave, weather, food, windows, plans, lb, wg, targets, ideas } };
+  return { screen, faults, parts: { schedule, position, readout, shareIn, weatherHeadline, daylightHeadline, waterHeadline, climbReadout, forecast, stop, water, leave, weather, food, windows, plans, lb, wg, targets, ideas } };
 }
 
 export const screen = (inputs: ScreenInputs): Screen => buildScreen(inputs).screen;

@@ -2,6 +2,7 @@
 // and one actions object. The components import neither the store nor the network: `src/ui/shell-actions.ts` holds the only
 // real actions, and a test can hand in its own.
 import type { BikeRecord } from '../../core/bike/normalise.ts';
+import type { DaylightHeadline } from '../../core/engines/daylight-card.ts';
 import type { EmergencyCard } from '../../core/engines/emergency.ts';
 import type { ClimbingReadout } from '../../core/engines/climbing.ts';
 import type { WaterHeadline } from '../../core/engines/water.ts';
@@ -24,6 +25,7 @@ export type Town = { name: string; km: Km };
 export type AheadTrip = {
   kind: 'trip';
   screen: Screen;
+  daylightHeadline?: DaylightHeadline | null;
   /** The answers always show, with or without a position: no position is needed to see the route (AH-FROM-START). */
   answers: true;
   /** A position is kept and shown: until then the bike on the strip shows as not confirmed (AH-FROM-START). */
