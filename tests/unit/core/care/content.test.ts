@@ -4,6 +4,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
+import { care as germanCare } from '../../../../public/locales/de-gpx.json';
+import { linkSegments, STEP_PARTS } from '../../../../src/core/parts/links.ts';
 import { SOURCES } from '../../../../src/core/care/sources.ts';
 import type { CareKey, CareValue } from '../../../../src/core/care/types.ts';
 import { careDetails, fitted, softTag } from '../../../../src/core/care/fit.ts';
@@ -21,6 +23,22 @@ const VALUES: { [K in CareKey]: readonly CareValue[K][] } = {
 };
 const ROAD_IDS = ROAD_CARDS.map((c) => c.id);
 const filled = (s: unknown): boolean => typeof s === 'string' && s.trim().length > 0 && s.trim() === s;
+
+test('[BC-ROUTINE-DE] ride-day, wet-weather and weekly steps have German wording and their original part links', () => {
+  const words: Readonly<Record<string, string>> = germanCare;
+  const tasks = CARE_TASKS.filter((task) => task.section === 'ride' || task.section === 'wet' || task.section === 'week' || task.alsoWet);
+  expect(tasks).toHaveLength(19);
+  const partsIn = (text: string, links: Parameters<typeof linkSegments>[1]) =>
+    linkSegments(text, links).flatMap((piece) => typeof piece === 'string' ? [] : [piece.part]).sort();
+  for (const task of tasks) {
+    for (const [at, text] of task.steps.entries()) {
+      const links = STEP_PARTS[task.id]?.[at] ?? [];
+      const localized = links.map(([term, part]) => [words['care part:' + term.toLowerCase()] ?? term, part] as const);
+      expect(filled(words[text]), `${task.id}: ${text}`).toBe(true);
+      expect(partsIn(words[text]!, localized), text).toEqual(partsIn(text, links));
+    }
+  }
+});
 
 test('[BC-CONTENT] every task has every field of design 3.2 filled; 3 to 6 steps; minutes low <= high; ids unique; parts and sections valid', () => {
   // the draft's 48, and the hydraulic rim brake's spongy lever and the electronic gears' adjusting (the owner's ruling of 14 November 2026)
