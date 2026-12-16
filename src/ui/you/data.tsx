@@ -120,7 +120,7 @@ function ExportImport({ services, reload }: { services: YouServices; reload: () 
 function DeleteAll({ services, reload }: { services: YouServices; reload: () => Promise<void> }) {
   const [asking, setAsking] = useState(false);
   const [alsoBags, setAlsoBags] = useState(false);
-  const [state, setState] = useState<'idle' | 'deleted' | 'failed'>('idle');
+  const [state, setState] = useState<'idle' | 'deleted' | 'pending' | 'failed'>('idle');
   const [busy, setBusy] = useState(false);
   // The question takes the focus as it opens; closed, the button that opened it has it back (sweep 14 Nov, 49).
   const opener = useRef<HTMLButtonElement>(null);
@@ -139,7 +139,7 @@ function DeleteAll({ services, reload }: { services: YouServices; reload: () => 
     setBusy(false);
     setAsking(false);
     setAlsoBags(false);
-    setState(result.ok ? (services.pendingBagDelete() ? 'idle' : 'deleted') : 'failed');
+    setState(result.ok ? (services.pendingBagDelete() ? 'pending' : 'deleted') : 'failed');
     await reload();
   };
   return (
@@ -159,8 +159,9 @@ function DeleteAll({ services, reload }: { services: YouServices; reload: () => 
           </div>
         </div>
       )}
-      {state === 'deleted' ? <p role="status">{Y.youDeleted}</p> : null}
-      {state === 'failed' ? <p class="field-problem" role="alert">{Y.youDeleteFailed}</p> : null}
+      {state === 'deleted' ? <p role="status">{Y.youDeleted}<ActionNotice text={Y.youDeleted} /></p> : null}
+      {state === 'pending' ? <ActionNotice text={Y.youBagsPending} /> : null}
+      {state === 'failed' ? <p class="field-problem" role="alert">{Y.youDeleteFailed}<ActionNotice text={Y.youDeleteFailed} error /></p> : null}
     </div>
   );
 }
@@ -173,7 +174,7 @@ export function DataCard({ services, reload }: { services: YouServices; reload: 
       <DeleteAll services={services} reload={reload} />
       {pending ? (
         <div class="notice" data-bags-pending>
-          <p>{Y.youBagsPending}</p>
+          <p role="status">{Y.youBagsPending}</p>
           <a class="btn" href={bagDeleteHref(pending.id)}>{Y.youOpenBags}</a>
         </div>
       ) : null}

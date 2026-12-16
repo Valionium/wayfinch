@@ -496,6 +496,9 @@ describe('Delete (spec section 3.5, Contract 3)', () => {
     await click(button(Y.youDelete));
     await click(button(Y.youDeleteConfirm));
     await until(() => text().includes(Y.youDeleted), 'the deletion');
+    const notice = host.querySelector('[data-delete] .action-notice');
+    expect(notice?.getAttribute('data-notice')).toBe(Y.youDeleted);
+    expect(notice?.hasAttribute('data-error')).toBe(false);
     expect(localStorage.getItem('copilot:delete-request:v1')).toBeNull();
     expect(deleteRequests).toEqual([]);
     expect(localStorage.getItem('loadcheck:bikeProfiles')).not.toBeNull();
@@ -520,6 +523,9 @@ describe('Delete (spec section 3.5, Contract 3)', () => {
     expect(Number.isFinite(Date.parse(request.createdAt))).toBe(true);
     expect(deleteRequests).toEqual([request.id]);
     expect(text()).not.toContain(Y.youDeleted);
+    const notice = host.querySelector('[data-delete] .action-notice');
+    expect(notice?.getAttribute('data-notice')).toBe(Y.youBagsPending);
+    expect(notice?.hasAttribute('data-error')).toBe(false);
     expect(host.querySelector('[data-bags-pending]')!.textContent).toContain(Y.youBagsPending);
     expect(host.querySelector<HTMLAnchorElement>('[data-bags-pending] a')!.getAttribute('href')).toBe(`/tools/bags/#copilot-delete=${request.id}`);
     // The bag planner has not applied it yet, so its data is still here (this app never writes a loadcheck key).
@@ -634,6 +640,18 @@ describe('What an import says before it replaces (review of PR 37)', () => {
 
 
 describe('Delete and the theme after it (review of PR 37)', () => {
+  test('[YOU-DELETE-UI] an unsuccessful deletion keeps its alert and shows a red notice', async () => {
+    await show(services({ deleteAll: async () => ({ ok: false }) }));
+    await click(button(Y.youDelete));
+    await click(button(Y.youDeleteConfirm));
+    await until(() => text().includes(Y.youDeleteFailed), 'the deletion alert');
+    const notice = host.querySelector('[data-delete] .action-notice');
+    expect(notice?.getAttribute('data-notice')).toBe(Y.youDeleteFailed);
+    expect(notice?.getAttribute('data-error')).toBe('true');
+    expect(notice?.getAttribute('aria-hidden')).toBe('true');
+    expect(host.querySelector('[data-delete] [role=alert]')?.textContent).toBe(Y.youDeleteFailed);
+  });
+
   test('[YOU-DELETE-UI] after Delete now the screen shows the empty state without making the database again, and a slow delete shows a busy state', async () => {
     await saveTrip(testTrip());
     await show();
