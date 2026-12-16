@@ -43,6 +43,15 @@ test('[CI-WEBKIT-RUNTIME] WebKit runs in the same versioned Playwright image as 
   expect(webkit).toContain('npx playwright test --project=app-webkit-smoke');
 });
 
+test('[CI-BROWSER-SHARDS] desktop browsers are split into three parts and stay in the required browser check', () => {
+  const shards = job('pull-request.yml', 'browser-shard');
+  expect(headOf(shards)).toMatch(/part: \['1\/3', '2\/3', '3\/3', 'phone 1\/5'/);
+  expect(shards).toContain('WAYFINCH_PHONE_APART=1 npx playwright test --shard="$part"');
+  expect(shards).toContain('phone 5/5');
+  expect(shards).toContain("if [ \"$part\" = budgets ]; then npx playwright test --project=app-budgets");
+  expect(headOf(job('pull-request.yml', 'browser'))).toContain('needs: browser-shard');
+});
+
 const triggersOf = (text: string) => {
   const on = /^on:\n((?: {2}.*\n|\n)+)/m.exec(text)?.[1] ?? '';
   return [...on.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]);
