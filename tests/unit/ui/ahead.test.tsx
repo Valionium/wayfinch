@@ -10,6 +10,7 @@ import { buildScreen, type Screen } from '../../../src/core/screen/screen.ts';
 import type { Answer } from '../../../src/core/types.ts';
 import { showKm, W } from '../../../src/core/wording/en.ts';
 import { MP } from '../../../src/core/wording/en-position-picker.ts';
+import { PE } from '../../../src/core/wording/en-progress-editor.ts';
 import type { AheadTrip } from '../../../src/ui/ahead/actions.ts';
 import { flatRoute, pos, testTrip } from '../../fixtures/build.ts';
 import { bannedHits } from '../../fixtures/banned.ts';
@@ -725,7 +726,7 @@ describe('share progress', () => {
     await click(buttonNamed('Copy', sheet));
     expect(calls).toContainEqual(['copy', 'At the café, all well.']);
     expect(sheet.textContent).toContain(W.appAheadShareNothingSent);
-    expect(sheet.textContent).toContain(W.appAheadShareMapNote);
+    expect(sheet.textContent).toContain(PE.appAheadShareMapNote);
   });
 
   test("[AH-SHARE] the map-link choice adds or takes out the link line only: the rider's own words stay", async () => {

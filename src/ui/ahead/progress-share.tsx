@@ -1,6 +1,7 @@
 // Progress sharing opens only on request. The emergency location editor keeps its own immediate path.
 import { useState } from 'preact/hooks';
 import { W } from '../../core/wording/en.ts';
+import { PE } from '../../core/wording/en-progress-editor.ts';
 import { germanProgress } from '../../core/wording/de-share.ts';
 import { agoText } from '../trip/model.ts';
 import type { AgeWords, LocalizedWords } from '../language.ts';
@@ -44,14 +45,14 @@ export function ProgressShare(p: Props) {
       canShare={p.canShare} actions={p.actions} onClose={p.onClose}
       notice={p.old ? (
         <p class="notice">
-          {say(W.appAheadShareOld('%1', '%2'), p.old.time, agoText(p.old.at, p.old.now, p.age))}{' '}
+          {say(PE.appAheadShareOld, p.old.time, agoText(p.old.at, p.old.now, p.age))}{' '}
           <button type="button" class="btn" onClick={() => void p.actions.updatePosition()}>{say(W.appAheadUpdatePosition)}</button>
         </p>
       ) : null}
       option={mapLine?.trim() ? (
         <label class="choice-option">
           <input type="checkbox" checked={linked} onChange={(event) => choose(event.currentTarget.checked)} />
-          <span>{say(W.appAheadShareMapLink)} <span class="muted">{say(W.appAheadShareMapNote)}</span></span>
+          <span>{say(PE.appAheadShareMapLink)} <span class="muted">{say(PE.appAheadShareMapNote)}</span></span>
         </label>
       ) : null}
     />
