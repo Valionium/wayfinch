@@ -35,7 +35,7 @@ export type AheadTrip = {
   /** The latest position is worse than about 1 km: the explanation of precise location shows. */
   approximateHelp: boolean;
   /** "Your position is from 14:20 (40 min ago)" for a position over 30 minutes old; null otherwise. */
-  shareOld: string | null;
+  shareOld: { time: string; at: Date; now: Date } | null;
   /** Share progress's remembered map-link choice (copilot:share-progress). */
   mapLink: boolean;
   /** Whether this browser has a system share sheet. */

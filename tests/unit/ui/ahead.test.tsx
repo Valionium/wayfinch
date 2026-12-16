@@ -698,13 +698,21 @@ describe('call ahead', () => {
 });
 
 describe('share progress', () => {
+  async function openProgress(): Promise<Element> {
+    await click(buttonNamed('Share progress'));
+    return vi.waitFor(() => {
+      const sheet = host.querySelector('[data-share="progress"]');
+      expect(sheet).not.toBeNull();
+      return sheet!;
+    });
+  }
+
   test('[AH-SHARE] an editable preview of the message; the map-link choice switches it and is kept; no share sheet: SMS and Copy', async () => {
     const v = trip(viewOf(rainyStop()));
     const { actions, calls } = fakeActions();
     await show(v, actions);
     expect(v.canShare).toBe(false);
-    await click(buttonNamed('Share progress'));
-    const sheet = host.querySelector('[data-share="progress"]')!;
+    const sheet = await openProgress();
     const box = sheet.querySelector('textarea')!;
     expect(box.value).toBe(v.screen.shareText);
     expect(() => buttonNamed('Share…', sheet)).toThrow();
@@ -723,8 +731,7 @@ describe('share progress', () => {
   test("[AH-SHARE] the map-link choice adds or takes out the link line only: the rider's own words stay", async () => {
     const v = trip(viewOf(rainyStop()));
     await show(v, fakeActions().actions);
-    await click(buttonNamed('Share progress'));
-    const sheet = host.querySelector('[data-share="progress"]')!;
+    const sheet = await openProgress();
     const box = sheet.querySelector('textarea')!;
     const mapLine = v.screen.shareMapText!.slice(v.screen.shareText!.length);
     expect(mapLine).toMatch(/openstreetmap\.org/);
@@ -740,8 +747,8 @@ describe('share progress', () => {
     const v = trip(viewOf(rainyStop(), { share: () => Promise.resolve() }));
     const { actions, calls } = fakeActions();
     await show(v, actions);
-    await click(buttonNamed('Share progress'));
-    await click(buttonNamed('Share…'));
+    const sheet = await openProgress();
+    await click(buttonNamed('Share…', sheet));
     expect(calls).toContainEqual(['share', v.screen.shareText]);
     const none = trip(viewOf(rainyStop({ now: `${FRI} 10:00`, positions: [] })));
     await show(none, actions);

@@ -32,7 +32,6 @@ import { bikeSource } from './bike/live.ts';
 import { noteRoute, noteTripFacts } from './degraded.ts';
 import { isFailure, locateFix, manualAt, onPass, ROUTINE, watchBest } from './position.ts';
 import type { Failure } from './position.ts';
-import { agoText } from './trip/model.ts';
 import { whileVisible } from './screen-clock.ts';
 import type { Prepare } from './trip/run.tsx';
 
@@ -160,10 +159,10 @@ export function browserAhead(deps: AheadDeps = browserDeps()): AheadShell {
     } catch {
       stillAboutL = null;
     }
-    let shareOld: string | null = null;
+    let shareOld: AheadTrip['shareOld'] = null;
     if (p && now.getTime() - p.at.getTime() > SHARE_OLD_MS) {
       try {
-        shareOld = W.appAheadShareOld(formatHm(p.at, zoneLookupOf(i.routeZones)(p.km).timeZone), agoText(p.at, now));
+        shareOld = { time: formatHm(p.at, zoneLookupOf(i.routeZones)(p.km).timeZone), at: p.at, now };
       } catch {
         shareOld = null;
       }

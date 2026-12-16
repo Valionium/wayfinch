@@ -13,13 +13,13 @@ const ManualPicker = lazy(() => import('./manual-picker.tsx').then((module) => m
 type PositionWords = { say: Translate; lang: AppLanguage };
 
 export function PositionLine({ v, line, onShare, say, lang }: PositionWords & {
-  v: AheadTrip; line: string | null; onShare: () => void;
+  v: AheadTrip; line: string | null; onShare: (button: HTMLButtonElement) => void;
 }) {
   return (
     <p class="ah-position" data-position-line={line !== null || undefined}>
       <span lang={lang}>{line ?? say(W.appAheadPositionPrompt)}</span>
       {v.departureChecklist ? <a class="btn linky" href={DEPARTURE_CHECKLIST_HREF} lang={lang}>{say('Departure checklist')}</a> : null}
-      {v.screen.shareText !== null ? <> <button type="button" class="btn" onClick={onShare}>{W.appAheadShare}</button></> : null}
+      {v.screen.shareText !== null ? <> <button type="button" class="btn" lang={lang} onClick={(event) => onShare(event.currentTarget)}>{say(W.appAheadShare)}</button></> : null}
     </p>
   );
 }
