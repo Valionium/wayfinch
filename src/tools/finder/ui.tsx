@@ -9,6 +9,7 @@ import { complete, findTypes, lookFor, missing, ORDER, QUESTIONS, TYPES } from '
 import type { AnswerKey, Answers, FinderType, Question } from '../../core/finder/rank.ts';
 import { FN, FN_ANSWERS, FN_LOOK_LABEL, FN_MOTOR_TOO, FN_NEED, FN_QUESTIONS, FN_QUESTIONS_LEFT, FN_TYPES, FN_WHY } from '../../core/wording/en-finder.ts';
 import type { LookWords } from '../../core/wording/en-finder.ts';
+import detailsUrl from '../../core/wording/en-finder-details.json?url';
 import { bikeDetailsHref } from '../../ui/bike/link.ts';
 import { clearAnswers, readAnswers, writeAnswers } from './answers.ts';
 import './finder.css';
@@ -17,7 +18,6 @@ import './finder.css';
 let followed: FinderType | null = null;
 
 type Details = { mind: Partial<Record<AnswerKey, string>>; look: Record<FinderType, LookWords> };
-const detailsUrl = Object.values(import.meta.glob('../../core/wording/en-finder-details.json', { query: '?url', import: 'default', eager: true }))[0] as string;
 let cachedDetails: Details | null = null;
 let loadingDetails: Promise<Details> | null = null;
 function loadDetails(): Promise<Details> {

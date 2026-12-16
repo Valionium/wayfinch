@@ -4,6 +4,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { HINT_KEY } from '../../src/ui/bike/hint-key.ts';
 import { goOffline, loadApp, removeBuilds } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
 
@@ -37,6 +38,8 @@ test('[BF-OPEN] Tools has a Find a bike type card before How a bike is built; it
   await expect(cards).toHaveCount(6);
   await expect(cards.nth(4).locator('h2')).toHaveText('Find a bike type');
   await expect(cards.nth(5).locator('h2')).toHaveText('How a bike is built');
+  // Tools records the visit after rendering its cards. Capture the baseline after that write.
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), HINT_KEY)).toBe('t');
   const before = await storage(page);
   await page.getByRole('link', { name: 'Open Find a bike type' }).click();
   await expect(page).toHaveURL(/#\/tools\?finder$/);

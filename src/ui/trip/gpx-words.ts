@@ -59,13 +59,24 @@ export async function loadGermanGpx(): Promise<void> {
     }));
     const lookup = (text: string): string | undefined => data?.[text] ?? tools?.[text] ?? status?.[text] ?? overview?.[text] ?? details?.[text] ?? preparation?.[text];
     const tripText: Translate = (text, ...values) => fillText(lookup(text) ?? text, ...values);
+    const number = (value: string | number): string => String(value).replace('.', ',');
+    const forecastDay = (iso: string, near: boolean): string => (near ? germanDate.weekday : germanDate.short).format(new Date(iso));
+    const weather = weatherHeadline && germanWeatherHeadline(weatherHeadline);
     germanGpx.value = { words: { ...englishGpx, ...translated }, errors, tripText };
     germanTripText.value = {
       say: tripText,
-      lookup,
+      headline: (name, view) => {
+        if (name === 'weather' && weather) return view.weatherHeadline(weather);
+        if (name === 'water') return view.waterHeadline({ say: tripText, number, date: (iso) => forecastDay(iso, false) });
+        if (name === 'daylight' && view.daylightHeadline) return view.daylightHeadline(tripText, number);
+        const answer = view.screen.cards[name];
+        const [template, ...values] = answer.localizedTitle ?? [answer.title];
+        const text = lookup(template);
+        return text && fillText(text, ...values.map((value) =>
+          value instanceof Date ? germanDate.short.format(value) : typeof value === 'number' ? number(value) : value));
+      },
       tyre: (text, ...values) => fillText(tyre?.[text] ?? text, ...values),
       care: (text, ...values) => fillText(care?.[text] ?? tools?.[text] ?? text, ...values),
-      weatherHeadline: weatherHeadline ? germanWeatherHeadline(weatherHeadline) : undefined,
       climbing: (answer, readout) => germanClimbingCard(answer, readout, tripText, (day) => germanDate.short.format(new Date(day))),
       weatherRefresh: germanWeatherRefresh(tripText, (day) => germanDate.short.format(new Date(day))),
       positionLine: (readout) => readout({
@@ -99,7 +110,7 @@ export async function loadGermanGpx(): Promise<void> {
           const iso = source?.slice(0, 10) ?? '';
           return shortIsoDay(iso) ? germanDate.date.format(new Date(iso)) : null;
         },
-        forecastDay: (iso, near) => (near ? germanDate.weekday : germanDate.short).format(new Date(iso)),
+        forecastDay,
         words: {
           appTripPlaces: (count) => tripText(count === '1' ? '%1 place' : '%1 places', count),
           appTripNoPlaces: tripText(W.appTripNoPlaces),

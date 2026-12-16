@@ -129,19 +129,9 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
     setChip(c);
     if (c) focusLater(`chip-${c}`);
   };
-  const translatedTitle = (name: CardName): string | undefined => {
-    if (!german) return undefined;
-    if (name === 'weather' && german.weatherHeadline) return v.weatherHeadline(german.weatherHeadline);
-    const number = (value: string): string => value.replace('.', ',');
-    if (name === 'daylight') return v.daylightHeadline?.(say, number);
-    if (name === 'water') return v.waterHeadline({
-      say, number, date: (iso) => german.saved.forecastDay(iso, false),
-    });
-    return name === 'food' ? german.lookup(s.cards.food.title) : undefined;
-  };
   const topic = (name: CardName) => (
     <TopicCard key={name} name={name} copy={copy} open={open.has(name)} onToggle={() => toggle(name)} waterReady={waterReady}
-      headline={translatedTitle(name)} localized={name === 'climbing' ? climbing : undefined}
+      headline={german?.headline(name, v)} localized={name === 'climbing' ? climbing : undefined}
       weatherWords={german?.weatherRefresh}
       later={v.beforeReady && AFTER_READY.has(name)} v={v} actions={dayActions} onShelter={() => openChip('shelter')} />
   );

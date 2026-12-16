@@ -3,7 +3,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { loadApp, removeBuilds } from './helpers.ts';
+import { goOffline, loadApp, removeBuilds } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
 
 let app: LoadedApp | undefined;
@@ -80,6 +80,59 @@ test('[BL-BUILD] Build-up goes frame to saddle with Back and Next, each step add
   await page.getByRole('button', { name: 'Explore' }).click();
   await expect(drawn(page, 'bk-saddle')).toHaveCount(1);
   await expect(page.locator('.bl-list')).toBeVisible();
+});
+
+test('[BL-TAKE-APART] the completed e-bike can be taken apart in reverse and built again', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openBuild(page);
+  await page.getByLabel('Bike to show').selectOption('ebike');
+  const next = page.locator('.bl-next');
+  const back = page.locator('.bl-back');
+  for (let i = 0; i < 7; i++) await next.click();
+  const takeApart = page.getByRole('button', { name: 'Take the bike apart' });
+  await expect(takeApart).toBeVisible();
+  await takeApart.click();
+  await expect(next).toBeFocused();
+  await expect(back).toBeDisabled();
+  await expect(step(page)).toHaveText('Take-apart step 1 of 8: Motor, battery and display');
+  await expect(drawn(page, 'bk-motor').first()).toBeAttached();
+  await expect(page.locator('.bl-line')).toHaveCount(0);
+  await next.click();
+  await expect(step(page)).toHaveText('Take-apart step 2 of 8: Saddle and seatpost');
+  await expect(drawn(page, 'bk-motor')).toHaveCount(0);
+  await back.click();
+  await expect(drawn(page, 'bk-motor').first()).toBeAttached();
+  await expect(next).toBeFocused();
+  for (let i = 0; i < 7; i++) await next.press('ArrowRight');
+  await expect(step(page)).toHaveText('Take-apart step 8 of 8: Frame');
+  await expect(drawn(page, 'bk-fork')).toHaveCount(0);
+  await expect(drawn(page, 'bk-tyre')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Build again' }).click();
+  await expect(step(page)).toHaveText('Step 1 of 8: Frame');
+  await expect(page.locator('.bl-line')).toContainText('frame comes first');
+  await expect(next).toBeFocused();
+});
+
+test('[BL-TAKE-APART] German instructions still work offline, from the fitted bike to the frame', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true });
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.goto(app.origin + '/#/tools?learn', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Aufbau', exact: true }).click();
+  await expect(step(page)).toHaveText('Schritt 1 von 7: Rahmen');
+  for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await page.getByRole('button', { name: 'Fahrrad zerlegen' }).click();
+  await expect(step(page)).toHaveText(/^Zerlegen, Schritt 1 von 7:/);
+  const remove = page.getByRole('button', { name: 'Diese Teile entfernen' });
+  await expect(remove).toBeFocused();
+  for (let i = 0; i < 6; i++) await remove.click();
+  await expect(step(page)).toHaveText('Zerlegen, Schritt 7 von 7: Rahmen');
+  await expect(page.getByRole('button', { name: 'Wieder aufbauen' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test('[BL-BUILD-PHONE] stepping keeps the picture, explanation and Next together above the phone navigation', async ({ page }) => {

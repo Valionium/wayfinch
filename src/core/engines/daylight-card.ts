@@ -82,7 +82,7 @@ function reasonOf(f: LeaveFacts, ride: DayRide, r: LeaveBy): string {
 
 const usualStart = (f: LeaveFacts, ride: DayRide): Date => instantAt(ride.date, f.trip.startTime, zoneAt(f, ride.startKm));
 
-function titleOf(f: LeaveFacts, ride: DayRide, r: LeaveBy, sun: SunTimes): { title: string; detail: string[] } {
+function titleOf(f: LeaveFacts, ride: DayRide, r: LeaveBy, sun: SunTimes): Pick<Answer, 'title' | 'localizedTitle'> & { detail: string[] } {
   const stopTz = zoneAt(f, ride.stopKm);
   const startTz = zoneAt(f, ride.startKm);
   const km = showKm(ride.stopKm);
@@ -116,10 +116,14 @@ function titleOf(f: LeaveFacts, ride: DayRide, r: LeaveBy, sun: SunTimes): { tit
     if (r.binding === 'daylight') return { title: [`${W.leavebyTomorrow}: ${W.leavebyLeaveByLower(about)}`, ...parts].join(' · '), detail: [] };
   }
   parts.push(reasonOf(f, ride, r));
-  const lead = ride.phase === 'before-trip' ? `${W.leavebyDayOne(shortDay(ride.departure, startTz))}: ${W.leavebyLeaveByLower(about)}`
+  const beforeTrip = ride.phase === 'before-trip';
+  const lead = beforeTrip ? `${W.leavebyDayOne(shortDay(ride.departure, startTz))}: ${W.leavebyLeaveByLower(about)}`
     : ride.phase === 'after-ride' ? (early ? `${W.leavebyTomorrowDated(shortDay(ride.departure, startTz))}: ${W.leavebyLeaveByLower(about)}` : `${W.leavebyTomorrow}: ${W.leavebyLeaveByLower(about)}`)
       : W.leavebyLeaveBy(about);
-  return { title: `${[lead, ...parts].join(' · ')}.`, detail: [] };
+  const localizedTitle = parts.length === 1 && r.binding === 'daylight' && sun.sunset
+    ? [beforeTrip ? 'daylight departure day one' : 'daylight departure', formatHm(shown, startTz), Number(km), formatHm(sun.sunset, stopTz), beforeTrip ? new Date(ride.date) : ''] as const
+    : undefined;
+  return { title: `${[lead, ...parts].join(' · ')}.`, detail: [], localizedTitle };
 }
 
 /** Civil dawn at the start point on the ride's date. */
@@ -253,9 +257,9 @@ export function daylightAnswer(f: LeaveFacts, giveHeadline?: (headline: Daylight
     });
   }
 
-  const { title, detail } = titleOf(f, ride, r, stopSun);
+  const { title, detail, localizedTitle } = titleOf(f, ride, r, stopSun);
   return makeAnswer({
-    topic: 'daylight', status: statusOf(f, ride, r, stopSun), title, stamp: { km: ride.stopKm },
+    topic: 'daylight', status: statusOf(f, ride, r, stopSun), title, localizedTitle, stamp: { km: ride.stopKm },
     detail: [...detail, ...notes].filter(Boolean).join(' '),
     items: [...limitItems(f, ride, r), usualItem(f, ride), ...sunItems(f, ride), ...offers], basis: basisOf(f, ride, r), freshness: freshnessOf(f), missing: missingOf(f, ride, r),
   });

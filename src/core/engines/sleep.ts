@@ -12,6 +12,7 @@ import { GRID_KM_ROUNDING } from '../route/grid.ts';
 import { normaliseShelterType } from '../places/shelter.ts';
 import type { Answer, AnswerItem, DayRide, ItemLink, Km, Missing, Place, PlaceHours, PlaceKind, RouteMatch, ScreenInputs, Status, SunTimes } from '../types.ts';
 import { shortIsoDay, shortMapDate, showKm, W } from '../wording/en.ts';
+import { fillText } from '../wording/template.ts';
 import { newestMapDate, savedCovers } from './covers.ts';
 import { arrivalStatus } from './daylight.ts';
 import { arrivalRidingOn, hoursIndex, insideRadius, passesOf, routeZoneAt, sunReadable, zoneOfPass, type Pass } from './leaveby.ts';
@@ -271,10 +272,10 @@ export function sleepAnswer(f: SleepFacts): Answer {
   if (status !== 'fine' && !saved) missing.push('places');
   if (status !== 'fine' && rows.some((r) => r.n.unworked)) missing.push('hours');
 
-  const titleOf = (r: Row, make: (name: string, km: string) => string): string => make(nameOf(r.p), showKm(r.c.pass.match.km));
-  const title = bestOpen ? titleOf(bestOpen, W.sleepTitleOpen)
-    : status === 'unknown' && !saved && rows.length === 0 ? W.stopNoPlaceDataHere
-      : bestUnknown ? titleOf(bestUnknown, W.sleepTitleUnknown) : W.sleepTitleNone;
+  const named = bestOpen ?? bestUnknown;
+  const localizedTitle = named ? [bestOpen ? W.sleepTitleOpen : W.sleepTitleUnknown, nameOf(named.p), Number(showKm(named.c.pass.match.km))] as const : undefined;
+  const title = localizedTitle ? fillText(...localizedTitle)
+    : status === 'unknown' && !saved && rows.length === 0 ? W.stopNoPlaceDataHere : W.sleepTitleNone;
 
   // The items, with the source line under the first item with data and the pitches line under the first Call.
   let sourceShown = false;
@@ -335,5 +336,5 @@ export function sleepAnswer(f: SleepFacts): Answer {
   const stamp = best
     ? (best.c.arrival !== null && validDate(best.c.arrival) && best.c.side !== 'near' ? { km: best.c.pass.match.km, at: best.c.arrival } : { km: best.c.pass.match.km })
     : null;
-  return makeAnswer({ topic: 'sleep', status, title, stamp, detail, items, basis, freshness, missing });
+  return makeAnswer({ topic: 'sleep', status, title, stamp, detail, items, basis, freshness, missing, localizedTitle });
 }

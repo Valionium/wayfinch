@@ -3,8 +3,8 @@ import { useEffect } from 'preact/hooks';
 import type { ClimbingReadout } from '../core/engines/climbing.ts';
 import type { Answer } from '../core/types.ts';
 import type { WeatherRefreshWords } from '../core/wording/weather-refresh.ts';
-import type { WeatherHeadlineWords } from '../core/engines/weather.ts';
-import type { PositionReadout } from '../core/screen/screen.ts';
+import type { CardName, PositionReadout } from '../core/screen/screen.ts';
+import type { AheadTrip } from './ahead/actions.ts';
 import type { W, shortMapDate } from '../core/wording/en.ts';
 import type { Translate } from '../core/wording/template.ts';
 
@@ -27,12 +27,11 @@ export type SavedStatus = {
 
 type GermanTripText = {
   say: Translate;
-  lookup: (text: string) => string | undefined;
+  headline: (name: CardName, view: AheadTrip) => string | undefined;
   care: Translate;
   positionLine: (readout: PositionReadout) => string;
   finder: Translate;
   tyre: Translate;
-  weatherHeadline?: WeatherHeadlineWords;
   climbing: (answer: Answer, readout: ClimbingReadout | null) => Answer;
   weatherRefresh: WeatherRefreshWords;
   calendar: TripCalendar;

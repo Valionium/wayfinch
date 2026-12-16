@@ -54,6 +54,7 @@ export type AnswerItem = { label: string; stamp: { km?: Km; at?: Date } | null; 
 export type Freshness = { dataDates: Record<string, string>; stale: boolean };
 export type Answer = {
   topic: Topic; status: Status; title: string; stamp: { km?: Km; at?: Date } | null;
+  localizedTitle?: readonly [template: string, ...values: (string | number | Date)[]];
   detail: string; items: AnswerItem[]; basis: string[]; freshness: Freshness;
   missing: Missing[];
 };

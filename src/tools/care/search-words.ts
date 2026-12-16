@@ -1,6 +1,6 @@
-type SearchWords = Record<string, string[]>;
+import url from '../../core/wording/en-care-search.json?url';
 
-const url = Object.values(import.meta.glob('../../core/wording/en-care-search.json', { query: '?url', import: 'default', eager: true }))[0] as string;
+type SearchWords = Record<string, string[]>;
 let held: SearchWords | null = null;
 let pending: Promise<SearchWords | null> | null = null;
 

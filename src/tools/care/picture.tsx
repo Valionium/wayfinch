@@ -5,6 +5,7 @@
 // like every file of a build. They are inlined, not <img>, so they follow the theme's tokens through ./pictures.css; ids inside a drawing
 // get a prefix of their view.
 import { pictureWordsFrom, stepTitlesFrom, type PictureWords } from '../../core/wording/en-care-pictures.ts';
+import wordsUrl from '../../core/wording/en-care-pictures.json?url';
 import './pictures.css';
 
 // The drawings' index: each id to its address in the build; fetched once, before the first drawing.
@@ -17,13 +18,12 @@ const loadIndex = (): Promise<Record<string, string>> => (index ??= fetch('/care
 }, () => { index = null; return {}; }));
 const loaded = new Map<string, string>();
 // The step pictures' words: a data file of its own, fetched with the first picture (precached like every build file).
-const WORDS_URL = Object.values(import.meta.glob('../../core/wording/en-care-pictures.json', { query: '?url', import: 'default', eager: true }))[0] as string;
 let pictureWords: Record<string, PictureWords> | null = null;
 let titles: Record<string, (string | null)[]> | null = null;
 async function loadWords(): Promise<void> {
   if (pictureWords) return;
   try {
-    const res = await fetch(WORDS_URL);
+    const res = await fetch(wordsUrl);
     const json: unknown = res.ok ? JSON.parse(await res.text()) : null;
     pictureWords = pictureWordsFrom(json);
     titles = stepTitlesFrom(json);

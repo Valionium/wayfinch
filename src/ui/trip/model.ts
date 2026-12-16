@@ -6,7 +6,10 @@ import { planStages, shownAscentM } from '../../core/route/stages.ts';
 import type { Pace } from '../../core/route/stages.ts';
 import type { Route, Trip } from '../../core/types.ts';
 import { shortIsoDay, shortMapDate, showKm, W } from '../../core/wording/en.ts';
-import type { AgeWords, TripCalendar } from '../language.ts';
+
+import type { TRIP_SUMMARY_WORDS } from '../../core/wording/en-trip-summary.ts';
+import { fillText, type Translate } from '../../core/wording/template.ts';
+import type { AgeWords, AppLanguage, TripCalendar } from '../language.ts';
 
 /** 1214 as "1,214". */
 export const thousands = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -77,33 +80,29 @@ export type Summary = {
   stages: { text: string; detail: string }[]; note: string | null;
 };
 
-const hoursText = (h: number): string => (Math.round(h * 10) / 10).toFixed(1);
-
-/**
- * The summary of §3.3. The days are the stored ones, which are what Ahead, the forecast grid and the leave-by time read: Trip
- * works out no days of its own. Changing pace, speed or nights makes the engine plan them again and stores them.
- */
-type SummaryWords = Pick<typeof W, 'appTripClimbingUnknown' | 'appTripClimbing' | 'appTripDayDetail' | 'appTripDayLeaveBy' | 'appTripDayRow' | 'appTripByDistance' | 'appTripDistance'>;
-export function summaryOf(trip: Trip, o: { day1LeaveBy: string | null; words?: SummaryWords; km?: typeof showKm }): Summary {
-  const { words = W, km = showKm } = o;
+export function summaryOf(trip: Trip, options: { day1LeaveBy: string | null; km?: typeof showKm; say?: Translate; lang?: AppLanguage; words: typeof TRIP_SUMMARY_WORDS }): Summary {
+  const { words, day1LeaveBy, km = showKm, say = fillText, lang = 'en' } = options;
   const { route } = trip;
-  const plan = route.stages;
-  const unknown = route.ascentM === null;
+  const german = lang === 'de';
+  const count = german ? (value: number) => thousands(value).replaceAll(',', '.') : thousands;
   return {
     name: route.name,
-    distance: words.appTripDistance(km(route.lengthKm)),
-    climbing: unknown ? words.appTripClimbingUnknown : words.appTripClimbing(thousands(route.ascentM!)),
+    distance: W.appTripDistance(km(route.lengthKm)),
+    climbing: route.ascentM === null ? say(words.appTripClimbingUnknown) : say(words.appTripClimbing, count(route.ascentM)),
     profile: profileOf(route),
-    stages: plan.map((s) => {
-      const lead = words.appTripDayRow(s.day, km(s.endKm - s.startKm));
-      return {
-        text: s.day === 1 && o.day1LeaveBy ? `${lead} · ${words.appTripDayLeaveBy(o.day1LeaveBy)}` : lead,
-        detail: words.appTripDayDetail(hoursText(s.ridingHours), s.ascentM === null ? null : thousands(shownAscentM(s.ascentM))),
-      };
+    stages: route.stages.map((stage) => {
+      const row = say(words.appTripDayRow, stage.day, km(stage.endKm - stage.startKm));
+      const hours = (Math.round(stage.ridingHours * 10) / 10).toFixed(1);
+      const time = german ? hours.replace('.', ',') : hours;
+      const detail = stage.ascentM === null ? say(words.appTripDayDetail, time) : say(words.appTripDayDetailUp, time, count(shownAscentM(stage.ascentM)));
+      if (stage.day !== 1 || !day1LeaveBy) return { text: row, detail };
+      const leaveBy = german && day1LeaveBy.startsWith('about ') ? say('about %1', day1LeaveBy.slice(6)) : day1LeaveBy;
+      return { text: `${row} · ${say(words.appTripDayLeaveBy, leaveBy)}`, detail };
     }),
-    note: unknown ? words.appTripByDistance : null,
+    note: route.ascentM === null ? say(words.appTripByDistance) : null,
   };
 }
+
 
 const DAY_MS = 86_400_000;
 

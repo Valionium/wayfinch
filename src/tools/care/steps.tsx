@@ -71,9 +71,10 @@ function suppliesOf(task: Extract<StepSource, { kind: 'task' }>['item']): CareTa
 function Before({ source, say, supplies }: { source: StepSource; say: Translate; supplies: CareTaskSupplies | null }) {
   if (source.kind === 'road') {
     const c = source.item;
+    const check = say(c.checkFirst);
     return (
       <>
-        <p><strong>{say(C.careRoadCheckFirst)}:</strong> <span lang="en">{c.checkFirst}</span></p>
+        <p><strong>{say(C.careRoadCheckFirst)}:</strong> <span lang={check === c.checkFirst ? 'en' : undefined}>{check}</span></p>
         <strong>{say(C.careRoadCarry)}</strong>
         <ul class="care-kit-list">{c.carry.map((id) => <li key={id}>{say(CARRY.find((x) => x.id === id)!.name)}</li>)}</ul>
       </>
@@ -153,11 +154,14 @@ function WhereButton({ parts, onPart, say }: { parts: readonly PartId[]; onPart:
  * A step's text with its part names as buttons that open the parts guide (design 4.2): the first mention of each, from the wording data
  * (STEP_PARTS), the text reading exactly as before.
  */
-function StepText({ id, at, text, onPart }: { id: string; at: number; text: string; onPart: OnPart }) {
+function StepText({ id, at, text, onPart, say }: { id: string; at: number; text: string; onPart: OnPart; say: Translate }) {
   const links = STEP_PARTS[id]?.[at] ?? [];
+  const line = say(text);
+  const localized = line !== text;
+  const parts = localized ? links.map(([term, part]) => [say('care part:' + term.toLowerCase()), part] as const) : links;
   return (
-    <p class="care-step-t" lang="en">
-      {linkSegments(text, links).map((seg, i) => (typeof seg === 'string' ? seg : (
+    <p class="care-step-t" lang={localized ? undefined : 'en'}>
+      {linkSegments(line, parts).map((seg, i) => (typeof seg === 'string' ? seg : (
         <button key={i} type="button" class="care-part" aria-haspopup="dialog" onClick={(e) => onPart(seg.part, e.currentTarget)}>{seg.text}</button>
       )))}
     </p>
@@ -166,8 +170,11 @@ function StepText({ id, at, text, onPart }: { id: string; at: number; text: stri
 
 /** The end page's heading and words, or null where a task has nothing to add (its last step's Next then reads Done). */
 function endOf(source: StepSource, say: Translate): { title: string; body: preact.ComponentChildren } | null {
-  const unsure = source.item.critical ? <p class="care-unsure" lang="en"><strong>{C.careUnsure}</strong></p> : null;
-  if (source.kind === 'road') return { title: say(C.careRideOn), body: <><p lang="en">{source.item.rideOn}</p>{unsure}</> };
+  const unsure = source.item.critical ? <p class="care-unsure"><strong>{say(C.careUnsure)}</strong></p> : null;
+  if (source.kind === 'road') {
+    const advice = say(source.item.rideOn);
+    return { title: say(C.careRideOn), body: <><p lang={advice === source.item.rideOn ? 'en' : undefined}>{advice}</p>{unsure}</> };
+  }
   const t = source.item;
   const note = t.note === undefined ? cachedCareNote(t.id) : t.note;
   return note || t.critical ? { title: say(C.careStepsEnd), body: <>{note ? <p lang="en">{note}</p> : null}{unsure}</> } : null;
@@ -316,7 +323,7 @@ export function StepView({ source, bike = null, addHref = null, onClose, words }
                 <section key={i} class="care-step-all">
                   <Pictures shown={pictures[i]!} view={`a${i}`} />
                   <h3 lang={title ? 'en' : undefined}>{title ?? say('Step %1', i + 1)}</h3>
-                  <StepText id={source.item.id} at={shownSteps[i]!} text={s} onPart={openPart} />
+                  <StepText id={source.item.id} at={shownSteps[i]!} text={s} onPart={openPart} say={say} />
                 </section>
               );
             })}
@@ -328,7 +335,7 @@ export function StepView({ source, bike = null, addHref = null, onClose, words }
             <div class="care-step-words">
               <h2 ref={head} tabIndex={-1} class={heading ? 'care-step-h' : 'care-step-h visually-hidden'}
                 lang={onStep && heading ? 'en' : undefined}>{heading ?? say('Step %1', at)}</h2>
-              {at === 0 ? <Before source={source} say={say} supplies={supplies} /> : onStep ? <StepText id={source.item.id} at={shownSteps[at - 1]!} text={steps[at - 1]!} onPart={openPart} /> : end!.body}
+              {at === 0 ? <Before source={source} say={say} supplies={supplies} /> : onStep ? <StepText id={source.item.id} at={shownSteps[at - 1]!} text={steps[at - 1]!} onPart={openPart} say={say} /> : end!.body}
               <WhereButton parts={parts} onPart={openPart} say={say} />
             </div>
           </div>

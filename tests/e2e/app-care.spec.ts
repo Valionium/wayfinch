@@ -916,7 +916,7 @@ test('[BV-NO-FLASH] a tap on the bike view flashes no box: no tap highlight on t
   expect(ring).toEqual({ part: true, visible: true, button: 'solid', canvas: 'none', stop: -1 });
 });
 
-test('[BC-CARE-LANGUAGE] find a weekly check, a puncture and the repair kit from German Tools offline', async ({ page }) => {
+test('[BC-PUNCTURE-DE] [BC-CARE-LANGUAGE] find a weekly check, both puncture guides and the repair kit from German Tools offline', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.addInitScript(() => { localStorage.setItem('copilot:language:v1', 'de'); });
   app = await loadApp(page, { launch: true });
@@ -950,7 +950,11 @@ test('[BC-CARE-LANGUAGE] find a weekly check, a puncture and the repair kit from
   await puncture.click();
   const repair = page.getByRole('dialog', { name: 'Reifenpanne (mit Schlauch)' });
   await repair.getByRole('button', { name: 'Alle Schritte' }).click();
-  await expect(repair.locator('.care-step-t[lang="en"]').first()).toBeVisible();
+  await expect(repair.locator('.care-step-before span:lang(de)').filter({ hasText: 'Ist der Reifen platt oder nur weich? Suche das Loch im Reifen.' })).toBeVisible();
+  await expect(repair.locator('.care-step-t:lang(de)')).toHaveCount(7);
+  const wheel = repair.locator('.care-step-t').first().getByRole('button', { name: 'Laufrad', exact: true });
+  await expect(wheel).toBeVisible();
+  await expect(repair.locator('.care-step-end p')).toHaveText('Wenn der Reifen die Luft hält, kannst du weiterfahren. Halte an, wenn der Reifen einen Schnitt oder eine Beule hat.');
   await repair.getByRole('button', { name: 'Schließen' }).click();
   await expect(puncture).toBeFocused();
   await page.getByRole('button', { name: 'Reparaturset' }).click();
@@ -960,10 +964,44 @@ test('[BC-CARE-LANGUAGE] find a weekly check, a puncture and the repair kit from
   await seed(page, [A, B], 'bike_b');
   await page.getByRole('tab', { name: 'Pannenhilfe' }).click();
   await symptoms.fill('Plattfuß');
-  await expect(page.getByRole('button', { name: /^Reifenpanne \(schlauchlos\)/ })).toBeVisible();
   await expect(puncture).toBeHidden();
+  await page.getByRole('button', { name: /^Reifenpanne \(schlauchlos\)/ }).click();
+  const tubeless = page.getByRole('dialog', { name: 'Reifenpanne (schlauchlos)' });
+  await expect(tubeless.locator('.care-step-t:lang(de)')).toHaveCount(7);
+  await expect(tubeless.locator('.care-step-t').nth(5).getByRole('button', { name: 'Tubeless-Ventil', exact: true })).toBeVisible();
 });
 
+
+test('[BC-ROADSIDE-DE] spoken warnings and linked parts stay available in German on the first offline visit', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true });
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.getByRole('link', { name: 'Werkzeuge' }).click();
+  await page.getByRole('link', { name: 'Fahrradpflege öffnen' }).click();
+  await page.getByRole('tab', { name: 'Pannenhilfe' }).click();
+  await card(page, 'spoke-snapped').getByRole('button').click();
+  const spoke = page.getByRole('dialog', { name: 'Gebrochene Speiche' });
+  await spoke.getByRole('button', { name: 'Alle Schritte' }).click();
+  await expect(spoke.locator('.care-step-t:lang(de)')).toHaveCount(5);
+  await expect(spoke.locator('.care-step-end p').first()).toContainText('Schieb, wenn das Laufrad stark verbogen');
+  await expect(spoke.locator('.care-unsure:lang(de)')).toHaveText('Wenn du unsicher bist, geh in eine Fahrradwerkstatt.');
+  const link = spoke.locator('.care-step-t').first().getByRole('button', { name: 'Speiche', exact: true });
+  await link.click();
+  const sheet = page.locator('dialog.part-sheet');
+  await expect(sheet).toBeVisible();
+  await sheet.evaluate((dialog: HTMLDialogElement) => dialog.dispatchEvent(new Event('cancel', { cancelable: true })));
+  await expect(sheet).toHaveCount(0);
+  await expect(link).toBeFocused();
+  await spoke.getByRole('button', { name: 'Schließen' }).click();
+  await card(page, 'gears-skipping').getByRole('button').click();
+  const gears = page.getByRole('dialog', { name: 'Kette springt' });
+  await expect(gears.locator('.care-step-t:lang(de)')).toHaveCount(4);
+  await expect(gears.locator('.care-step-t').nth(1).getByRole('button', { name: 'Zugeinstellschraube', exact: true })).toBeVisible();
+});
 
 test('[BC-OFFLINE-NOTES] [BC-OFFLINE-SUPPLIES] the first offline routine task shows the preparation details and closing note in both views', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { parseDecimal } from '../../core/number.ts';
 import { readSupplyRates, saveSupplyRate } from '../../store/stage-packing.ts';
 import type { SupplyRates } from '../../store/stage-packing.ts';
+import { ActionNotice } from '../card.tsx';
 import type { AppLanguage, Translate } from '../language.ts';
 
 const fields = {
@@ -59,6 +60,8 @@ function SupplyRateFields({ routeId, hours, lang, say }: Props) {
     }, () => { if (active.current) setFailedSave((prior) => ({ ...prior, [field]: true })); });
   }
 
+  const failedField = rateNames.find((field) => failedSave[field]);
+  const failureText = say('Could not save your amounts. Leave the field again to retry.');
   const form = values && rateNames.map((field) => {
     const text = draft[field] ?? inputValue(values[field], lang);
     const rate = parseDecimal(text);
@@ -76,7 +79,7 @@ function SupplyRateFields({ routeId, hours, lang, say }: Props) {
             setInvalid((prior) => ({ ...prior, [field]: false }));
           }} onBlur={(event) => save(field, event.currentTarget.value)} />
         {invalid[field] ? <p id={id + '-error'} role="alert">{say('Enter a number of zero or more.')}</p> : null}
-        {failedSave[field] ? <p role="status">{say('Could not save your amounts. Leave the field again to retry.')}</p> : null}
+        {failedSave[field] ? <p role="status">{failureText}{field === failedField ? <ActionNotice text={failureText} error /> : null}</p> : null}
         {total !== null ? <p class="muted">{say(fields[field].total)} <output data-supply-total={field}>{field === 'water' ? say('%1 L', total) : total}</output></p> : null}
       </div>
     );

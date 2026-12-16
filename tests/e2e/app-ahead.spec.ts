@@ -9,8 +9,8 @@ import type { LoadedApp } from './helpers.ts';
 import type { StoreInPage } from './fixtures/store-page.ts';
 import { sunOf } from '../gen/clocks.ts';
 import { encodeCase } from '../sim/harness.ts';
-import { ownersDay, rainyStop, SAT } from '../unit/ui/ahead-fixture.ts';
-import { forecastOf, stamps } from '../unit/core/engines/weather-helpers.ts';
+import { ownersDay, RAINY_SPOTS, rainyStop, rainyTrip, SAT } from '../unit/ui/ahead-fixture.ts';
+import { forecastOf, openAllYear, stamps } from '../unit/core/engines/weather-helpers.ts';
 
 declare const __store: StoreInPage;
 
@@ -433,7 +433,7 @@ async function drawCase(page: Page, inputs: ReturnType<typeof ownersDay>, ready 
   await expect(page.locator(ready).first()).toBeVisible();
 }
 
-test('[AH-DAYLIGHT-ARRIVAL-DE] German arrival and sunset stay visible on the Daylight card offline', async ({ page }) => {
+test('[AH-DAYLIGHT-ARRIVAL-DE] German departure, arrival and sunset stay visible on the Daylight card offline', async ({ page }) => {
   test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
   await page.setViewportSize({ width: 320, height: 640 });
   await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
@@ -451,6 +451,14 @@ test('[AH-DAYLIGHT-ARRIVAL-DE] German arrival and sunset stay visible on the Day
   await expect(day).toHaveText(/^Bei km 57,5 etwa \d{2}:\d{2} Uhr · vor Sonnenuntergang \(18:42 Uhr\)$/);
   await day.click();
   await expect(day).toHaveAttribute('aria-expanded', 'true');
+
+  const before = rainyStop({
+    now: '2026-10-16 07:00', positions: [], spots: [],
+    trip: { ...rainyTrip(), departureDate: SAT },
+  });
+  await drawCase(page, before, '[data-card="daylight"] .ah-toggle');
+  await expect(day).toHaveAttribute('lang', 'de');
+  await expect(day).toHaveText(/^Tag 1, .* · spätestens gegen \d{2}:\d{2} Uhr losfahren · damit du km 70 vor Sonnenuntergang \(18:42 Uhr\) erreichst\.$/);
 });
 
 test('[AH-FOOD-AVAILABILITY-DE] German Food explains a missing departure date offline', async ({ page }) => {
@@ -471,6 +479,36 @@ test('[AH-FOOD-AVAILABILITY-DE] German Food explains a missing departure date of
   await drawCase(page, { ...inputs, trip: { ...inputs.trip, departureDate: null } }, '[data-card="food"] .ah-toggle');
   await expect(food).toHaveText('Gib ein Abfahrtsdatum an, um zu sehen, was bei deiner Ankunft geöffnet ist.');
   await expect(food).toHaveAttribute('lang', 'de');
+});
+
+test('[AH-SLEEP-AVAILABILITY-DE] German Sleep explains the availability of named campsites and when map data is missing offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  const inputs = rainyStop({ spots: RAINY_SPOTS.map((spot) => spot.km === 163 ? { ...spot, km: 163.5 } : spot) });
+  await page.clock.install({ time: inputs.now });
+  app = await loadApp(page, { launch: true, testHooks: true });
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await drawCase(page, inputs);
+  await page.locator('.ah-cards > summary').click();
+  const selector = '[data-card="sleep"] .ah-toggle';
+  const sleep = page.locator(selector);
+  await expect(sleep).toHaveText('Öffnungszeiten unbekannt: Camping Rheinaue, km 163,5');
+  await expect(sleep).toHaveAttribute('lang', 'de');
+  const camp = inputs.places.find((place) => place.name === 'Camping Rheinaue')!;
+  const hours = inputs.hours.map((entry) => entry.placeId === camp.id ? openAllYear(camp.id) : entry);
+  await drawCase(page, { ...inputs, hours }, selector);
+  await expect(sleep).toHaveText('Laut Karte über Nacht geöffnet: Camping Rheinaue, km 163,5');
+  await expect(sleep).toHaveAttribute('lang', 'de');
+  await drawCase(page, rainyStop({ spots: [] }), selector);
+  await expect(sleep).toHaveText('Hier ist kein geöffneter Schlafplatz verzeichnet');
+  await expect(sleep).toHaveAttribute('lang', 'de');
+  await drawCase(page, rainyStop({ spots: [], savedKm: [] }), selector);
+  await expect(sleep).toHaveText('Hier sind keine Ortsdaten gespeichert');
+  await expect(sleep).toHaveAttribute('lang', 'de');
 });
 
 /** Where the strip's line, track, marker, icons and bands are on the page. */
