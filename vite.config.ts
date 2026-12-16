@@ -50,6 +50,8 @@ export default defineConfig({
             { name: 'tab-top', test: /[/\\]ui[/\\](?:tab-top\.tsx|page-return\.ts|theme-choice\.ts)$/ },
             // Preparation and route entry share Trip’s wording loader without loading each other’s controls.
             { name: 'offline-progress', test: /[/\\]ui[/\\](?:trip[/\\](?:run\.tsx|gpx-words\.ts)|ahead[/\\]need-ready\.tsx|section-focus\.ts)$/ },
+            // Reading public holidays already loads the opening-hours parser. Keep those downloads together.
+            { name: 'opening-hours', test: /[/\\]core[/\\]hours[/\\](?:spans|holidays)\.ts$/ },
             // The route summary and the stop planner both use the overnight search and stage boundaries.
             { name: 'trip-stages', test: /[/\\]core[/\\](?:engines[/\\]day-beds|route[/\\]day-stops)\.ts$/ },
             // The GPX picker, saved routes and A-to-B form open together in Trip's Route step.

@@ -5,8 +5,17 @@ import { TR } from '../../../src/core/wording/en-trip.ts';
 import { TF } from '../../../src/core/wording/en-trip-fields.ts';
 import { bannedHits } from '../../fixtures/banned.ts';
 
+const examples = {
+  appClimbLead: CC.appClimbLead('20'),
+  appClimbWhere: CC.appClimbWhere(1, 2, '54.3', '61'),
+  appClimbDayEnd: CC.appClimbDayEnd(1, '54.3'),
+  appClimbFigures: CC.appClimbFigures('6.7', 418, '6.3', '9.8'),
+  appClimbTime: CC.appClimbTime(65),
+  appClimbMore: CC.appClimbMore(2),
+};
+
 const texts = (): [string, string][] =>
-  Object.entries(CC).map(([k, v]) => [k, typeof v === 'function' ? (v as (...a: unknown[]) => string)(2, '54.3', '61', '9.8') : v]);
+  Object.entries(CC).map(([k, v]) => [k, typeof v === 'string' ? v : examples[k as keyof typeof examples]]);
 
 test('[HON-BANNED] no Climb check line uses a banned word; every key is its own, in neither en.ts, en-trip.ts nor en-trip-fields.ts', () => {
   expect(texts().length).toBe(17);

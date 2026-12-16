@@ -91,6 +91,29 @@ test('[CC-TRIP] a route with climbs: Climb check is folded under the days, opens
   expect(problems).toEqual([]);
 });
 
+test('[CC-TRIP] the German climb list and its estimates are readable after an offline reload', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page);
+  await openTrip(page, 'alpine-pass');
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload({ waitUntil: 'load' });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  const box = page.locator('[data-climb-check]');
+  await box.getByRole('button', { name: 'Anstiege prüfen' }).press('Enter');
+  const list = box.getByRole('list', { name: 'Anstiege, die schwierigsten zuerst' });
+  await expect(list).toBeVisible();
+  await expect(box.locator('#trip-climb-check')).toHaveAttribute('lang', 'de');
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  await expect(list).toContainText('Tag 1 · km 0 bis 36,2');
+  await expect(list).toContainText('36,2 km · 1.630 m bergauf · Ø 4,5 % · steilste 500 m 8,7 %');
+  await expect(list).toContainText(/Etwa \d+ Std\./);
+  await expect(box).toContainText('Kurze Rampen können steiler sein.');
+  await noSideways(page);
+});
+
 test('[CC-NONE] a flat route: Climb check says plainly there is no climb', async ({ page }) => {
   const problems = watch(page);
   app = await loadApp(page);
