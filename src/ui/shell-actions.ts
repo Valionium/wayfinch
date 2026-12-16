@@ -68,7 +68,7 @@ export function browserDeps(): AheadDeps {
 const FAILURE_TEXT: Record<Failure['kind'], string> = {
   denied: W.appAheadDenied, unavailable: W.appAheadNoFix, timeout: W.appAheadNoFix, unsupported: W.appAheadNoGeo,
 };
-type HereWords = typeof import('../core/wording/en-here.ts').H;
+type HereWords = typeof import('./ask-swap.ts').H;
 type AskWords = typeof import('./ask-swap.ts');
 /** With no route there is no setting it by hand: each says what to do instead (its words load on the tap, review of PR 53, M6). */
 const hereFailure = (h: HereWords, kind: Failure['kind']): string =>
@@ -289,10 +289,9 @@ export function browserAhead(deps: AheadDeps = browserDeps()): AheadShell {
       pendingFix = null;
       pendingKm = null;
       const alone = view.peek().kind !== 'trip';
-      const words = alone ? import('../core/wording/en-here.ts').then((m) => m.H, () => null) : null;
-      // The which-pass question's words load meanwhile, from the phone itself: the first screen does not carry them. Also with no
-      // route on screen, since one may be added in another window while the phone is looking.
-      const ask = import('./ask-swap.ts').then((m) => m, () => null);
+      // Load both sets of words from the phone while it looks for a fix. A route may be added from another window.
+      const ask = import('./ask-swap.ts').catch(() => null);
+      const words = alone ? ask.then((m) => m?.H ?? null) : null;
       say({ kind: 'watching' });
       if (asking) freshen();
       const mine = epoch;
