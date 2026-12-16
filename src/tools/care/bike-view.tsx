@@ -5,6 +5,8 @@
 // Zoomed in on the card's parts when they sit close together; the rider zooms by hand too (pinch, or the buttons). Its own chunk, loaded
 // from the step view, never with the first screen or Bike care's own chunk. Opening adds one history entry, so the phone's back gesture
 // closes the view and leaves the step view open; Escape does the same. Its words come with loadWords, before it opens.
+import { fillText, language, useGermanTripText, type Translate } from '../../ui/language.ts';
+import germanUrl from '../../core/wording/de-learn.json?url';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { bikeArt } from '../../core/bike/art.ts';
 import type { P } from '../../core/bike/art.ts';
@@ -28,9 +30,16 @@ import './bike-view.css';
 
 // The parts' and close-ups' words: a data file of its own, fetched once (precached by the offline worker like every build file).
 let words: PartsWordsFile | null = null;
+let germanParts: Partial<Record<PartId, string>> | undefined;
 
 /** Loads the guide's words; false where they could not be read (offline before they were cached), and the step's text stays as it is. */
 export async function loadWords(): Promise<boolean> {
+  if (language.value === 'de' && !germanParts) {
+    try {
+      const res = await fetch(germanUrl);
+      if (res.ok) germanParts = (await res.json()).parts;
+    } catch { /* The English guide remains available offline. */ }
+  }
   if (words) return true;
   try {
     const res = await fetch(wordsUrl);
@@ -95,7 +104,7 @@ function layerMarkup(svg: string, spots: readonly [PartId, Spot][], tapped: Part
 type Zoom = { z: number; centre: P };
 
 /** The drawing with its labels, measured to its box's width, and the zoom buttons. */
-function Drawing({ card, tapped, type, motor, onTap }: { card: ViewCard; tapped: PartId | null; type: BikeType | null; motor: Motor | null; onTap: (id: PartId) => void }) {
+function Drawing({ card, tapped, type, motor, onTap, say }: { say: Translate; card: ViewCard; tapped: PartId | null; type: BikeType | null; motor: Motor | null; onTap: (id: PartId) => void }) {
   const spec = cardSpec(type, card.applies, card.parts, tapped, motor);
   const { svg, anchors } = bikeArt(spec, null, { idPrefix: 'bv' });
   const k = anchors.scale / 0.11;
@@ -123,14 +132,14 @@ function Drawing({ card, tapped, type, motor, onTap }: { card: ViewCard; tapped:
 
   const shown = spots.filter(([, s]) => inBox(view, s.at, 1));
   const size = labelSize(width);
-  const side = (s: Spot): string => (s.side === 'other' ? PG.otherSide : s.side === 'left' ? PG.leftSide : '');
+  const side = (s: Spot): string => s.side === 'other' ? say(PG.otherSide) : s.side === 'left' ? say(PG.leftSide) : '';
   // While fingers move the drawing the labels step aside (placing them is the costly part) and the canvas keeps its size; they are
   // placed again as the fingers lift.
   const [moving, setMoving] = useState(false);
   const last = useRef<ReturnType<typeof placeView> | null>(null);
   const placed = moving && last.current
     ? { ...last.current, layout: { ...last.current.layout, labels: [] }, scale: (width - 2 * last.current.inset) / view.w }
-    : placeView(shown.map(([id, s]) => ({ id, at: s.at, w: labelWidth(PART_SHORT[id], side(s) ? `(${side(s)})` : '', size) })), view, width, outline(svg, anchors));
+    : placeView(shown.map(([id, s]) => ({ id, at: s.at, w: labelWidth(say(PART_SHORT[id]), side(s) ? `(${side(s)})` : '', size) })), view, width, outline(svg, anchors));
   if (!moving) last.current = placed;
   const { layout, inset, areaH, scale } = placed;
 
@@ -179,8 +188,8 @@ function Drawing({ card, tapped, type, motor, onTap }: { card: ViewCard; tapped:
 
   const inner = viewMarkup(svg).replace(/^<svg[^>]*>|<\/svg>$/g, '');
   const layer = layerMarkup(svg, spots, tapped, k);
-  const named = spots.filter(([id]) => card.parts.includes(id)).map(([id]) => PART_SHORT[id].toLowerCase());
-  const label = PG.drawing(TYPE_WORD[spec.type.value], named.join(', '), tapped && hot ? PART_SHORT[tapped].toLowerCase() : null, zoom.z > 1);
+  const named = spots.filter(([id]) => card.parts.includes(id)).map(([id]) => say(PART_SHORT[id]));
+  const label = language.value === 'de' ? say('Bike drawing: %1', named.join(', ')) : PG.drawing(TYPE_WORD[spec.type.value], named.join(', ').toLowerCase(), tapped && hot ? PART_SHORT[tapped].toLowerCase() : null, zoom.z > 1);
   const H = layout.height;
   const byId = new Map(layout.labels.map((l) => [l.id, l]));
   const hotLabel = tapped ? byId.get(tapped) : undefined;
@@ -222,24 +231,25 @@ function Drawing({ card, tapped, type, motor, onTap }: { card: ViewCard; tapped:
                 <rect class="bv-pill-box" x={b.x} y={b.y} width={b.w} height={b.h} />
                 <rect class="bv-pill" x={b.x} y={b.y} width={b.w} height={b.h} rx={b.h / 2} />
                 <text x={b.x + 6} y={b.y + b.h / 2} dominant-baseline="central" style={{ fontSize: `${size}px` }}>
-                  {PART_SHORT[id].toUpperCase()}{side(s) ? <tspan class="bv-side" dx="4" style={{ fontSize: `${size - 1}px` }}>({side(s)})</tspan> : null}
+                  {say(PART_SHORT[id]).toUpperCase()}{side(s) ? <tspan class="bv-side" dx="4" style={{ fontSize: `${size - 1}px` }}>({side(s)})</tspan> : null}
                 </text>
               </g>
             );
           })}
         </svg>
       </div>
-      <div class="bv-zoom" role="group" aria-label={PG.zoomGroup}>
-        <button type="button" class="btn bv-zoom-btn" aria-label={PG.zoomOut} disabled={zoom.z <= 1} onClick={() => zoomTo(zoom.z / 1.5)}>−</button>
-        <button type="button" class="btn bv-zoom-btn bv-whole" disabled={zoom.z <= 1} onClick={() => setZoom({ z: 1, centre: centreNow })}>{PG.whole}</button>
-        <button type="button" class="btn bv-zoom-btn" aria-label={PG.zoomIn} disabled={zoom.z >= MAX_ZOOM} onClick={() => zoomTo(zoom.z * 1.5)}>+</button>
+      <div class="bv-zoom" role="group" aria-label={say(PG.zoomGroup)}>
+        <button type="button" class="btn bv-zoom-btn" aria-label={say(PG.zoomOut)} disabled={zoom.z <= 1} onClick={() => zoomTo(zoom.z / 1.5)}>−</button>
+        <button type="button" class="btn bv-zoom-btn bv-whole" disabled={zoom.z <= 1} onClick={() => setZoom({ z: 1, centre: centreNow })}>{say(PG.whole)}</button>
+        <button type="button" class="btn bv-zoom-btn" aria-label={say(PG.zoomIn)} disabled={zoom.z >= MAX_ZOOM} onClick={() => zoomTo(zoom.z * 1.5)}>+</button>
       </div>
     </div>
   );
 }
 
 /** One part's entry: its name, the bikes it is on, its close-ups, its words, and what not to mix it up with. */
-function Entry({ id, details, back, onMixed, drawn, focus }: {
+function Entry({ id, details, back, onMixed, drawn, focus, say }: {
+  say: Translate;
   id: PartId; details: PictureDetails; back: (() => void) | null; onMixed: (m: PartId) => void; drawn: boolean; focus: boolean;
 }) {
   const entry = partById(id)!;
@@ -257,23 +267,23 @@ function Entry({ id, details, back, onMixed, drawn, focus }: {
   return (
     <section class="bv-entry" aria-labelledby="bv-entry-name">
       <div class="bv-entry-top">
-        {back ? <button type="button" class="btn pg-back" onClick={back}>{PG.back}</button> : null}
-        <h3 id="bv-entry-name" ref={head} tabIndex={-1} class="pg-name">{said.name}</h3>
+        {back ? <button type="button" class="btn pg-back" onClick={back}>{say(PG.back)}</button> : null}
+        <h3 id="bv-entry-name" ref={head} tabIndex={-1} class="pg-name">{say(said.name)}</h3>
       </div>
-      {entry.tag ? <p class="muted pg-tag">{PG.onlyOn(TAG_WORDS[entry.tag])}</p> : null}
-      {drawn ? null : <p class="muted pg-none">{PG.notDrawn}</p>}
+      {entry.tag ? <p class="muted pg-tag">{say(PG.onlyOn('%1'), say(TAG_WORDS[entry.tag]))}</p> : null}
+      {drawn ? null : <p class="muted pg-none">{say(PG.notDrawn)}</p>}
       {ready.length > 0 ? (
         <div class={`care-pics${ready.length > 1 ? ' care-pics-two' : ''}`}>
-          {ready.map((pic, k) => <Picture key={pic} id={pic} view={`pg${k}`} words={words!.pictures[pic]} />)}
+          {ready.map((pic, k) => <Picture key={pic} id={pic} view={`pg${k}`} words={words!.pictures[pic]} say={say} />)}
         </div>
       ) : null}
-      <p class="pg-text">{said.text}</p>
+      <p class="pg-text">{language.value === 'de' ? germanParts?.[id] ?? said.text : said.text}</p>
       {entry.mixed.length > 0 ? (
         <section class="pg-mixed">
-          <h4>{PG.mixed}</h4>
+          <h4>{say(PG.mixed)}</h4>
           <ul>
             {entry.mixed.map((m) => (
-              <li key={m}><button type="button" class="btn pg-swap" onClick={() => onMixed(m)}>{words!.parts[m].name}</button></li>
+              <li key={m}><button type="button" class="btn pg-swap" onClick={() => onMixed(m)}>{say(words!.parts[m].name)}</button></li>
             ))}
           </ul>
         </section>
@@ -285,6 +295,15 @@ function Entry({ id, details, back, onMixed, drawn, focus }: {
 export function BikeView({ card, tapped: first, type, motor = null, details, addHref, onClose }: ViewProps) {
   const box = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  const say = useGermanTripText()?.care ?? fillText;
+  const de = language.value === 'de';
+  const [, refreshWords] = useState(0);
+  useEffect(() => {
+    if (!de || germanParts) return;
+    let mounted = true;
+    void loadWords().then(() => { if (mounted) refreshWords(1); });
+    return () => { mounted = false; };
+  }, [de]);
   // The tapped part, and the parts opened from "Not to be mixed up with" after it (Back goes along them).
   const [trail, setTrail] = useState<PartId[]>(first ? [first] : []);
   const [said, setSaid] = useState('');
@@ -315,7 +334,8 @@ export function BikeView({ card, tapped: first, type, motor = null, details, add
   const tap = (id: PartId): void => {
     swapped.current = false;
     setTrail([id]);
-    setSaid(`${PART_SHORT[id]}: ${words!.parts[id].text.split(/(?<=\.)\s/)[0]}`);
+    const text = (language.value === 'de' ? germanParts?.[id] : undefined) ?? words!.parts[id].text;
+    setSaid(`${say(PART_SHORT[id])}: ${text.split(/(?<=\.)\s/)[0]}`);
   };
   const swap = (next: PartId[]): void => { swapped.current = true; setTrail(next); };
   // Keys stay in the view: Escape closes it alone, and the arrows never turn the steps behind it.
@@ -328,30 +348,30 @@ export function BikeView({ card, tapped: first, type, motor = null, details, add
   const typeWord = TYPE_WORD[type ?? 'gravel'];
 
   return (
-    <dialog ref={box} class="part-sheet bike-view" aria-label={PG.dialog(card.name)} onKeyDown={(e) => onKey(e as unknown as KeyboardEvent)}
+    <dialog ref={box} class="part-sheet bike-view" aria-label={say(PG.dialog('%1'), card.name)} onKeyDown={(e) => onKey(e as unknown as KeyboardEvent)}
       onCancel={(e) => { e.preventDefault(); close(false); }}>
       <div class="pg-top">
         <div class="bv-heads">
-          <span class="bv-kicker">{PG.kicker}</span>
+          <span class="bv-kicker">{say(PG.kicker)}</span>
           <h2 ref={title} tabIndex={-1} class="pg-name bv-title">{card.name}</h2>
         </div>
-        <button type="button" class="care-steps-icon" aria-label={PG.close} onClick={() => close(false)}>✕</button>
+        <button type="button" class="care-steps-icon" aria-label={say(PG.close)} onClick={() => close(false)}>✕</button>
       </div>
-      <Drawing card={card} tapped={tapped} type={type} motor={motor} onTap={tap} />
+      <Drawing card={card} tapped={tapped} type={type} motor={motor} onTap={tap} say={say} />
       <p class="muted bv-about">
-        {type ? PG.yourType(typeWord) : PG.typical(typeWord)}
-        {addHref ? <> <a href={addHref}>{PG.add}</a> {PG.addAfter}</> : null}
+        {say(type ? PG.yourType('%1') : PG.typical('%1'), typeWord)}
+        {addHref ? <> <a href={addHref}>{say(PG.add)}</a> {say(PG.addAfter)}</> : null}
       </p>
-      <ul class="bv-parts" aria-label={PG.partsList}>
+      <ul class="bv-parts" aria-label={say(PG.partsList)}>
         {card.parts.map((id) => (
-          <li key={id}><button type="button" class="btn bv-part" aria-pressed={id === tapped} onClick={() => tap(id)}>{PART_SHORT[id]}</button></li>
+          <li key={id}><button type="button" class="btn bv-part" aria-pressed={id === tapped} onClick={() => tap(id)}>{say(PART_SHORT[id])}</button></li>
         ))}
       </ul>
       {tapped ? (
-        <Entry key={tapped} id={tapped} details={details} drawn={drawn} focus={swapped.current}
+        <Entry key={tapped} id={tapped} details={details} drawn={drawn} focus={swapped.current} say={say}
           back={trail.length > 1 ? () => swap(trail.slice(0, -1)) : null} onMixed={(m) => swap([...trail, m])} />
-      ) : <p class="bv-hint">{PG.tapHint}</p>}
-      {card.tools ? <p class="muted bv-tools">{PG.tools}: {card.tools}</p> : null}
+      ) : <p class="bv-hint">{say(PG.tapHint)}</p>}
+      {card.tools ? <p class="muted bv-tools">{say(PG.tools)}: {say(card.tools)}</p> : null}
       <p class="visually-hidden" aria-live="polite">{said}</p>
     </dialog>
   );

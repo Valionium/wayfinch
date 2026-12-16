@@ -12,6 +12,7 @@ import { readHint, usedBefore, writeHint } from '../bike/hint-key.ts';
 import { bikeDetailsHref } from '../bike/link.ts';
 import type { BikeSource } from '../bike/live.ts';
 import { InfoHelp } from '../info-help.tsx';
+import { fillText, type Translate } from '../language.ts';
 
 const small = (): void => writeHint(withLetters(readHint(), 's'));
 
@@ -19,7 +20,7 @@ const small = (): void => writeHint(withLetters(readHint(), 's'));
  * `trip`: null until Trip's snapshot is read, then whether a trip is on the phone. Whether the rider already used the app is settled once
  * per visit to Trip, so the card never shrinks under the rider's fingers; the key is written only once the trip is known.
  */
-export function TripBike({ bike, trip }: { bike: BikeSource; trip: boolean | null }) {
+export function TripBike({ bike, trip, say = fillText }: { bike: BikeSource; trip: boolean | null; say?: Translate }) {
   const [said, setSaid] = useState('');
   // Try a colour (design section 4.2): the dots load while idle, on the card only, into the row kept for them; the colour tried is
   // this visit's only, never saved
@@ -52,25 +53,26 @@ export function TripBike({ bike, trip }: { bike: BikeSource; trip: boolean | nul
       (typeof requestIdleCallback === 'function' ? requestIdleCallback : setTimeout)(() => import('./colour-dots.tsx').then((m) => setDots(() => m.ColourDots), () => undefined));
     }
   });
+  const title = say(W.bikeHintTitle);
   const colour = tried ? `&colour=${tried.name.toLowerCase()}` : '';
   return h.hint === 'new' ? (
     <section class="trip-bike bike-hint" aria-labelledby="bike-hint" onClick={(e) => { if ((e.target as Element).closest('a')) small(); }}>
       <BikeDrawing bike={null} summary={null} back="trip" caption={false} tryColour={tried} />
-      <h2 id="bike-hint">{W.bikeHintTitle}</h2>
+      <h2 id="bike-hint">{title}</h2>
       <div class="bike-hint-dots">{Dots ? <Dots tried={tried} pick={setTried} /> : null}</div>
       <div class="bike-hint-acts">
         {/* At Bike details' top, Your frame, where frame style and size are entered (owner, 9 Nov 2026: "Open it at size and frame type"). */}
-        <a href={bikeDetailsHref('new', 'trip') + colour}>{WB.bikeMakeItYours}</a>
-        <InfoHelp title={W.bikeHintTitle}>{W.bikeHintBody}</InfoHelp>
+        <a href={bikeDetailsHref('new', 'trip') + colour}>{say(WB.bikeMakeItYours)}</a>
+        <InfoHelp title={title}>{say(W.bikeHintBody)}</InfoHelp>
         {/* Focus goes on to the line's Add your bike, so keyboard and screen reader users are not lost. */}
-        <button type="button" aria-label={W.bikeHintLaterName} onClick={() => { small(); redo(1); setTimeout(() => box.current?.querySelector<HTMLElement>('figcaption a')?.focus()); }}>{W.bikeHintLater}</button>
+        <button type="button" aria-label={say(W.bikeHintLaterName)} onClick={() => { small(); redo(1); setTimeout(() => box.current?.querySelector<HTMLElement>('figcaption a')?.focus()); }}>{say(W.bikeHintLater)}</button>
       </div>
     </section>
   ) : (
     <div class="trip-bike" ref={box}>
       {/* A saved bike is named as Tools names it (sweep 2 of 15 Nov 2026, #5); a plan-only bike keeps the drawing's own caption. */}
-      <BikeDrawing bike={bike.bike} summary={bike.summary} known={bike.known} back="trip" name={bike.bikes.find((b) => b.id === bike.bike?.id)?.name} />
-      {at.line ? <p class="bike-hint-done" role="status">{said}</p> : null}
+      <BikeDrawing bike={bike.bike} summary={bike.summary} known={bike.known} back="trip" name={bike.bikes.find((b) => b.id === bike.bike?.id)?.name} say={say} />
+      {at.line ? <p class="bike-hint-done" role="status">{say(said)}</p> : null}
     </div>
   );
 }

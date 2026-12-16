@@ -776,6 +776,7 @@ describe('Plan from A to B on Trip (spec section 7.1)', () => {
       to: { name: 'Strasbourg', where: '', lat: b.lat, lon: b.lon, source: 'osm' },
     });
     expect(routeEnds({ ...route, source: 'gpx' })).toBeNull();
+    expect(routeEnds({ ...route, name: 'Heidelberg to Strasbourg' })).toEqual(routeEnds(route));
     for (const name of ['Bay to Breakers to Fort Mason', ' to Strasbourg', 'Heidelberg to ', 'Heidelberg–Strasbourg']) expect(routeEnds({ ...route, name }), name).toBeNull();
   });
 

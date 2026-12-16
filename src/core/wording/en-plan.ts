@@ -3,6 +3,6 @@
 
 export const AB = {
   appAbPlan: 'Plan the route',
-  appAbName: (a: string, b: string): string => `${a} to ${b}`,
+  appAbName: (a: string, b: string): string => `${a} – ${b}`,
   appAbWhatIsSent: 'What is sent?',
 };

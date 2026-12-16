@@ -458,7 +458,7 @@ test('[AH-DAYLIGHT-ARRIVAL-DE] German departure, arrival and sunset stay visible
   });
   await drawCase(page, before, '[data-card="daylight"] .ah-toggle');
   await expect(day).toHaveAttribute('lang', 'de');
-  await expect(day).toHaveText(/^Tag 1, .* · spätestens gegen \d{2}:\d{2} Uhr losfahren · damit du km 70 vor Sonnenuntergang \(18:42 Uhr\) erreichst\.$/);
+  await expect(day).toHaveText(/^Tag 1, .* · spätestens gegen \d{2}:\d{2} Uhr losfahren · bis km 70 vor Sonnenuntergang \(18:42 Uhr\)\.$/);
 });
 
 test('[AH-FOOD-AVAILABILITY-DE] German Food explains a missing departure date offline', async ({ page }) => {
@@ -823,7 +823,7 @@ test('[AH-RIDE-DETAILS] German shortcuts and ride topics stay usable offline in 
 
   const row = page.getByRole('group', { name: 'Weitere Funktionen' });
   await expect(row).toHaveAttribute('lang', 'de');
-  for (const label of ['Fahrradladen', 'Apotheke', 'Bahn als Ausweichmöglichkeit', 'Toiletten', 'Unterstand']) {
+  for (const label of ['Fahrradladen', 'Apotheke', 'Bahn als Alternative', 'Toiletten', 'Unterstand']) {
     await expect(row.getByRole('button', { name: label, exact: true })).toBeVisible();
   }
   for (const label of ['Fahrradladen', 'Apotheke']) {

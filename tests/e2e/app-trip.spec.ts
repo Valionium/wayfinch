@@ -307,7 +307,8 @@ test('[AB-FORM] German route entry covers place search, privacy help and saving 
   await end.press('Enter');
   await form.getByRole('button', { name: /Speyer/ }).click();
   await form.getByRole('button', { name: 'Strecke planen', exact: true }).click();
-  await expect(page.locator('[data-summary]')).toContainText(/Heidelberg.*Speyer/);
+  await expect(page.locator('[data-summary]')).toContainText('Heidelberg – Speyer');
+  await expect(page.locator('[data-step="getready"] h2')).toBeFocused();
 });
 
 test('[TRIP-DETAILS-ALL] German trip details keep a date, nights and pace after reopening', async ({ page }) => {
@@ -365,6 +366,18 @@ test('[TRIP-ATTRIBUTION] Licences under the route opens the licences page, in fl
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('You');
   await expect(page.locator('[data-legal-links]').getByRole('link', { name: 'Licences and data', exact: true })).toBeInViewport();
   expect(problems).toEqual([]);
+});
+
+test('[TRIP-GPX] after import the prepare button is above the tabs and step two has focus on a short phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page);
+  await page.locator('[data-add-route] input[type=file]').first().setInputFiles(await gpx('heidelberg-strasbourg'));
+  const step = page.locator('[data-step="getready"]');
+  await expect(step.locator('h2')).toBeFocused();
+  const prepare = step.getByRole('button', { name: 'Strecke für offline vorbereiten', exact: true });
+  await expect(prepare).toBeInViewport({ ratio: 1 });
+  expect((await prepare.boundingBox())!.y + (await prepare.boundingBox())!.height).toBeLessThan((await page.locator('.tabs').boundingBox())!.y);
 });
 
 test('[TRIP-GPX-BAD] a bad file is refused in words and the route stays; a second route asks first', async ({ page }) => {

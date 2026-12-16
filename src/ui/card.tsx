@@ -4,7 +4,7 @@ import type { ComponentChildren } from 'preact';
 import { W } from '../core/wording/en.ts';
 import type { Status } from '../core/types.ts';
 import { StatusBadge } from './status.tsx';
-import type { LocalizedWords } from './language.ts';
+import { useGermanTripText, type LocalizedWords } from './language.ts';
 import { InfoHelp } from './info-help.tsx';
 
 export function Card({ title, help, status, children, lang }: { title: string; help?: ComponentChildren; status?: Status; children?: ComponentChildren; lang?: string }) {
@@ -55,5 +55,6 @@ const DEGRADED_TEXT: Record<DegradedKind, string> = {
 };
 
 export function Degraded({ kind }: { kind: DegradedKind }) {
-  return <Notice>{DEGRADED_TEXT[kind]}</Notice>;
+  const text = DEGRADED_TEXT[kind];
+  return <Notice>{useGermanTripText()?.say(text) ?? text}</Notice>;
 }

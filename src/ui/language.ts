@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
-import type { Answer } from '../core/types.ts';
+import type { Answer, Trip } from '../core/types.ts';
 import type { WeatherRefreshWords } from '../core/wording/weather-refresh.ts';
 import type { CardName, PositionReadout } from '../core/screen/screen.ts';
 import type { AheadTrip } from './ahead/actions.ts';
@@ -28,6 +28,7 @@ type GermanTripText = {
   say: Translate;
   headline: (name: CardName, view: AheadTrip) => string | undefined;
   card: (name: CardName, view: AheadTrip) => Answer | undefined;
+  routeDone: (trip: Trip) => string;
   care: Translate;
   positionLine: (readout: PositionReadout) => string;
   finder: Translate;

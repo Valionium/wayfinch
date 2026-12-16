@@ -6,6 +6,7 @@
 // get a prefix of their view.
 import { pictureWordsFrom, stepTitlesFrom, type PictureWords } from '../../core/wording/en-care-pictures.ts';
 import wordsUrl from '../../core/wording/en-care-pictures.json?url';
+import { fillText, type Translate } from '../../core/wording/template.ts';
 import './pictures.css';
 
 // The drawings' index: each id to its address in the build; fetched once, before the first drawing.
@@ -53,22 +54,28 @@ export const pictureReady = (id: string | null): id is string => id !== null && 
 /** Loaded, for a caller that brings its own words (the parts guide). */
 export const pictureLoaded = (id: string): boolean => loaded.has(id);
 
-const prefixed = (svg: string, prefix: string): string =>
+const escapeLabel = (label: string): string => label.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+const prefixed = (svg: string, prefix: string, say: Translate): string =>
   svg
     .replace(/<svg\b/, '<svg aria-hidden="true" focusable="false"')
     .replace(/\bid="([^"]+)"/g, (_m, id: string) => `id="${prefix}${id}"`)
-    .replace(/url\(#([^)]+)\)/g, (_m, id: string) => `url(#${prefix}${id})`);
+    .replace(/url\(#([^)]+)\)/g, (_m, id: string) => `url(#${prefix}${id})`)
+    .replace(/(<text\b[^>]*>)([^<]+)(<\/text>)/g, (original, open: string, text: string, close: string) => {
+      const translated = say(text);
+      return translated === text ? original : `${open}${escapeLabel(translated)}${close}`;
+    });
 
 /** One picture as one image: its name, and its description in a hidden paragraph; a caption under it where it has one. */
-export function Picture({ id, view, words: own }: { id: string; view: string; words?: PictureWords }) {
+export function Picture({ id, view, words: own, say = fillText }: { id: string; view: string; words?: PictureWords; say?: Translate }) {
   const words = own ?? pictureWords![id]!;
   const prefix = `cs-${view}-`;
   return (
     <figure class="care-pic">
-      <div class="care-pic-art" role="img" aria-label={words.name} aria-describedby={`${prefix}desc`}
-        dangerouslySetInnerHTML={{ __html: prefixed(loaded.get(id)!, prefix) }} />
-      <p id={`${prefix}desc`} hidden>{words.description}</p>
-      {words.caption ? <figcaption>{words.caption}</figcaption> : null}
+      <div class="care-pic-art" role="img" aria-label={say(words.name)} aria-describedby={`${prefix}desc`}
+        dangerouslySetInnerHTML={{ __html: prefixed(loaded.get(id)!, prefix, say) }} />
+      <p id={`${prefix}desc`} hidden>{say(words.description)}</p>
+      {words.caption ? <figcaption>{say(words.caption)}</figcaption> : null}
     </figure>
   );
 }

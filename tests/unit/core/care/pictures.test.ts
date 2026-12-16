@@ -94,6 +94,7 @@ test('[BC-PIC-DETAILS] the wheel seated follows the axle: its own first; not tol
   expect(ids('brake-rub-disc', 0, D({ axle: 'nuts' }))).toEqual(['wheel-seat-nuts', 'wheel-seat-thru', 'wheel-seat-qr']);
   expect(ids('brake-rub-disc', 0, D({ brakes: 'hydraulic-disc' }))[0]).toBe('wheel-seat-thru');
   expect(ids('brake-rub-disc', 0, D())[0]).toBe('wheel-seat-thru');
+  expect(ids('brake-rub-rim', 0, D())[0]).toBe('wheel-seat-qr');
   expect(ids('brake-rub-rim', 0, D({ brakes: 'rim' }))[0]).toBe('wheel-seat-qr');
   expect(ids('brake-rub-rim', 0, D({ brakes: 'rim', axle: 'thru' }))[0]).toBe('wheel-seat-thru');
   expect(kindOrder('shifting', D({ shifting: 'electronic' }))).toEqual([]);

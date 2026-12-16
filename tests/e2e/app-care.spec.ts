@@ -1001,7 +1001,8 @@ test('[BC-ROADSIDE-DE] spoken warnings and linked parts stay available in German
   const link = spoke.locator('.care-step-t').first().getByRole('button', { name: 'Speiche', exact: true });
   await link.click();
   const sheet = page.locator('dialog.part-sheet');
-  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole('heading', { name: 'Speichen und Nippel' })).toBeVisible();
+  await expect(sheet.locator('.pg-text')).toContainText('zwischen Nabe und Felge');
   await sheet.evaluate((dialog: HTMLDialogElement) => dialog.dispatchEvent(new Event('cancel', { cancelable: true })));
   await expect(sheet).toHaveCount(0);
   await expect(link).toBeFocused();
