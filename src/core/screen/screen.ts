@@ -84,35 +84,51 @@ const fallbackAnswer = (topic: Topic, title: string): Answer => makeAnswer({
 
 // ---- the position line and the notes -------------------------------------------------------------------------------
 
-function accuracyText(p: Position): string {
-  if (p.source === 'manual') return W.routePositionManual;
-  if (!Number.isFinite(p.accuracyM) || p.accuracyM < 0) return W.routeAccuracyUnknown;
-  const shown = p.accuracyM < 1000 ? W.routeAccuracyM(String(Math.round(p.accuracyM))) : W.routeAccuracyKm(showKm(p.accuracyM / 1000));
-  return p.approximate ? W.routeAccuracyApproximate(shown) : shown;
+export type PositionReadout = Pick<Position, 'source' | 'accuracyM' | 'approximate'> & {
+  km: number; lengthKm: number; town: string | null; offKm: number | null; time: string; minutes: number;
+};
+
+type PositionWording = Pick<typeof W, 'routePositionKm' | 'routePositionNear' | 'routePositionManual' | 'routePositionOff' |
+  'routeAccuracyUnknown' | 'routeAccuracyM' | 'routeAccuracyKm' | 'routeAccuracyApproximate' | 'routeAsOf' |
+  'routeAgeMin' | 'routeAgeHours' | 'routeAgeDays'>;
+
+function accuracyText(p: PositionReadout, words: PositionWording, distance: typeof showKm): string {
+  if (p.source === 'manual') return words.routePositionManual;
+  if (!Number.isFinite(p.accuracyM) || p.accuracyM < 0) return words.routeAccuracyUnknown;
+  const shown = p.accuracyM < 1000 ? words.routeAccuracyM(String(Math.round(p.accuracyM))) : words.routeAccuracyKm(distance(p.accuracyM / 1000));
+  return p.approximate ? words.routeAccuracyApproximate(shown) : shown;
 }
 
-function ageText(p: Position, now: Date, tz: string): string {
-  const time = formatHm(p.at, tz);
-  // A clock behind the position: no negative age, the position counts as now (section 6.2a's review focus).
-  const minutes = validDate(now) ? Math.floor((now.getTime() - p.at.getTime()) / MIN) : 0;
+function ageText({ time, minutes }: PositionReadout, words: PositionWording): string {
   if (minutes < 1) return time;
-  if (minutes < HOUR_MIN) return W.routeAsOf(time, W.routeAgeMin(String(minutes)));
-  if (minutes < 2 * DAY_MIN) return W.routeAsOf(time, W.routeAgeHours(String(Math.floor(minutes / HOUR_MIN))));
-  return W.routeAsOf(time, W.routeAgeDays(String(Math.floor(minutes / DAY_MIN))));
+  if (minutes < HOUR_MIN) return words.routeAsOf(time, words.routeAgeMin(String(minutes)));
+  if (minutes < 2 * DAY_MIN) return words.routeAsOf(time, words.routeAgeHours(String(Math.floor(minutes / HOUR_MIN))));
+  return words.routeAsOf(time, words.routeAgeDays(String(Math.floor(minutes / DAY_MIN))));
 }
 
-function positionLineOf(i: ScreenInputs, p: Position | null): string | null {
-  if (!p || !validDate(p.at) || !Number.isFinite(p.km)) return null;
-  const { route } = i.trip;
-  const km = Math.max(0, Math.min(route.lengthKm, p.km));
-  const town = townNear(i.places, i.matches, km);
+/** One position, with identical distances, place and time in every language. */
+export function positionLineText(p: PositionReadout, words: PositionWording = W, distance = showKm): string {
   return [
-    W.routePositionKm(showKm(km), showKm(route.lengthKm)),
-    ...(town === null ? [] : [W.routePositionNear(town)]),
-    accuracyText(p),
-    ...(isOffRoute(p) ? [W.routePositionOff(showKm(p.offRouteM / 1000))] : []),
-    ageText(p, i.now, routeZoneAt(i, km)),
+    words.routePositionKm(distance(p.km), distance(p.lengthKm)),
+    ...(p.town === null ? [] : [words.routePositionNear(p.town)]),
+    accuracyText(p, words, distance),
+    ...(p.offKm === null ? [] : [words.routePositionOff(distance(p.offKm))]),
+    ageText(p, words),
   ].join(' · ');
+}
+
+function positionReadout(i: ScreenInputs, p: Position | null): PositionReadout | null {
+  if (!p || !validDate(p.at) || !Number.isFinite(p.km)) return null;
+  const { lengthKm } = i.trip.route;
+  const km = Math.max(0, Math.min(lengthKm, p.km));
+  return {
+    km, lengthKm, town: townNear(i.places, i.matches, km),
+    source: p.source, accuracyM: p.accuracyM, approximate: p.approximate,
+    offKm: isOffRoute(p) ? p.offRouteM / 1000 : null,
+    time: formatHm(p.at, routeZoneAt(i, km)),
+    // A clock behind the position counts as now, as before.
+    minutes: validDate(i.now) ? Math.max(0, Math.floor((i.now.getTime() - p.at.getTime()) / MIN)) : 0,
+  };
 }
 
 function notesOf(i: ScreenInputs, ride: DayRide, p: Position | null): string[] {
@@ -292,7 +308,7 @@ const describe = (e: unknown): string => {
 
 /** What the screen was assembled from, for the simulator's checks: they judge a screen against the very values it was built on. */
 export type ScreenParts = {
-  schedule: Schedule; position: Position | null; forecast: StoredForecast | null; stop: StopFacts; water: WaterFacts; leave: LeaveFacts; weather: WeatherFacts; food: StopFacts & Pick<ScreenInputs, 'holidays'>;
+  schedule: Schedule; position: Position | null; readout: PositionReadout | null; forecast: StoredForecast | null; stop: StopFacts; water: WaterFacts; leave: LeaveFacts; weather: WeatherFacts; food: StopFacts & Pick<ScreenInputs, 'holidays'>;
   windows: RainWindow[]; plans: RainPlan[]; lb: LeaveBy | null; wg: WaitOrGo | null; targets: ReturnType<typeof findS1S2> | null; ideas: Ideas | null;
 };
 
@@ -364,15 +380,16 @@ export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string
     ride, position, schedule, trip, settlements: places.filter((p) => p.kind === 'settlement'), matches, addMapLink, now, routeZones, planTomorrow: i.planTomorrow,
   }), () => null);
 
+  const readout = part('position-line', () => positionReadout(i, position), () => null);
   const screen: Screen = {
-    positionLine: part('position-line', () => positionLineOf(i, position), () => null),
+    positionLine: readout ? positionLineText(readout) : null,
     strip: part('strip', () => stripOf(i, ride, schedule, windows, plans, { s1: placeKm(targets?.s1), s2: placeKm(targets?.s2) }, ideas, cards),
       () => ({ label: labelOf(ride), startKm: ride.startKm, endKm: ride.stopKm, endText: W.routeStripAtEnd, icons: [], bands: [] })),
     cards, chips, shareText: share(false), shareMapText: share(true), phase: ride.phase, ride,
     notes: part('notes', () => notesOf(i, ride, position), () => []),
     stamps: stampsOf(i, ride, cards, chips),
   };
-  return { screen, faults, parts: { schedule, position, forecast, stop, water, leave, weather, food, windows, plans, lb, wg, targets, ideas } };
+  return { screen, faults, parts: { schedule, position, readout, forecast, stop, water, leave, weather, food, windows, plans, lb, wg, targets, ideas } };
 }
 
 export const screen = (inputs: ScreenInputs): Screen => buildScreen(inputs).screen;

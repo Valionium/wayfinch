@@ -1,9 +1,10 @@
 import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import type { GpxErrorReason } from '../../core/route/gpx.ts';
+import { positionLineText } from '../../core/screen/screen.ts';
 import { TR } from '../../core/wording/en-trip.ts';
 import { AB } from '../../core/wording/en-plan.ts';
-import { shortIsoDay, W } from '../../core/wording/en.ts';
+import { shortIsoDay, showKm, W } from '../../core/wording/en.ts';
 import { appAbHelp, TF } from '../../core/wording/en-trip-fields.ts';
 import { fillText, germanTripText, language } from '../language.ts';
 import type { Translate } from '../language.ts';
@@ -59,6 +60,20 @@ export async function loadGermanGpx(): Promise<void> {
     germanTripText.value = {
       say: tripText,
       care: (text, ...values) => fillText(care?.[text] ?? tools?.[text] ?? text, ...values),
+      positionLine: (readout) => positionLineText(readout, {
+        routePositionKm: (km, length) => tripText('km %1 of %2', km, length),
+        routePositionNear: (town) => tripText('near %1', town),
+        routePositionManual: tripText(W.routePositionManual),
+        routePositionOff: (km) => tripText('%1 km off route', km),
+        routeAccuracyM: W.routeAccuracyM,
+        routeAccuracyKm: W.routeAccuracyKm,
+        routeAccuracyUnknown: tripText(W.routeAccuracyUnknown),
+        routeAccuracyApproximate: (shown) => tripText('%1, approximate', shown),
+        routeAsOf: (time, age) => tripText('as of %1, %2', time, age),
+        routeAgeMin: (minutes) => tripText('%1 min ago', minutes),
+        routeAgeHours: (hours) => tripText('%1 h ago', hours),
+        routeAgeDays: (days) => tripText('%1 days ago', days),
+      }, (km) => germanNumber.format(Number(showKm(km)))),
       calendar: {
         day: (iso) => shortIsoDay(iso) ? germanDate.short.format(new Date(iso)) : null,
         words: {

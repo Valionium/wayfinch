@@ -153,7 +153,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
       <div class="ah-main">
         {v.beforeReady ? need : null}
         {v.notice ? <p class="notice" role="status">{v.notice}</p> : null}
-        <PositionLine v={v} say={say} lang={lang} onShare={() => { actions.freshen(); setSharing(true); }} />
+        <PositionLine v={v} line={german && v.readout ? german.positionLine(v.readout) : s.positionLine} say={say} lang={lang} onShare={() => { actions.freshen(); setSharing(true); }} />
         {sharing && s.shareText !== null ? (
           <ShareSheet
             id="progress" title={W.appAheadShare} text={s.shareText} mapText={s.shareMapText} mapLink={v.mapLink} old={v.shareOld}

@@ -690,7 +690,7 @@ test('[AH-MANUAL] denied location explains the German picker, which opens for th
   await picker.getByLabel('Streckenkilometer').fill('12.5');
   await expect(picker.getByRole('slider')).toHaveAttribute('aria-valuetext', /^km 12,5 von /);
   await picker.getByRole('button', { name: 'Position übernehmen' }).click();
-  await expect(page.locator('[data-position-line]')).toContainText('km 12.5');
+  await expect(page.locator('[data-position-line]')).toContainText(/km 12,5 von .*manuell gesetzt/);
   await expect(manual).toHaveAttribute('aria-expanded', 'false');
 });
 
@@ -781,4 +781,22 @@ test('[AH-BEFORE-READY] on the real site, Ahead’s Prepare this route saves the
   // No forecast here (the weather service is unreachable in the test): the card names that step, with Try again.
   await expect(page.locator('[data-need-ready]')).toContainText('Not saved');
   await expect(page.locator('[data-need-ready]').getByRole('button', { name: 'Try again' })).toBeVisible();
+});
+
+test('[AH-POSITION-LANGUAGE] German position shows the same route kilometre, nearest town, accuracy and fix age offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  await page.clock.setFixedTime(new Date('2026-07-14T13:00:00Z'));
+  app = await loadApp(page);
+  await preparedTrip(page, 'heidelberg-strasbourg', { departureDate: '2026-07-14', places: true });
+  await atPosition(page, 40.5, { accuracyM: 1200, ageMin: 40 });
+  await page.goto(`${app.origin}/#/ahead`);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const position = page.locator('[data-position-line] > span');
+  await expect(position).toHaveAttribute('lang', 'de');
+  await expect(position).toHaveText('km 40,5 von 164,8 · bei Test Village 1254 · ±1,2 km, ungefähr · Stand 14:20 Uhr (vor 40 Min.)');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

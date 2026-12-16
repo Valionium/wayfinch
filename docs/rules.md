@@ -781,6 +781,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 
 - no geolocation call without a tap, at start-up or on tab changes (spy in an init script) [AH-NO-AUTO-POS]
 - stops at ≤ 50 m; at 45 s keeps the best; accuracy is always on the position line [AH-ROUTINE]
+- the position line displays the same route distance, nearest town, accuracy and fix age in English or German, with the selected language’s number and age format offline [AH-POSITION-LANGUAGE]
 - accuracy worse than about 1 km: the explanation of how to allow precise location; > 500 m is marked approximate [AH-APPROX-HELP]
 - With denied or failing watchPosition, the picker by strip, kilometre or town works, including offline on its first opening. German follows the chosen language for the controls, permission errors and picker [AH-MANUAL]
 - Update position and the picker are always there; with no position the answers count from the route start and say so (AH-FROM-START, the owner's finding K of 8 Nov 2026, in place of "no answers until a position exists"), while screen()'s before-trip answers appear once a day-1 plan applies [AH-FIRST-USE]
