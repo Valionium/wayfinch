@@ -74,8 +74,14 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
       setRound((n) => n + 1);
       if (out.kind === 'same') setSaid(words.appTripSameRoute);
       else {
+        const previousFocus = document.activeElement;
         onAdded(`${out.kind === 'added' ? words.appTripAdded(out.name) : out.dateNotSaved ? words.appTripReplacedNoDate(out.name) : words.appTripReplaced(out.name)} ${words.appTripNextGetReady}`);
-        requestAnimationFrame(() => focusSection('[data-step="getready"][data-open] h2'));
+        requestAnimationFrame(() => {
+          // A newer interaction, such as Remove trip, may already have moved the focus.
+          if (document.activeElement === previousFocus || document.activeElement === document.body) {
+            focusSection('[data-step="getready"][data-open] h2');
+          }
+        });
       }
     } catch (e) {
       refused(reasonOf(e));
