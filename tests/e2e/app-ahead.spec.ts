@@ -799,3 +799,47 @@ test('[AH-POSITION-LANGUAGE] German position shows the same route kilometre, nea
   await expect(position).toHaveText('km 40,5 von 164,8 · bei Test Village 1254 · ±1,2 km, ungefähr · Stand 14:20 Uhr (vor 40 Min.)');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('[AH-SHARE-LANGUAGE] German controls preserve edits and restore focus offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => {
+    localStorage.setItem('copilot:language:v1', 'de');
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (text: string) => { sessionStorage.setItem('copied-only-in-test', text); } },
+    });
+  });
+  app = await loadApp(page, { launch: true });
+  await preparedTrip(page, 'heidelberg-strasbourg', { departureDate: today(), places: true });
+  await atPosition(page, 40, { accuracyM: 12, ageMin: 40 });
+  await page.goto(`${app.origin}/#/ahead`);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const log = sent(page);
+  const open = page.getByRole('button', { name: 'Fortschritt teilen' });
+  await open.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Fortschritt teilen' });
+  await expect(dialog.getByRole('heading', { name: 'Fortschritt teilen' })).toBeFocused();
+  await expect(dialog.getByText(/^Deine Position ist von \d+:\d+ Uhr \(vor 40 Min\.?\)/)).toBeVisible();
+  const message = dialog.getByRole('textbox', { name: 'Deine Nachricht' });
+  await expect(message).not.toHaveValue('');
+  await expect(message).toHaveAttribute('lang', 'en');
+  const map = dialog.getByRole('checkbox', { name: /Kartenlink hinzufügen/ });
+  await message.fill('Ich mache hier kurz Pause.');
+  await map.check();
+  await expect(message).toHaveValue(/^Ich mache hier kurz Pause\.\n.*openstreetmap\.org/);
+  await map.uncheck();
+  await expect(message).toHaveValue('Ich mache hier kurz Pause.');
+  await dialog.getByRole('button', { name: 'Kopieren' }).click();
+  await expect(dialog.getByRole('status')).toHaveText('Kopiert.');
+  expect(await page.evaluate(() => sessionStorage.getItem('copied-only-in-test'))).toBe('Ich mache hier kurz Pause.');
+  await expect(dialog.getByRole('link', { name: 'SMS' })).toHaveAttribute('href', /^sms:\?&body=Ich/);
+  await message.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(open).toBeFocused();
+  await open.click();
+  await dialog.getByRole('button', { name: 'Schließen' }).click();
+  await expect(open).toBeFocused();
+  expect(log.filter((request) => !request.includes(app!.origin) || request.startsWith('POST'))).toEqual([]);
+});
