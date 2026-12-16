@@ -1,7 +1,7 @@
 import type { CareTaskSupplies } from '../../core/care/types.ts';
 import { CARE_TASK_INDEX, ROAD_CARD_INDEX } from '../../core/wording/en-care.ts';
 
-const url = Object.values(import.meta.glob('../../core/wording/en-care-steps.json', { query: '?url', import: 'default', eager: true }))[0] as string;
+import url from '../../core/wording/en-care-steps.json?url';
 
 let held: Record<string, unknown> | null = null;
 let notes: Record<string, string> | null = null;
