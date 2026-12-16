@@ -84,51 +84,43 @@ const fallbackAnswer = (topic: Topic, title: string): Answer => makeAnswer({
 
 // ---- the position line and the notes -------------------------------------------------------------------------------
 
-export type PositionReadout = Pick<Position, 'source' | 'accuracyM' | 'approximate'> & {
-  km: number; lengthKm: number; town: string | null; offKm: number | null; time: string; minutes: number;
-};
-
 type PositionWording = Pick<typeof W, 'routePositionKm' | 'routePositionNear' | 'routePositionManual' | 'routePositionOff' |
   'routeAccuracyUnknown' | 'routeAccuracyM' | 'routeAccuracyKm' | 'routeAccuracyApproximate' | 'routeAsOf' |
   'routeAgeMin' | 'routeAgeHours' | 'routeAgeDays'>;
 
-function accuracyText(p: PositionReadout, words: PositionWording, distance: typeof showKm): string {
+export type PositionReadout = (words?: PositionWording, distance?: typeof showKm) => string;
+
+function accuracyText(p: Position, words: PositionWording, distance: typeof showKm): string {
   if (p.source === 'manual') return words.routePositionManual;
   if (!Number.isFinite(p.accuracyM) || p.accuracyM < 0) return words.routeAccuracyUnknown;
   const shown = p.accuracyM < 1000 ? words.routeAccuracyM(String(Math.round(p.accuracyM))) : words.routeAccuracyKm(distance(p.accuracyM / 1000));
   return p.approximate ? words.routeAccuracyApproximate(shown) : shown;
 }
 
-function ageText({ time, minutes }: PositionReadout, words: PositionWording): string {
+function ageText(time: string, minutes: number, words: PositionWording): string {
   if (minutes < 1) return time;
   if (minutes < HOUR_MIN) return words.routeAsOf(time, words.routeAgeMin(String(minutes)));
   if (minutes < 2 * DAY_MIN) return words.routeAsOf(time, words.routeAgeHours(String(Math.floor(minutes / HOUR_MIN))));
   return words.routeAsOf(time, words.routeAgeDays(String(Math.floor(minutes / DAY_MIN))));
 }
 
-/** One position, with identical distances, place and time in every language. */
-export function positionLineText(p: PositionReadout, words: PositionWording = W, distance = showKm): string {
-  return [
-    words.routePositionKm(distance(p.km), distance(p.lengthKm)),
-    ...(p.town === null ? [] : [words.routePositionNear(p.town)]),
-    accuracyText(p, words, distance),
-    ...(p.offKm === null ? [] : [words.routePositionOff(distance(p.offKm))]),
-    ageText(p, words),
-  ].join(' · ');
-}
-
+/** Capture the same distances, settlement and time for every language. */
 function positionReadout(i: ScreenInputs, p: Position | null): PositionReadout | null {
   if (!p || !validDate(p.at) || !Number.isFinite(p.km)) return null;
   const { lengthKm } = i.trip.route;
   const km = Math.max(0, Math.min(lengthKm, p.km));
-  return {
-    km, lengthKm, town: townNear(i.places, i.matches, km),
-    source: p.source, accuracyM: p.accuracyM, approximate: p.approximate,
-    offKm: isOffRoute(p) ? p.offRouteM / 1000 : null,
-    time: formatHm(p.at, routeZoneAt(i, km)),
-    // A clock behind the position counts as now, as before.
-    minutes: validDate(i.now) ? Math.max(0, Math.floor((i.now.getTime() - p.at.getTime()) / MIN)) : 0,
-  };
+  const town = townNear(i.places, i.matches, km);
+  const offRoute = isOffRoute(p);
+  const time = formatHm(p.at, routeZoneAt(i, km));
+  // A clock behind the fix counts as now, as before.
+  const minutes = validDate(i.now) ? Math.floor((i.now.getTime() - p.at.getTime()) / MIN) : 0;
+  return (words = W, distance = showKm) => [
+    words.routePositionKm(distance(km), distance(lengthKm)),
+    ...(town === null ? [] : [words.routePositionNear(town)]),
+    accuracyText(p, words, distance),
+    ...(offRoute ? [words.routePositionOff(distance(p.offRouteM / 1000))] : []),
+    ageText(time, minutes, words),
+  ].join(' · ');
 }
 
 function notesOf(i: ScreenInputs, ride: DayRide, p: Position | null): string[] {
@@ -382,7 +374,7 @@ export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string
 
   const readout = part('position-line', () => positionReadout(i, position), () => null);
   const screen: Screen = {
-    positionLine: readout ? positionLineText(readout) : null,
+    positionLine: readout?.() ?? null,
     strip: part('strip', () => stripOf(i, ride, schedule, windows, plans, { s1: placeKm(targets?.s1), s2: placeKm(targets?.s2) }, ideas, cards),
       () => ({ label: labelOf(ride), startKm: ride.startKm, endKm: ride.stopKm, endText: W.routeStripAtEnd, icons: [], bands: [] })),
     cards, chips, shareText: share(false), shareMapText: share(true), phase: ride.phase, ride,
