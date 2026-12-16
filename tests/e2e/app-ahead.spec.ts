@@ -699,9 +699,14 @@ test('[AH-MANUAL] denied location explains the German picker, which opens for th
   await manual.click();
   const picker = page.getByRole('group', { name: 'Position von Hand setzen', exact: true });
   await expect(picker).toHaveAttribute('lang', 'de');
-  await picker.getByLabel('Streckenkilometer').fill('12.5');
+  const km = picker.getByLabel('Streckenkilometer');
+  const use = picker.getByRole('button', { name: 'Position übernehmen' });
+  await expect(km).toHaveAttribute('inputmode', 'decimal');
+  await km.fill('12,,5');
+  await expect(use).toBeDisabled();
+  await km.fill('12,5');
   await expect(picker.getByRole('slider')).toHaveAttribute('aria-valuetext', /^km 12,5 von /);
-  await picker.getByRole('button', { name: 'Position übernehmen' }).click();
+  await use.click();
   await expect(page.locator('[data-position-line]')).toContainText(/km 12,5 von .*manuell gesetzt/);
   await expect(manual).toHaveAttribute('aria-expanded', 'false');
 });

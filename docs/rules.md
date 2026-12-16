@@ -784,7 +784,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - stops at ≤ 50 m; at 45 s keeps the best; accuracy is always on the position line [AH-ROUTINE]
 - the position line displays the same route distance, nearest town, accuracy and fix age in English or German, with the selected language’s number and age format offline [AH-POSITION-LANGUAGE]
 - accuracy worse than about 1 km: the explanation of how to allow precise location; > 500 m is marked approximate [AH-APPROX-HELP]
-- With denied or failing watchPosition, the picker by strip, kilometre or town works, including offline on its first opening. German follows the chosen language for the controls, permission errors and picker [AH-MANUAL]
+- With denied or failing watchPosition, the picker by strip, kilometre or town works, including offline on its first opening. German follows the chosen language for the controls, permission errors and picker and accepts a decimal comma for the route kilometre [AH-MANUAL]
 - Update position and the picker are always there; with no position the answers count from the route start and say so (AH-FROM-START, the owner's finding K of 8 Nov 2026, in place of "no answers until a position exists"), while screen()'s before-trip answers appear once a day-1 plan applies [AH-FIRST-USE]
 - Under En route, on the prepared route's departure date in its start time zone and before a position is set, the Departure checklist link opens and focuses Trip's existing Before you leave list. The link leaves the position controls available and works offline [AH-DEPARTURE-CHECKLIST]
 - "Add a route to see what's ahead"; no Try the demo [AH-NO-ROUTE]

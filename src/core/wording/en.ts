@@ -777,18 +777,7 @@ export const W = {
   appAheadNotKept: 'Position not saved. The route changed or the position is off route.',
   // The which-pass question's words are in en-ask.ts, loaded with Update position's tap (after the launch, 7 Nov 2026).
   appAheadManualToggle: 'Set position by hand',
-  appAheadManualTitle: 'Set your position by hand',
-  appAheadManualStrip: 'Along the route',
-  appAheadManualStripValue: (km: string, length: string): string => `km ${km} of ${length}`,
-  appAheadManualKm: 'Route kilometre',
-  appAheadManualTown: 'Town on the route',
-  appAheadManualTownPick: 'Choose a town',
-  appAheadManualTownOption: (name: string, km: string): string => `${name} (km ${km})`,
-  appAheadManualNoTowns: 'No towns are saved for this route yet.',
-  appAheadManualSet: 'Use this position',
   appAheadManualBadKm: (length: string): string => `Enter a kilometre from 0 to ${length}.`,
-  /** Beside a picker that holds what the rider typed, once a newer position is shown: Use would set the typed one. */
-  appAheadManualNewer: (km: string): string => `Newer position: km ${km}`,
   appAheadToTrip: 'Add a route in Trip',
   // Ahead before Prepare this route (guided Trip design §2.3).
   appAheadNeedTitle: 'En route needs Prepare this route',

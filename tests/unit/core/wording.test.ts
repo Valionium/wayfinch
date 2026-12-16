@@ -42,10 +42,7 @@ const TEMPLATE_ARGS: Record<string, unknown[][]> = {
   appTripStorage: [['41.5']],
   appAbChange: [['Start']],
   // Ahead (sub-project 5, group 6).
-  appAheadManualStripValue: [['80', '165']],
-  appAheadManualTownOption: [['Rastatt', '112']],
   appAheadManualBadKm: [['165']],
-  appAheadManualNewer: [['141']],
   appAheadStripLabel: [['Today', '125', '165']],
   appAheadIconWater: [['131']],
   appAheadIconFood: [['131']],
