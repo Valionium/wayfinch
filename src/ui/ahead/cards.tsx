@@ -5,6 +5,7 @@ import type { CardName } from '../../core/screen/screen.ts';
 import { W } from '../../core/wording/en.ts';
 import { ListMore } from '../card.tsx';
 import { StatusBadge } from '../status.tsx';
+import type { LocalizedWords } from '../language.ts';
 import type { AheadActions, AheadTrip } from './actions.ts';
 import { Basis, Detail, Item } from './answer-parts.tsx';
 import { WaterQuestion } from './water-question.tsx';
@@ -15,30 +16,31 @@ const TOPIC: Record<CardName, string> = {
   weather: W.appAheadTopicWeather, climbing: W.appAheadTopicClimbing, sleep: W.appAheadTopicSleep,
 };
 
-type CardContext = { v: AheadTrip; actions: AheadActions; onShelter: () => void };
+type CardContext = { v: AheadTrip; actions: AheadActions; onShelter: () => void; copy: LocalizedWords };
 
 const FOLD_AFTER = 5;
 
 const hasControl = (name: CardName, label: string): boolean =>
   (name === 'daylight' && (label === W.daylightPlanTomorrow || label === W.daylightBackToToday)) || (name === 'weather' && label === W.weatherRainingAnyway);
 
-function ItemControl({ name, label, v, actions, onShelter }: { name: CardName; label: string; v: AheadTrip; actions: AheadActions; onShelter: () => void }) {
+function ItemControl({ name, label, v, actions, onShelter, copy: { say, lang } }: CardContext & { name: CardName; label: string }) {
   if (name === 'daylight' && label === W.daylightPlanTomorrow) {
-    return <button type="button" class="btn" onClick={() => void actions.planTomorrow(v.screen.ride.date)}>{label}</button>;
+    return <button type="button" class="btn" lang={lang} onClick={() => void actions.planTomorrow(v.screen.ride.date)}>{say(label)}</button>;
   }
   if (name === 'daylight' && label === W.daylightBackToToday) {
-    return <button type="button" class="btn" onClick={() => void actions.backToToday()}>{label}</button>;
+    return <button type="button" class="btn" lang={lang} onClick={() => void actions.backToToday()}>{say(label)}</button>;
   }
   if (name === 'weather' && label === W.weatherRainingAnyway) {
-    return <button type="button" class="btn" onClick={onShelter}>{label}</button>;
+    return <button type="button" class="btn" lang={lang} onClick={onShelter}>{say(label)}</button>;
   }
   return null;
 }
 
-export function TopicCard({ name, open, onToggle, later, v, actions, onShelter }: CardContext & {
+export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, copy }: CardContext & {
   name: CardName; open: boolean; onToggle: () => void; later: boolean;
 }) {
-  if (later) return <LaterCard name={name} />;
+  const { say, lang } = copy;
+  if (later) return <LaterCard name={name} copy={copy} />;
   const answer = v.screen.cards[name];
   const stamp = v.screen.stamps[name];
   const body = `card-${name}-body`;
@@ -46,9 +48,9 @@ export function TopicCard({ name, open, onToggle, later, v, actions, onShelter }
   return (
     <section class={`card ah-card ah-status-${answer.status}`} id={`card-${name}`} data-card={name}>
       <div class="ah-card-head">
-        <p class="ah-topic">{TOPIC[name]}</p>
+        <p class="ah-topic" lang={lang}>{say(TOPIC[name])}</p>
         <p class="ah-meta">
-          <StatusBadge status={answer.status} />
+          <StatusBadge status={answer.status} copy={copy} />
           {stamp ? <span class="ah-stamp">{stamp}</span> : null}
         </p>
       </div>
@@ -56,13 +58,13 @@ export function TopicCard({ name, open, onToggle, later, v, actions, onShelter }
         <button type="button" class="ah-toggle" aria-expanded={open} aria-controls={body} onClick={onToggle}>{answer.title}</button>
       </h2>
       {/* A forecast over 12 hours old is labelled on the card itself, not only in its basis (section 8, rule 3). */}
-      {answer.freshness.stale ? <p class="ah-stale" data-stale>{W.weatherStale}</p> : null}
+      {answer.freshness.stale ? <p class="ah-stale" data-stale lang={lang}>{say(W.weatherStale)}</p> : null}
       {answer.detail ? <p class="ah-card-detail"><Detail text={answer.detail} /></p> : null}
       {/* "Enter the water you can carry (You) to plan refills." leads there (sweep of 14 Nov 2026, finding 18). */}
-      {name === 'water' && answer.title === W.waterEnterCapacity ? <p><a class="btn" href="#/you">{W.appAheadSetCapacity}</a></p> : null}
+      {name === 'water' && answer.title === W.waterEnterCapacity ? <p><a class="btn" lang={lang} href="#/you">{say(W.appAheadSetCapacity)}</a></p> : null}
       {/* "Stopping for the night? Plan tomorrow" asks for the very tap the Daylight card offers. */}
       {name === 'sleep' && answer.detail.includes(W.sleepPlanTomorrow) ? (
-        <p><button type="button" class="btn" onClick={() => void actions.planTomorrow(v.screen.ride.date)}>{W.daylightPlanTomorrow}</button></p>
+        <p><button type="button" class="btn" lang={lang} onClick={() => void actions.planTomorrow(v.screen.ride.date)}>{say(W.daylightPlanTomorrow)}</button></p>
       ) : null}
       {/* Unconfirmed, the closed card asks in full; confirmed, a refill is still one tap (M7 of the group 6 review). */}
       {name === 'water' && !open ? <WaterQuestion stillAboutL={v.stillAboutL} actions={actions} quick={!asksWater} /> : null}
@@ -74,18 +76,18 @@ export function TopicCard({ name, open, onToggle, later, v, actions, onShelter }
               // last items are controls.
               <div class="ah-items">
                 <ListMore
-                  items={answer.items} limit={name === 'weather' || name === 'daylight' ? answer.items.length : FOLD_AFTER}
+                  items={answer.items} copy={copy} limit={name === 'weather' || name === 'daylight' ? answer.items.length : FOLD_AFTER}
                   render={(item) => hasControl(name, item.label)
-                    ? <ItemControl name={name} label={item.label} v={v} actions={actions} onShelter={onShelter} />
-                    : <Item item={item} />}
+                    ? <ItemControl name={name} label={item.label} v={v} actions={actions} onShelter={onShelter} copy={copy} />
+                    : <Item item={item} copy={copy} />}
                 />
               </div>
             ) : null}
             {name === 'water' ? <WaterQuestion stillAboutL={v.stillAboutL} actions={actions} /> : null}
             {name === 'weather' ? (
               <div class="ah-weather-update">
-                <button type="button" class="btn" onClick={() => void actions.updateWeather()} aria-busy={v.weatherBusy ? 'true' : undefined}>{W.appAheadUpdateWeather}</button>
-                <p role="status">{v.weatherBusy ? W.appAheadUpdatingWeather : v.weatherSay ?? ''}</p>
+                <button type="button" class="btn" lang={lang} onClick={() => void actions.updateWeather()} aria-busy={v.weatherBusy ? 'true' : undefined}>{say(W.appAheadUpdateWeather)}</button>
+                <p role="status">{v.weatherBusy ? <span lang={lang}>{say(W.appAheadUpdatingWeather)}</span> : v.weatherSay ?? ''}</p>
               </div>
             ) : null}
             <Basis lines={answer.basis} />
@@ -97,11 +99,11 @@ export function TopicCard({ name, open, onToggle, later, v, actions, onShelter }
 }
 
 /** A card that waits for Get ready offline: its topic and one muted line, no status colour (AH-BEFORE-READY). */
-function LaterCard({ name }: { name: CardName }) {
+function LaterCard({ name, copy: { say, lang } }: { name: CardName; copy: LocalizedWords }) {
   return (
-    <section class="card ah-card ah-later" id={`card-${name}`} data-card={name}>
-      <p class="ah-topic">{TOPIC[name]}</p>
-      <p class="muted">{W.appAheadAfterReady}</p>
+    <section class="card ah-card ah-later" id={`card-${name}`} data-card={name} lang={lang}>
+      <p class="ah-topic">{say(TOPIC[name])}</p>
+      <p class="muted">{say(W.appAheadAfterReady)}</p>
     </section>
   );
 }
