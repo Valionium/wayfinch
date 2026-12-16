@@ -103,6 +103,25 @@ test('[YOU-EXPORT-UI] You backs up and restores bike details, saved setups and t
   expect(backup.bagPlanner.setups[0].name).toBe('Weekend');
   expect(backup.bagPlanner.draft.bags).toHaveLength(3);
 
+  // An older Wayfinch file can carry rider data without a Bag planner section.
+  const older = { ...backup, profile: { ...backup.profile, weightKg: 82 } };
+  delete older.bagPlanner;
+  await page.getByLabel('Choose a saved Wayfinch file').setInputFiles({
+    name: 'older-wayfinch-backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(older)),
+  });
+  await page.getByRole('button', { name: 'Import this file' }).click();
+  await expect(page.locator('[data-imported]')).toContainText('Imported.');
+  await expect(page.locator('#you-weight')).toHaveValue('82');
+  const afterOlderDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export my data' }).click();
+  const afterOlderFile = testInfo.outputPath('after-older-backup.json');
+  await (await afterOlderDownload).saveAs(afterOlderFile);
+  const afterOlder = JSON.parse(readFileSync(afterOlderFile, 'utf8'));
+  const { bikeProfiles, setups, draft } = backup.bagPlanner;
+  expect(afterOlder.bagPlanner).toMatchObject({ bikeProfiles, setups, draft });
+
   await page.getByRole('button', { name: 'Delete Wayfinch data from this phone' }).click();
   await page.getByRole('checkbox', { name: 'Also delete bag planner data' }).check();
   await page.getByRole('button', { name: 'Delete now', exact: true }).click();
