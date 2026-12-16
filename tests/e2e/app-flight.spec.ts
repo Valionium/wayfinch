@@ -9,6 +9,9 @@ import { fixtureGpx } from '../fixtures/gpx.ts';
 import { loadFixtureRoute } from '../fixtures/packs/index.ts';
 import { goOffline, loadApp, preparedTrip, removeBuilds, serveRainyWeather, servePack } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
+import type { StoreInPage } from './fixtures/store-page.ts';
+
+declare const __store: StoreInPage;
 
 let app: LoadedApp | undefined;
 test.afterEach(async () => { await app?.close(); app = undefined; });
