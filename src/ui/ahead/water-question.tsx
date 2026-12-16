@@ -4,6 +4,7 @@ import { useState } from 'preact/hooks';
 import type { TargetedInputEvent } from 'preact';
 import { parseDecimal } from '../../core/number.ts';
 import { W } from '../../core/wording/en.ts';
+import { WE } from '../../core/wording/en-water-entry.ts';
 import type { LocalizedWords } from '../language.ts';
 import type { AheadActions } from './actions.ts';
 
@@ -36,22 +37,22 @@ export function WaterQuestion({ stillAboutL, actions, quick = false, copy: { say
     <div class="ah-water" data-water-question lang={lang}>
       {stillAboutL !== null && !quick ? (
         <p>
-          <button type="button" class="btn btn-primary" onClick={() => void confirm(stillAboutL)}>{say(W.appAheadWaterYes('%1'), shown(stillAboutL))}</button>
+          <button type="button" class="btn btn-primary" onClick={() => void confirm(stillAboutL)}>{say(WE.appAheadWaterYes('%1'), shown(stillAboutL))}</button>
         </p>
       ) : null}
       <fieldset class="field">
-        <legend>{say(W.appAheadWaterQuestion)}</legend>
+        <legend>{say(WE.appAheadWaterQuestion)}</legend>
         <div class="row">
           {QUICK_LITRES.map((l) => (
-            <button key={l} type="button" class="btn" onClick={() => void confirm(l)}>{say(W.appAheadWaterLitres('%1'), shown(l))}</button>
+            <button key={l} type="button" class="btn" onClick={() => void confirm(l)}>{say(WE.appAheadWaterLitres('%1'), shown(l))}</button>
           ))}
         </div>
         {quick ? null : <div class="row ah-water-custom">
           <label>
-            <span>{say(W.appAheadWaterCustom)}</span>
+            <span>{say(WE.appAheadWaterCustom)}</span>
             {lang === 'de' ? <input type="text" {...input} /> : <input type="number" min={0} max={20} step={0.05} {...input} />}
           </label>
-          <button type="button" class="btn" onClick={fromCustom}>{say(W.appAheadWaterSet)}</button>
+          <button type="button" class="btn" onClick={fromCustom}>{say(WE.appAheadWaterSet)}</button>
         </div>}
       </fieldset>
       {problem ? <p class="field-problem" role="alert" id="ah-water-error">{say(problem)}</p> : null}

@@ -23,7 +23,7 @@ import { sleepAnswer } from '../engines/sleep.ts';
 import { stopIdeas, type Ideas } from '../engines/stop-ideas.ts';
 import { chipStart, dayRide, noteFor, scheduleFor, zoneLookupOf, type DayEnv } from '../engines/tripday.ts';
 import { waitOrGo } from '../engines/wait-or-go.ts';
-import { findS1S2, waterAnswer, type WaterFacts } from '../engines/water.ts';
+import { findS1S2, waterAnswer, type WaterFacts, type WaterHeadline } from '../engines/water.ts';
 import { onTheRide, routeForecast } from '../engines/weather-windows.ts';
 import { weatherAnswer, weatherWindows, type WaitOrGo, type WeatherFacts, type WeatherHeadline } from '../engines/weather.ts';
 import { haversineKm } from '../geo/haversine.ts';
@@ -304,6 +304,7 @@ const describe = (e: unknown): string => {
 export type ScreenParts = {
   shareIn: (words: ProgressWording) => { text: string | null; mapText: string | null };
   weatherHeadline: WeatherHeadline;
+  waterHeadline: WaterHeadline;
   schedule: Schedule; position: Position | null; readout: PositionReadout | null; forecast: StoredForecast | null; stop: StopFacts; water: WaterFacts; leave: LeaveFacts; weather: WeatherFacts; food: StopFacts & Pick<ScreenInputs, 'holidays'>;
   windows: RainWindow[]; plans: RainPlan[]; lb: LeaveBy | null; wg: WaitOrGo | null; targets: ReturnType<typeof findS1S2> | null; ideas: Ideas | null;
 };
@@ -345,9 +346,10 @@ export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string
   const food = { ...stop, holidays: i.holidays };
   const ideas: Ideas | null = lb ? part('ideas', () => stopIdeas(food, plans, lb, waterTarget, wg), () => null) : null;
 
+  let waterHeadline: WaterHeadline = ({ say }) => say(W.waterCantWorkOut);
   let weatherHeadline: WeatherHeadline = (words) => words.weatherCantWorkOut;
   const cards: Record<CardName, Answer> = {
-    water: part('water', () => waterAnswer(water), () => fallbackAnswer('water', W.waterCantWorkOut)),
+    water: part('water', () => waterAnswer(water, (heading) => { waterHeadline = heading; }), () => fallbackAnswer('water', W.waterCantWorkOut)),
     food: part('food', () => {
       if (!ideas) throw new Error('no stop ideas');
       return foodAnswer(food, ideas);
@@ -387,7 +389,7 @@ export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string
     stamps: stampsOf(i, ride, cards, chips),
   };
   const shareIn: ScreenParts['shareIn'] = (words) => ({ text: share(false, words), mapText: share(true, words) });
-  return { screen, faults, parts: { schedule, position, readout, shareIn, weatherHeadline, forecast, stop, water, leave, weather, food, windows, plans, lb, wg, targets, ideas } };
+  return { screen, faults, parts: { schedule, position, readout, shareIn, weatherHeadline, waterHeadline, forecast, stop, water, leave, weather, food, windows, plans, lb, wg, targets, ideas } };
 }
 
 export const screen = (inputs: ScreenInputs): Screen => buildScreen(inputs).screen;
