@@ -267,6 +267,53 @@ test('[TRIP-PREP-RESULT] German preparation explains downloads and saved results
   await expect(summary).toHaveText(/\d+ Orte.*Wetter bis \p{L}+/u);
 });
 
+test('[TRIP-STAGE-PACKING] independent stage notes save before preparation and reload offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  await preparedTrip(page, 'heidelberg-strasbourg', { nights: 2 });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const packing = page.locator('[data-stage-packing]');
+  const open = packing.locator('summary');
+  const stage = packing.getByLabel('Etappe auswählen');
+  const food = packing.getByLabel('Verpflegung zum Mitnehmen');
+  const water = packing.getByLabel('Wasser zum Mitnehmen');
+  const gear = packing.getByLabel('Weitere Ausrüstung');
+  const saved = packing.getByRole('status').filter({ hasText: 'Packnotizen auf diesem Gerät gespeichert.' });
+  await expect(food).toHaveCount(0);
+  await expect(open).toHaveText('Packnotizen je Etappe');
+  await open.click();
+  await expect(stage.getByRole('option')).toHaveCount(3);
+  await food.fill('2 belegte Brote');
+  await food.press('Tab');
+  await expect(saved).toBeVisible();
+  await water.fill('2 Flaschen');
+  await water.press('Tab');
+  await expect(saved).toBeVisible();
+  await stage.selectOption({ index: 1 });
+  await expect(food).toHaveValue('');
+  await expect(water).toHaveValue('');
+  await gear.fill('Regensachen');
+  await gear.press('Tab');
+  await expect(saved).toBeVisible();
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await open.click();
+  await expect(food).toHaveValue('2 belegte Brote');
+  await expect(water).toHaveValue('2 Flaschen');
+  await expect(gear).toHaveValue('');
+  await stage.selectOption({ index: 1 });
+  await expect(gear).toHaveValue('Regensachen');
+  await gear.clear();
+  await gear.press('Tab');
+  await expect(saved).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await open.click();
+  await stage.selectOption({ index: 1 });
+  await expect(gear).toHaveValue('');
+});
+
 test('[TRIP-LINE] a saved tour follows the route calendar in German, including offline', async ({ page }) => {
   test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
   await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));

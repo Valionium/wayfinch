@@ -40,6 +40,8 @@
 .trip-resupply h3 { margin: 8px 0 4px; font-size: 1rem; }
 .trip-resupply ul { padding-inline-start: 22px; margin: 0 0 8px; overflow-wrap: anywhere; }
 .trip-resupply p { margin: 4px 0 8px; }
+.trip-stage-packing { margin: 8px 0; max-width: 34rem; }
+.trip-stage-packing select { max-width: 100%; }
 .trip-lowest-gear { margin-top: 12px; }
 .trip-lowest-gear-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 12px; }
 .trip-lowest-gear-fields label { display: grid; align-content: start; gap: 4px; }
