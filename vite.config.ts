@@ -30,6 +30,9 @@ export default defineConfig({
   define: { __WF_TEST_HOOKS__: 'false' },
   build: {
     target: 'es2022',
+    // Leave room for translated flows within the existing startup and lazy JavaScript budgets.
+    minify: 'terser',
+    terserOptions: { compress: { passes: 2 } },
     assetsInlineLimit: 0, // fonts stay files, so the worker precaches them
     cssCodeSplit: false,
     sourcemap: false,
