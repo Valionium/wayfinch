@@ -564,3 +564,14 @@ test("[BF-LAZY] the Bike finder is a chunk of its own: its table, words and key 
   // the finder's own chunk: within its share of the lazy total (the build's own gzip, level 9)
   expect(gzipBytes(readFileSync(join(on, chunk[0]!)))).toBeLessThanOrEqual(5_000);
 });
+
+
+test('[BC-OFFLINE-NOTES] routine closing notes are in the precached instruction JSON outside all scripts', () => {
+  const phrase = 'Never touch the braking surface with bare or oily hands.';
+  const all = files(on).filter((f) => f.startsWith('assets/'));
+  const words = all.filter((f) => /^assets\/en-care-steps-[\w-]+\.json$/.test(f));
+  expect(words).toHaveLength(1);
+  expect(text(on, words[0]!)).toContain(phrase);
+  expect(buildJson(on).files).toHaveProperty([`/${words[0]}`]);
+  expect(all.filter((f) => f.endsWith('.js') && text(on, f).includes(phrase))).toEqual([]);
+});

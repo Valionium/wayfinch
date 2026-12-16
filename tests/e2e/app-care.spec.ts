@@ -947,3 +947,29 @@ test('[BC-CARE-LANGUAGE] find a weekly check, a puncture and the repair kit from
   await expect(page.getByRole('button', { name: /^Reifenpanne \(schlauchlos\)/ })).toBeVisible();
   await expect(puncture).toBeHidden();
 });
+
+
+test('[BC-OFFLINE-NOTES] the first offline routine task shows its exact closing note in both views', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  app = await loadApp(page, { launch: true });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.getByRole('link', { name: 'Tools' }).click();
+  await page.getByRole('link', { name: 'Open Bike care' }).click();
+  await expandSchedule(page);
+  const opener = task(page, 'brakes-rotor-wipe').getByRole('button');
+  await opener.click();
+  const dialog = page.getByRole('dialog');
+  const end = dialog.getByText('Never touch the braking surface with bare or oily hands.', { exact: true });
+  const all = dialog.getByRole('button', { name: 'All steps' });
+  await all.click();
+  await expect(end).toBeVisible();
+  await all.click();
+  const next = dialog.getByRole('button', { name: 'Next', exact: true });
+  await expect(next).toBeEnabled();
+  for (let i = 0; i < 10 && await next.count(); i += 1) await next.click();
+  await expect(dialog.getByRole('heading', { name: 'At the end' })).toBeVisible();
+  await expect(end).toBeVisible();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(opener).toBeFocused();
+});
