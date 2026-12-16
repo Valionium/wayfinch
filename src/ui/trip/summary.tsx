@@ -59,7 +59,7 @@ function ClimbCheck({ trip, pending, say }: { trip: Trip; pending: boolean; say:
 
 /**
  * Room above the line for the icons: the profile grows from 72 to 118 px (design §6). Each icon stands on the line, its bottom at
- * the line's point, so it and its "+N" (2 px below it) stay inside the profile's own box at any height: nothing hangs over the text
+ * the line's point. The "+N" badge stays within the icon button, so nothing hangs over the text
  * below (owner's finding L, 8 Nov 2026). 44 px of icon above the highest point (2 px from the top of the line's 72) fits in 46.
  */
 const ROOM_PX = 46;

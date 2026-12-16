@@ -385,3 +385,27 @@ test('[FLOW-CHUNKS] opening_hours is not loaded on the first screen, with no tri
   for (const l of library) expect(await page.evaluate(async (u) => (await fetch(u)).ok, l)).toBe(true);
 
 });
+
+test('[TRIP-STOPS] the full profile group badge opens its own list on narrow phones', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await riderPrepares(page, async () => {
+    await page.locator('[data-prepare-result]').getByRole('button', { name: 'Close', exact: true }).click();
+    const group = page.locator('[data-profile-stops] .ah-icon-more').first();
+    const badge = group.locator('.ah-icon-n');
+    await expect(badge).toBeVisible();
+    const withinButton = await badge.evaluate((n) => {
+      const badge = n.getBoundingClientRect();
+      const button = n.closest('button')!.getBoundingClientRect();
+      return badge.right <= button.right && badge.bottom <= button.bottom;
+    });
+    expect(withinButton).toBe(true);
+    await badge.click();
+    await expect(group).toHaveAttribute('aria-expanded', 'true');
+    const choices = page.locator('[data-stop-list] li');
+    expect(await choices.count()).toBeGreaterThan(1);
+    await badge.click();
+    await expect(group).toHaveAttribute('aria-expanded', 'false');
+    await expect(choices).toHaveCount(0);
+  });
+});
