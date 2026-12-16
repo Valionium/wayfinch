@@ -25,7 +25,7 @@ export const englishGpx = {
 export type RouteEntryWords = typeof englishGpx;
 type GpxErrors = Record<GpxErrorReason, string>;
 type TripStrings = Record<string, string>;
-type Locale = Partial<Record<keyof RouteEntryWords, string>> & { errors: GpxErrors; preparation?: TripStrings; details?: TripStrings; overview?: TripStrings; status?: TripStrings; tools?: TripStrings };
+type Locale = Partial<Record<keyof RouteEntryWords, string>> & { errors: GpxErrors; preparation?: TripStrings; details?: TripStrings; overview?: TripStrings; status?: TripStrings; tools?: TripStrings; finder?: TripStrings };
 
 const germanDate = {
   weekday: new Intl.DateTimeFormat('de-DE', { weekday: 'long', timeZone: 'UTC' }),
@@ -48,7 +48,7 @@ export async function loadGermanGpx(): Promise<void> {
   try {
     const response = await fetch('/locales/de-gpx.json');
     if (!response.ok) return;
-    const { errors, preparation, details, overview, status, tools, ...locale } = await response.json() as Locale;
+    const { errors, preparation, details, overview, status, tools, finder, ...locale } = await response.json() as Locale;
     const translated = Object.fromEntries(Object.entries(locale).map(([key, value]) => {
       return [key, typeof englishGpx[key as keyof RouteEntryWords] === 'function'
         ? (...values: (string | number)[]) => fillText(value, ...values)
@@ -58,6 +58,7 @@ export async function loadGermanGpx(): Promise<void> {
     germanGpx.value = { words: { ...englishGpx, ...translated }, errors, tripText };
     germanTripText.value = {
       say: tripText,
+      finder: (text, ...values) => fillText(finder?.[text] ?? text, ...values),
       calendar: {
         day: (iso) => shortIsoDay(iso) ? germanDate.short.format(new Date(iso)) : null,
         words: {

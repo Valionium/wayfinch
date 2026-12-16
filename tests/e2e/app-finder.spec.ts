@@ -206,3 +206,40 @@ test('[BF-PHONE] at 320 px and in this project\'s size and theme: no sideways sc
   const results = await new AxeBuilder({ page }).include('.bf').analyze();
   expect(results.violations.map((v) => v.id)).toEqual([]);
 });
+
+test('[BF-LANGUAGE] German Tools opens the full finder offline and keeps the same results and saved answers', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => { localStorage.setItem('copilot:language:v1', 'de'); });
+  app = await loadApp(page, { launch: true });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.getByRole('link', { name: 'Werkzeuge' }).click();
+  await page.getByRole('link', { name: 'Fahrradtyp finden öffnen' }).click();
+  const heading = page.getByRole('heading', { name: 'Fahrradtyp finden', level: 2 });
+  await expect(heading).toBeFocused();
+  await expect(page.locator('.bf')).toHaveAttribute('lang', 'de');
+  const show = page.getByRole('button', { name: 'Fahrradtypen anzeigen' });
+  await show.click();
+  await expect(page.getByText('Noch 5 Fragen offen.', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Tagestouren aus Spaß oder fürs Training' })).toBeFocused();
+  for (const name of ['Bikepacking abseits der Straße', 'Schotter und einfache Trails', 'Ausrüstung für mehrere Tage', 'Beides ist mir wichtig', 'Nein']) {
+    await page.getByRole('radio', { name, exact: true }).check();
+  }
+  await show.click();
+  await expect(page.getByRole('heading', { name: 'Passende Fahrradtypen für dich' })).toBeFocused();
+  await expect(types(page).locator('h4')).toHaveText(['Gravelbike', 'Mountainbike (Hardtail)', 'Reiserad']);
+  await expect(types(page).first().locator('.bf-look li')).toHaveText([/^Reifen: 38–50 mm/, /^Befestigungen: /, /^Schaltung: /, /^Bremsen: /]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const links = page.getByRole('link', { name: 'Fahrradteile dieses Typs ansehen (Gravelbike)' });
+  await expect(links).toHaveAttribute('href', '#/tools?learn=gravel');
+  await links.click();
+  await expect(page).toHaveURL(/#\/tools\?learn=gravel$/);
+  await page.goBack();
+  await expect(links).toBeFocused();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(types(page).locator('h4')).toHaveText(['Gravelbike', 'Mountainbike (Hardtail)', 'Reiserad']);
+  await page.getByRole('button', { name: 'Neu beginnen' }).click();
+  expect(await page.evaluate((k) => localStorage.getItem(k), KEY)).toBeNull();
+  await expect(types(page)).toHaveCount(0);
+});
