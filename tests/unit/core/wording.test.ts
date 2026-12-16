@@ -55,7 +55,6 @@ const TEMPLATE_ARGS: Record<string, unknown[][]> = {
   appAheadBandLabel: [['Rain likely', '125–137'], ['Rain possible', '140'], ['Thunderstorm', '82.2', true]],
   appAheadWaterLitres: [['0.75']],
   appAheadWaterYes: [['0.6']],
-  appAheadShareOld: [['14:20', '40 min ago']],
   appWideStripAt: [['42.5']],
   appWideStripSet: [['42.5']],
   appWideStripSliderValue: [['42.5', '165']],
