@@ -88,6 +88,24 @@ test('[TRIP-DAY-STOPS] German elevation profile and stop choices work on a saved
   await expect(summary.getByRole('button', { name: 'Rückgängig' })).toHaveCount(0);
 });
 
+test('[TRIP-RESUPPLY] food and water suggestions are grouped by stage and available offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await riderPrepares(page);
+  await page.goto(`${app!.origin}/#/trip`, { waitUntil: 'domcontentloaded' });
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('[data-summary]')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+
+  const panel = page.locator('[data-resupply]');
+  await panel.getByText('Food and water stops', { exact: true }).click();
+  const dayOne = panel.locator('[data-resupply-day="1"]');
+  await expect(dayOne.getByRole('heading', { name: 'Day 1' })).toBeVisible();
+  await expect(dayOne.getByText(/^Water at km/).first()).toBeVisible();
+  await expect(dayOne.getByText(/^Food at km/).first()).toBeVisible();
+  await expect(panel.locator('[data-resupply-day="2"]').getByRole('heading', { name: 'Day 2' })).toBeVisible();
+});
+
 const SCREENS = [
   { hash: '#/trip', h1: 'Trip' }, { hash: '#/ahead', h1: 'En route' }, { hash: '#/tools', h1: 'Tools' },
   { hash: '#/tools/tyre', h1: 'Tools' }, { hash: '#/you', h1: 'You' },

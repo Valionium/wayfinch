@@ -189,6 +189,10 @@
     "Install Wayfinch": "Wayfinch installieren"
   },
   "overview": {
+    "Food and water stops": "Stopps für Essen und Wasser",
+    "Suggestions from saved map data.": "Vorschläge aus den gespeicherten Kartendaten.",
+    "Day %1": "Etappe %1",
+    "No suggestions for this stage.": "Für diese Etappe gibt es keine Vorschläge.",
     "Your route": "Deine Strecke",
     "Climbing unknown": "Höhenmeter unbekannt",
     "%1 m up": "%1 Höhenmeter",

@@ -65,6 +65,32 @@ function ClimbCheck({ trip, pending, say }: { trip: Trip; pending: boolean; say:
 const ROOM_PX = 46;
 const ICON_PX = 44;
 const localizedKm = (km: number): string => showKm(km).replace('.', ',');
+const stopWords = (stop: RouteStop, km: typeof showKm, say: Translate): string => {
+  const label = say(ICON_WORD[stop.kind]('%1'), km(stop.km));
+  return stop.label ? `${label} · ${stop.label}` : label;
+};
+
+function ResupplyStops({ route, stops, km, say }: { route: Route; stops: RouteStop[]; km: typeof showKm; say: Translate }) {
+  const supply = stops.filter((stop) => stop.kind === 'water' || stop.kind === 'food');
+  return (
+    <details class="trip-resupply" data-resupply>
+      <summary class="btn linky">{say('Food and water stops')}</summary>
+      <p class="muted">{say('Suggestions from saved map data.')}</p>
+      {route.stages.map((stage, i) => {
+        const places = supply.filter((stop) => stop.km >= stage.startKm
+          && (stop.km < stage.endKm || (i === route.stages.length - 1 && stop.km === stage.endKm)));
+        return (
+          <section key={stage.day} data-resupply-day={stage.day}>
+            <h3>{say('Day %1', stage.day)}</h3>
+            {places.length > 0
+              ? <ul>{places.map((stop) => <li key={`${stop.kind}:${stop.km}`}>{stopWords(stop, km, say)}</li>)}</ul>
+              : <p>{say('No suggestions for this stage.')}</p>}
+          </section>
+        );
+      })}
+    </details>
+  );
+}
 
 /**
  * The stops on the profile (TRIP-STOPS): Ahead's strip icons for each day, on the line at their km and the height there, grouped as
@@ -75,10 +101,7 @@ function ProfileStops({ route, stops, km, say }: { route: Route; stops: RouteSto
   const [picked, setPicked] = useState<number | null>(null);
   const slots = slotsOf(stops, { startKm: 0, endKm: route.lengthKm }, width);
   const shown = picked === null ? null : slots[picked];
-  const stopWords = (stop: RouteStop): string => {
-    const label = say(ICON_WORD[stop.kind]('%1'), km(stop.km));
-    return stop.label ? `${label} · ${stop.label}` : label;
-  };
+  const label = (stop: RouteStop): string => stopWords(stop, km, say);
   return (
     <>
       <div class="trip-profile-stops" ref={ref} data-profile-stops>
@@ -88,7 +111,7 @@ function ProfileStops({ route, stops, km, say }: { route: Route; stops: RouteSto
           return (
             <button
               key={n} type="button" class={`ah-icon ah-icon-${one!.kind}${more && ' ah-icon-more'}`} style={{ left: `${(x * 100).toFixed(2)}%`, top: `${(ROOM_PX + y - ICON_PX).toFixed(1)}px` }}
-              aria-label={more ? `${stopWords(one!)}, ${more}: ${rest.map(stopWords).join(', ')}` : stopWords(one!)} aria-expanded={picked === n} aria-controls={picked === n ? 'trip-stop-list' : undefined}
+              aria-label={more ? `${label(one!)}, ${more}: ${rest.map(label).join(', ')}` : label(one!)} aria-expanded={picked === n} aria-controls={picked === n ? 'trip-stop-list' : undefined}
               onClick={() => setPicked(picked === n ? null : n)}
             >
               <Glyph kind={one!.kind} />
@@ -97,8 +120,8 @@ function ProfileStops({ route, stops, km, say }: { route: Route; stops: RouteSto
           );
         })}
       </div>
-      {shown ? <ul class="trip-stop-list" id="trip-stop-list" data-stop-list>{shown.icons.map((s, i) => <li key={i}>{stopWords(s)}</li>)}</ul> : null}
-      <ul class="visually-hidden" aria-label={say(TF.appTripStopsLabel)} data-stops-all>{stops.map((s, i) => <li key={i}>{stopWords(s)}</li>)}</ul>
+      {shown ? <ul class="trip-stop-list" id="trip-stop-list" data-stop-list>{shown.icons.map((s, i) => <li key={i}>{label(s)}</li>)}</ul> : null}
+      <ul class="visually-hidden" aria-label={say(TF.appTripStopsLabel)} data-stops-all>{stops.map((s, i) => <li key={i}>{label(s)}</li>)}</ul>
     </>
   );
 }
@@ -308,6 +331,7 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
           })}
         </ol>
         <p class="visually-hidden" role="status" aria-live="polite" data-stop-said>{said}</p>
+        {found && <ResupplyStops route={trip.route} stops={found} km={km} say={say} />}
         <ClimbCheck trip={trip} pending={missingHeights} say={say} />
         {!missingHeights && snap.heightsLookedUp ? <p class="muted">{say(TF.appTripHeightsCredit)}</p> : null}
         {trip.route.source === 'planned' || snap.prepared?.build ? <OsmCredit lead={say(TF.appTripOsmLead)} date={packDate(snap.prepared?.build)} /> : null}
