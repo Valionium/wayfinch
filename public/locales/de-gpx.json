@@ -325,6 +325,8 @@
     "Stop ideas can't be worked out from these settings. Check the flat speed in Trip settings.": "Mit diesen Einstellungen lassen sich keine Stopps vorschlagen. Prüfe in den Toureinstellungen dein Tempo auf ebener Strecke.",
     "This is the end of your route: no ride ahead to plan stops on.": "Hier endet deine Strecke. Auf dieser Tour stehen keine weiteren Stopps an.",
     "No place data here": "Hier sind keine Ortsdaten gespeichert",
+    "Open for the night as mapped: %1, km %2": "Laut Karte über Nacht geöffnet: %1, km %2",
+    "Hours not known: %1, km %2": "Öffnungszeiten unbekannt: %1, km %2",
     "No open sleep place mapped here": "Hier ist kein geöffneter Schlafplatz verzeichnet",
     "Sleep can't be worked out from these settings. Check the flat speed in Trip settings.": "Mit diesen Einstellungen lassen sich keine Schlafplätze ermitteln. Prüfe in den Toureinstellungen dein Tempo auf ebener Strecke.",
     "No food place mapped as open at arrival on this ride.": "Für diese Fahrt ist kein Verpflegungsstopp erfasst, der bei deiner Ankunft geöffnet ist.",

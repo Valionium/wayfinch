@@ -315,8 +315,6 @@ const TEMPLATE_ARGS: Record<string, unknown[][]> = {
   waterAtKm: [['76.3']],
   waterUnverifiedSince: [['2021']],
   waterSeasonal: [['Apr–Oct']],
-  sleepTitleOpen: [['Camping Rheinaue', '150']],
-  sleepTitleUnknown: [['Camping Rheinaue', '150']],
   sleepNightOf: [['Sat 17 Oct']],
   sleepOpen: [['tonight', null], ['tonight', 'Apr–Oct']],
   sleepClosedSeason: [['Nov–Mar']],
