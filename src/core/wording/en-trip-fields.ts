@@ -67,3 +67,6 @@ export const TF = {
   appTripGeoNamesLink: 'GeoNames',
   appTripGeoNamesLicence: ', CC BY 4.0',
 };
+
+export const keepFreshLabel = 'Keep trip data fresh when online';
+export const appTripDaysLater = 'The days update when Wayfinch can load again.';

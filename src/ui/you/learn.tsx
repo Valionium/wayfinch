@@ -8,7 +8,7 @@ import type { ReportTemp, RideOutcome } from '../../core/engines/ride-report.ts'
 import { uncertainty } from '../../core/engines/water-base.ts';
 import { W } from '../../core/wording/en.ts';
 import { YR } from '../../core/wording/en-ride-refuse.ts';
-import { Y } from '../../core/wording/en-you.ts';
+import { overDrinkCaution, Y } from '../../core/wording/en-you.ts';
 import { Card } from '../card.tsx';
 import { InfoHelp } from '../info-help.tsx';
 import type { AppLanguage, Translate } from '../language.ts';
@@ -172,7 +172,7 @@ export function LearnCard({ services, snap, reload, say, lang }: {
                 : say(line);
               return <li key={line} lang={lang === 'de' && shown === line ? 'en' : undefined}>{shown}</li>;
             })}</ul>
-            {added.over ? <p class="notice" data-over-drinking>{say(W.waterOverDrinkCaution)}</p> : null}
+            {added.over ? <p class="notice" data-over-drinking>{say(overDrinkCaution)}</p> : null}
           </div>
         ) : null}
       </div>

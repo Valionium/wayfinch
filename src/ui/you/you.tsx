@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Y } from '../../core/wording/en-you.ts';
 import { W } from '../../core/wording/en.ts';
+import { keepFreshLabel } from '../../core/wording/en-trip-fields.ts';
 import { TR } from '../../core/wording/en-trip.ts';
 import { keepFreshOffered } from '../../data/refresh.ts';
 import { onChanged } from '../../store/changed.ts';
@@ -68,9 +69,9 @@ function SettingsCard({ services, snap, reload, say, lang }: {
             <div class="with-info">
               <label class="choice-option">
                 <input type="checkbox" name="keep-fresh" checked={fresh} onChange={async (e) => { const on = e.currentTarget.checked; setFresh(on); if (!(await save('keepFresh', on))) setFresh(settings.keepFresh); }} />
-                <span>{say(W.weatherKeepFresh)}</span>
+                <span>{say(keepFreshLabel)}</span>
               </label>
-              <InfoHelp title={say(W.weatherKeepFresh)} closeLabel={say(W.appAheadClose)}>{say(TR.appTripKeepFreshWhy)}</InfoHelp>
+              <InfoHelp title={say(keepFreshLabel)} closeLabel={say(W.appAheadClose)}>{say(TR.appTripKeepFreshWhy)}</InfoHelp>
             </div>
           </div>
         ) : null}

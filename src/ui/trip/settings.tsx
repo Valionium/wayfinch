@@ -7,7 +7,7 @@ import { parseDecimal } from '../../core/number.ts';
 import type { Trip, TripStops } from '../../core/types.ts';
 import { showKm, W } from '../../core/wording/en.ts';
 import { TR } from '../../core/wording/en-trip.ts';
-import { TF } from '../../core/wording/en-trip-fields.ts';
+import { keepFreshLabel, appTripDaysLater, TF } from '../../core/wording/en-trip-fields.ts';
 import { keepFreshOffered } from '../../data/refresh.ts';
 import type { Settings } from '../../store/rules.ts';
 import { useFollowing } from '../follow.ts';
@@ -168,7 +168,7 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
   useEffect(() => {
     setProblems((current) => {
       const entries = Object.entries(current);
-      const remaining = entries.filter(([, message]) => message !== W.appTripDaysLater);
+      const remaining = entries.filter(([, message]) => message !== appTripDaysLater);
       return remaining.length === entries.length ? current : Object.fromEntries(remaining);
     });
   }, [days]);
@@ -190,7 +190,7 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
     // each open and back online, and nights set apart from the days; elsewhere main's sentence asks for the change again (review of
     // PR 181, I-1).
     const note = result.note === W.appTripReplanFailed && trip && (snap.prepared || snap.places > 0
-      || (field === 'nights' && value !== null && trip.route.stages.length !== (value as number) + 1)) ? W.appTripDaysLater : result.note;
+      || (field === 'nights' && value !== null && trip.route.stages.length !== (value as number) + 1)) ? appTripDaysLater : result.note;
     // A refusal stays beside its field only until the next change that is accepted.
     // An accepted change clears the old refusals, but a note about it (its days could not be updated) is always shown.
     setProblems((p) => (result.ok ? (note ? { [field]: note } : {}) : { ...p, [field]: result.reasons[field] ?? note ?? '' }));
@@ -199,7 +199,7 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
     void reload();
     if (nights !== undefined) {
       const before = result.ok && trip && nights !== null ? trip : null;
-      setPending(before && nights !== null && note === W.appTripDaysLater ? { trip: before, nights, days, field, value } : undefined);
+      setPending(before && nights !== null && note === appTripDaysLater ? { trip: before, nights, days, field, value } : undefined);
       setStopsSaid(before && nights !== null && !note ? await stopsLine(before, nights, settle, german?.tripText) : '');
     }
     return result.ok;
@@ -314,9 +314,9 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
         <div class="field with-info">
           <label class="choice-option">
             <input type="checkbox" checked={fresh} onChange={async (e) => { const on = e.currentTarget.checked; setFresh(on); if (!(await save('keepFresh', on))) setFresh(settings.keepFresh); }} />
-            <span>{say(W.weatherKeepFresh)}</span>
+            <span>{say(keepFreshLabel)}</span>
           </label>
-          <InfoHelp title={say(W.weatherKeepFresh)} closeLabel={say(W.appAheadClose)}><p>{say(TR.appTripKeepFreshWhy)}</p></InfoHelp>
+          <InfoHelp title={say(keepFreshLabel)} closeLabel={say(W.appAheadClose)}><p>{say(TR.appTripKeepFreshWhy)}</p></InfoHelp>
         </div>
       ) : null}
     </div>

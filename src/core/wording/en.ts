@@ -14,8 +14,6 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 export const W = {
   // ---- Fixed sentences of section 8: change none of them without the owner. ----
-  waterOverDrinkCaution:
-    "You reported drinking more than you were likely losing. Drink to thirst and don't finish heavier than you started.",
   weatherNoLightningProtection: 'Roofs, shelters and huts give no protection from lightning.',
   weatherCantForecastExact: "Exact places and times can't be forecast.",
   weatherNoOfficialWarnings: 'Official weather warnings are not included.',
@@ -220,7 +218,6 @@ export const W = {
   weatherNewest: (run: string | null, next: string | null): string => `You have the newest forecast${run ? ` (model run ${run})` : ''}.${next ? ` Next run expected about ${next}.` : ''}`,
   weatherSpaced: (fetched: string | null, again: string): string => (fetched ? `Forecast fetched ${fetched}. It can update again at ${again}.` : `No forecast saved. It can try again at ${again}.`),
   weatherNotKept: (fetched: string | null): string => `This phone didn't keep the new forecast. Check the phone's free storage. ${fetched ? `Forecast fetched ${fetched}.` : 'No forecast saved.'}`,
-  weatherKeepFresh: 'Keep trip data fresh when online',
   weatherIncomplete: (fetched: string | null): string => `The weather service's answer was incomplete. ${fetched ? `Forecast fetched ${fetched}.` : 'No forecast saved.'}`,
   weatherNotPrepared: 'Prepare this route first. Then Update weather can fetch a forecast.',
   weatherOtherWindow: 'Another window is updating the forecast.',
@@ -704,9 +701,6 @@ export const W = {
   appTripRetryButton: 'Try again',
   appTripWorking: 'Working. Keep this screen open until it stops.',
   appTripReplanFailed: 'The setting was kept, but the days could not be updated. Change it again to try once more.',
-  // Only Trip details says it, where Trip plans the days again by itself (review of PR 181, I-1); here, not in en-trip-fields.ts, as the
-  // lazy parts have no bytes left (the first screen had them back from Prepare's one loader of heights.ts).
-  appTripDaysLater: 'The days update when Wayfinch can load again.',
   appTripPlaces: (n: string): string => `${n} ${n === '1' ? 'place' : 'places'}`,
   appTripNoPlaces: 'no places saved',
   appTripWeatherTo: (day: string): string => `weather to ${day}`,

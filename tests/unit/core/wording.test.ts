@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { W as APP } from '../../../src/core/wording/en.ts';
+import { overDrinkCaution } from '../../../src/core/wording/en-you.ts';
 import { WB } from '../../../src/core/wording/en-bike.ts';
 
 // The bike's words live in en-bike.ts (so the bag planner's bike.js carries only them); every check here covers them as part of W.
@@ -386,7 +387,7 @@ describe('wording', () => {
   });
 
   test('[HON-FIXED] the safety-relevant sentences are fixed, byte for byte', () => {
-    expect(W.waterOverDrinkCaution).toBe(
+    expect(overDrinkCaution).toBe(
       "You reported drinking more than you were likely losing. Drink to thirst and don't finish heavier than you started.");
     expect(W.weatherNoLightningProtection).toBe('Roofs, shelters and huts give no protection from lightning.');
     expect(W.weatherCantForecastExact).toBe("Exact places and times can't be forecast.");
