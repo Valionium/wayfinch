@@ -799,6 +799,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - Weather is above the position controls and route strip. Quick actions follow the strip, with Bike shop and Pharmacy visible above the tabs at 360 × 640 on the owner's example ride. The other five topics are under Ride details, which starts closed. An icon on the route strip opens its card and focuses the card's button, opening Ride details when needed. The shortcut labels, topic names and card controls follow the language selected by the rider [AH-RIDE-DETAILS]
 - a tap expands that card's items; Weather's order per §3.2; "Raining anyway? Shelter" opens the chip [AH-EXPAND]
 - "How much water do you have?" with 0, 0.25, 0.5, 0.75, 1, 1.5, 2, 3 L, custom; "Still about 0.6 L?" one tap; unconfirmed reads unknown [AH-WATER-Q]
+- Water controls open with ride details and work on the first offline visit. German quick choices and manual entry use a decimal comma. Water amounts are saved with the same range and units in both languages [AH-WATER-LANGUAGE]
 - Call → tel:, Website → http(s): only; no network request from showing them (log check); a "No phone or website mapped" row where absent [AH-CALL]
 - Share progress: editable preview of shareText, the map-link choice switches to shareMapText and is kept in copilot:share-progress; no share sheet: SMS and Copy; nothing sent by the app (log) [AH-SHARE]
 - in every state, no position included: 112, the fallback line, coordinates when there are any; opening it sends nothing; reachable offline [AH-EMERGENCY]
