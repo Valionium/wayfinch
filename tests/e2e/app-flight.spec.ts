@@ -244,7 +244,7 @@ test('[TRIP-PREP-RESULT] German preparation explains downloads and saved results
   const outcome = form.locator('[data-prepare-result]');
   await expect(outcome).toBeInViewport({ timeout: 60_000 });
   await expect(outcome).toContainText(/Gespeichert:.*Kartendaten und Orte/);
-  await expect(outcome.getByRole('link', { name: '„En route“ öffnen' })).toHaveAttribute('href', '#/ahead');
+  await expect(outcome.getByRole('link', { name: '„Unterwegs“ öffnen' })).toHaveAttribute('href', '#/ahead');
   await outcome.getByRole('button', { name: 'Schließen' }).click();
   await expect(form.getByRole('button', { name: /Aktualisieren|Erneut versuchen/ })).toBeFocused();
   const checklist = form.locator('[data-prep]');

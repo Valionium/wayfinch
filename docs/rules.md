@@ -871,6 +871,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 ## App: You and the legal pages
 
 - weight, flat speed, thirst, e-bike and units save on change. Empty is allowed everywhere. With no saved bike, weight and speed fit above the tabs at 360 × 640 px. The GPX language picker is at least 44 px tall and the page wraps at 200% text [YOU-RIDER]
+- The four tab labels and screen headings follow the saved language, including after an offline reload. Only the active link has `aria-current="page"`. At 320 px the labels fit without sideways scrolling, including at 200% text [APP-TAB-LANGUAGE]
 - You's settings say: "On Android, install with Chrome (⋮ → Install app, or Add to home screen); other browsers may be blocked by Play Protect." (Samsung Internet's installed app is; owner, 7 Nov 2026); not in the first screen [YOU-INSTALL-ANDROID]
 - with a summary, bottle capacity shown beside the field [YOU-CAPACITY]
 - export downloads a file with the saved bikes, setups and working bag plan; import previews the contents, uses the planner's library merge rules and asks before replacing an existing working plan; legacy backups still import; Trip asks to prepare a new route [YOU-EXPORT-UI]

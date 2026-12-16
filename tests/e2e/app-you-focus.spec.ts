@@ -56,6 +56,30 @@ test('[YOU-RIDER] the two ride inputs fit the first view, route language is touc
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test('[APP-TAB-LANGUAGE] German labels match the active page and persist offline', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  app = await loadApp(page, { launch: true, path: '/#/you' });
+  await expect(page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'You' })).toHaveAttribute('aria-current', 'page');
+  await page.getByLabel('Language for trip planning').selectOption('de');
+  const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
+  await expect(nav).toHaveAttribute('lang', 'de');
+  await expect(nav.getByRole('link')).toHaveText(['Unterwegs', 'Tour', 'Werkzeuge', 'Du']);
+  for (const [label, path] of [['Tour', 'trip'], ['Unterwegs', 'ahead'], ['Werkzeuge', 'tools'], ['Du', 'you']] as const) {
+    const link = nav.getByRole('link', { name: label, exact: true });
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`#/${path}$`));
+    await expect(link).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('heading', { name: label, level: 1 })).toHaveAttribute('lang', 'de');
+  }
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  expect(await nav.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.context().setOffline(true);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(nav.getByRole('link', { name: 'Du', exact: true })).toHaveAttribute('aria-current', 'page');
+  await page.getByLabel('Sprache für Tourplanung').selectOption('en');
+  await expect(page.getByRole('heading', { name: 'You', level: 1 })).toHaveAttribute('lang', 'en');
+});
+
 test('[YOU-FOCUS] the delete question takes the focus as it opens; Keep my data gives it back to the button', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/#/you' });
   await expect(page.locator('[data-you-loaded]')).toBeVisible();
