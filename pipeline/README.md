@@ -12,7 +12,7 @@ Map data from OpenStreetMap for ten countries, rebuilt by itself every Tuesday a
 
 One or more countries kept last week's data. Riders only see an older date; nothing is broken. Open the issue and read which country and since when. If the same country shows up three weeks in a row, ask a helper or tool to read the failed job's log (Actions → Place packs → the red run).
 
-If the Geofabrik entry point is unreachable for Germany, the job tries the GWDG mirror directly. It still downloads the extract and checksum from the same resolved address and verifies the checksum before building.
+When the Geofabrik entry point is unreachable, the Germany job tries GWDG and the France job tries the OpenStreetMap France extract. Each fallback uses its publisher's checksum. The OpenStreetMap France fallback uses all thirteen [metropolitan regions](https://www.insee.fr/fr/statistiques/fichier/8887940/pa_ind_16_4.pdf) for country membership and still checks the French sentinels and the three Alsace-Moselle holiday zones. The merge keeps the last good country pack if the replacement has an older source date.
 
 ## If the log says the token was rejected
 

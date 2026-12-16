@@ -43,7 +43,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 
 ## Place pack boundaries
 
-- A place is kept only inside its own country (place packs) [PIPE-ZONE-01]
+- A place is kept only inside its own country. The OpenStreetMap France fallback requires all thirteen metropolitan regions and still checks the French boundary sentinels (place packs) [PIPE-ZONE-01]
 - The subdivision and hours region key come from the boundary (place packs) [PIPE-ZONE-02]
 - Local holiday zones override the region (place packs) [PIPE-ZONE-03]
 - Boundary sentinels catch a damaged boundary file (place packs) [PIPE-ZONE-04]
@@ -51,7 +51,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 ## Place pack build and publishing
 
 - Duplicates across extracts are merged (place packs) [PIPE-MERGE-01]
-- A failed country keeps its last good output (place packs) [PIPE-MERGE-02]
+- A failed country or an extract older than the last good source keeps the last good output (place packs) [PIPE-MERGE-02]
 - A sudden drop in place counts stops publishing (place packs) [PIPE-MERGE-03]
 - A missing country is reported (place packs) [PIPE-MERGE-04]
 - Old builds are kept for two weeks (place packs) [PIPE-PUB-01]
@@ -59,7 +59,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - Files are served with the right headers (place packs) [PIPE-PUB-03]
 - An unknown path gives a real 404 (place packs) [PIPE-PUB-04]
 - The workflow follows the safety rules (place packs) [PIPE-WF-01]
-- Every download has time limits and a retry (place packs) [PIPE-DL-01]
+- Every download has time limits and a retry. If the Geofabrik entry point is unreachable for Germany or France, its known alternative supplies the extract and the corresponding published checksum (place packs) [PIPE-DL-01]
 - A cut-off download continues where it stopped, starts again if the server cannot resume, and ends in an error after the allowed attempts (place packs) [PIPE-DL-02]
 
 ## Shared

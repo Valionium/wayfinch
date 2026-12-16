@@ -46,6 +46,19 @@ test('[PIPE-MERGE-02] a failed country reuses its last good output and says so',
   expect(r.get('FR')!.reason).toMatch(/failed/);
 });
 
+test('[PIPE-MERGE-02] a successful country build cannot replace a newer last good source', () => {
+  const latest = output('FR', 10, { sourceDate: '2026-12-15' });
+  const alternate = output('FR', 12, { sourceDate: '2026-12-13' });
+  const state = new Map<CountryCode, CountryOutput>([['FR', latest]]);
+  expect(chooseCountryInputs(fresh(alternate), state, 0.2).get('FR')).toMatchObject({
+    status: 'last-good', output: latest, reason: 'FR source 2026-12-13 is older than the last good source 2026-12-15',
+  });
+  const newer = { ...alternate, sourceDate: '2026-12-16' };
+  const sameDay = { ...alternate, sourceDate: '2026-12-15' };
+  expect(chooseCountryInputs(fresh(newer), state, 0.2).get('FR')?.output).toBe(newer);
+  expect(chooseCountryInputs(fresh(sameDay), state, 0.2).get('FR')?.output).toBe(sameDay);
+});
+
 test('[PIPE-MERGE-03] a drop over 20% counts as failed; 20% passes', () => {
   const last = new Map([['DE' as CountryCode, output('DE', 100)]]);
   expect(chooseCountryInputs(fresh(output('DE', 80)), last, 0.2).get('DE')).toMatchObject({ status: 'fresh' });
