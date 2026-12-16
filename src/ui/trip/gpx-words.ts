@@ -54,10 +54,11 @@ export async function loadGermanGpx(): Promise<void> {
         ? (...values: (string | number)[]) => fillText(value, ...values)
         : value];
     }));
-    const tripText: Translate = (text, ...values) => fillText(care?.[text] ?? tools?.[text] ?? status?.[text] ?? overview?.[text] ?? details?.[text] ?? preparation?.[text] ?? text, ...values);
+    const tripText: Translate = (text, ...values) => fillText(tools?.[text] ?? status?.[text] ?? overview?.[text] ?? details?.[text] ?? preparation?.[text] ?? text, ...values);
     germanGpx.value = { words: { ...englishGpx, ...translated }, errors, tripText };
     germanTripText.value = {
       say: tripText,
+      care: (text, ...values) => fillText(care?.[text] ?? tools?.[text] ?? text, ...values),
       calendar: {
         day: (iso) => shortIsoDay(iso) ? germanDate.short.format(new Date(iso)) : null,
         words: {

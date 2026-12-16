@@ -137,7 +137,7 @@ function takeCarryMark(): boolean {
 
 export function CareScreen({ services }: { services: TyreServices }) {
   const german = useGermanTripText();
-  const say = german?.say ?? fillText;
+  const say = german?.care ?? fillText;
   const words: LocalizedWords = { say, lang: german ? 'de' : 'en' };
   const filler = german ? GERMAN_FILLER : undefined;
   // The bag planner may change its bikes in another tab (a bike deleted: the chosen one falls back, sub-project 11) or while the phone was
