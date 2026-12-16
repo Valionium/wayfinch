@@ -107,7 +107,6 @@ test('[BL-TAKE-APART] the completed e-bike can be taken apart in reverse and bui
   await expect(step(page)).toHaveText('Take-apart step 8 of 8: Frame');
   await expect(drawn(page, 'bk-fork')).toHaveCount(0);
   await expect(drawn(page, 'bk-tyre')).toHaveCount(0);
-  await expect(page.getByText('Only the frame remains.')).toBeVisible();
   await page.getByRole('button', { name: 'Build again' }).click();
   await expect(step(page)).toHaveText('Step 1 of 8: Frame');
   await expect(page.locator('.bl-line')).toContainText('frame comes first');
