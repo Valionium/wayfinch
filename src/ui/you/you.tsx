@@ -122,7 +122,7 @@ export function YouScreen({ services }: { services: YouServices }) {
       <div>
         <BikesCards key={themeChoice.value} say={say} lang={lang} />
         <RiderCards services={services} snap={snap} reload={reload} translate={german?.say} lang={lang} />
-        <LearnCard services={services} snap={snap} reload={reload} />
+        <LearnCard services={services} snap={snap} reload={reload} say={say} lang={lang} />
       </div>
       <div>
         <SettingsCard services={services} snap={snap} reload={reload} say={say} lang={lang} />

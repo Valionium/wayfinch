@@ -173,6 +173,38 @@ test('[YOU-BIKES-SETTINGS-DE] German bike links and appearance settings work off
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
+test('[YOU-WATER-LEARN-DE] German ride reports keep decimal intake and weighing offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/#/you' });
+  await expect(page.getByRole('heading', { name: 'Dein Trinkprotokoll' })).toBeVisible();
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await goOffline(page);
+  await page.getByRole('button', { name: 'Fahrt protokollieren' }).click();
+  const hours = page.getByLabel('Wie lange bist du gefahren (Stunden)?');
+  const intake = page.getByLabel('Wie viel hast du getrunken (L)?');
+  await expect(hours).toBeFocused();
+  await hours.fill('2,5');
+  await intake.fill('1,2');
+  await page.getByText('Hast du dich davor und danach gewogen? (optional)', { exact: true }).click();
+  const loss = page.getByLabel('Gewichtsverlust (kg)');
+  await loss.fill('0,,2');
+  const save = page.getByRole('button', { name: 'Fahrt speichern' });
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('Prüfe die Wägung');
+  await expect(page.getByText('Du hast noch keine Fahrt protokolliert.')).toBeVisible();
+  await loss.fill('0,2');
+  await save.click();
+  const result = page.locator('[data-ride-result]');
+  await expect(result).toContainText(/Fahrt gespeichert\..*\d+,\d l\./);
+  await expect(result).toContainText('Trink nach Durst.');
+  await expect(page.getByText('1 Fahrt protokolliert. 1 davon mit Wägung.')).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('1 Fahrt protokolliert. 1 davon mit Wägung.')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('[YOU-EXPORT-UI] Export downloads a JSON file named by the day, with rider details and the saved bike', async ({ page }) => {
   const saved = await savedWeight(page);
   app = await loadApp(page);

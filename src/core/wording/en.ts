@@ -664,8 +664,6 @@ export const W = {
   appStoreCapacityRange: 'Water you can carry goes from 0 to 20 L.',
   appStoreThirstChoice: 'Thirst is less, average or more.',
   appStoreEbikeChoice: 'E-bike is yes or no.',
-  appStoreRideShort: 'A ride under one hour is too short to learn from.',
-  appStoreRideIntake: 'What you drank goes from 0 to 20 L.',
 
   // ---- Prepare this route (sub-project 5): each step's note ----
   appPrepHeightsNotice: 'Open-Meteo receives route samples rounded to about 100 m to calculate climbing.',
