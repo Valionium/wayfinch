@@ -3,11 +3,13 @@ import type { Route } from '../../core/types.ts';
 import type { showKm } from '../../core/wording/en.ts';
 import { EMPTY_PACKING, PACKING_TEXT_LIMIT, packingStageKey, readStagePacking, saveStagePackingField } from '../../store/stage-packing.ts';
 import type { PackingField, StagePacking } from '../../store/stage-packing.ts';
+import { ActionNotice } from '../card.tsx';
 import type { AppLanguage, Translate } from '../language.ts';
 import { StageSupplyEstimate } from './stage-supply-estimate.tsx';
 
 const FIELDS = { food: 'Food to pack', water: 'Water to take', gear: 'Other gear' } as const;
 const fieldNames = Object.keys(FIELDS) as PackingField[];
+const SAVE_FAILED = 'Could not save your packing notes. Leave the field again to retry.';
 
 export function StagePackingPlan({ route, km, say, lang }: { route: Route; km: typeof showKm; say: Translate; lang: AppLanguage }) {
   const [picked, setPicked] = useState('');
@@ -47,11 +49,12 @@ function StagePackingFields({ routeId, stage, say }: { routeId: string; stage: s
   const save = (field: PackingField, draft: string): void => {
     const next = draft.trim();
     if (next === saved.current[field]) return;
+    setNotice('');
     void saveStagePackingField(routeId, stage, field, next).then(() => {
       if (!active.current) return;
       saved.current = { ...saved.current, [field]: next };
       setNotice('Packing notes saved on this device.');
-    }, () => { if (active.current) setNotice('Could not save your packing notes. Leave the field again to retry.'); });
+    }, () => { if (active.current) setNotice(SAVE_FAILED); });
   };
   if (failedRead) return <p class="notice" role="status">{say('Could not load your packing notes.')}</p>;
   if (!values) return <p role="status">{say('Loading packing notes…')}</p>;
@@ -65,7 +68,10 @@ function StagePackingFields({ routeId, stage, say }: { routeId: string; stage: s
           setNotice('');
         }} onBlur={(event) => save(field, event.currentTarget.value)} />
       </div>)}
-      <p class="muted" role="status">{say(notice || 'Notes save on this device when you leave a field.')}</p>
+      <p class="muted" role="status">
+        {say(notice || 'Notes save on this device when you leave a field.')}
+        {notice === SAVE_FAILED ? <ActionNotice text={say(SAVE_FAILED)} error /> : null}
+      </p>
     </>
   );
 }
