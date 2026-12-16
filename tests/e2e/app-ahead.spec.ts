@@ -364,12 +364,12 @@ test('[AH-CALL-CONFIRM] a text message only opens the messaging app with the wor
   const sms = page.locator('[data-share="progress"]').getByRole('link', { name: 'SMS' });
   await expect(sms).toHaveAttribute('href', /^sms:\?&body=[^&]+$/);   // no number: the rider picks one in the messaging app
   expect(await sms.getAttribute('target')).toBeNull();
-  // Opening the editor fetches its own JavaScript. No other request leaves the page.
+  // Opening the editor fetches the shared forms script and makes no other request.
   expect(log).toHaveLength(1);
   expect(log[0]).toMatch(/^GET /);
   const loaded = new URL(log[0]!.slice(4));
   expect(loaded.origin).toBe(app!.origin);
-  expect(loaded.pathname).toMatch(/^\/assets\/progress-share-[\w-]+\.js$/);
+  expect(loaded.pathname).toMatch(/^\/assets\/ride-forms-[\w-]+\.js$/);
 });
 
 test('[AH-EMERGENCY-POSITION] no route, offline, 360 px: Emergency’s own Update position shows the coordinates and their age; denied says what to do', async ({ page, context }) => {
