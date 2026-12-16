@@ -5,6 +5,7 @@ import type { Section } from '../../../../src/core/engines/water-model.ts';
 import type { Answer, LoadSummary } from '../../../../src/core/types.ts';
 import { at, flatRoute, pos, settlement, shop, tap, testTrip } from '../../../fixtures/build.ts';
 import { bannedHits } from '../../../fixtures/banned.ts';
+import { fillText } from '../../../../src/core/wording/template.ts';
 import { factsOf, hoursOf, SAT, steady, SUN, type Case, type Spot } from './water-helpers.ts';
 
 const textOf = (a: Answer): string => [a.title, a.detail, ...a.basis, ...a.items.flatMap((i) => [i.label, i.detail ?? ''])].join(' | ');
@@ -175,11 +176,24 @@ const need = (f: WaterFacts, a: 'now' | Target, b: Target): number => use(f, a, 
 describe('the decision table', () => {
   test('[W-REACH-WARN] W_arr(S1) below Buffer + R0 + Camp: warning, with the amount', () => {
     const f = factsOf({ spots: [tapAt(41, 'Kehl')], litres: 1.2 });
-    const a = waterAnswer(f);
+    let local = '';
+    const a = waterAnswer(f, (headline) => {
+      local = headline({
+        say: (source, ...values) => fillText(
+          source === 'Not enough water to reach %1 with a reserve — you need about %2 L.'
+            ? 'Zu wenig Wasser für %1 mit Reserve. Du brauchst etwa %2 l.' : source,
+          ...values,
+        ),
+        number: (value) => value.replace('.', ','),
+        date: (value) => value,
+      });
+    });
     const { s1 } = findS1S2(f);
     expect(a.status).toBe('warning');
     expect(a.title).toMatch(/^Not enough water to reach Kehl with a reserve — you need about [\d.]+ L\.$/);
-    const said = Number(/about ([\d.]+) L/.exec(a.title)![1]);
+    const amount = /about ([\d.]+) L/.exec(a.title)![1]!;
+    expect(local).toBe(`Zu wenig Wasser für Kehl mit Reserve. Du brauchst etwa ${amount.replace('.', ',')} l.`);
+    const said = Number(amount);
     near(said, need(f, 'now', s1), 0.1);
     expect(said).toBeGreaterThanOrEqual(need(f, 'now', s1));
     expect(a.detail).toContain('shade, cooler hours, an easier pace');
