@@ -1200,6 +1200,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - at 320 px and wide, in both themes: no sideways scroll, every target at least 44 px, nothing axe objects to; it opens offline [BF-PHONE]
 - the five questions, ranking explanations, storage controls and links in the finder follow the rider’s selected language offline [BF-LANGUAGE]
 - the finder is a chunk of its own: its table, words and key in neither the first screen nor the Tools chunk, which loads it by a dynamic import; the first screen stays at or below main's figure, and the finder's chunk within its 5,000-byte share of the lazy total [BF-LAZY]
+- Detailed buying notes use an offline precached file once Bike Finder results open. The rankings, reasons and bike links still work if loading fails. Retry restores the notes without changing the rank or answers [BF-OFFLINE-DATA]
 
 ## Tool: Gear advisor, the search (sub-project 13, group 1)
 

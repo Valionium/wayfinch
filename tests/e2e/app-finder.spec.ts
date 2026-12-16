@@ -243,3 +243,34 @@ test('[BF-LANGUAGE] German Tools opens the full finder offline and keeps the sam
   expect(await page.evaluate((k) => localStorage.getItem(k), KEY)).toBeNull();
   await expect(types(page)).toHaveCount(0);
 });
+
+
+test('[BF-OFFLINE-DATA] offline notes retry preserves the ranking, answers and drawing links', async ({ page }) => {
+  await page.addInitScript(() => {
+    const fetch = window.fetch;
+    window.fetch = (input, init) => String(input).includes('en-finder-details') && !sessionStorage.getItem('allow-finder-details')
+      ? Promise.resolve(new Response('unavailable', { status: 503 })) : fetch(input, init);
+  });
+  app = await loadApp(page, { launch: true });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.getByRole('link', { name: 'Tools' }).click();
+  await page.getByRole('link', { name: 'Open Find a bike type' }).click();
+  await answer(page, ['Touring with a rack and panniers', 'Paved and gravel', 'Kit for several days', 'A balance', 'No']);
+  await page.getByRole('button', { name: 'Show bike types' }).click();
+  const heading = page.getByRole('heading', { name: 'Bike types for your answers' });
+  await expect(heading).toBeFocused();
+  const first = types(page).first();
+  await expect(first.locator('h4')).toHaveText('Touring bike');
+  await expect(first.locator('.bf-why')).toContainText('Built for touring with a rack and panniers.');
+  await expect(first.getByRole('link', { name: /See its parts/ })).toHaveAttribute('href', '#/tools?learn=touring');
+  const retry = page.getByRole('button', { name: 'Try again' });
+  await expect(retry).toBeVisible();
+  await expect(first.locator('.bf-look')).toHaveCount(0);
+  await page.evaluate(() => sessionStorage.setItem('allow-finder-details', '1'));
+  await retry.press('Enter');
+  await expect(heading).toBeFocused();
+  await expect(first.locator('.bf-look')).toContainText('Mounts for front and rear racks.');
+  await expect(first.locator('h4')).toHaveText('Touring bike');
+  await expect(radio(page, 0, 'Touring with a rack and panniers')).toBeChecked();
+});
