@@ -11,8 +11,8 @@ import { careDetails, careFluid, fitBike, fitted, softTag } from '../../core/car
 import { pictureDetails } from '../../core/care/pictures.ts';
 import { byType, riderType } from '../../core/care/type-order.ts';
 import { searchCare } from '../../core/care/search.ts';
-import type { CareDetails, CareKey, CareTask, Conditions, Fitted, Part, RoadCard, Section } from '../../core/care/types.ts';
-import { C, CARE_TASKS, CARRY, fitWords, KIND_TAG, PART_LABEL, PARTS, ROAD_CARDS, SECTION_LABEL, SECTIONS, TAG_LABEL, taskName, tellUsLine } from '../../core/wording/en-care.ts';
+import type { CareDetails, CareKey, CareTaskOverview, Conditions, Fitted, Part, RoadCard, Section } from '../../core/care/types.ts';
+import { C, CARE_TASK_INDEX, CARRY, fitWords, KIND_TAG, PART_LABEL, PARTS, ROAD_CARDS, SECTION_LABEL, SECTIONS, TAG_LABEL, taskName, tellUsLine } from '../../core/wording/en-care.ts';
 import { bikeDetailsHref } from '../../ui/bike/link.ts';
 import { choiceVersion } from '../../ui/tools/bike-choice.ts';
 import { BikeLine } from '../../ui/tools/bike-line.tsx';
@@ -44,7 +44,7 @@ function chosenBike(services: TyreServices): BikeRecord | null {
   }
 }
 
-const searchText = (t: CareTask): string[] => [t.name, PART_LABEL[t.part], ...t.words];
+const searchText = (t: CareTaskOverview): string[] => [t.name, PART_LABEL[t.part], ...t.words];
 
 const cardText = (c: RoadCard): string[] => [c.problem, PART_LABEL[c.part], ...c.words];
 
@@ -52,7 +52,7 @@ const cardText = (c: RoadCard): string[] => [c.problem, PART_LABEL[c.part], ...c
  * The tags of a Not sure detail (and a task's soft tag): "if you have disc brakes"; a task for one kind of rim brake names the kind. Tasks,
  * cards and carry items alike.
  */
-function Tags({ item, details }: { item: { tags: CareKey[]; applies: Conditions; soft?: CareTask['soft']; rimBrake?: CareTask['rimBrake'] }; details: CareDetails }) {
+function Tags({ item, details }: { item: { tags: CareKey[]; applies: Conditions; soft?: CareTaskOverview['soft']; rimBrake?: CareTaskOverview['rimBrake'] }; details: CareDetails }) {
   const soft = softTag(item, details);
   // a soft tag that says a detail's own tag stands in for it (sweep of 14 November 2026, item 45): the condition said once
   const own = soft ? item.tags.filter((k) => !item.soft?.replaces?.includes(k)) : item.tags;
@@ -100,7 +100,7 @@ function RoadItem({ card, details, onSteps, other = null }: { card: Fitted<RoadC
 }
 
 /** `name`: the task's name as its step view names it (review of PR 160, m-2: under Show all, for the bike when the task fits it). */
-function TaskItem({ task, name, details, onSteps, other = null }: { task: Fitted<CareTask>; name: string; details: CareDetails; onSteps: OnSteps; other?: Other }) {
+function TaskItem({ task, name, details, onSteps, other = null }: { task: Fitted<CareTaskOverview>; name: string; details: CareDetails; onSteps: OnSteps; other?: Other }) {
   return (
     <div class={`care-task${other ? ' care-other-type' : ''}`} data-id={task.id}>
       <button type="button" class="care-open" aria-haspopup="dialog" onClick={(e) => onSteps({ kind: 'task', item: task }, e.currentTarget)}>
@@ -184,7 +184,7 @@ export function CareScreen({ services }: { services: TyreServices }) {
   // "Add your bike" in the bike view: only while no bike is saved (with bikes saved and none chosen, the rider chose that).
   const addHref = savedBikeIds(services.storage).length === 0 ? bikeDetailsHref('new', 'care') : null;
   const tell = bike ? tellUsLine(own) : null;
-  const fit = fitted(CARE_TASKS, details, rim);
+  const fit = fitted(CARE_TASK_INDEX, details, rim);
   const shown = searchCare(query, part ? fit.filter((t) => t.part === part) : fit, searchText);
   // Matches are always visible. Clearing the search restores the rider's schedule exactly as it was.
   const filtering = part !== null || query.trim() !== '';

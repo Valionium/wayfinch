@@ -51,7 +51,7 @@ const body = (url: string): string => (url === '/care-pictures.json' ? INDEX : u
   ? Buffer.from(url.slice(url.indexOf(',') + 1), 'base64').toString('utf8')
   : readFileSync(join(REPO, url.replace(/\?.*$/, '')), 'utf8'));
 beforeEach(async () => {
-  vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve({ ok: true, text: () => Promise.resolve(body(url)) })));
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(body(url))));
   go('tools/care');
   await new Promise((r) => setTimeout(r, 0)); // the hash change's own popstate comes and goes first
   // Close takes its history entry back; here that is only counted, so no late popstate reaches the next test.
