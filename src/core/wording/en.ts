@@ -607,8 +607,8 @@ export const W = {
   appLazyRetry: 'Try again',
   appLazyFailed: "This part of the app couldn't be opened. Reload to try again.",
   appNoRoute: "Add a route to see what's ahead",
-  appStorageBlocked: 'Browser storage unavailable. Export anything you need before closing Wayfinch.',
-  appNoSignalNoTrip: 'Offline. Distance, climbing and daylight are available. Go online and prepare the route to get places and weather.',
+  appStorageBlocked: 'Storage unavailable. Export your data before closing.',
+  appNoSignalNoTrip: 'Offline. Distance, climbing and daylight are available. For places and weather, prepare the route online.',
   // Tyre pressure (spec section 7.2): the calculation's words. Warnings are never silent changes.
   // Tyre pressure: the screen and the Tools cards.
   tyreCardOpen: 'Open',

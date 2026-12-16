@@ -604,6 +604,8 @@
     ["^hours not known for (.+)$","Öffnungszeiten unbekannt für %1"]
   ],
   "status": {
+    "Storage unavailable. Export your data before closing.": "Der Speicher ist nicht verfügbar. Exportiere deine Daten, bevor du die App schließt.",
+    "Offline. Distance, climbing and daylight are available. For places and weather, prepare the route online.": "Offline sind Strecke, Höhenmeter und Tageslicht verfügbar. Für Orte und Wetter bereite die Tour online vor.",
     "Call 112": "112 anrufen",
     "toilets mapped": "Toiletten verzeichnet",
     "toilets not mapped": "Toiletten unbekannt",
