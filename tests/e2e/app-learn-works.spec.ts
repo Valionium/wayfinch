@@ -241,3 +241,31 @@ test('[BW-LANGUAGE] German function lessons keep their steps, drawing and pressu
   await expect(page.getByRole('link', { name: 'Reifendruck öffnen' })).toHaveAttribute('href', '#/tools/tyre');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('[BW-OFFLINE-DATA] retry restores mechanics while brakes and pressure remain available', async ({ page }) => {
+  await page.addInitScript(() => {
+    const fetch = window.fetch;
+    window.fetch = (input, init) => String(input).includes('en-works-lessons') && !sessionStorage.getItem('allow-lessons')
+      ? Promise.resolve(new Response('unavailable', { status: 503 })) : fetch(input, init);
+  });
+  app = await loadApp(page, { launch: true });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.getByRole('link', { name: 'Tools' }).click();
+  await page.getByRole('link', { name: 'Open How a bike is built' }).click();
+  await works(page).click();
+  const topic = page.getByLabel('Topic');
+  const retry = page.getByRole('button', { name: 'Try again' });
+  await expect(retry).toBeVisible();
+  await topic.selectOption('brakes');
+  await expect(page.locator('.bw-text')).toContainText('You pull the brake lever.');
+  await topic.selectOption('pressure');
+  await expect(page.locator('.bw-text')).toContainText('The air in the tyre pushes out');
+  await topic.selectOption('freehub');
+  await expect(retry).toBeVisible();
+  await page.evaluate(() => sessionStorage.setItem('allow-lessons', '1'));
+  await retry.press('Enter');
+  await expect(topic).toBeFocused();
+  await expect(page.locator('.bw-text')).toContainText('rear gears usually slide onto the freehub');
+  await expect(page.locator('[aria-live="polite"]')).toContainText('Freehub and coasting');
+});

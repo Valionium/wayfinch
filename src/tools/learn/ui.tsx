@@ -227,21 +227,27 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
   useEffect(() => {
     if (!works || wk) return undefined;
     let alive = true;
-    import('./works.tsx').then((m) => { worksChunk = m; if (alive) setWk(m); }, () => { if (alive) setWkFailed(true); });
+    import('./works.tsx').then((m) => {
+      worksChunk = m;
+      if (alive) setWk(m);
+      void m.loadLessons();
+    }, () => { if (alive) setWkFailed(true); });
     return () => { alive = false; };
   }, [works, wk, wkTry]);
-  useEffect(() => { if (works && wk) setSaid(wk.sayStep(bike, topic, wi, wording)); }, [works, wk, lang]);
-  const stepper = build ? { at: i, count: steps.length } : works && wk ? { at: wi, count: wCount } : null;
+  const stepCopy = works && wk ? wk.stepText(topic, wi) : null;
+  useEffect(() => { if (wk && stepCopy) setSaid(wk.sayStep(bike, topic, wi, wording)); }, [works, stepCopy, lang]);
+  const stepper = build ? { at: i, count: steps.length } : stepCopy ? { at: wi, count: wCount } : null;
   const modes = useRef<HTMLDivElement>(null);
+  const controlsReady = stepper !== null;
   // On short screens reveal the first step's controls, keeping the switch that opened it in view.
   useLayoutEffect(() => {
-    if (!stepper) return;
+    if (!controlsReady) return;
     const frame = requestAnimationFrame(() => {
       nextBtn.current?.scrollIntoView({ block: 'nearest' });
       modes.current?.scrollIntoView({ block: 'nearest' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [mode, wk]);
+  }, [mode, controlsReady]);
   // A turn that takes away the focused part button or link (it is not in the new step) hands the focus to Next, never to the page
   // (review of PR 157, I3; Build-up and How it works alike). In the same commit as the new step, so the focus is never seen on the page.
   const refocus = useRef(false);
