@@ -1,7 +1,6 @@
 import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import type { GpxErrorReason } from '../../core/route/gpx.ts';
-import { positionLineText } from '../../core/screen/screen.ts';
 import { TR } from '../../core/wording/en-trip.ts';
 import { AB } from '../../core/wording/en-plan.ts';
 import { shortIsoDay, showKm, W } from '../../core/wording/en.ts';
@@ -60,7 +59,7 @@ export async function loadGermanGpx(): Promise<void> {
     germanTripText.value = {
       say: tripText,
       care: (text, ...values) => fillText(care?.[text] ?? tools?.[text] ?? text, ...values),
-      positionLine: (readout) => positionLineText(readout, {
+      positionLine: (readout) => readout({
         routePositionKm: (km, length) => tripText('km %1 of %2', km, length),
         routePositionNear: (town) => tripText('near %1', town),
         routePositionManual: tripText(W.routePositionManual),
