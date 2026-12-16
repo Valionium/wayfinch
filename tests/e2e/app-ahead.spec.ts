@@ -458,7 +458,7 @@ test('[AH-DAYLIGHT-ARRIVAL-DE] German departure, arrival and sunset stay visible
   });
   await drawCase(page, before, '[data-card="daylight"] .ah-toggle');
   await expect(day).toHaveAttribute('lang', 'de');
-  await expect(day).toHaveText(/^Tag 1, .* · spätestens gegen \d{2}:\d{2} Uhr losfahren · damit du km 70 vor Sonnenuntergang \(18:42 Uhr\) erreichst\.$/);
+  await expect(day).toHaveText(/^Tag 1, .* · spätestens gegen \d{2}:\d{2} Uhr losfahren · bis km 70 vor Sonnenuntergang \(18:42 Uhr\)\.$/);
 });
 
 test('[AH-FOOD-AVAILABILITY-DE] German Food explains a missing departure date offline', async ({ page }) => {
