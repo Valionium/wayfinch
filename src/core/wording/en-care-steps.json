@@ -436,5 +436,374 @@
     "gears-indexing": "A bent hanger needs a shop.",
     "wheels-wobble": "Wheels are critical; a failure can cause a crash.",
     "frame-creak": "Stem and bar bolts are critical."
+  },
+  "supplies": {
+    "brakes-lever-test": {
+      "signs": "lever feels soft, pulls to the bars, or noise",
+      "tools": "none",
+      "minutes": [
+        1,
+        1
+      ]
+    },
+    "ebike-charge-indoors": {
+      "signs": "battery low; cold or hot from the ride",
+      "tools": "charger",
+      "minutes": null
+    },
+    "frame-wash": {
+      "signs": "mud, grit or salt on the bike",
+      "tools": "bucket, brush, rag",
+      "minutes": [
+        15,
+        15
+      ]
+    },
+    "chain-dry-lube": {
+      "signs": "rust spots, squeaks, grit paste",
+      "tools": "rag, chain oil",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "belt-rinse": {
+      "signs": "mud or grit stuck in the belt or sprockets",
+      "tools": "bucket, soft brush",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "brakes-rotor-wipe": {
+      "signs": "squeal or weak brakes after wet or muddy rides",
+      "tools": "brake cleaner, clean rag, clean gloves",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "brakes-rim-wipe": {
+      "signs": "gritty braking noise or grabby brakes after wet rides",
+      "tools": "rag, degreaser",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "ebike-dry-contacts": {
+      "signs": "water on battery contacts or display",
+      "tools": "rag",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "tyres-pressure": {
+      "signs": "tyre feels soft; pressure outside the range on the sidewall; glass, cuts or bulges; worn tread or cracked sidewalls",
+      "tools": "pump with gauge",
+      "minutes": [
+        3,
+        3
+      ]
+    },
+    "gears-shift-test": {
+      "signs": "slow shifts, jumps or noise",
+      "tools": "none",
+      "minutes": [
+        2,
+        2
+      ]
+    },
+    "chain-wear-check": {
+      "signs": "gears skip or the chain slips under load; chain looks long",
+      "tools": "chain wear gauge",
+      "minutes": [
+        3,
+        3
+      ]
+    },
+    "brakes-pads-disc": {
+      "signs": "squeal, grinding noise, weak braking, lever pulls far, about 1.5 mm of pad left",
+      "tools": "torch, hex keys, new pads, clean gloves, torque wrench",
+      "minutes": [
+        20,
+        20
+      ]
+    },
+    "brakes-pads-rim": {
+      "signs": "grooves in pad gone, scraping noise, weak braking, squeal; rim wear mark gone",
+      "tools": "hex keys, new pads, torque wrench",
+      "minutes": [
+        15,
+        15
+      ]
+    },
+    "wheels-spokes-check": {
+      "signs": "loose or clicking spoke, wobble in the rim",
+      "tools": "none",
+      "minutes": [
+        3,
+        3
+      ]
+    },
+    "frame-bolts-check": {
+      "signs": "rattle, creak, or part that moves by hand",
+      "tools": "hex keys, torque wrench",
+      "minutes": [
+        10,
+        10
+      ]
+    },
+    "gears-electronic-battery": {
+      "signs": "lights flash red, slow shifting, or shifting stops",
+      "tools": "charger",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "frame-headset-check": {
+      "signs": "knock or play in the steering; rough, notchy or stiff turn",
+      "tools": "none to check",
+      "minutes": [
+        3,
+        3
+      ]
+    },
+    "gears-cables-look": {
+      "signs": "frayed, rusty or kinked cable; cracked casing; slow, stiff or missing shifts",
+      "tools": "none",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "chain-lube": {
+      "signs": "squeaks, looks dry or rusty",
+      "tools": "rag, chain oil",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "tyres-sealant-check": {
+      "signs": "tyre loses air overnight; no sloshing sound when shaken",
+      "tools": "valve core tool",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "belt-inspect": {
+      "signs": "missing or cracked teeth, frayed edge, jumping, noise",
+      "tools": "none",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "ebike-battery-care": {
+      "signs": "range is falling; battery warm or swollen; long storage coming",
+      "tools": "none",
+      "minutes": null
+    },
+    "susp-wipe-stanchions": {
+      "signs": "dust or mud on the shiny tubes",
+      "tools": "rag",
+      "minutes": [
+        2,
+        2
+      ]
+    },
+    "susp-air-pressure": {
+      "signs": "fork or shock sinks too much, bottoms out, or feels hard",
+      "tools": "suspension pump",
+      "minutes": [
+        10,
+        10
+      ]
+    },
+    "gears-cassette-wear": {
+      "signs": "chain skips under load in your usual gears, even with a new chain",
+      "tools": "chain wear gauge; chain whip and lockring tool to change",
+      "minutes": [
+        10,
+        10
+      ]
+    },
+    "wheels-hubs-check": {
+      "signs": "rough or grinding wheel, side play at the axle, oil spots at the hub",
+      "tools": "none",
+      "minutes": [
+        5,
+        5
+      ]
+    },
+    "brakes-rotor-thickness": {
+      "signs": "grooves, blue marks, thin edge, wobble",
+      "tools": "gauge, hex keys, clean gloves",
+      "minutes": [
+        10,
+        10
+      ]
+    },
+    "tyres-sealant-topup": {
+      "signs": "sealant dried out; tyre needs air often",
+      "tools": "sealant, valve core tool, pump, bucket of soapy water",
+      "minutes": [
+        15,
+        15
+      ]
+    },
+    "susp-lowers-service": {
+      "signs": "fork feels gritty, leaks oil, or has 50+ hours",
+      "tools": "shop tools",
+      "minutes": null
+    },
+    "gears-hub-oil": {
+      "signs": "gears slip, stiff shifting, or the interval is up",
+      "tools": "maker's oil kit",
+      "minutes": [
+        30,
+        30
+      ]
+    },
+    "gears-cables-replace": {
+      "signs": "sticky shifting that cleaning does not fix; rust or fraying",
+      "tools": "cable cutters, hex keys, new cable and casing",
+      "minutes": [
+        40,
+        40
+      ]
+    },
+    "susp-fork-service": {
+      "signs": "100-200 riding hours, or 6 months",
+      "tools": "shop tools",
+      "minutes": null
+    },
+    "susp-shock-service": {
+      "signs": "20 riding hours, 50-200 riding hours by part, or 6 months",
+      "tools": "shop tools",
+      "minutes": null
+    },
+    "ebike-service": {
+      "signs": "error codes, range drop, or the dealer's date has come",
+      "tools": "dealer software",
+      "minutes": null
+    },
+    "brakes-cable-disc-service": {
+      "signs": "lever pulls far, rubbing, weak braking",
+      "tools": "hex keys, cable cutters, torque wrench",
+      "minutes": [
+        30,
+        30
+      ]
+    },
+    "belt-tension": {
+      "signs": "belt skips or hums, wheel or tensioner was moved",
+      "tools": "tension gauge, hex keys, torque wrench",
+      "minutes": [
+        15,
+        15
+      ]
+    },
+    "frame-torque-check": {
+      "signs": "after a crash or a year; creaks",
+      "tools": "torque wrench",
+      "minutes": [
+        20,
+        20
+      ]
+    },
+    "wheels-true-tension": {
+      "signs": "wobble, pulsing brakes, loose spokes",
+      "tools": "spoke key that fits the nipples, truing stand, chalk, tension meter",
+      "minutes": [
+        30,
+        30
+      ]
+    },
+    "brakes-hydraulic-bleed": {
+      "signs": "spongy lever, lever pulls to the bar",
+      "tools": "bleed kit, fluid, gloves",
+      "minutes": [
+        45,
+        45
+      ]
+    },
+    "brakes-squeal": {
+      "signs": "squeal or screech when braking",
+      "tools": "brake cleaner, clean rag, clean gloves, hex keys, torque wrench",
+      "minutes": [
+        15,
+        15
+      ]
+    },
+    "brakes-spongy": {
+      "signs": "lever feels soft and goes to the bar",
+      "tools": "bleed kit",
+      "minutes": null
+    },
+    "brakes-hydro-rim-spongy": {
+      "signs": "lever feels soft or slow and goes to the bar",
+      "tools": "bleed kit, fluid, gloves",
+      "minutes": null
+    },
+    "chain-replace": {
+      "signs": "gauge says worn, or the chain slips",
+      "tools": "chain tool, quick link pliers",
+      "minutes": [
+        20,
+        20
+      ]
+    },
+    "chain-deep-clean": {
+      "signs": "gritty chain, rear gears caked, sticky shifting",
+      "tools": "degreaser, brush, quick link pliers",
+      "minutes": [
+        30,
+        30
+      ]
+    },
+    "gears-indexing": {
+      "signs": "slow shift, noise, skips between gears",
+      "tools": "hex keys, small screwdriver",
+      "minutes": [
+        15,
+        15
+      ]
+    },
+    "gears-electronic-adjust": {
+      "signs": "slow shift, noise, skips between gears, or a shifter does nothing",
+      "tools": "charger, the maker's app",
+      "minutes": null
+    },
+    "wheels-wobble": {
+      "signs": "rim hits the brake or frame; wheel is bent",
+      "tools": "spoke key",
+      "minutes": null
+    },
+    "tyres-replace": {
+      "signs": "tread worn down, cracks in the sidewalls",
+      "tools": "tyre levers, pump, rim tape if needed",
+      "minutes": [
+        20,
+        20
+      ]
+    },
+    "frame-creak": {
+      "signs": "creaks when pedalling or standing",
+      "tools": "grease or carbon assembly paste, hex keys, torque wrench",
+      "minutes": [
+        30,
+        30
+      ]
+    },
+    "ebike-range-drop": {
+      "signs": "range falls, power cuts, or battery warm",
+      "tools": "charger",
+      "minutes": null
+    }
   }
 }

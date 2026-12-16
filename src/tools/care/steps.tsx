@@ -11,20 +11,20 @@ import { pictureDetails, picturesFor, type Shown } from '../../core/care/picture
 import { resolveBikeSpec } from '../../core/bike/spec.ts';
 import { cardParts, linkSegments, STEP_PARTS } from '../../core/parts/links.ts';
 import type { PartId } from '../../core/parts/guide.ts';
-import type { CareTaskOverview, RoadCardOverview } from '../../core/care/types.ts';
+import type { CareTaskOverview, CareTaskSupplies, RoadCardOverview } from '../../core/care/types.ts';
 import { riderType } from '../../core/care/type-order.ts';
 import { C, CARRY, taskName, WHO_LABEL } from '../../core/wording/en-care.ts';
 import { partsLine } from '../../core/wording/en-part-names.ts';
 import { IF_WORDS, KIND_WORDS, SWITCH_WORDS } from '../../core/wording/en-care-pictures.ts';
 import { loadPictures, Picture, pictureReady, stepTitle } from './picture.tsx';
-import { cachedCareNote, cachedCareSteps, loadCareSteps } from './task-steps.ts';
+import { cachedCareNote, cachedCareSteps, cachedCareSupplies, loadCareSteps } from './task-steps.ts';
 
 /** The All steps choice, remembered on the phone: '1' or '0'. A copilot:* key, so Delete co-pilot data removes it. */
 export const ALL_STEPS_KEY = 'copilot:careAllSteps:v1';
 
 export type StepSource =
   | { kind: 'road'; item: RoadCardOverview & { steps?: string[] } }
-  | { kind: 'task'; item: CareTaskOverview & { steps?: string[]; note?: string | null } };
+  | { kind: 'task'; item: CareTaskOverview & Partial<CareTaskSupplies> & { steps?: string[]; note?: string | null } };
 
 const readAll = (): boolean => { try { return localStorage.getItem(ALL_STEPS_KEY) === '1'; } catch { return false; } };
 const writeAll = (on: boolean): void => { try { localStorage.setItem(ALL_STEPS_KEY, on ? '1' : '0'); } catch { /* storage blocked: this visit only */ } };
@@ -63,7 +63,12 @@ function useAwake(on: boolean): void {
   }, [on]);
 }
 
-function Before({ source, say }: { source: StepSource; say: Translate }) {
+function suppliesOf(task: Extract<StepSource, { kind: 'task' }>['item']): CareTaskSupplies | null {
+  const { signs, tools, minutes } = task;
+  return signs !== undefined && tools !== undefined && minutes !== undefined ? { signs, tools, minutes } : cachedCareSupplies(task.id);
+}
+
+function Before({ source, say, supplies }: { source: StepSource; say: Translate; supplies: CareTaskSupplies | null }) {
   if (source.kind === 'road') {
     const c = source.item;
     return (
@@ -77,9 +82,9 @@ function Before({ source, say }: { source: StepSource; say: Translate }) {
   const t = source.item;
   return (
     <>
-      <p><strong>{say(C.careSigns)}:</strong> <span lang="en">{t.signs}</span></p>
+      {supplies ? <p><strong>{say(C.careSigns)}:</strong> <span lang="en">{supplies.signs}</span></p> : null}
       {t.alsoWet ? <p lang="en">{C.careAlsoWet}</p> : null}
-      <p><strong>{say(C.careTools)}:</strong> <span lang="en">{t.tools}{t.minutes ? ` · ${C.careTime(t.minutes[0], t.minutes[1])}` : ''}</span></p>
+      {supplies ? <p><strong>{say(C.careTools)}:</strong> <span lang="en">{supplies.tools}{supplies.minutes ? ` · ${C.careTime(supplies.minutes[0], supplies.minutes[1])}` : ''}</span></p> : null}
       <p><strong>{say(C.careWho)}:</strong> <span lang="en">{t.why ?? WHO_LABEL[t.who]}</span></p>
     </>
   );
@@ -211,9 +216,10 @@ export function StepView({ source, bike = null, addHref = null, onClose, words }
   const parts = cardParts(source.item.id, texts, shownSteps);
   // the rider's bike, for its type and where its motor is, and nothing else (the owner's answer 1)
   const own = bike ? resolveBikeSpec(bike, null) : null;
+  const supplies = source.kind === 'road' ? null : suppliesOf(source.item);
   const tools = source.kind === 'road'
     ? source.item.carry.map((id) => CARRY.find((x) => x.id === id)?.name).filter(Boolean).join('; ')
-    : source.item.tools === 'none' ? '' : source.item.tools;
+    : supplies?.tools === 'none' ? '' : supplies?.tools ?? '';
 
   const close = (fromBack: boolean): void => {
     if (!fromBack) history.back();
@@ -303,7 +309,7 @@ export function StepView({ source, bike = null, addHref = null, onClose, words }
         {all ? (
           <div class="care-step care-step-list">
             <h2 ref={head} tabIndex={-1} class="care-step-h">{say(C.careStepsAll)}</h2>
-            <section class="care-step-before"><h3>{say(C.careStepsBefore)}</h3><Before source={source} say={say} /><WhereButton parts={parts} onPart={openPart} say={say} /></section>
+            <section class="care-step-before"><h3>{say(C.careStepsBefore)}</h3><Before source={source} say={say} supplies={supplies} /><WhereButton parts={parts} onPart={openPart} say={say} /></section>
             {steps.map((s, i) => {
               const title = stepTitle(source.item.id, shownSteps[i]!);
               return (
@@ -322,7 +328,7 @@ export function StepView({ source, bike = null, addHref = null, onClose, words }
             <div class="care-step-words">
               <h2 ref={head} tabIndex={-1} class={heading ? 'care-step-h' : 'care-step-h visually-hidden'}
                 lang={onStep && heading ? 'en' : undefined}>{heading ?? say('Step %1', at)}</h2>
-              {at === 0 ? <Before source={source} say={say} /> : onStep ? <StepText id={source.item.id} at={shownSteps[at - 1]!} text={steps[at - 1]!} onPart={openPart} /> : end!.body}
+              {at === 0 ? <Before source={source} say={say} supplies={supplies} /> : onStep ? <StepText id={source.item.id} at={shownSteps[at - 1]!} text={steps[at - 1]!} onPart={openPart} /> : end!.body}
               <WhereButton parts={parts} onPart={openPart} say={say} />
             </div>
           </div>

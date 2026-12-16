@@ -12,7 +12,7 @@
 // final until the owner's read (O4).
 import type { Fluid } from '../care/fit.ts';
 import type { RimKind } from '../care/pictures.ts';
-import type { CareDetails, CareKey, CareTask, CareTaskOverview, CareValue, CarryItem, Part, RoadCard, RoadCardOverview, Section } from '../care/types.ts';
+import type { CareDetails, CareKey, CareTask, CareTaskOverview, CareTaskSupplies, CareValue, CarryItem, Part, RoadCard, RoadCardOverview, Section } from '../care/types.ts';
 import { CL } from './en-care-link.ts';
 import taskSteps from './en-care-steps.json';
 
@@ -197,187 +197,127 @@ export const STEP_VARIANTS: Readonly<Record<string, Readonly<Record<number, Step
 // ---- Care tasks (group 2: the draft's 49 rows less the one the owner's rules cut, 48) ----
 export const CARE_TASK_INDEX: CareTaskOverview[] = [
   {
-    id: 'brakes-lever-test', name: 'Test both brakes', part: 'brakes', section: 'ride', alsoWet: false,
-    signs: 'lever feels soft, pulls to the bars, or noise',
-    tools: 'none', minutes: [1, 1], who: 'you-check', why: 'Yourself to check; shop if it feels wrong (brakes are critical; a mistake can cause a crash)',
+    id: 'brakes-lever-test', name: 'Test both brakes', part: 'brakes', section: 'ride', alsoWet: false, who: 'you-check', why: 'Yourself to check; shop if it feels wrong (brakes are critical; a mistake can cause a crash)',
     words: ['brake', 'squeeze', 'spongy', 'weak', 'stop'], applies: {}, critical: true,
   },
   {
-    id: 'ebike-charge-indoors', name: 'Charge the battery indoors', part: 'ebike', section: 'ride', alsoWet: false,
-    signs: 'battery low; cold or hot from the ride',
-    tools: 'charger', minutes: null, who: 'you', why: null,
+    id: 'ebike-charge-indoors', name: 'Charge the battery indoors', part: 'ebike', section: 'ride', alsoWet: false, who: 'you', why: null,
     words: ['battery', 'charge', 'ebike', 'cold', 'winter'], applies: { ebike: ['yes'] }, critical: false,
   },
   {
-    id: 'frame-wash', name: 'Rinse the bike and dry it', part: 'frame', section: 'wet', alsoWet: false,
-    signs: 'mud, grit or salt on the bike',
-    tools: 'bucket, brush, rag', minutes: [15, 15], who: 'you', why: null,
+    id: 'frame-wash', name: 'Rinse the bike and dry it', part: 'frame', section: 'wet', alsoWet: false, who: 'you', why: null,
     words: ['wash', 'mud', 'dirty', 'salt', 'rust', 'hose'], applies: {}, critical: false,
   },
   {
-    id: 'chain-dry-lube', name: 'Dry and re-oil the chain', part: 'chain', section: 'wet', alsoWet: false,
-    signs: 'rust spots, squeaks, grit paste',
-    tools: 'rag, chain oil', minutes: [5, 5], who: 'you', why: null,
+    id: 'chain-dry-lube', name: 'Dry and re-oil the chain', part: 'chain', section: 'wet', alsoWet: false, who: 'you', why: null,
     words: ['squeak', 'rust', 'wet chain', 'noisy', 'lube'], applies: { drive: ['chain'] }, critical: false,
   },
   {
-    id: 'belt-rinse', name: 'Rinse the belt', part: 'chain', section: 'wet', alsoWet: false,
-    signs: 'mud or grit stuck in the belt or sprockets',
-    tools: 'bucket, soft brush', minutes: [5, 5], who: 'you', why: null,
+    id: 'belt-rinse', name: 'Rinse the belt', part: 'chain', section: 'wet', alsoWet: false, who: 'you', why: null,
     words: ['belt', 'mud', 'noisy belt', 'clean'], applies: { drive: ['belt'] }, critical: false,
   },
   {
-    id: 'brakes-rotor-wipe', name: 'Wipe the brake discs', part: 'brakes', section: 'wet', alsoWet: false,
-    signs: 'squeal or weak brakes after wet or muddy rides',
-    tools: 'brake cleaner, clean rag, clean gloves', minutes: [5, 5], who: 'you', why: null,
+    id: 'brakes-rotor-wipe', name: 'Wipe the brake discs', part: 'brakes', section: 'wet', alsoWet: false, who: 'you', why: null,
     words: ['squeal', 'wet brakes', 'noisy brakes', 'disc', 'contamination'], applies: { brakes: ['cable-disc', 'hydraulic-disc'] }, critical: true,
   },
   {
-    id: 'brakes-rim-wipe', name: 'Wipe the rims', part: 'brakes', section: 'wet', alsoWet: false,
-    signs: 'gritty braking noise or grabby brakes after wet rides',
-    tools: 'rag, degreaser', minutes: [5, 5], who: 'you', why: null,
+    id: 'brakes-rim-wipe', name: 'Wipe the rims', part: 'brakes', section: 'wet', alsoWet: false, who: 'you', why: null,
     words: ['rim brake', 'squeal', 'grit', 'wet brakes'], applies: { brakes: ['rim'] }, critical: true,
   },
   {
-    id: 'ebike-dry-contacts', name: 'Dry the battery and plugs', part: 'ebike', section: 'wet', alsoWet: false,
-    signs: 'water on battery contacts or display',
-    tools: 'rag', minutes: [5, 5], who: 'you', why: null,
+    id: 'ebike-dry-contacts', name: 'Dry the battery and plugs', part: 'ebike', section: 'wet', alsoWet: false, who: 'you', why: null,
     words: ['ebike', 'wet', 'rain', 'battery', 'wash'], applies: { ebike: ['yes'] }, critical: false,
   },
   {
-    id: 'tyres-pressure', name: 'Check the tyre pressure and look the tyres over', part: 'tyres', section: 'week', alsoWet: false,
-    signs: 'tyre feels soft; pressure outside the range on the sidewall; glass, cuts or bulges; worn tread or cracked sidewalls',
-    tools: 'pump with gauge', minutes: [3, 3], who: 'you', why: null,
+    id: 'tyres-pressure', name: 'Check the tyre pressure and look the tyres over', part: 'tyres', section: 'week', alsoWet: false, who: 'you', why: null,
     words: ['pump', 'pressure', 'soft tyre', 'flat', 'psi', 'bar', 'cut', 'glass', 'thorn', 'worn tyre', 'crack'], applies: {}, critical: false,
   },
   {
-    id: 'gears-shift-test', name: 'Test the gears', part: 'gears', section: 'week', alsoWet: false,
-    signs: 'slow shifts, jumps or noise',
-    tools: 'none', minutes: [2, 2], who: 'you', why: null,
+    id: 'gears-shift-test', name: 'Test the gears', part: 'gears', section: 'week', alsoWet: false, who: 'you', why: null,
     words: ['skip', 'jump', 'noisy gears', 'shifting', 'ghost shift'], applies: { gears: ['derailleur'] }, critical: false,
   },
   {
-    id: 'chain-wear-check', name: 'Check the chain for wear', part: 'chain', section: 'week', alsoWet: false,
-    signs: 'gears skip or the chain slips under load; chain looks long',
-    tools: 'chain wear gauge', minutes: [3, 3], who: 'you-check', why: 'Yourself to check; replace yourself or a shop',
+    id: 'chain-wear-check', name: 'Check the chain for wear', part: 'chain', section: 'week', alsoWet: false, who: 'you-check', why: 'Yourself to check; replace yourself or a shop',
     words: ['worn chain', 'stretched', 'skipping', 'slipping', 'gauge', 'chain checker'], applies: { drive: ['chain'] }, critical: false,
   },
   {
-    id: 'brakes-pads-disc', name: 'Check the disc brake pads and replace if worn', part: 'brakes', section: 'week', alsoWet: false,
-    signs: 'squeal, grinding noise, weak braking, lever pulls far, about 1.5 mm of pad left',
-    tools: 'torch, hex keys, new pads, clean gloves, torque wrench', minutes: [20, 20], who: 'you', why: 'Yourself if you have done it before; otherwise shop',
+    id: 'brakes-pads-disc', name: 'Check the disc brake pads and replace if worn', part: 'brakes', section: 'week', alsoWet: false, who: 'you', why: 'Yourself if you have done it before; otherwise shop',
     // "squeak" added, as design 3.1's example and Task 5 ask (the draft has "squeal").
     words: ['brake pads', 'squeal', 'squeak', 'worn pads', 'brake noise', 'grinding'], applies: { brakes: ['cable-disc', 'hydraulic-disc'] }, critical: true,
   },
   {
-    id: 'brakes-pads-rim', name: 'Check the rim brake pads and rim wear', part: 'brakes', section: 'week', alsoWet: false,
-    signs: 'grooves in pad gone, scraping noise, weak braking, squeal; rim wear mark gone',
-    tools: 'hex keys, new pads, torque wrench', minutes: [15, 15], who: 'you', why: 'Yourself for pads; shop for a new rim',
+    id: 'brakes-pads-rim', name: 'Check the rim brake pads and rim wear', part: 'brakes', section: 'week', alsoWet: false, who: 'you', why: 'Yourself for pads; shop for a new rim',
     words: ['rim brake', 'pads worn', 'squeal', 'squeak', 'weak brakes', 'rim wear'], applies: { brakes: ['rim'] }, critical: true,
   },
   {
-    id: 'wheels-spokes-check', name: 'Check the spokes', part: 'wheels', section: 'week', alsoWet: false,
-    signs: 'loose or clicking spoke, wobble in the rim',
-    tools: 'none', minutes: [3, 3], who: 'you-check', why: 'Yourself to check; shop to true',
+    id: 'wheels-spokes-check', name: 'Check the spokes', part: 'wheels', section: 'week', alsoWet: false, who: 'you-check', why: 'Yourself to check; shop to true',
     words: ['spoke', 'loose spoke', 'wobble', 'wheel', 'click', 'rim crack'], applies: {}, critical: true,
   },
   {
-    id: 'frame-bolts-check', name: 'Check the main bolts', part: 'frame', section: 'week', alsoWet: false,
-    signs: 'rattle, creak, or part that moves by hand',
-    tools: 'hex keys, torque wrench', minutes: [10, 10], who: 'you', why: 'Yourself or shop',
+    id: 'frame-bolts-check', name: 'Check the main bolts', part: 'frame', section: 'week', alsoWet: false, who: 'you', why: 'Yourself or shop',
     words: ['loose bolt', 'rattle', 'creak', 'handlebar loose', 'torque', 'bar end', 'pedal', 'crank'], applies: {}, critical: true,
   },
   {
-    id: 'gears-electronic-battery', name: 'Check the shifting battery', part: 'gears', section: 'week', alsoWet: false,
-    signs: 'lights flash red, slow shifting, or shifting stops',
-    tools: 'charger', minutes: [5, 5], who: 'you', why: null,
+    id: 'gears-electronic-battery', name: 'Check the shifting battery', part: 'gears', section: 'week', alsoWet: false, who: 'you', why: null,
     words: ['battery', 'di2', 'axs', 'wireless', 'electronic shifting', 'charge'], applies: { shifting: ['electronic'] }, critical: false,
   },
   {
-    id: 'frame-headset-check', name: 'Check the headset and steering', part: 'frame', section: 'week', alsoWet: false,
-    signs: 'knock or play in the steering; rough, notchy or stiff turn',
-    tools: 'none to check', minutes: [3, 3], who: 'shop', why: 'Shop to adjust (steerer and stem bolts are critical; a mistake can cause a crash); you can check play yourself',
+    id: 'frame-headset-check', name: 'Check the headset and steering', part: 'frame', section: 'week', alsoWet: false, who: 'shop', why: 'Shop to adjust (steerer and stem bolts are critical; a mistake can cause a crash); you can check play yourself',
     words: ['headset', 'knock', 'play', 'loose steering', 'rattle'], applies: {}, critical: true,
   },
   {
-    id: 'gears-cables-look', name: 'Look at the gear cables', part: 'gears', section: 'week', alsoWet: false,
-    signs: 'frayed, rusty or kinked cable; cracked casing; slow, stiff or missing shifts',
-    tools: 'none', minutes: [5, 5], who: 'you', why: null,
+    id: 'gears-cables-look', name: 'Look at the gear cables', part: 'gears', section: 'week', alsoWet: false, who: 'you', why: null,
     words: ['cable', 'stiff shift', 'sticky', 'rust', 'frayed'], applies: { shifting: ['cable'] }, critical: false,
   },
   {
     // listed under Every month, so its name says monthly too (live-site sweep of 14 November 2026, item 45; the note's own "at least monthly");
     // rain or mud is said by alsoWet's own line, so not in the name as well (review of PR 131, m1)
-    id: 'chain-lube', name: 'Lube the chain, after every wash; at least monthly', part: 'chain', section: 'month', alsoWet: true,
-    signs: 'squeaks, looks dry or rusty',
-    tools: 'rag, chain oil', minutes: [5, 5], who: 'you', why: null,
+    id: 'chain-lube', name: 'Lube the chain, after every wash; at least monthly', part: 'chain', section: 'month', alsoWet: true, who: 'you', why: null,
     words: ['squeak', 'noisy', 'dry chain', 'lube', 'oil', 'rust'], applies: { drive: ['chain'] }, critical: false,
   },
   {
-    id: 'tyres-sealant-check', name: 'Check the sealant', part: 'tyres', section: 'month', alsoWet: false,
-    signs: 'tyre loses air overnight; no sloshing sound when shaken',
-    tools: 'valve core tool', minutes: [5, 5], who: 'you', why: null,
+    id: 'tyres-sealant-check', name: 'Check the sealant', part: 'tyres', section: 'month', alsoWet: false, who: 'you', why: null,
     words: ['sealant', 'tubeless', 'loses air', 'slosh', 'goo'], applies: { tyres: ['tubeless'] }, critical: false,
   },
   {
-    id: 'belt-inspect', name: 'Inspect the belt', part: 'chain', section: 'month', alsoWet: false,
-    signs: 'missing or cracked teeth, frayed edge, jumping, noise',
-    tools: 'none', minutes: [5, 5], who: 'you-check', why: 'Yourself to check; shop to replace',
+    id: 'belt-inspect', name: 'Inspect the belt', part: 'chain', section: 'month', alsoWet: false, who: 'you-check', why: 'Yourself to check; shop to replace',
     words: ['belt', 'jumping', 'noisy belt', 'tooth', 'skip'], applies: { drive: ['belt'] }, critical: false,
   },
   {
-    id: 'ebike-battery-care', name: 'Look after the battery', part: 'ebike', section: 'month', alsoWet: false,
-    signs: 'range is falling; battery warm or swollen; long storage coming',
-    tools: 'none', minutes: null, who: 'you', why: null,
+    id: 'ebike-battery-care', name: 'Look after the battery', part: 'ebike', section: 'month', alsoWet: false, who: 'you', why: null,
     words: ['ebike battery', 'storage', 'winter', 'range', 'charge level'], applies: { ebike: ['yes'] }, critical: false,
   },
   {
-    id: 'susp-wipe-stanchions', name: 'Wipe the fork legs and shock shaft', part: 'suspension', section: 'month', alsoWet: false,
-    signs: 'dust or mud on the shiny tubes',
-    tools: 'rag', minutes: [2, 2], who: 'you', why: null,
+    id: 'susp-wipe-stanchions', name: 'Wipe the fork legs and shock shaft', part: 'suspension', section: 'month', alsoWet: false, who: 'you', why: null,
     words: ['fork', 'dirty fork', 'shock', 'seal', 'leak', 'dust'], applies: { suspension: ['front', 'full'] }, critical: false,
   },
   {
-    id: 'susp-air-pressure', name: 'Check the suspension air pressure', part: 'suspension', section: 'month', alsoWet: false,
-    signs: 'fork or shock sinks too much, bottoms out, or feels hard',
-    tools: 'suspension pump', minutes: [10, 10], who: 'you', why: null,
+    id: 'susp-air-pressure', name: 'Check the suspension air pressure', part: 'suspension', section: 'month', alsoWet: false, who: 'you', why: null,
     words: ['fork', 'shock', 'air', 'sag', 'bouncy', 'too soft'], applies: { suspension: ['front', 'full'] }, critical: false,
   },
   {
-    id: 'gears-cassette-wear', name: 'Check the rear gears and chainrings for wear', part: 'gears', section: 'month', alsoWet: false,
-    signs: 'chain skips under load in your usual gears, even with a new chain',
-    tools: 'chain wear gauge; chain whip and lockring tool to change', minutes: [10, 10], who: 'you', why: 'Yourself or shop',
+    id: 'gears-cassette-wear', name: 'Check the rear gears and chainrings for wear', part: 'gears', section: 'month', alsoWet: false, who: 'you', why: 'Yourself or shop',
     words: ['cassette', 'sprocket', 'skip', 'worn', 'shark teeth'], applies: { gears: ['derailleur'] }, critical: false,
   },
   {
-    id: 'wheels-hubs-check', name: 'Check the wheel hubs for play', part: 'wheels', section: 'month', alsoWet: false,
-    signs: 'rough or grinding wheel, side play at the axle, oil spots at the hub',
-    tools: 'none', minutes: [5, 5], who: 'you-check', why: 'Yourself to check; shop to adjust or service (cup-and-cone hubs are adjustable; sealed cartridge hubs are replaced)',
+    id: 'wheels-hubs-check', name: 'Check the wheel hubs for play', part: 'wheels', section: 'month', alsoWet: false, who: 'you-check', why: 'Yourself to check; shop to adjust or service (cup-and-cone hubs are adjustable; sealed cartridge hubs are replaced)',
     words: ['hub', 'bearing', 'grinding', 'play', 'rough', 'wheel wobble'], applies: {}, critical: true,
   },
   {
-    id: 'brakes-rotor-thickness', name: 'Check the discs for wear and wobble', part: 'brakes', section: 'month', alsoWet: false,
-    signs: 'grooves, blue marks, thin edge, wobble',
-    tools: 'gauge, hex keys, clean gloves', minutes: [10, 10], who: 'you-check', why: 'Yourself to check; shop to replace',
+    id: 'brakes-rotor-thickness', name: 'Check the discs for wear and wobble', part: 'brakes', section: 'month', alsoWet: false, who: 'you-check', why: 'Yourself to check; shop to replace',
     words: ['rotor', 'disc', 'thin', 'worn disc', 'wobble'], applies: { brakes: ['cable-disc', 'hydraulic-disc'] }, critical: true,
   },
   {
-    id: 'tyres-sealant-topup', name: 'Top up the sealant', part: 'tyres', section: 'half-year', alsoWet: false,
-    signs: 'sealant dried out; tyre needs air often',
-    tools: 'sealant, valve core tool, pump, bucket of soapy water', minutes: [15, 15], who: 'you', why: null,
+    id: 'tyres-sealant-topup', name: 'Top up the sealant', part: 'tyres', section: 'half-year', alsoWet: false, who: 'you', why: null,
     // The draft's settled interval (draft section 5; review of PR 58, I2): 3-6 months, 1-2 months in hot weather.
     words: ['sealant', 'tubeless', 'dry', 'top up', 'goo', 'loses air'], applies: { tyres: ['tubeless'] }, critical: false,
   },
   {
-    id: 'susp-lowers-service', name: 'Service the fork lower legs', part: 'suspension', section: 'half-year', alsoWet: false,
-    signs: 'fork feels gritty, leaks oil, or has 50+ hours',
-    tools: 'shop tools', minutes: null, who: 'shop', why: 'Shop (needs fork tools, correct oil and seals)',
+    id: 'susp-lowers-service', name: 'Service the fork lower legs', part: 'suspension', section: 'half-year', alsoWet: false, who: 'shop', why: 'Shop (needs fork tools, correct oil and seals)',
     words: ['fork', 'lowers', 'leaking', 'gritty', 'service'], applies: { suspension: ['front', 'full'] }, critical: false,
   },
   {
-    id: 'gears-hub-oil', name: 'Service the hub gear oil', part: 'gears', section: 'half-year', alsoWet: false,
-    signs: 'gears slip, stiff shifting, or the interval is up',
-    tools: "maker's oil kit", minutes: [30, 30], who: 'you', why: "Yourself with the maker's kit, or a shop (wrong oil or overfill can damage the hub)",
+    id: 'gears-hub-oil', name: 'Service the hub gear oil', part: 'gears', section: 'half-year', alsoWet: false, who: 'you', why: "Yourself with the maker's kit, or a shop (wrong oil or overfill can damage the hub)",
     // On every chain-hub or belt bike; a single speed is stored the same way, so without a known shifter it is tagged (coordinator's
     // ruling R3 on PR 58: a hub-gear rider never loses it, a single-speed rider sees one tagged task).
     words: ['internal hub', 'alfine', 'nexus', 'rohloff', 'oil change', 'hub gears', 'slipping'], applies: { gears: ['hub'] }, critical: false,
@@ -385,126 +325,86 @@ export const CARE_TASK_INDEX: CareTaskOverview[] = [
     soft: { applies: { shifting: ['cable', 'electronic'] }, tag: 'If your hub has gears', replaces: ['gears'] },
   },
   {
-    id: 'gears-cables-replace', name: 'Replace the gear cables and casing', part: 'gears', section: 'half-year', alsoWet: false,
-    signs: 'sticky shifting that cleaning does not fix; rust or fraying',
-    tools: 'cable cutters, hex keys, new cable and casing', minutes: [40, 40], who: 'you', why: 'Yourself or shop',
+    id: 'gears-cables-replace', name: 'Replace the gear cables and casing', part: 'gears', section: 'half-year', alsoWet: false, who: 'you', why: 'Yourself or shop',
     words: ['cable', 'replace', 'stiff', 'sticky shift'], applies: { shifting: ['cable'] }, critical: false,
   },
   {
-    id: 'susp-fork-service', name: 'Full fork service', part: 'suspension', section: 'half-year', alsoWet: false,
-    signs: '100-200 riding hours, or 6 months',
-    tools: 'shop tools', minutes: null, who: 'shop', why: 'Shop (needs tools, oil and seal kits)',
+    id: 'susp-fork-service', name: 'Full fork service', part: 'suspension', section: 'half-year', alsoWet: false, who: 'shop', why: 'Shop (needs tools, oil and seal kits)',
     words: ['fork service', 'rockshox', 'fox', 'suspension'], applies: { suspension: ['front', 'full'] }, critical: false,
   },
   {
-    id: 'susp-shock-service', name: 'Full shock service', part: 'suspension', section: 'half-year', alsoWet: false,
-    signs: '20 riding hours, 50-200 riding hours by part, or 6 months',
-    tools: 'shop tools', minutes: null, who: 'you-check', why: 'Yourself to check every 20 h; shop to service',
+    id: 'susp-shock-service', name: 'Full shock service', part: 'suspension', section: 'half-year', alsoWet: false, who: 'you-check', why: 'Yourself to check every 20 h; shop to service',
     words: ['shock', 'rear shock', 'rockshox', 'fox', 'service'], applies: { suspension: ['full'] }, critical: false,
   },
   {
-    id: 'ebike-service', name: 'Motor, software and battery service', part: 'ebike', section: 'half-year', alsoWet: false,
-    signs: "error codes, range drop, or the dealer's date has come",
-    tools: 'dealer software', minutes: null, who: 'shop', why: 'Shop (needs maker software; do not open the motor or battery)',
+    id: 'ebike-service', name: 'Motor, software and battery service', part: 'ebike', section: 'half-year', alsoWet: false, who: 'shop', why: 'Shop (needs maker software; do not open the motor or battery)',
     words: ['ebike service', 'motor', 'update', 'diagnostic', 'battery test'], applies: { ebike: ['yes'] }, critical: false,
   },
   {
-    id: 'brakes-cable-disc-service', name: 'Adjust and re-align the cable disc brakes', part: 'brakes', section: 'year', alsoWet: false,
-    signs: 'lever pulls far, rubbing, weak braking',
-    tools: 'hex keys, cable cutters, torque wrench', minutes: [30, 30], who: 'you', why: 'Yourself or shop',
+    id: 'brakes-cable-disc-service', name: 'Adjust and re-align the cable disc brakes', part: 'brakes', section: 'year', alsoWet: false, who: 'you', why: 'Yourself or shop',
     words: ['cable brake', 'mechanical disc', 'rubbing', 'weak', 'adjust'], applies: { brakes: ['cable-disc'] }, critical: true,
   },
   {
-    id: 'belt-tension', name: 'Check belt tension', part: 'chain', section: 'year', alsoWet: false,
-    signs: 'belt skips or hums, wheel or tensioner was moved',
-    tools: 'tension gauge, hex keys, torque wrench', minutes: [15, 15], who: 'you', why: 'Yourself with gauge or shop',
+    id: 'belt-tension', name: 'Check belt tension', part: 'chain', section: 'year', alsoWet: false, who: 'you', why: 'Yourself with gauge or shop',
     words: ['belt', 'tension', 'skipping', 'krikit', 'hum'], applies: { drive: ['belt'] }, critical: true,
   },
   {
-    id: 'frame-torque-check', name: 'Re-torque the key bolts', part: 'frame', section: 'year', alsoWet: false,
-    signs: 'after a crash or a year; creaks',
-    tools: 'torque wrench', minutes: [20, 20], who: 'you', why: 'Yourself with a torque wrench, or a shop',
+    id: 'frame-torque-check', name: 'Re-torque the key bolts', part: 'frame', section: 'year', alsoWet: false, who: 'you', why: 'Yourself with a torque wrench, or a shop',
     words: ['torque', 'bolts', 'creak', 'carbon', 'stem'], applies: {}, critical: true,
   },
   {
-    id: 'wheels-true-tension', name: 'True the wheels and check spoke tension', part: 'wheels', section: 'year', alsoWet: false,
-    signs: 'wobble, pulsing brakes, loose spokes',
-    tools: 'spoke key that fits the nipples, truing stand, chalk, tension meter', minutes: [30, 30], who: 'shop', why: 'Shop (needs a stand and tension meter; wheels are critical)',
+    id: 'wheels-true-tension', name: 'True the wheels and check spoke tension', part: 'wheels', section: 'year', alsoWet: false, who: 'shop', why: 'Shop (needs a stand and tension meter; wheels are critical)',
     words: ['wheel true', 'wobble', 'wobbly', 'spoke', 'tension', 'bent rim'], applies: {}, critical: true,
   },
   {
-    id: 'brakes-hydraulic-bleed', name: 'Bleed the hydraulic brakes', part: 'brakes', section: 'notice', alsoWet: false,
-    signs: 'spongy lever, lever pulls to the bar',
-    tools: 'bleed kit, fluid, gloves', minutes: [45, 45], who: 'shop', why: 'Shop (needs a bleed kit; brakes are critical, a mistake can cause a crash)',
+    id: 'brakes-hydraulic-bleed', name: 'Bleed the hydraulic brakes', part: 'brakes', section: 'notice', alsoWet: false, who: 'shop', why: 'Shop (needs a bleed kit; brakes are critical, a mistake can cause a crash)',
     words: ['bleed', 'spongy', 'soft brake', 'brake fluid', 'air in brake'], applies: { brakes: ['hydraulic-disc'] }, critical: true,
   },
   {
-    id: 'brakes-squeal', name: 'Fix squealing brakes', part: 'brakes', section: 'notice', alsoWet: false,
-    signs: 'squeal or screech when braking',
-    tools: 'brake cleaner, clean rag, clean gloves, hex keys, torque wrench', minutes: [15, 15], who: 'you', why: 'Yourself or shop',
+    id: 'brakes-squeal', name: 'Fix squealing brakes', part: 'brakes', section: 'notice', alsoWet: false, who: 'you', why: 'Yourself or shop',
     words: ['squeal', 'screech', 'noisy brakes', 'squeak'], applies: { brakes: ['rim', 'cable-disc', 'hydraulic-disc'] }, critical: true,
   },
   {
-    id: 'brakes-spongy', name: 'Fix a spongy brake', part: 'brakes', section: 'notice', alsoWet: false,
-    signs: 'lever feels soft and goes to the bar',
-    tools: 'bleed kit', minutes: null, who: 'shop', why: 'Shop (needs a bleed kit; brakes are critical, a mistake can cause a crash)',
+    id: 'brakes-spongy', name: 'Fix a spongy brake', part: 'brakes', section: 'notice', alsoWet: false, who: 'shop', why: 'Shop (needs a bleed kit; brakes are critical, a mistake can cause a crash)',
     words: ['spongy', 'soft lever', 'air', 'bleed'], applies: { brakes: ['hydraulic-disc'] }, critical: true,
   },
   {
     // the owner's ruling of 14 November 2026: the spongy brake and the bleed for a hydraulic rim brake (Magura HS33 manual: Royal Blood
     // mineral oil only, never DOT; bleed when the lever is slow or spongy)
-    id: 'brakes-hydro-rim-spongy', name: 'Fix a spongy hydraulic rim brake', part: 'brakes', section: 'notice', alsoWet: false,
-    signs: 'lever feels soft or slow and goes to the bar',
-    tools: 'bleed kit, fluid, gloves', minutes: null, who: 'shop', why: 'Shop (needs a bleed kit; brakes are critical, a mistake can cause a crash)',
+    id: 'brakes-hydro-rim-spongy', name: 'Fix a spongy hydraulic rim brake', part: 'brakes', section: 'notice', alsoWet: false, who: 'shop', why: 'Shop (needs a bleed kit; brakes are critical, a mistake can cause a crash)',
     words: ['spongy', 'soft lever', 'bleed', 'brake fluid', 'magura', 'hydraulic rim brake'], applies: { brakes: ['rim'] }, rimBrake: ['hydraulic'], critical: true,
   },
   {
-    id: 'chain-replace', name: 'Replace a worn chain', part: 'chain', section: 'notice', alsoWet: false,
-    signs: 'gauge says worn, or the chain slips',
-    tools: 'chain tool, quick link pliers', minutes: [20, 20], who: 'you', why: 'Yourself or shop',
+    id: 'chain-replace', name: 'Replace a worn chain', part: 'chain', section: 'notice', alsoWet: false, who: 'you', why: 'Yourself or shop',
     words: ['new chain', 'skip', 'worn', 'stretch'], applies: { drive: ['chain'] }, critical: false,
   },
   {
-    id: 'chain-deep-clean', name: 'Deep-clean the drivetrain', part: 'chain', section: 'notice', alsoWet: false,
-    signs: 'gritty chain, rear gears caked, sticky shifting',
-    tools: 'degreaser, brush, quick link pliers', minutes: [30, 30], who: 'you', why: null,
+    id: 'chain-deep-clean', name: 'Deep-clean the drivetrain', part: 'chain', section: 'notice', alsoWet: false, who: 'you', why: null,
     words: ['clean chain', 'degrease', 'gritty', 'dirty drivetrain'], applies: { drive: ['chain'] }, critical: false,
   },
   {
-    id: 'gears-indexing', name: 'Fix gears that shift badly', part: 'gears', section: 'notice', alsoWet: false,
-    signs: 'slow shift, noise, skips between gears',
-    tools: 'hex keys, small screwdriver', minutes: [15, 15], who: 'you', why: 'Yourself or shop',
+    id: 'gears-indexing', name: 'Fix gears that shift badly', part: 'gears', section: 'notice', alsoWet: false, who: 'you', why: 'Yourself or shop',
     words: ['skip', 'ghost shift', 'noisy gears', 'adjust gears', 'hanger', 'limit screw'], applies: { gears: ['derailleur'], shifting: ['cable'] }, critical: false,
   },
   {
     // the owner's ruling of 14 November 2026: electronic gears have no cable to adjust; the maker's app or the shifter buttons set them
-    id: 'gears-electronic-adjust', name: 'Adjust electronic gears', part: 'gears', section: 'notice', alsoWet: false,
-    signs: 'slow shift, noise, skips between gears, or a shifter does nothing',
-    tools: "charger, the maker's app", minutes: null, who: 'you', why: 'Yourself or shop',
+    id: 'gears-electronic-adjust', name: 'Adjust electronic gears', part: 'gears', section: 'notice', alsoWet: false, who: 'you', why: 'Yourself or shop',
     words: ['adjust gears', 'electronic shifting', 'di2', 'axs', 'pair', 'noisy gears', 'skip'], applies: { gears: ['derailleur'], shifting: ['electronic'] }, critical: false,
   },
   {
-    id: 'wheels-wobble', name: 'Fix a wobbly wheel', part: 'wheels', section: 'notice', alsoWet: false,
-    signs: 'rim hits the brake or frame; wheel is bent',
-    tools: 'spoke key', minutes: null, who: 'shop', why: 'Shop (wheels are critical; needs a stand and spoke feel)',
+    id: 'wheels-wobble', name: 'Fix a wobbly wheel', part: 'wheels', section: 'notice', alsoWet: false, who: 'shop', why: 'Shop (wheels are critical; needs a stand and spoke feel)',
     words: ['wobble', 'bent rim', 'loose spoke', 'true'], applies: {}, critical: true,
   },
   {
-    id: 'tyres-replace', name: 'Replace worn tyres', part: 'tyres', section: 'notice', alsoWet: false,
-    signs: 'tread worn down, cracks in the sidewalls',
-    tools: 'tyre levers, pump, rim tape if needed', minutes: [20, 20], who: 'you', why: null,
+    id: 'tyres-replace', name: 'Replace worn tyres', part: 'tyres', section: 'notice', alsoWet: false, who: 'you', why: null,
     words: ['worn tyre', 'cracked', 'bald', 'tread', 'flats', 'rim tape'], applies: {}, critical: false,
   },
   {
-    id: 'frame-creak', name: 'Find a creak', part: 'frame', section: 'notice', alsoWet: false,
-    signs: 'creaks when pedalling or standing',
-    tools: 'grease or carbon assembly paste, hex keys, torque wrench', minutes: [30, 30], who: 'you', why: 'Yourself or shop',
+    id: 'frame-creak', name: 'Find a creak', part: 'frame', section: 'notice', alsoWet: false, who: 'you', why: 'Yourself or shop',
     words: ['creak', 'click', 'noise', 'crunch', 'pedalling'], applies: {}, critical: true,
   },
   {
-    id: 'ebike-range-drop', name: 'Investigate lost range', part: 'ebike', section: 'notice', alsoWet: false,
-    signs: 'range falls, power cuts, or battery warm',
-    tools: 'charger', minutes: null, who: 'shop', why: 'Shop (battery test needs maker tools)',
+    id: 'ebike-range-drop', name: 'Investigate lost range', part: 'ebike', section: 'notice', alsoWet: false, who: 'shop', why: 'Shop (battery test needs maker tools)',
     words: ['range', 'battery', 'ebike', 'power', 'weak'], applies: { ebike: ['yes'] }, critical: false,
   },
 ];
@@ -519,7 +419,10 @@ export const CARE_TASK_INDEX: CareTaskOverview[] = [
 // The full reference for the content and fitting checks. The browser uses the index and reads the same steps as a data file.
 const stepLists: Record<string, unknown> = taskSteps;
 const closingNotes = taskSteps.notes as Partial<Record<string, string>>;
-export const CARE_TASKS: CareTask[] = /* @__PURE__ */ CARE_TASK_INDEX.map((task) => ({ ...task, steps: stepLists[task.id] as string[], note: closingNotes[task.id] ?? null }));
+const taskSupplies = taskSteps.supplies as unknown as Record<string, CareTaskSupplies>;
+export const CARE_TASKS: CareTask[] = /* @__PURE__ */ CARE_TASK_INDEX.map((task) => ({
+  ...task, ...taskSupplies[task.id]!, steps: stepLists[task.id] as string[], note: closingNotes[task.id] ?? null,
+}));
 
 export const ROAD_CARD_INDEX: RoadCardOverview[] = [
   {

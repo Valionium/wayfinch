@@ -575,3 +575,14 @@ test('[BC-OFFLINE-NOTES] routine closing notes are in the precached instruction 
   expect(buildJson(on).files).toHaveProperty([`/${words[0]}`]);
   expect(all.filter((f) => f.endsWith('.js') && text(on, f).includes(phrase))).toEqual([]);
 });
+
+
+test('[BC-OFFLINE-SUPPLIES] routine materials are in the precached instructions and outside JavaScript', () => {
+  const phrase = 'brake cleaner, clean rag, clean gloves';
+  const all = files(on).filter((f) => f.startsWith('assets/'));
+  const words = all.filter((f) => /^assets\/en-care-steps-[\w-]+\.json$/.test(f));
+  expect(words).toHaveLength(1);
+  expect(text(on, words[0]!)).toContain(phrase);
+  expect(buildJson(on).files).toHaveProperty([`/${words[0]}`]);
+  expect(all.filter((f) => f.endsWith('.js') && text(on, f).includes(phrase))).toEqual([]);
+});

@@ -1102,6 +1102,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - in the step view the Right and Left arrow keys are Next and Back, and Escape closes it (design 2.4) [BC-STEPS-KEYS]
 - opening the step view adds one history entry and moving between steps adds none; the phone's back gesture closes it in one go (design 2.4) [BC-STEPS-BACK]
 - Care task closing notes travel with the precached instructions. They appear in All steps and at the end of the step-by-step view, including on the first offline visit [BC-OFFLINE-NOTES]
+- Routine task signs, tools and time load with the existing offline instruction file. The task title, responsibility and Roadside safety details remain available if the instruction file fails [BC-OFFLINE-SUPPLIES]
 - All steps, a pressed button in the top bar, shows every step on one page, each with its picture; the choice is remembered on the phone in copilot:careAllSteps:v1 (design 2.4) [BC-STEPS-ALL]
 - on each step change focus moves to the step's heading and a polite live region says "Step n of m"; each picture is one image with a short name and a description from the wording (design 2.5) [BC-STEPS-SR]
 - while a roadside card's step view is open the screen is kept awake, asked again when the page shows again, and released when it closes; a Care task never asks (owner's answer 5) [BC-STEPS-AWAKE]
