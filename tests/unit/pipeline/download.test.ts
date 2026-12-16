@@ -5,9 +5,34 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test } from 'vitest';
-import { CURL_LIMITS, FRANCE_CURL_LIMITS, curlArgs, downloadResumable } from '../../../pipeline/download.ts';
+import { CURL_LIMITS, FRANCE_CURL_LIMITS, curlArgs, downloadResumable, resolveExtract } from '../../../pipeline/download.ts';
 
 const hasCurl = spawnSync('curl', ['--version']).status === 0;
+
+test('[PIPE-DL-01] Germany uses the verified mirror only when the Geofabrik entry point is unavailable', async () => {
+  const germany = 'https://download.geofabrik.de/europe/germany-latest.osm.pbf';
+  const mirror = 'https://ftp.gwdg.de/pub/misc/openstreetmap/download.geofabrik.de/germany-latest.osm.pbf';
+  const lookedUp: string[] = [];
+  let offline = false;
+  const lookup = async (url: string): Promise<string> => {
+    lookedUp.push(url);
+    if (offline && url === germany) throw new Error('Connection refused');
+    return url;
+  };
+  expect(await resolveExtract('europe/germany', lookup)).toBe(germany);
+  expect(lookedUp).toEqual([germany]);
+
+  lookedUp.length = 0;
+  offline = true;
+  expect(await resolveExtract('europe/germany', lookup)).toBe(mirror);
+  expect(lookedUp).toEqual([germany, mirror]);
+});
+
+test('[PIPE-DL-01] a failed or insecure source cannot silently replace an extract', async () => {
+  const failed = async () => { throw new Error('Connection refused'); };
+  await expect(resolveExtract('europe/france', failed)).rejects.toThrow('Connection refused');
+  await expect(resolveExtract('europe/germany', async () => 'http://example.test/germany.osm.pbf')).rejects.toThrow('unexpected download address');
+});
 
 test('[PIPE-DL-01] every download has a connect limit, a stall limit, a time limit per attempt and a retry', () => {
   const args = curlArgs('agent');
