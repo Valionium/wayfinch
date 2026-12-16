@@ -2,6 +2,7 @@
 // one-line answer, its status in words and its stamp; a tap expands its items. The words are the screen's; the only things added
 // are the controls the items name: Plan tomorrow and Back to today, "Raining anyway? Shelter", Update weather, the water question.
 import type { CardName } from '../../core/screen/screen.ts';
+import type { Answer } from '../../core/types.ts';
 import { W } from '../../core/wording/en.ts';
 import { ListMore } from '../card.tsx';
 import { StatusBadge } from '../status.tsx';
@@ -38,17 +39,17 @@ function ItemControl({ name, label, v, actions, onShelter, copy: { say, lang } }
   return null;
 }
 
-export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, copy, waterReady, headline }: CardContext & {
-  name: CardName; open: boolean; onToggle: () => void; later: boolean; waterReady: boolean; headline?: string;
+export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, copy, headline, localized, waterReady }: CardContext & {
+  name: CardName; open: boolean; onToggle: () => void; later: boolean; headline?: string; localized?: Answer; waterReady: boolean;
 }) {
   const { say, lang } = copy;
   if (later) return <LaterCard name={name} copy={copy} />;
-  const answer = v.screen.cards[name];
+  const answer = localized ?? v.screen.cards[name];
   const stamp = v.screen.stamps[name];
   const body = `card-${name}-body`;
   const asksWater = name === 'water' && (answer.title === W.waterConfirm || answer.title === W.waterConfirmAtEnd);
   return (
-    <section class={`card ah-card ah-status-${answer.status}`} id={`card-${name}`} data-card={name}>
+    <section class={`card ah-card ah-status-${answer.status}`} id={`card-${name}`} data-card={name} lang={localized ? lang : undefined}>
       <div class="ah-card-head">
         <p class="ah-topic" lang={lang}>{say(TOPIC[name])}</p>
         <p class="ah-meta">
@@ -57,7 +58,7 @@ export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, 
         </p>
       </div>
       <h2 class="ah-card-title">
-        <button type="button" class="ah-toggle" aria-expanded={open} aria-controls={body} onClick={onToggle} lang={headline ? lang : 'en'}>{headline ?? answer.title}</button>
+        <button type="button" class="ah-toggle" aria-expanded={open} aria-controls={body} onClick={onToggle} lang={headline || localized ? lang : 'en'}>{headline ?? answer.title}</button>
       </h2>
       {/* A forecast over 12 hours old is labelled on the card itself, not only in its basis (section 8, rule 3). */}
       {answer.freshness.stale ? <p class="ah-stale" data-stale lang={lang}>{say(W.weatherStale)}</p> : null}

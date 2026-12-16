@@ -3,6 +3,7 @@
 // real actions, and a test can hand in its own.
 import type { BikeRecord } from '../../core/bike/normalise.ts';
 import type { EmergencyCard } from '../../core/engines/emergency.ts';
+import type { ClimbingReadout } from '../../core/engines/climbing.ts';
 import type { WaterHeadline } from '../../core/engines/water.ts';
 import type { WeatherHeadline } from '../../core/engines/weather.ts';
 import type { Km } from '../../core/types.ts';
@@ -55,6 +56,7 @@ export type AheadTrip = {
   readout: PositionReadout | null;
   weatherHeadline: WeatherHeadline;
   waterHeadline: WaterHeadline;
+  climbReadout: ClimbingReadout | null;
   /** The steps the last Get ready offline did not save, with their reasons: the top card names them (review of PR 73, I2). */
   failedSteps: { step: string; ok: boolean; note: string | null }[];
 };

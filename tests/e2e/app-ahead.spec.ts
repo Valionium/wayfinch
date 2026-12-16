@@ -742,6 +742,12 @@ test('[AH-RIDE-DETAILS] German shortcuts and ride topics stay usable offline in 
   for (const label of ['Wasser', 'Verpflegung', 'Tageslicht', 'Anstiege', 'Übernachten']) {
     await expect(details.getByText(label, { exact: true }).first()).toBeVisible();
   }
+  const climb = details.locator('[data-card="climbing"]');
+  const ascent = climb.getByRole('heading').getByRole('button');
+  await expect(ascent).toHaveAttribute('lang', 'de');
+  await expect(ascent).toHaveText(/Hm bis|Höhenmeter/);
+  await ascent.click();
+  await expect(ascent).toHaveAttribute('aria-expanded', 'true');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 

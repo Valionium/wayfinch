@@ -5,6 +5,7 @@ import { TR } from '../../core/wording/en-trip.ts';
 import { AB } from '../../core/wording/en-plan.ts';
 import { shortIsoDay, showKm, W } from '../../core/wording/en.ts';
 import { appAbHelp, TF } from '../../core/wording/en-trip-fields.ts';
+import { germanClimbingCard } from '../../core/wording/de-climbing-card.ts';
 import { germanWeatherHeadline } from '../../core/wording/de-weather-headline.ts';
 import { fillText, germanTripText, language } from '../language.ts';
 import type { Translate } from '../language.ts';
@@ -62,6 +63,7 @@ export async function loadGermanGpx(): Promise<void> {
       tyre: (text, ...values) => fillText(tyre?.[text] ?? text, ...values),
       care: (text, ...values) => fillText(care?.[text] ?? tools?.[text] ?? text, ...values),
       weatherHeadline: weatherHeadline ? germanWeatherHeadline(weatherHeadline) : undefined,
+      climbing: (answer, readout) => germanClimbingCard(answer, readout, tripText, (day) => germanDate.short.format(new Date(day))),
       positionLine: (readout) => readout({
         routePositionKm: (km, length) => tripText('km %1 of %2', km, length),
         routePositionNear: (town) => tripText('near %1', town),
