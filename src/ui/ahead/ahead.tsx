@@ -68,6 +68,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   const copy = { say, lang } as const;
   const s = v.screen;
   const [open, setOpen] = useState<ReadonlySet<CardName>>(new Set());
+  const [waterReady, setWaterReady] = useState(false);
   const details = useRef<HTMLDetailsElement>(null);
   const cardTarget = useRef<CardName | null>(null);
   useLayoutEffect(() => {
@@ -126,7 +127,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
     if (c) focusLater(`chip-${c}`);
   };
   const topic = (name: CardName) => (
-    <TopicCard key={name} name={name} copy={copy} open={open.has(name)} onToggle={() => toggle(name)}
+    <TopicCard key={name} name={name} copy={copy} open={open.has(name)} onToggle={() => toggle(name)} waterReady={waterReady}
       later={v.beforeReady && AFTER_READY.has(name)} v={v} actions={dayActions} onShelter={() => openChip('shelter')} />
   );
 
@@ -170,7 +171,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
         {chip ? <ChipPanel chip={chip} copy={copy} screen={s} canShare={v.canShare} actions={actions} onClose={closeChip} position={v.position} /> : null}
         {v.beforeReady ? null : need}
       </div>
-      <details class="ah-cards" ref={details}>
+      <details class="ah-cards" ref={details} onToggle={(event) => { if (event.currentTarget.open) setWaterReady(true); }}>
         <summary class="btn" aria-controls="ah-ride-details" lang={lang}>{say(W.appAheadRideDetails)}</summary>
         <div id="ah-ride-details">{RIDE_DETAILS.map(topic)}</div>
       </details>
