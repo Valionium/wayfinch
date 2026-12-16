@@ -1,0 +1,5 @@
+.tool-entry[data-tool-icon='advisor'] { --symbol: url('./icons/advisor.svg'); }
+.tool-entry[data-tool-icon='pressure'] { --symbol: url('./icons/pressure.svg'); }
+.tool-entry[data-tool-icon='care'] { --symbol: url('./icons/care.svg'); }
+.tool-entry[data-tool-icon='finder'] { --symbol: url('./icons/finder.svg'); }
+.tool-entry[data-tool-icon='learn'] { --symbol: url('./icons/learn.svg'); }
