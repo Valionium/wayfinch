@@ -1462,6 +1462,8 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,[tabindex]:focus-vis
 .kitcustom .tellmsg{margin-top:10px}
 .bagmove-status{color:var(--amber);margin:10px 0;padding:10px 12px;border-left:3px solid var(--amber);background:var(--panel)}
 .bagmove-status:empty{display:none}
+.bag-mount-notice{position:fixed;inset:auto 0 max(12px,env(safe-area-inset-bottom));z-index:20;width:min(28rem,calc(100% - 24px));margin:0 auto;padding:10px 12px;border:1px solid var(--red);border-inline-start-width:4px;border-radius:8px;background:var(--panel);color:var(--ink);box-shadow:0 6px 24px var(--ground);overflow-wrap:anywhere;pointer-events:none}
+.bag-mount-notice[hidden]{display:none}
 .firstfixes ol{padding-left:22px}
 .firstfixes li{margin:8px 0;font-size:14px;line-height:1.5}
 .firstfixes li>span{display:block}
@@ -2388,6 +2390,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
     <div class="setuphead hidden" id="setupHead">Your setup</div>
     <div id="bagList"></div>
     <p class="bagmove-status" id="bagMoveStatus" role="status" aria-live="polite"></p>
+    <p class="bag-mount-notice" id="bagMountNotice" aria-hidden="true" hidden></p>
     <div class="bagfoot">
       <button class="addbag" id="addBag">+ Add a bag</button><button class="addbag" id="addBottle">+ Bottle cage</button>
       <span id="bagTotal"></span>
@@ -11274,8 +11277,14 @@ function softRefresh(){
 
 // Adding a bag from anywhere: quick-pick button, or tapping the spot on the bike.
 
-function bagMoveStatus(text){
+let BAG_MOUNT_TIMER;
+function bagMoveStatus(text, rejected = false){
   $('bagMoveStatus').textContent = text;
+  const notice = $('bagMountNotice');
+  window.clearTimeout?.(BAG_MOUNT_TIMER);
+  notice.textContent = rejected ? text : '';
+  notice.hidden = !rejected;
+  if(rejected) BAG_MOUNT_TIMER = window.setTimeout?.(() => { notice.hidden = true; }, 8000);
 }
 
 // Check the actual mount before changing any of the bag's saved properties.
@@ -11299,7 +11308,7 @@ function rejectBagPosition(b, want, reason){
   const alternative = POS_ORDER.find(pos => pos !== want && (!b || pos !== b.pos) && bagDestination(b, pos).ok);
   bagMoveStatus(`Cannot ${b ? 'move this bag to' : 'add'} ${POSITIONS[want].label.toLowerCase()}: ${reason}.${
     b ? ` It stays as a ${POSITIONS[b.pos].label.toLowerCase()}.` : ''}${
-    alternative ? ` ${POSITIONS[alternative].label} has a free position; choose it if it suits your bag.` : ' Remove a bag or cage to free a mount.'}`);
+    alternative ? ` ${POSITIONS[alternative].label} has a free position; choose it if it suits your bag.` : ' Remove a bag or cage to free a mount.'}`, true);
 }
 
 function changeBagPosition(uid, want){
