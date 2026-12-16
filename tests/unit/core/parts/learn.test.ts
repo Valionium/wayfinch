@@ -9,13 +9,15 @@ import { TEMPLATES } from '../../../../src/core/bike/templates.ts';
 import { GUIDE } from '../../../../src/core/parts/guide.ts';
 import { EDGES, extrasMarkup, GROUPS, groupOf, hasPart, KINDS, kindBike, LEARN_PARTS, learnSpot, linksOf, NEW_PARTS, ownBike, partsOf, pickAt, spotDistance, stepOf, STEPS, tagOf } from '../../../../src/core/parts/learn.ts';
 import type { LearnBike, LearnId } from '../../../../src/core/parts/learn.ts';
-import { GROUP_NAMES, KIND_NAMES, LN, nameOf, STEP_LINES, STEP_NAMES, tagWords } from '../../../../src/core/wording/en-learn.ts';
-import LN_DOES from '../../../../src/core/wording/en-learn-parts.json';
+import { GROUP_NAMES, KIND_NAMES, LN, nameOf, STEP_NAMES, tagWords } from '../../../../src/core/wording/en-learn.ts';
+import EN_LEARN from '../../../../src/core/wording/en-learn-parts.json';
 import DE_LEARN from '../../../../src/core/wording/de-learn.json';
 import { LL } from '../../../../src/core/wording/en-learn-link.ts';
 import { PART_SHORT } from '../../../../src/core/wording/en-part-names.ts';
 import { bannedHits } from '../../../fixtures/banned.ts';
 import { setBike, SIZES, STYLES } from '../bike/drawing-set.ts';
+
+const { parts: LN_DOES } = EN_LEARN;
 
 const ALL: LearnId[] = LEARN_PARTS.map((p) => p.id);
 const sentences = (s: string): number => s.split(/(?<=[.!?])\s+/).filter(Boolean).length;
@@ -285,7 +287,7 @@ test('[BL-LANGUAGE] the German lesson covers each part, label and build step', (
   expect(Object.values(DE_LEARN.parts).every((part) => part.trim().length > 0)).toBe(true);
   const keys = new Set([
     ...ALL.map(nameOf), ...ALL.flatMap((id) => { const tag = tagOf(id); return tag ? [tagWords(tag)] : []; }),
-    ...Object.values(GROUP_NAMES), ...Object.values(KIND_NAMES), ...Object.values(STEP_NAMES), ...Object.values(STEP_LINES),
+    ...Object.values(GROUP_NAMES), ...Object.values(KIND_NAMES), ...Object.values(STEP_NAMES),
     ...Object.values(LN).filter((value): value is string => typeof value === 'string'),
     LN.showsBrakes('unset'), LN.showsBrakes('other'), '1 part', '%1 parts', 'A typical %1 bike',
     'Step %1 of %2: %3', 'Only on bikes with %1.', 'Marked: %1.', 'Zoomed in.', 'Close',

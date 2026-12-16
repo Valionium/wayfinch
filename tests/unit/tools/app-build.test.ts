@@ -636,3 +636,18 @@ test('[BC-OFFLINE-SUPPLIES] routine materials are in the precached instructions 
   }
   expect(scripts).toContain('do not open the motor or battery');
 });
+
+test('[BL-BUILD-COPY] the two language files precache assembly explanations outside JavaScript', () => {
+  const built = files(on).filter((file) => file.startsWith('assets/'));
+  const scripts = built.filter((file) => file.endsWith('.js'));
+  for (const [prefix, phrase] of [
+    ['en-learn-parts-', 'The frame comes first because it holds the bike together.'],
+    ['de-learn-', 'Der Rahmen kommt zuerst, denn er hält das Fahrrad zusammen.'],
+  ] as const) {
+    const asset = built.find((file) => file.startsWith(`assets/${prefix}`) && file.endsWith('.json'));
+    expect(asset).toBeDefined();
+    expect(buildJson(on).files).toHaveProperty([`/${asset!}`]);
+    expect(text(on, asset!)).toContain(phrase);
+    expect(scripts.some((file) => text(on, file).includes(phrase))).toBe(false);
+  }
+});
