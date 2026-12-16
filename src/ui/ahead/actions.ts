@@ -5,6 +5,7 @@ import type { BikeRecord } from '../../core/bike/normalise.ts';
 import type { EmergencyCard } from '../../core/engines/emergency.ts';
 import type { ClimbingReadout } from '../../core/engines/climbing.ts';
 import type { WaterHeadline } from '../../core/engines/water.ts';
+import type { WeatherRefreshWords } from '../../core/wording/weather-refresh.ts';
 import type { WeatherHeadline } from '../../core/engines/weather.ts';
 import type { Km } from '../../core/types.ts';
 import type { PositionReadout, Screen, ScreenParts } from '../../core/screen/screen.ts';
@@ -77,7 +78,7 @@ export type AheadActions = {
   /** One of the two kilometres a position near two passes was asked about. */
   choosePass(km: Km): Promise<boolean>;
   confirmWater(litres: number): Promise<string | null>;
-  updateWeather(): Promise<void>;
+  updateWeather(words?: WeatherRefreshWords): Promise<void>;
   /** `date` is the riding date of the ride that ends: the screen's own `ride.date`. */
   planTomorrow(date: string): Promise<void>;
   backToToday(): Promise<void>;

@@ -7,6 +7,7 @@ import { fetchedLabel } from '../core/engines/weather.ts';
 import { modelsForRoute } from '../core/engines/weather-classes.ts';
 import type { Km, ModelRun, RoutePoint, StoredForecast } from '../core/types.ts';
 import { W } from '../core/wording/en.ts';
+import type { WeatherRefreshWords } from '../core/wording/weather-refresh.ts';
 import { fetchForecast, fetchModelRuns, forecastDaysFor, gridPoints, WeatherServiceError } from './openmeteo.ts';
 import type { FetchLike } from './openmeteo.ts';
 import type { WeatherMode } from './weather-mode.ts';
@@ -57,9 +58,10 @@ const latestHeld = (held: ModelRun[], model: string): number | null => {
 
 const settled = (r: ModelRun, now: Date): boolean => now.getTime() - r.availableAt.getTime() >= SETTLE_MS;
 
-const fetchedText = (o: RefreshFacts): string | null => (goodDate(o.lastFetchAt) ? fetchedLabel(o.lastFetchAt, o.now, o.timeZone) : null);
+const fetchedText = (o: RefreshFacts, words: WeatherRefreshWords): string | null =>
+  goodDate(o.lastFetchAt) ? fetchedLabel(o.lastFetchAt, o.now, o.timeZone, words.savedAt) : null;
 
-function newestSay(o: RefreshFacts, runs: ModelRun[]): string {
+function newestSay(o: RefreshFacts, runs: ModelRun[], words: WeatherRefreshWords): string {
   const held = runs.map((r) => latestHeld(o.held, r.model)).filter((t) => t !== null);
   const run = held.length > 0 ? formatHm(new Date(Math.min(...held)), o.timeZone) : null;
   // A newer run still settling is the next one; otherwise each model's availability plus its interval.
@@ -68,19 +70,19 @@ function newestSay(o: RefreshFacts, runs: ModelRun[]): string {
     if ((had === null || r.run.getTime() > had) && !settled(r, o.now)) return [r.availableAt.getTime() + SETTLE_MS];
     return r.intervalS ? [r.availableAt.getTime() + r.intervalS * 1000] : [];
   }).filter((t) => t > o.now.getTime());
-  return W.weatherNewest(run, expected.length > 0 ? formatHm(new Date(Math.min(...expected)), o.timeZone) : null);
+  return words.weatherNewest(run, expected.length > 0 ? formatHm(new Date(Math.min(...expected)), o.timeZone) : null);
 }
 
 /** What a trigger leads to. `say` is for the rider who tapped; the automatic triggers say nothing. */
-export function decideRefresh(o: RefreshFacts): { fetch: boolean; say: string | null } {
+export function decideRefresh(o: RefreshFacts, words: WeatherRefreshWords = W): { fetch: boolean; say: string | null } {
   const tap = o.trigger === 'tap';
   if (!goodDate(o.now)) return { fetch: false, say: null };
-  const fetched = fetchedText(o);
+  const fetched = fetchedText(o, words);
   if (!mayAsk(o)) {
     if (!tap) return { fetch: false, say: null };
-    if (!o.signal) return { fetch: false, say: W.weatherNoSignal(fetched) };
+    if (!o.signal) return { fetch: false, say: words.weatherNoSignal(fetched) };
     const again = formatHm(new Date(o.now.getTime() - sinceLast(o) + SPACING_MS), o.timeZone);
-    return { fetch: false, say: W.weatherSpaced(fetched, again) };
+    return { fetch: false, say: words.weatherSpaced(fetched, again) };
   }
   if (!goodDate(o.lastFetchAt)) return { fetch: true, say: null }; // nothing stored to wait over
   const runs = o.runs && o.runs.length > 0 ? o.runs : null;
@@ -95,7 +97,7 @@ export function decideRefresh(o: RefreshFacts): { fetch: boolean; say: string | 
     return tap ? r.run.getTime() > had : r.run.getTime() - had >= AUTO_NEWER_MS;
   });
   if (worthIt) return { fetch: true, say: null };
-  return { fetch: false, say: tap ? newestSay(o, runs) : null };
+  return { fetch: false, say: tap ? newestSay(o, runs, words) : null };
 }
 
 /** Whether "Keep trip data fresh when online" is shown at all (section 3.3). */
@@ -114,6 +116,8 @@ export type RefreshDeps = {
   mode: WeatherMode; fetch: FetchLike; now: () => Date; signal: boolean; keepFresh: boolean; store: WeatherStore;
   /** Where the rider about is, only to say times in the place's zone. It never goes into a request. */
   atKm?: Km;
+  /** Wording for a manual update. It does not change the refresh decision or the forecast kept. */
+  words?: WeatherRefreshWords;
 };
 
 export type RefreshResult = { fetched: boolean; say: string | null };
@@ -126,16 +130,17 @@ const NOTHING: RefreshResult = { fetched: false, say: null };
  */
 export async function refreshWeather(deps: RefreshDeps, trigger: Trigger): Promise<RefreshResult> {
   const tapped = trigger === 'tap';
+  const words: WeatherRefreshWords = deps.words ?? W;
   const told = (say: string): RefreshResult => ({ fetched: false, say: tapped ? say : null });
   let state: Awaited<ReturnType<WeatherStore['read']>>;
   try {
     state = await deps.store.read();
   } catch {
-    return told(W.appStoreNotKept);
+    return told(words.appStoreNotKept);
   }
   if (!state) return NOTHING; // no route, no Update weather
   const grid = gridPoints(state.route);
-  if (!state.prepared || grid.length === 0) return told(W.weatherNotPrepared); // without a prepared trip, nothing is contacted
+  if (!state.prepared || grid.length === 0) return told(words.weatherNotPrepared); // without a prepared trip, nothing is contacted
 
   const now = deps.now();
   const zone = zoneLookupOf(state.routeZones);
@@ -145,7 +150,7 @@ export async function refreshWeather(deps: RefreshDeps, trigger: Trigger): Promi
     now, keepFresh: deps.keepFresh, signal: deps.signal, timeZone,
   };
   if (!mayAsk(facts)) {
-    const { say } = decideRefresh(facts);
+    const { say } = decideRefresh(facts, words);
     return { fetched: false, say };
   }
 
@@ -154,17 +159,17 @@ export async function refreshWeather(deps: RefreshDeps, trigger: Trigger): Promi
   const mattering = read.filter((r) => models.includes(r.model));
   // A check that failed in part is a failed check: a run read for only some models would name the wrong "oldest latest run".
   const whole = models.length > 0 && models.every((m) => mattering.some((r) => r.model === m));
-  const decision = decideRefresh({ ...facts, runs: whole ? mattering : null });
+  const decision = decideRefresh({ ...facts, runs: whole ? mattering : null }, words);
   if (!decision.fetch) return { fetched: false, say: decision.say };
 
-  const fetched = fetchedText(facts);
+  const fetched = fetchedText(facts, words);
   let turn: boolean;
   try {
     turn = await deps.store.reserve(state.route.id, now, trigger === 'tap' ? SPACING_MS : AUTO_SPACING_MS);
   } catch {
-    return told(W.weatherNotKept(fetched));
+    return told(words.weatherNotKept(fetched));
   }
-  if (!turn) return told(W.weatherOtherWindow); // another window has just asked, or the route has gone
+  if (!turn) return told(words.weatherOtherWindow); // another window has just asked, or the route has gone
 
   const today = localIsoDate(now, zone(0).timeZone);
   let forecast: StoredForecast;
@@ -173,13 +178,13 @@ export async function refreshWeather(deps: RefreshDeps, trigger: Trigger): Promi
       days: forecastDaysFor(state.route, state.departureDate, today), with15: deps.mode === 'auto', fetch: deps.fetch, now: () => now, runs: whole ? mattering : [],
     });
   } catch (e) {
-    return told(e instanceof WeatherServiceError && e.kind === 'incomplete' ? W.weatherIncomplete(fetched) : W.weatherNoAnswer(fetched));
+    return told(e instanceof WeatherServiceError && e.kind === 'incomplete' ? words.weatherIncomplete(fetched) : words.weatherNoAnswer(fetched));
   }
   try {
     const saved = await deps.store.save(state.route.id, forecast, now);
     if (saved === 'saved') return { fetched: true, say: null };
-    return told(saved === 'gone' ? W.weatherRouteChanged : W.weatherNewerSaved);
+    return told(saved === 'gone' ? words.weatherRouteChanged : words.weatherNewerSaved);
   } catch {
-    return told(W.weatherNotKept(fetched));
+    return told(words.weatherNotKept(fetched));
   }
 }

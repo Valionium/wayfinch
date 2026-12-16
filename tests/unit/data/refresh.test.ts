@@ -8,6 +8,9 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { screen } from '../../../src/core/screen/screen.ts';
 import type { ModelRun, ScreenInputs, StoredForecast, Trip, ZoneSpan } from '../../../src/core/types.ts';
 import { W } from '../../../src/core/wording/en.ts';
+import { fillText } from '../../../src/core/wording/template.ts';
+import { germanWeatherRefresh } from '../../../src/core/wording/de-weather-refresh.ts';
+import de from '../../../public/locales/de-gpx.json';
 import { forecastDaysFor } from '../../../src/data/openmeteo.ts';
 import { decideRefresh, keepFreshOffered, refreshWeather } from '../../../src/data/refresh.ts';
 import type { RefreshDeps } from '../../../src/data/refresh.ts';
@@ -134,6 +137,17 @@ describe('Update weather', () => {
 
   test('[WXR-UPDATE-TAP] yesterday\'s fetch names its day, and can never read as this morning', () => {
     expect(tap({ signal: false, lastFetchAt: at('2026-10-16 07:10') }).say).toBe('No signal. Forecast fetched Fri 16 Oct, 07:10.');
+  });
+
+  test('[WXR-UPDATE-TAP] German names the previous saved day and fetch time without changing the decision', () => {
+    const dictionary: Record<string, string> = de.preparation;
+    const words = germanWeatherRefresh((text, ...values) => fillText(dictionary[text] ?? text, ...values), () => '16. Okt.');
+    const { fetch, say } = decideRefresh({
+      mode: 'tap', trigger: 'tap', runs: null, held, lastFetchAt: at('2026-10-16 07:10'),
+      now: at('2026-10-17 12:00'), keepFresh: false, signal: false, timeZone: 'Europe/Berlin',
+    }, words);
+    expect(fetch).toBe(false);
+    expect(say).toBe('Keine Internetverbindung. Vorhersage abgerufen am 16. Okt. um 07:10 Uhr.');
   });
 
   test('[WXR-UPDATE-TAP] nothing stored: a tap fetches, also when a run is under 10 min old', () => {

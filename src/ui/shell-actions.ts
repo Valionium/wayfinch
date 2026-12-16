@@ -393,7 +393,7 @@ export function browserAhead(deps: AheadDeps = browserDeps()): AheadShell {
       return reason;
     },
 
-    async updateWeather() {
+    async updateWeather(words) {
       if (weatherBusy) return;
       weatherBusy = true;
       weatherSay = null;
@@ -404,7 +404,7 @@ export function browserAhead(deps: AheadDeps = browserDeps()): AheadShell {
         const signalNow = deps.online() ? (await checkConnectivity(deps.fetch)).online : false;
         const v = view.peek();
         const result = await refreshWeather({
-          mode: WEATHER_MODE, fetch: deps.fetch, now: deps.now, signal: signalNow, keepFresh: inputs?.settings.keepFresh ?? false,
+          mode: WEATHER_MODE, fetch: deps.fetch, now: deps.now, signal: signalNow, keepFresh: inputs?.settings.keepFresh ?? false, words,
           store: {
             read: weatherStore.read,
             reserve: (routeId, now, gapMs) => inTurn(() => weatherStore.reserve(routeId, now, gapMs)),
@@ -413,11 +413,11 @@ export function browserAhead(deps: AheadDeps = browserDeps()): AheadShell {
           ...(v.kind === 'trip' && Number.isFinite(v.screen.ride.startKm) ? { atKm: v.screen.ride.startKm } : {}),
         }, 'tap');
         // An answer for a trip that has gone since says nothing (review of PR 86, M2).
-        if (mine === epoch) weatherSay = result.say ?? (result.fetched ? W.appAheadWeatherUpdated : null);
+        if (mine === epoch) weatherSay = result.say ?? (result.fetched ? (words ?? W).appAheadWeatherUpdated : null);
         // Trip's summary of the forecast reads again too (this window's own screens hear no storage event).
         if (result.fetched) announceHere('weather');
       } catch {
-        if (mine === epoch) weatherSay = W.appStoreNotKept;
+        if (mine === epoch) weatherSay = (words ?? W).appStoreNotKept;
       } finally {
         weatherBusy = false;
       }

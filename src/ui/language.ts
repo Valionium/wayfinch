@@ -2,6 +2,7 @@ import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import type { ClimbingReadout } from '../core/engines/climbing.ts';
 import type { Answer } from '../core/types.ts';
+import type { WeatherRefreshWords } from '../core/wording/weather-refresh.ts';
 import type { WeatherHeadlineWords } from '../core/engines/weather.ts';
 import type { PositionReadout } from '../core/screen/screen.ts';
 import type { W, shortMapDate } from '../core/wording/en.ts';
@@ -32,6 +33,7 @@ type GermanTripText = {
   tyre: Translate;
   weatherHeadline?: WeatherHeadlineWords;
   climbing: (answer: Answer, readout: ClimbingReadout | null) => Answer;
+  weatherRefresh: WeatherRefreshWords;
   calendar: TripCalendar;
   saved: SavedStatus;
   details: (pace: string, speed: number, stay: string, start: string, date: string | null | undefined, nights: number | null) => string;
