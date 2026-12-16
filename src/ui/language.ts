@@ -27,6 +27,7 @@ export type SavedStatus = {
 
 type GermanTripText = {
   say: Translate;
+  lookup: (text: string) => string | undefined;
   care: Translate;
   positionLine: (readout: PositionReadout) => string;
   finder: Translate;

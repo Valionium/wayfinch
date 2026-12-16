@@ -425,12 +425,12 @@ test('Ahead has no automatic accessibility violations with everything open, and 
 // ---- The strip's icons on the line (the owner's device check of 5 November) -------------------------------------------------------
 
 /** Draws a moment on Ahead through the test-hooks build's door, with the fixtures' sun in a form the case file can carry. */
-async function drawCase(page: Page, inputs: ReturnType<typeof ownersDay>): Promise<void> {
+async function drawCase(page: Page, inputs: ReturnType<typeof ownersDay>, ready = '[data-strip] .ah-icon'): Promise<void> {
   const sun = sunOf({ kind: 'stub', tz: 'Europe/Berlin', sunset: '18:42', dusk: '19:17' });
   const json = encodeCase({ id: 'AH-STRIP-LINE', seed: 0, replayPath: '', message: '', inputs: { ...inputs, sun } });
   await page.waitForFunction(() => '__wf' in window);
   await page.evaluate((text) => (window as unknown as { __wf: { loadCase: (t: string) => void } }).__wf.loadCase(text), json);
-  await expect(page.locator('[data-strip] .ah-icon').first()).toBeVisible();
+  await expect(page.locator(ready).first()).toBeVisible();
 }
 
 test('[AH-DAYLIGHT-ARRIVAL-DE] German arrival and sunset stay visible on the Daylight card offline', async ({ page }) => {
@@ -451,6 +451,26 @@ test('[AH-DAYLIGHT-ARRIVAL-DE] German arrival and sunset stay visible on the Day
   await expect(day).toHaveText(/^Bei km 57,5 etwa \d{2}:\d{2} Uhr · vor Sonnenuntergang \(18:42 Uhr\)$/);
   await day.click();
   await expect(day).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('[AH-FOOD-AVAILABILITY-DE] German Food explains a missing departure date offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  const inputs = rainyStop();
+  await page.clock.install({ time: inputs.now });
+  app = await loadApp(page, { launch: true, testHooks: true });
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await drawCase(page, inputs);
+  await page.locator('.ah-cards > summary').click();
+  const food = page.locator('[data-card="food"] .ah-toggle');
+  await expect(food).toHaveAttribute('lang', 'en');
+  await drawCase(page, { ...inputs, trip: { ...inputs.trip, departureDate: null } }, '[data-card="food"] .ah-toggle');
+  await expect(food).toHaveText('Gib ein Abfahrtsdatum an, um zu sehen, was bei deiner Ankunft geöffnet ist.');
+  await expect(food).toHaveAttribute('lang', 'de');
 });
 
 /** Where the strip's line, track, marker, icons and bands are on the page. */
