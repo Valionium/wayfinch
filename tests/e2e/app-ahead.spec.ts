@@ -9,8 +9,8 @@ import type { LoadedApp } from './helpers.ts';
 import type { StoreInPage } from './fixtures/store-page.ts';
 import { sunOf } from '../gen/clocks.ts';
 import { encodeCase } from '../sim/harness.ts';
-import { ownersDay, rainyStop, SAT } from '../unit/ui/ahead-fixture.ts';
-import { forecastOf, stamps } from '../unit/core/engines/weather-helpers.ts';
+import { ownersDay, RAINY_SPOTS, rainyStop, SAT } from '../unit/ui/ahead-fixture.ts';
+import { forecastOf, openAllYear, stamps } from '../unit/core/engines/weather-helpers.ts';
 
 declare const __store: StoreInPage;
 
@@ -473,11 +473,11 @@ test('[AH-FOOD-AVAILABILITY-DE] German Food explains a missing departure date of
   await expect(food).toHaveAttribute('lang', 'de');
 });
 
-test('[AH-SLEEP-AVAILABILITY-DE] German Sleep distinguishes missing place data from no mapped open accommodation offline', async ({ page }) => {
+test('[AH-SLEEP-AVAILABILITY-DE] German Sleep explains the availability of named campsites and when map data is missing offline', async ({ page }) => {
   test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
   await page.setViewportSize({ width: 320, height: 640 });
   await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
-  const inputs = rainyStop();
+  const inputs = rainyStop({ spots: RAINY_SPOTS.map((spot) => spot.km === 163 ? { ...spot, km: 163.5 } : spot) });
   await page.clock.install({ time: inputs.now });
   app = await loadApp(page, { launch: true, testHooks: true });
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
@@ -488,8 +488,13 @@ test('[AH-SLEEP-AVAILABILITY-DE] German Sleep distinguishes missing place data f
   await page.locator('.ah-cards > summary').click();
   const selector = '[data-card="sleep"] .ah-toggle';
   const sleep = page.locator(selector);
-  await expect(sleep).toContainText('Camping Rheinaue');
-  await expect(sleep).toHaveAttribute('lang', 'en');
+  await expect(sleep).toHaveText('Öffnungszeiten unbekannt: Camping Rheinaue, km 163,5');
+  await expect(sleep).toHaveAttribute('lang', 'de');
+  const camp = inputs.places.find((place) => place.name === 'Camping Rheinaue')!;
+  const hours = inputs.hours.map((entry) => entry.placeId === camp.id ? openAllYear(camp.id) : entry);
+  await drawCase(page, { ...inputs, hours }, selector);
+  await expect(sleep).toHaveText('Laut Karte über Nacht geöffnet: Camping Rheinaue, km 163,5');
+  await expect(sleep).toHaveAttribute('lang', 'de');
   await drawCase(page, rainyStop({ spots: [] }), selector);
   await expect(sleep).toHaveText('Hier ist kein geöffneter Schlafplatz verzeichnet');
   await expect(sleep).toHaveAttribute('lang', 'de');
