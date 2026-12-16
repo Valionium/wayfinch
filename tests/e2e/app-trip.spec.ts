@@ -110,10 +110,14 @@ test('[TRIP-ROUTE-CHOICE] first visit on a short phone: all three ways to add a 
   const plan = add.getByRole('button', { name: 'Plan from A to B' });
   await expect(page.locator('.bike-hint-try')).toBeVisible();
   await expect(plan).toBeVisible();
+  const choice = add.getByText('or sketch a route between towns', { exact: true });
+  await expect(choice).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   for (const width of [360, 320]) {
     await page.setViewportSize({ width, height: 640 });
     const tabs = (await page.locator('nav.tabs').boundingBox())!;
+    const hint = (await choice.boundingBox())!;
+    expect(hint.y + hint.height).toBeLessThan((await plan.boundingBox())!.y);
     for (const target of [add.locator('label.file-pick'), plan, add.getByRole('button', { name: 'Saved routes' })]) {
       const box = (await target.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);
@@ -131,6 +135,23 @@ test('[TRIP-ROUTE-CHOICE] first visit on a short phone: all three ways to add a 
     await plan.click();
     await page.evaluate(() => window.scrollTo(0, 0));
   }
+});
+
+test('[TRIP-ROUTE-CHOICE] the German route hint explains A-to-B before the rider opens it at 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page);
+  const add = page.locator('[data-add-route]');
+  await expect(add.locator('#gpx-meaning')).toHaveText('Eine GPX-Datei enthält deinen genauen Streckenverlauf.');
+  const choice = add.getByText('oder eine grobe Route zwischen Orten', { exact: true });
+  await expect(choice).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const plan = add.locator('[data-plan-ab] button').first();
+  const label = (await choice.boundingBox())!;
+  const tabs = (await page.locator('nav.tabs').boundingBox())!;
+  const button = (await plan.boundingBox())!;
+  expect(label.y + label.height).toBeLessThan(button.y);
+  expect(button.y + button.height).toBeLessThanOrEqual(tabs.y);
 });
 
 test('[TRIP-SUMMARY] the phone shortcut above the checklist takes focus to the route profile and days without leaving Trip', async ({ page }) => {

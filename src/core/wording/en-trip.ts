@@ -17,7 +17,7 @@ export const TR = {
   appTripPrepareLine: 'Fetches places, opening hours, heights and weather for this route and keeps them on your phone, so En route works without signal.',
   appTripSettingsStageNote: 'Distance and pace suggest how many nights you need. Set 3 nights for 4 riding days.',
   appTripChooseHint: 'Use GPX for your exact route. Wayfinch helps with trip prep, bike repairs and stops.',
-  appTripRouteOr: 'or',
+  appTripRouteOr: 'or sketch a route between towns',
   appTripGpxHint: 'Exported from Komoot, Strava, Ride with GPS or another planner.',
   appTripGpxHelp: 'How do I get a GPX file?',
   appTripGpxMeaning: 'A GPX file contains your exact route.',

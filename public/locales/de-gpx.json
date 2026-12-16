@@ -25,7 +25,7 @@
   "appTripReplaced": "Strecke durch „%1“ ersetzt.",
   "appTripReplacedNoDate": "Strecke durch „%1“ ersetzt. Das Abfahrtsdatum konnte nicht gespeichert werden. Lege es in den Tourdetails fest.",
   "appTripNextGetReady": "Bereite als Nächstes die Strecke vor, damit „Unterwegs“ offline funktioniert.",
-  "appTripRouteOr": "oder",
+  "appTripRouteOr": "oder eine grobe Route zwischen Orten",
   "appAbTitle": "Von A nach B planen",
   "appAbRouteHint": "Für eine grobe Planung einer längeren Tour kannst du zwei Orte wählen.",
   "appAbHelp": "Start und Ziel wählen",
