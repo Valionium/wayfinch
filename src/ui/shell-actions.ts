@@ -168,12 +168,15 @@ export function browserAhead(deps: AheadDeps = browserDeps()): AheadShell {
         shareOld = null;
       }
     }
+    const beforeReady = i.places.length === 0 && i.savedKm.length === 0 && i.forecast === null;
+    const departureChecklist = !beforeReady && p === null && pendingFix === null
+      && s.ride.phase === 'before-ride' && s.ride.date === i.trip.departureDate;
     const next: AheadTrip = {
       kind: 'trip', screen: s, answers: true, confirmed: s.positionLine !== null, lengthKm: i.trip.route.lengthKm, towns: townsOf(i),
       bike: bikeSource.peek().bike, stillAboutL, badSpeed: !usableFlatKph(i.trip.flatKph),
       approximateHelp: p !== null && p.source === 'gps' && !(p.accuracyM <= APPROXIMATE_HELP_M),
       shareOld, mapLink: readMapLink(), canShare: deps.share !== null, position, weatherSay, weatherBusy, notice,
-      beforeReady: i.places.length === 0 && i.savedKm.length === 0 && i.forecast === null, failedSteps,
+      beforeReady, departureChecklist, failedSteps,
     };
     view.value = next;
     noteRoute(true);

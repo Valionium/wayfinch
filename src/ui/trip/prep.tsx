@@ -1,7 +1,7 @@
 // Trip prep: "Before you leave" at the end of Trip's Prepare this route step (design of 15 November 2026), in that step's chunk, so the
 // first screen carries none of it. The rider's own list: each item links where the app does it, and a tick stays on this phone for this
 // route (store/prep-ticks.ts). Nothing here calls the trip ready, safe or complete, and nothing counts the ticks (Decision 2).
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { localIsoDate } from '../../core/answers/time.ts';
 import { prepFacts, prepItems } from '../../core/prep/items.ts';
 import type { PrepItem } from '../../core/prep/items.ts';
@@ -21,13 +21,19 @@ type Ticks = { route: string; ticked: string[]; notKept: boolean };
 type Snap = Pick<TripSnapshot, 'trip'> & Partial<Pick<TripSnapshot, 'now' | 'zone'>>;
 
 /** The list for Trip's snapshot and Trip's bike (the bag planner's current one, as Trip draws it); nothing without a trip. */
-export function BeforeYouGo({ snap }: { snap: Snap }) {
+export function BeforeYouGo({ snap, onOpened }: { snap: Snap; onOpened?: (() => void) | undefined }) {
   const german = useGermanTrip();
   const say = german?.tripText ?? english;
   const trip: Trip | null = snap.trip;
   const bike = bikeSource.value.bike;
   const route = trip?.route.id ?? '';
   const [state, setState] = useState<Ticks>(() => ({ route, ticked: readTicks(route), notKept: false }));
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!onOpened || !title.current) return;
+    title.current.focus();
+    onOpened();
+  }, [onOpened]);
   // Another route: its own ticks, read afresh.
   const ticks = state.route === route ? state : { route, ticked: readTicks(route), notKept: false };
   if (!trip) return null;
@@ -56,7 +62,7 @@ export function BeforeYouGo({ snap }: { snap: Snap }) {
   return (
     <section class="prep" aria-labelledby="prep-title" data-prep lang={german ? 'de' : 'en'}>
       <div class="with-info">
-        <h3 id="prep-title">{say(PR.prepTitle)}</h3>
+        <h3 id="prep-title" ref={title} tabIndex={-1}>{say(PR.prepTitle)}</h3>
         <InfoHelp title={say(PR.prepHelp)} closeLabel={german?.words.closeHelp}><p>{say(PR.prepIntro)}</p></InfoHelp>
       </div>
       <ul class="prep-list">
