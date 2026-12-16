@@ -36,9 +36,13 @@ async function ahead(page: Page): Promise<void> {
   if ((await preparation.count()) > 0) await expect(preparation.getByRole('button', { name: /^(Prepare this route|Try again)$/ })).toBeVisible();
 }
 
-async function openEverything(page: Page): Promise<void> {
+async function openCards(page: Page): Promise<void> {
   const closed = page.locator('.ah-toggle[aria-expanded="false"], .ah-cards:not([open]) > summary');
   while ((await closed.count()) > 0) await closed.first().click();
+}
+
+async function openEverything(page: Page): Promise<void> {
+  await openCards(page);
   for (const chip of ['Bike shop', 'Pharmacy', 'Bail out by train', 'Toilets', 'Shelter', 'Emergency']) {
     await page.locator('.ah-chips').getByRole('button', { name: chip, exact: true }).click();
     await expect(page.locator('.ah-chip-panel')).toBeVisible();
@@ -230,7 +234,10 @@ test('[AH-CALL-CONFIRM] the call link never lies under any part of the button th
 test('[AH-CALL-CONFIRM] at 360 px a double tap on a call button never dials, low on it or high (50, 80, 90, 95, 99 %); nor a double Enter, nor Enter, Tab, Enter in a hurry', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await ahead(page);
-  await openEverything(page);
+  await openCards(page);
+  // Only one shortcut panel can be open; Emergency is the panel whose call buttons this test exercises.
+  await page.locator('.ah-chips').getByRole('button', { name: 'Emergency', exact: true }).press('Enter');
+  await expect(page.locator('#chip-emergency')).toBeVisible();
   // every activation of a tel: link that was not held back, and none leaves the page
   await page.evaluate(() => {
     (window as unknown as { __dials: number }).__dials = 0;
