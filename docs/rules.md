@@ -950,7 +950,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - the selection fixtures and LC-FREEZE-01 unchanged; a bike without frame details plans byte-identically to the frozen root copy, its deck rule read as today's (the sleeping bag on the rack deck, 7 Nov 2026) and its frame bag beside a bottle in the triangle counted for what fits there (LC-FRAME-FITS, 14 Nov 2026); the load summary unchanged (§7.1) [LC-RIG-SAME-PLAN]
 - safeDataThumb keeps the new bk-* classes and a hex stroke; a saved thumbnail keeps the colour, and a hostile string still fails (§7.4 Theme) [LC-RIG-THUMB]
 - every colour, bar and e-bike choice in Look is reachable with no text input, as a labelled radio or chip of at least 44 px (§7.4 Look) [LC-LOOK-TAPS]
-- a swatch tap changes the preview's frame stroke synchronously, drawn in 20 ms or less (§7.4 Look) [LC-LOOK-INSTANT]
+- a swatch tap changes the preview's frame and fork strokes synchronously, drawn in 20 ms or less. When the fork crop keeps its size, the tap leaves layout measurement to the next frame (§7.4 Look) [LC-LOOK-INSTANT]
 - after three changes Undo restores the Look of the dialog's opening, byte for byte; closing with no change writes nothing (§7.4 Look) [LC-LOOK-UNDO]
 - each Look choice returns to Not set: no colour shows the theme's outline, no bars shows the guess, an empty look is stored as null (§7.4 Look) [LC-LOOK-NOTSET]
 - saving the plan's bike's Look also updates loadcheck:bikeProfile, and a saved bike with the same id, under the format guard, in lower-case #rrggbb (§7.4 Look) [LC-LOOK-SAVES]
