@@ -11,6 +11,7 @@ import { Card } from '../card.tsx';
 import { useFollowing } from '../follow.ts';
 import { InfoHelp } from '../info-help.tsx';
 import { fillText, LANGUAGE_KEY, language, useGermanTripText } from '../language.ts';
+import type { AppLanguage, Translate } from '../language.ts';
 import { LegalLinks } from '../legal/links.tsx';
 import { screenSignal } from '../nav.ts';
 import { focusSection } from '../section-focus.ts';
@@ -40,7 +41,9 @@ function LanguageChoice() {
   );
 }
 
-function SettingsCard({ services, snap, reload }: { services: YouServices; snap: YouSnapshot; reload: () => Promise<void> }) {
+function SettingsCard({ services, snap, reload, say, lang }: {
+  services: YouServices; snap: YouSnapshot; reload: () => Promise<void>; say: Translate; lang: AppLanguage;
+}) {
   const { settings } = snap;
   const [fresh, setFresh] = useFollowing(settings.keepFresh);
   const [problem, setProblem] = useState<string | null>(null);
@@ -53,26 +56,26 @@ function SettingsCard({ services, snap, reload }: { services: YouServices; snap:
     return result.ok;
   };
   return (
-    <Card title={Y.youSettingsTitle}>
+    <Card lang={lang} title={say(Y.youSettingsTitle)}>
       <div data-you-settings>
         <LanguageChoice />
         <Choice
-          name="theme" legend={Y.youThemeLegend} value={themeChoice.value} onPick={(v) => save('theme', v)}
-          options={[['auto', Y.youThemeAuto], ['light', Y.youThemeLight], ['dark', Y.youThemeDark]]}
+          name="theme" legend={say(Y.youThemeLegend)} value={themeChoice.value} onPick={(v) => save('theme', v)}
+          options={[['auto', say(Y.youThemeAuto)], ['light', say(Y.youThemeLight)], ['dark', say(Y.youThemeDark)]]}
         />
         {keepFreshOffered(services.weatherMode) ? (
           <div class="field">
             <div class="with-info">
               <label class="choice-option">
                 <input type="checkbox" name="keep-fresh" checked={fresh} onChange={async (e) => { const on = e.currentTarget.checked; setFresh(on); if (!(await save('keepFresh', on))) setFresh(settings.keepFresh); }} />
-                <span>{W.weatherKeepFresh}</span>
+                <span>{say(W.weatherKeepFresh)}</span>
               </label>
-              <InfoHelp title={W.weatherKeepFresh}>{TR.appTripKeepFreshWhy}</InfoHelp>
+              <InfoHelp title={say(W.weatherKeepFresh)} closeLabel={say(W.appAheadClose)}>{say(TR.appTripKeepFreshWhy)}</InfoHelp>
             </div>
           </div>
         ) : null}
-        {problem ? <p class="field-problem" role="alert">{problem}</p> : null}
-        {typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent) ? <p class="muted" data-you-install>{Y.youInstallAndroid}</p> : null}
+        {problem ? <p class="field-problem" role="alert">{say(problem)}</p> : null}
+        {typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent) ? <p class="muted" data-you-install>{say(Y.youInstallAndroid)}</p> : null}
       </div>
     </Card>
   );
@@ -113,16 +116,16 @@ export function YouScreen({ services }: { services: YouServices }) {
       {snap.available ? null : <p class="notice" role="status" lang={lang}>{say(Y.youUnavailable)}</p>}
       <nav class="you-sections" lang={lang} aria-label={say(Y.youSections)}>
         {sections.map(([key, title]) => (
-          <button key={key} type="button" class="btn" lang={key === 'you-settings' ? 'en' : undefined} onClick={() => focusSection(`.card:has([data-${key}]) > h2`)}>{say(title)}</button>
+          <button key={key} type="button" class="btn" onClick={() => focusSection(`.card:has([data-${key}]) > h2`)}>{say(title)}</button>
         ))}
       </nav>
       <div>
-        <BikesCards key={themeChoice.value} />
+        <BikesCards key={themeChoice.value} say={say} lang={lang} />
         <RiderCards services={services} snap={snap} reload={reload} translate={german?.say} lang={lang} />
         <LearnCard services={services} snap={snap} reload={reload} />
       </div>
       <div>
-        <SettingsCard services={services} snap={snap} reload={reload} />
+        <SettingsCard services={services} snap={snap} reload={reload} say={say} lang={lang} />
         <DataCard services={services} reload={reload} german={german} pending={services.pendingBagDelete()} />
         <LegalLinks />
       </div>

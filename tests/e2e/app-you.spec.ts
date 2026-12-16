@@ -141,6 +141,38 @@ test('[YOU-RIDER-DE] German rider and water fields keep decimal values offline a
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
+test('[YOU-BIKES-SETTINGS-DE] German bike links and appearance settings work offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => {
+    localStorage.setItem('copilot:language:v1', 'de');
+    const bike = { id: 'bike_g', name: 'Feldfalter', look: { colour: '#2e7d32', bars: 'drop', ebike: false } };
+    localStorage.setItem('loadcheck:bikeProfile', JSON.stringify(bike));
+    localStorage.setItem('loadcheck:bikeProfiles', JSON.stringify([bike]));
+  });
+  app = await loadApp(page, { launch: true, path: '/#/you' });
+  await expect(page.getByRole('heading', { name: 'Deine Fahrräder' })).toBeVisible();
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await goOffline(page);
+  const bikes = page.locator('[data-bikes]');
+  await expect(bikes.getByText('Im aktuellen Packplan', { exact: true })).toBeVisible();
+  await expect(bikes.getByRole('link', { name: 'Fahrraddetails für Feldfalter' })).toHaveAttribute('href', /bike_g/);
+  await expect(bikes.getByRole('link', { name: 'Bearbeiten Feldfalter' })).toHaveAttribute('href', /bike_g/);
+  await expect(bikes.getByRole('link', { name: 'Fahrradpflege für Feldfalter' })).toHaveAttribute('href', /bike_g/);
+  await expect(page.getByRole('link', { name: 'Reifendruckrechner öffnen' })).toHaveAttribute('href', '#/tools/tyre');
+
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+  const settings = page.locator('[data-you-settings]');
+  const theme = test.info().project.name === 'app-phone-light' ? 'dark' : 'light';
+  const display = settings.getByRole('radio', { name: theme === 'light' ? 'Hell' : 'Dunkel' });
+  await display.check();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(display).toBeChecked();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('[YOU-EXPORT-UI] Export downloads a JSON file named by the day, with rider details and the saved bike', async ({ page }) => {
   const saved = await savedWeight(page);
   app = await loadApp(page);
