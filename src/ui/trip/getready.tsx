@@ -1,13 +1,14 @@
 // Get ready offline on Trip (spec sections 3.3, 5 and 9.4). It reports what was done, step by step, and what was not: nothing
 // here calls the trip ready, safe or complete (Decision 2). One fixed line asks the rider to test it in flight mode.
 import { useRef, useState } from 'preact/hooks';
+import { ActionNotice } from '../card.tsx';
 import { W } from '../../core/wording/en.ts';
 import { english, TR } from '../../core/wording/en-trip.ts';
 import { appTripJump, appTripPrepareHelp, TF } from '../../core/wording/en-trip-fields.ts';
 import { askForHomeScreen } from '../install.ts';
 import { InfoHelp } from '../info-help.tsx';
 import { germanTripText } from '../language.ts';
-import type { SavedStatus } from '../language.ts';
+import type { SavedStatus, Translate } from '../language.ts';
 import { focusSection } from '../section-focus.ts';
 import { railSignal } from '../wide/wide.ts';
 import { useGermanTrip } from './gpx-words.ts';
@@ -98,6 +99,27 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
       <p class="tool-line">{say(W.appTripFlightMode)}</p>
       <button type="button" class="trip-step-change trip-jump" onClick={() => focusSection('.trip-side h2')}>{say(appTripJump)}</button>
       <BeforeYouGo snap={snap} />
+    </div>
+  );
+}
+
+/** Contract 2: open the planner with this trip. */
+export function PlanBags({ handOff, say }: { handOff: NonNullable<TripServices['handOff']>; say: Translate }) {
+  const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState<string | null>(null);
+  return (
+    <div data-handoff>
+      <div class="with-info">
+        <button type="button" class="btn btn-primary" disabled={busy} onClick={async () => {
+          setBusy(true);
+          setReason(null);
+          const out = await handOff().catch(() => undefined);
+          setBusy(false);
+          if (!out?.ok) setReason(out?.reason ?? W.appHandoffFailed);
+        }}>{say(busy ? W.appLazyLoading : W.appHandoffButton)}</button>
+        <InfoHelp title={say(W.appHandoffHelp)} closeLabel={say(W.appAheadClose)}><p>{say(W.appHandoffNote)}</p></InfoHelp>
+      </div>
+      {reason ? <p class="notice" role="alert">{say(reason)}<ActionNotice text={say(reason)} error /></p> : null}
     </div>
   );
 }

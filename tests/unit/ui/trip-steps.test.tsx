@@ -150,6 +150,7 @@ describe('Trip as four steps (guided Trip design §2.2)', () => {
     // The order is a suggestion: Bags opens before Prepare this route.
     await click(buttonIn(step('bags'), W.appTripStepBags));
     expect(openSteps()).toEqual(['bags']);
+    await until(() => step('bags').textContent?.includes(W.appHandoffButton) === true, 'the packing action');
     expect(step('bags').textContent).toContain(W.appHandoffButton);
     const full = [...step('bags').querySelectorAll('a')].find((a) => a.textContent === W.appTripOpenBagPlanner)!;
     expect(full.getAttribute('href')).toBe('/tools/bags/');

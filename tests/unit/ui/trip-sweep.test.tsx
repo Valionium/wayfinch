@@ -129,6 +129,7 @@ describe('Bags shows a bag plan (sweep #5)', () => {
     expect(step('bags').textContent).not.toContain(W.appTripBagsLater);
     await click(buttonIn(step('bags'), W.appTripStepChange));
     expect(openSteps()).toEqual(['bags']);
+    await until(() => step('bags').textContent?.includes(W.appHandoffButton) === true, 'the packing action');
     expect(step('bags').textContent).toContain(W.appHandoffButton);
     // Prepared: Bags is done too, so Go is the step to do.
     const trip = (await readTrip())!;

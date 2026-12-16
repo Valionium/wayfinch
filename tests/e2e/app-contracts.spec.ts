@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { loadApp, preparedTrip, removeBuilds } from './helpers.ts';
+import { goOffline, loadApp, preparedTrip, removeBuilds } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
 
 let app: LoadedApp | undefined;
@@ -253,7 +253,7 @@ test('the kit lists distinct food durations and updates the carried volume', asy
   await expect(food.locator('.kv')).not.toHaveText(oneDayVolume);
 });
 
-test('[C-HANDOFF] Trip offers packing with the current route or opening the planner on its own', async ({ page }) => {
+test('[C-HANDOFF] Trip offers the planner on its own and passes the current route offline', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/#/trip' });
   const trip = await preparedTrip(page, 'heidelberg-strasbourg');
   await page.reload();
@@ -267,12 +267,20 @@ test('[C-HANDOFF] Trip offers packing with the current route or opening the plan
   await expect(page.locator('#handoffBar')).toBeHidden();
   await page.locator('#backToWayfinch').click();
   await expect(page).toHaveURL(`${app.origin}/#/trip`);
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise<void>((resolve) => navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true }));
+    }
+  });
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
 
   await openBags.click();
   await bags.getByRole('button', { name: 'Pack for this trip' }).click();
-  await expect(page).toHaveURL(`${app.origin}/tools/bags/`);
   await ready(page);
   await expect(page.locator('#handoffUndo')).toBeVisible({ timeout: 20_000 });
+  await expect(page).toHaveURL(`${app.origin}/tools/bags/`);
   expect(await page.evaluate('S.gpx?.name')).toBe(trip.route.name);
 });
 
