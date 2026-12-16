@@ -73,8 +73,8 @@ export async function loadGermanGpx(): Promise<void> {
           if (view.daylightHeadline) return view.daylightHeadline(tripText, number);
           if (answer.daylightDeparture) {
             const [day, time, km, sunset] = answer.daylightDeparture;
-            const start = day ? tripText('Day 1, %1: leave by %2', forecastDay(day, false), time) : tripText('Leave by %1', time);
-            return tripText('%1 · to reach km %2 before sunset (%3).', start, number(km), sunset);
+            const text = lookup(day ? 'daylight departure day one' : 'daylight departure');
+            return text && fillText(text, time, number(km), sunset, day ? forecastDay(day, false) : '');
           }
         }
         if (!answer.placeTitle) return lookup(answer.title);
