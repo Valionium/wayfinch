@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { fixtureGpx } from '../fixtures/gpx.ts';
 import { loadFixtureRoute } from '../fixtures/packs/index.ts';
-import { goOffline, loadApp, removeBuilds, serveRainyWeather, servePack } from './helpers.ts';
+import { goOffline, loadApp, preparedTrip, removeBuilds, serveRainyWeather, servePack } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
 
 let app: LoadedApp | undefined;
@@ -228,6 +228,15 @@ test('[TRIP-PREP-RESULT] German preparation explains downloads and saved results
   app = await loadApp(page);
   await servePack(page, 'heidelberg-strasbourg');
   await serveRainyWeather(page);
+  await page.route('https://archive-api.open-meteo.com/**', async (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    const points = query.get('latitude')!.split(',').length;
+    const day = Date.parse(query.get('start_date')!);
+    const count = (Date.parse(query.get('end_date')!) - day) / 86_400_000 + 1;
+    const days = Array.from({ length: count }, (_value, i) => new Date(day + i * 86_400_000).toISOString().slice(0, 10));
+    const reply = { daily: { time: days, temperature_2m_min: days.map(() => 4), temperature_2m_max: days.map(() => 12), precipitation_sum: days.map(() => 0) } };
+    await route.fulfill({ json: points === 1 ? reply : Array(points).fill(reply), headers: { 'access-control-allow-origin': '*' } });
+  });
   await page.locator('[data-add-route] input[type=file]').setInputFiles({
     name: 'heidelberg-strasbourg.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(await fixtureGpx('heidelberg-strasbourg')),
   });
@@ -244,6 +253,7 @@ test('[TRIP-PREP-RESULT] German preparation explains downloads and saved results
   const outcome = form.locator('[data-prepare-result]');
   await expect(outcome).toBeInViewport({ timeout: 60_000 });
   await expect(outcome).toContainText(/Gespeichert:.*Kartendaten und Orte/);
+  await expect(form.locator('.tool-line').filter({ hasText: /Wetter bis/ })).toHaveText(/\d+ Orte.*Wetter bis \p{L}+/u);
   await expect(outcome.getByRole('link', { name: '„Unterwegs“ öffnen' })).toHaveAttribute('href', '#/ahead');
   await outcome.getByRole('button', { name: 'Schließen' }).click();
   await expect(form.getByRole('button', { name: /Aktualisieren|Erneut versuchen/ })).toBeFocused();
@@ -252,6 +262,37 @@ test('[TRIP-PREP-RESULT] German preparation explains downloads and saved results
   const brakes = checklist.getByRole('checkbox', { name: 'Beide Bremsen testen' });
   await brakes.check();
   await expect(brakes).toBeChecked();
+  const summary = page.locator('[data-step="getready"] .trip-step-line');
+  await page.locator('[data-step="route"] .trip-step-head .trip-step-change').click();
+  await expect(summary).toHaveText(/\d+ Orte.*Wetter bis \p{L}+/u);
+});
+
+test('[TRIP-LINE] a saved tour follows the route calendar in German, including offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  const day = (date: string) => new Date(`${date}T12:00:00Z`);
+  await page.clock.setFixedTime(day('2026-12-16'));
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  await expect(page.locator('[data-trip-line]')).toHaveText('Noch keine Tour');
+  const label = page.locator('.trip-line span');
+  await preparedTrip(page, 'heidelberg-strasbourg', { nights: 2 });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(label).toHaveText('Noch kein Datum');
+  await preparedTrip(page, 'heidelberg-strasbourg', { departureDate: '2026-12-19', nights: 2 });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(label).toHaveText(/Startet .*19\..*, in 3 Tagen/);
+  await goOffline(page);
+  for (const [date, text] of [
+    ['2026-12-18', /Startet morgen, .*19\./],
+    ['2026-12-19', 'Startet heute'],
+    ['2026-12-20', 'Tag 2 von 3'],
+    ['2026-12-23', /Beendet am .*21\./],
+  ] as const) {
+    await page.clock.setFixedTime(day(date));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(label).toHaveText(text);
+    await expect(page.locator('.trip-main')).toHaveAttribute('lang', 'de');
+  }
 });
 
 test('[FLOW-INSTALL-OFFLINE] as an installed app (standalone), offline: every tab works, Back stays in the app, and links stay in it or open outside', async ({ page }) => {

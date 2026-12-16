@@ -1,12 +1,27 @@
 import { signal } from '@preact/signals';
+import type { W, shortMapDate } from '../core/wording/en.ts';
 import type { Translate } from '../core/wording/template.ts';
 
 export { fillText } from '../core/wording/template.ts';
 export type { Translate } from '../core/wording/template.ts';
 export const LANGUAGE_KEY = 'copilot:language:v1';
 export type AppLanguage = 'en' | 'de';
+export type TripCalendarWords = Pick<typeof W, 'appTripNoTrip' | 'appTripLineNoDate' | 'appTripLineStarts' | 'appTripLineDay' | 'appTripLineEnded'>;
+export type AgeWords = Pick<typeof W, 'appTripJustNow' | 'routeAgeMin' | 'routeAgeHours' | 'routeAgeDays'>;
+type SavedWords = AgeWords & Pick<typeof W, 'appTripPlaces' | 'appTripNoPlaces' | 'appTripMapDate' | 'appTripWeatherTo' | 'appTripWeatherEnded' | 'appTripNoWeather' | 'appTripFetched'>;
+
+export type TripCalendar = { words: TripCalendarWords; day: (iso: string) => string | null };
+export type SavedStatus = {
+  words: SavedWords;
+  mapDate: typeof shortMapDate;
+  forecastDay: (iso: string, near: boolean) => string;
+  number: (value: number) => string;
+};
+
 type GermanTripText = {
   say: Translate;
+  calendar: TripCalendar;
+  saved: SavedStatus;
   details: (pace: string, speed: number, stay: string, start: string, date: string | null | undefined, nights: number | null) => string;
 };
 export const germanTripText = signal<GermanTripText | null>(null);
