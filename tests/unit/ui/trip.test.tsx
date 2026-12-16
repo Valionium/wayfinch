@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { buildScreen } from '../../../src/core/screen/screen.ts';
 import { planStages } from '../../../src/core/route/stages.ts';
 import { W } from '../../../src/core/wording/en.ts';
+import { TRIP_SUMMARY_WORDS } from '../../../src/core/wording/en-trip-summary.ts';
 import { AB } from '../../../src/core/wording/en-plan.ts';
 import { appTripProgress, appTripStepPlaces, appTripStepSave, TR } from '../../../src/core/wording/en-trip.ts';
 import { keepFreshLabel, TF } from '../../../src/core/wording/en-trip-fields.ts';
@@ -215,7 +216,7 @@ describe('Add a route and the summary (spec section 3.3)', () => {
     await show();
     await pick(await fixtureGpx('loop', { heights: false }));
     await until(() => host.querySelector('[data-summary]') !== null, 'the summary');
-    expect(text()).toContain(W.appTripClimbingUnknown);
+    expect(text()).toContain(TRIP_SUMMARY_WORDS.appTripClimbingUnknown);
     expect(text()).toContain(TR.appTripHeightsPending);
     expect(text()).not.toContain(TF.appTripHeightsCredit);
     // What Prepare this route's heights step does: the same line with heights in it.

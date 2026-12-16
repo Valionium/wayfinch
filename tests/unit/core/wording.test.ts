@@ -2,9 +2,10 @@ import { describe, expect, test } from 'vitest';
 import { W as APP } from '../../../src/core/wording/en.ts';
 import { overDrinkCaution } from '../../../src/core/wording/en-you.ts';
 import { WB } from '../../../src/core/wording/en-bike.ts';
+import { TRIP_SUMMARY_WORDS } from '../../../src/core/wording/en-trip-summary.ts';
 
 // The bike's words live in en-bike.ts (so the bag planner's bike.js carries only them); every check here covers them as part of W.
-const W = { ...APP, ...WB };
+const W = { ...APP, ...WB, ...TRIP_SUMMARY_WORDS };
 import { bannedHits } from '../../fixtures/banned.ts';
 
 // Every key starts with the area it belongs to. Weather and stop strings get the stricter list of banned words.

@@ -22,18 +22,18 @@ import { WB } from '../../core/wording/en-bike.ts';
 import { PART_SHORT } from '../../core/wording/en-part-names.ts';
 import { partsWordsFrom, PG, TAG_WORDS } from '../../core/wording/en-parts.ts';
 import type { PartsWordsFile } from '../../core/wording/en-parts.ts';
+import wordsUrl from '../../core/wording/en-parts.json?url';
 import { loadPictures, Picture, pictureLoaded } from './picture.tsx';
 import './bike-view.css';
 
 // The parts' and close-ups' words: a data file of its own, fetched once (precached by the offline worker like every build file).
-const WORDS_URL = Object.values(import.meta.glob('../../core/wording/en-parts.json', { query: '?url', import: 'default', eager: true }))[0]!;
 let words: PartsWordsFile | null = null;
 
 /** Loads the guide's words; false where they could not be read (offline before they were cached), and the step's text stays as it is. */
 export async function loadWords(): Promise<boolean> {
   if (words) return true;
   try {
-    const res = await fetch(WORDS_URL);
+    const res = await fetch(wordsUrl);
     words = res.ok ? partsWordsFrom(JSON.parse(await res.text()), PART_PLACES) : null;
   } catch { words = null; }
   return words !== null;

@@ -6,6 +6,7 @@ import { planStages, shownAscentM } from '../../core/route/stages.ts';
 import type { Pace } from '../../core/route/stages.ts';
 import type { Route, Trip } from '../../core/types.ts';
 import { shortIsoDay, shortMapDate, showKm, W } from '../../core/wording/en.ts';
+import type { TRIP_SUMMARY_WORDS } from '../../core/wording/en-trip-summary.ts';
 import type { AgeWords, TripCalendar } from '../language.ts';
 
 /** 1214 as "1,214". */
@@ -83,9 +84,9 @@ const hoursText = (h: number): string => (Math.round(h * 10) / 10).toFixed(1);
  * The summary of §3.3. The days are the stored ones, which are what Ahead, the forecast grid and the leave-by time read: Trip
  * works out no days of its own. Changing pace, speed or nights makes the engine plan them again and stores them.
  */
-type SummaryWords = Pick<typeof W, 'appTripClimbingUnknown' | 'appTripClimbing' | 'appTripDayDetail' | 'appTripDayLeaveBy' | 'appTripDayRow' | 'appTripByDistance' | 'appTripDistance'>;
-export function summaryOf(trip: Trip, o: { day1LeaveBy: string | null; words?: SummaryWords; km?: typeof showKm }): Summary {
-  const { words = W, km = showKm } = o;
+type SummaryWords = typeof TRIP_SUMMARY_WORDS;
+export function summaryOf(trip: Trip, o: { day1LeaveBy: string | null; words: SummaryWords; km?: typeof showKm }): Summary {
+  const { words, km = showKm } = o;
   const { route } = trip;
   const plan = route.stages;
   const unknown = route.ascentM === null;
