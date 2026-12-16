@@ -8,7 +8,9 @@ import { StatusBadge } from '../status.tsx';
 import type { LocalizedWords } from '../language.ts';
 import type { AheadActions, AheadTrip } from './actions.ts';
 import { Basis, Detail, Item } from './answer-parts.tsx';
-import { WaterQuestion } from './water-question.tsx';
+import { lazy } from '../lazy.tsx';
+
+const WaterQuestion = lazy(() => import('./water-question.tsx').then((module) => module.WaterQuestion));
 
 export const RIDE_DETAILS: readonly CardName[] = ['water', 'food', 'daylight', 'climbing', 'sleep'];
 const TOPIC: Record<CardName, string> = {
@@ -36,8 +38,8 @@ function ItemControl({ name, label, v, actions, onShelter, copy: { say, lang } }
   return null;
 }
 
-export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, copy }: CardContext & {
-  name: CardName; open: boolean; onToggle: () => void; later: boolean;
+export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, copy, waterReady }: CardContext & {
+  name: CardName; open: boolean; onToggle: () => void; later: boolean; waterReady: boolean;
 }) {
   const { say, lang } = copy;
   if (later) return <LaterCard name={name} copy={copy} />;
@@ -67,7 +69,7 @@ export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, 
         <p><button type="button" class="btn" lang={lang} onClick={() => void actions.planTomorrow(v.screen.ride.date)}>{say(W.daylightPlanTomorrow)}</button></p>
       ) : null}
       {/* Unconfirmed, the closed card asks in full; confirmed, a refill is still one tap (M7 of the group 6 review). */}
-      {name === 'water' && !open ? <WaterQuestion stillAboutL={v.stillAboutL} actions={actions} quick={!asksWater} /> : null}
+      {name === 'water' && waterReady && !open ? <WaterQuestion stillAboutL={v.stillAboutL} actions={actions} quick={!asksWater} copy={copy} /> : null}
       <div id={body} hidden={!open}>
         {open ? (
           <>
@@ -83,7 +85,7 @@ export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, 
                 />
               </div>
             ) : null}
-            {name === 'water' ? <WaterQuestion stillAboutL={v.stillAboutL} actions={actions} /> : null}
+            {name === 'water' && waterReady ? <WaterQuestion stillAboutL={v.stillAboutL} actions={actions} copy={copy} /> : null}
             {name === 'weather' ? (
               <div class="ah-weather-update">
                 <button type="button" class="btn" lang={lang} onClick={() => void actions.updateWeather()} aria-busy={v.weatherBusy ? 'true' : undefined}>{say(W.appAheadUpdateWeather)}</button>

@@ -296,8 +296,9 @@ describe('cards', () => {
     expect(v.stillAboutL).not.toBeNull();
     const { actions, calls } = fakeActions();
     await show(v, actions);
+    await click(host.querySelector('.ah-cards > summary'));
     const card = host.querySelector('[data-card="water"]')!;
-    expect(card.textContent).toContain('How much water do you have?');
+    await vi.waitFor(() => expect(card.textContent).toContain('How much water do you have?'));
     expect([...card.querySelectorAll('.ah-water .row:first-child button, fieldset .row:first-of-type button')].map((b) => b.textContent))
       .toEqual(['0 L', '0.25 L', '0.5 L', '0.75 L', '1 L', '1.5 L', '2 L', '3 L']);
     expect(card.textContent).toContain(W.waterStillAbout(String(v.stillAboutL)));
@@ -536,6 +537,8 @@ describe('cards', () => {
     const card = host.querySelector('[data-card="water"]')!;
     expect(card.querySelector('.ah-toggle')!.getAttribute('aria-expanded')).toBe('false');
     expect(card.textContent).not.toContain('Yes, about');
+    await click(host.querySelector('.ah-cards > summary'));
+    await vi.waitFor(() => expect(card.querySelector('[data-water-question]')).not.toBeNull());
     await click(buttonNamed('2 L', card));
     expect(calls.filter((c) => c[0] === 'confirmWater')).toEqual([['confirmWater', 2]]);
     // opened, the card holds the whole question once, with another amount

@@ -3,12 +3,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page, Request } from '@playwright/test';
-import { atPosition, goOffline, loadApp, preparedTrip, removeBuilds, servePack } from './helpers.ts';
+import { atPosition, goOffline, loadApp, preparedTrip, removeBuilds, servePack, withStore } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
+import type { StoreInPage } from './fixtures/store-page.ts';
 import { sunOf } from '../gen/clocks.ts';
 import { encodeCase } from '../sim/harness.ts';
 import { ownersDay, rainyStop, SAT } from '../unit/ui/ahead-fixture.ts';
 import { stamps } from '../unit/core/engines/weather-helpers.ts';
+
+declare const __store: StoreInPage;
 
 let app: LoadedApp | undefined;
 test.afterEach(async () => { await app?.close(); app = undefined; });
@@ -851,4 +854,39 @@ test('[AH-SHARE-LANGUAGE] German controls preserve edits and restore focus offli
   await dialog.getByRole('button', { name: 'Schließen' }).click();
   await expect(open).toBeFocused();
   expect(log.filter((request) => !request.includes(app!.origin) || request.startsWith('POST'))).toEqual([]);
+});
+
+test('[AH-WATER-LANGUAGE] first offline German water entry saves a decimal comma and keeps the amount after reload', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => { localStorage.setItem('copilot:language:v1', 'de'); });
+  app = await loadApp(page, { launch: true });
+  await preparedTrip(page, 'heidelberg-strasbourg', { departureDate: today(), places: true });
+  await atPosition(page, 40);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const water = page.locator('[data-card="water"]');
+  await expect(water.locator('[data-water-question]')).toHaveCount(0);
+  await page.getByText('Fahrtdetails', { exact: true }).click();
+  await expect(water.getByRole('button', { name: '0,25 l', exact: true })).toBeVisible();
+  await water.getByRole('heading', { level: 2 }).getByRole('button').click();
+  const amount = water.getByRole('textbox', { name: 'Andere Menge (Liter)' });
+  const save = water.getByRole('button', { name: 'Speichern', exact: true });
+  await amount.fill('-1');
+  await save.click();
+  await expect(water.getByRole('alert')).toHaveText('Gib eine Wassermenge zwischen 0 und 20 Litern ein.');
+  await amount.fill('0,65');
+  await save.click();
+  await expect(water.getByRole('alert')).toHaveCount(0);
+  await withStore(page);
+  const waterLeft = () => page.evaluate(async () => (await __store.readInputs(new Date()))?.waterLeft?.litres);
+  await expect.poll(waterLeft).toBe(0.65);
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByText('Fahrtdetails', { exact: true }).click();
+  await expect(water.getByRole('button', { name: '0,25 l', exact: true })).toBeVisible();
+  await withStore(page);
+  await expect.poll(waterLeft).toBe(0.65);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
