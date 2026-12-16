@@ -10,7 +10,7 @@ import { onChanged } from '../../store/changed.ts';
 import { Card } from '../card.tsx';
 import { useFollowing } from '../follow.ts';
 import { InfoHelp } from '../info-help.tsx';
-import { LANGUAGE_KEY, language } from '../language.ts';
+import { LANGUAGE_KEY, language, useGermanTripText } from '../language.ts';
 import { LegalLinks } from '../legal/links.tsx';
 import { screenSignal } from '../nav.ts';
 import { focusSection } from '../section-focus.ts';
@@ -83,6 +83,7 @@ const sections = [
 ] as const;
 
 export function YouScreen({ services }: { services: YouServices }) {
+  const german = useGermanTripText();
   const [snap, setSnap] = useState<YouSnapshot | null>(null);
   const reload = useCallback(async (): Promise<void> => { setSnap(await services.load()); }, [services]);
   useEffect(() => {
@@ -110,7 +111,7 @@ export function YouScreen({ services }: { services: YouServices }) {
       {snap.available ? null : <p class="notice" role="status">{Y.youUnavailable}</p>}
       <nav class="you-sections" aria-label={Y.youSections}>
         {sections.map(([key, title]) => (
-          <button key={key} type="button" class="btn" onClick={() => focusSection(`.card:has([data-${key}]) > h2`)}>{title}</button>
+          <button key={key} type="button" class="btn" lang={key === 'export-import' && german ? 'de' : undefined} onClick={() => focusSection(`.card:has([data-${key}]) > h2`)}>{key === 'export-import' && german ? german.say(title) : title}</button>
         ))}
       </nav>
       <div>
@@ -120,7 +121,7 @@ export function YouScreen({ services }: { services: YouServices }) {
       </div>
       <div>
         <SettingsCard services={services} snap={snap} reload={reload} />
-        <DataCard services={services} reload={reload} />
+        <DataCard services={services} reload={reload} german={german} pending={services.pendingBagDelete()} />
         <LegalLinks />
       </div>
     </div>

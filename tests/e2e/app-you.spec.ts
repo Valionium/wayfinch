@@ -121,6 +121,55 @@ test('[YOU-EXPORT-UI] Export downloads a JSON file named by the day, with rider 
   expect(body).toMatchObject({ bagPlanner: { bikeProfiles: [{ id: bike.id, name: bike.name }] } });
 });
 
+test('[YOU-EXPORT-UI] [YOU-DELETE-UI] German backup preview, import and deletion work from Du offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  const saved = await savedWeight(page);
+  app = await loadApp(page, { launch: true, path: '/#/you' });
+  await page.getByLabel('Language for trip planning').selectOption('de');
+  await page.getByLabel('Your weight (kg)').fill('82');
+  await page.getByLabel('Your weight (kg)').blur();
+  await saved();
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  await page.getByRole('button', { name: 'Daten', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Deine Daten', exact: true })).toBeFocused();
+  await page.getByRole('button', { name: 'Was wird exportiert?' }).click();
+  const help = page.getByRole('dialog', { name: 'Was wird exportiert?' });
+  await expect(help).toContainText('gespeicherte Gepäckkonfigurationen und den aktuellen Packplan');
+  await help.getByRole('button', { name: 'Schließen' }).click();
+  const downloaded = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Daten exportieren', exact: true }).click();
+  const backup = await downloaded;
+  await expect(page.locator('[data-exported]')).toContainText('Datei gespeichert als');
+  const picker = page.getByLabel('Gespeicherte Wayfinch-Datei auswählen');
+  await picker.setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{') });
+  const preview = page.locator('[data-import-preview]');
+  await expect(preview.getByRole('alert')).toContainText('Die Datei konnte nicht als JSON gelesen werden.');
+  await picker.setInputFiles((await backup.path())!);
+  await expect(preview).toContainText('Diese Datei enthält:');
+  await expect(preview).toContainText('persönliche Angaben');
+  await preview.getByRole('button', { name: 'Datei importieren', exact: true }).click();
+  await expect(page.locator('[data-imported]')).toHaveText('Daten importiert.');
+
+  const remove = page.getByRole('button', { name: 'Wayfinch-Daten von diesem Handy löschen' });
+  await remove.click();
+  const confirmation = page.getByRole('alertdialog', { name: 'Daten von diesem Handy löschen?' });
+  await expect(confirmation.locator('#del-ask')).toBeFocused();
+  await confirmation.getByRole('checkbox', { name: 'Auch Daten des Gepäckplaners löschen' }).check();
+  await expect(confirmation).toContainText('gespeicherte Gepäckkonfigurationen und Fahrräder');
+  await confirmation.getByRole('button', { name: 'Daten behalten' }).click();
+  await expect(remove).toBeFocused();
+  await remove.click();
+  await expect(confirmation.getByRole('checkbox')).not.toBeChecked();
+  await confirmation.getByRole('button', { name: 'Jetzt löschen' }).click();
+  const deleted = page.locator('[data-delete] [role=status]');
+  await expect(deleted).toHaveAttribute('lang', 'de');
+  await expect(deleted).toHaveText('Daten auf diesem Handy gelöscht.');
+  await expect(page).toHaveURL(/#\/you$/);
+});
+
 test('[PRIV-LEGAL-REACH] the imprint, the privacy notice and the licences are two taps from every tab: the tab, You, the link', async ({ page }) => {
   app = await loadApp(page);
   for (const from of ['En route', 'Trip', 'Tools', 'You']) {
