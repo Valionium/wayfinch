@@ -18,7 +18,7 @@ import { TC } from '../../../../src/core/wording/en-tyre-calc.ts';
 const NOW = new Date('2026-11-03T10:00:00Z');
 const host = document.createElement('div');
 document.body.append(host);
-afterEach(() => { render(null, host); });
+afterEach(unmount);
 
 /** One in-memory browser storage that remembers every write, shared by Load Check's records (read) and the tool's own key (read and write). */
 function memory(initial: Record<string, string> = {}) {
@@ -55,6 +55,7 @@ function services(mem: ReturnType<typeof memory>, riderKg: number | null = null)
   return { host: () => readHost(mem.kv, () => riderKg), storage: mem.kv, now: () => NOW };
 }
 const mount = async (s: TyreServices) => { await act(() => { render(<TyreScreen services={s} />, host); }); };
+async function unmount(): Promise<void> { await act(async () => { render(null, host); }); }
 const labelled = (text: string): HTMLInputElement => {
   const label = [...host.querySelectorAll('label')].find((l) => l.textContent?.includes(text));
   if (!label) throw new Error(`no label ${text}`);
@@ -191,7 +192,7 @@ describe('the tyre screen', () => {
     const mem = memory(LOADCHECK);
     await mount(services(mem));
     await type(labelled(TS.tyreLimitMaxLabel), '3.2');
-    render(null, host);
+    await unmount();
     await act(() => { render(<ToolsScreen services={services(mem)} />, host); });
     const text = host.textContent ?? '';
     const read = readStore(mem.kv);
@@ -201,7 +202,7 @@ describe('the tyre screen', () => {
     expect(text).toContain('3 bags · 10.2 kg');
     expect(host.querySelector('a[href="/tools/bags/"]')).not.toBeNull();
     // With nothing yet: plain words, not a blank.
-    render(null, host);
+    await unmount();
     await act(() => { render(<ToolsScreen services={services(memory())} />, host); });
     expect(host.textContent).toContain(W.tyreCardNone);
     expect(host.textContent).toContain(W.tyreBagCardNone);
@@ -220,7 +221,7 @@ describe('the tyre screen', () => {
     // A hookless rim from the bike says what it needs.
     expect(text).toContain(TC.tyreWarnHooklessTss);
     // The split is shown also with nothing set but the maximum.
-    render(null, host);
+    await unmount();
     await mount(services(memory()));
     await hooked();
     await type(labelled(TS.tyreLimitMaxLabel), '5');
@@ -338,7 +339,7 @@ describe('review findings, on the screen', () => {
     const mem = memory(LOADCHECK);
     await mount(services(mem));
     await type(labelled(TS.tyreLimitMaxLabel), '8');
-    render(null, host);
+    await unmount();
     await mount(services(mem));
     await type(labelled(TS.tyreLimitMaxLabel), '4');
     await type(labelled(TS.tyreLimitMinLabel), '2');
@@ -346,16 +347,16 @@ describe('review findings, on the screen', () => {
     const shownFront = Number((figures()[0] ?? '').replace(' bar', ''));
     expect(shownFront).toBeGreaterThan(0);
     expect(read.ok && read.store.entries[bike.id]?.last?.frontBar).toBe(shownFront);
-    render(null, host);
+    await unmount();
     await act(() => { render(<ToolsScreen services={services(mem)} />, host); });
     expect(host.textContent).toMatch(/front \d(\.\d+)? · rear \d(\.\d+)? bar/);
     expect(host.textContent).toContain('Trail Bike');
-    render(null, host);
+    await unmount();
     await mount(services(mem));
     await type(labelled(TS.tyreLimitMaxLabel), '');
     const gone = readStore(mem.kv);
     expect(gone.ok && gone.store.entries[bike.id]?.last).toBeNull();
-    render(null, host);
+    await unmount();
     await act(() => { render(<ToolsScreen services={services(mem)} />, host); });
     expect(host.textContent).toContain(W.tyreCardNone);
   });
@@ -417,7 +418,7 @@ describe('review findings, on the screen', () => {
     expect(host.querySelector('.tyre-assumed')?.textContent).toContain('standard casing');
     await click(host.querySelector('input[name="tyre-casing"][value="standard"]')!);
     expect(host.querySelector('.tyre-assumed')?.textContent ?? '').not.toContain('standard casing');
-    render(null, host);
+    await unmount();
     await mount(services(memory(TWO)));
     const legends = [...host.querySelectorAll('legend')].map((l) => l.textContent ?? '');
     expect(legends.some((t) => t.includes(TS.tyreSetupLabel) && t.includes(W.tyreFromBike))).toBe(true);
@@ -511,7 +512,7 @@ describe('re-check findings, on the screen', () => {
   // should be highlighted. Or both." Both: one card at the top, marked, and every optional field after the result.
   test('[TY-UI-NEEDED-FIRST] the maximum, the tyre widths and the rim type come first, together in one marked card; everything optional follows the result', async () => {
     for (const mem of [memory(), memory(LOADCHECK)]) {
-      render(null, host);
+      await unmount();
       await mount(services(mem));
       const screen = host.querySelector('.tyre')!;
       const cards = [...screen.querySelectorAll(':scope > section.card')];
@@ -590,10 +591,10 @@ describe('the bike box (device check, 6 November 2026)', () => {
     const two = JSON.stringify([bike, bikeB]);
     await mount(services(memory({ ...LOADCHECK, 'loadcheck:bikeProfiles': two })));
     expect(sel().value).toBe(bike.id);
-    render(null, host);
+    await unmount();
     await mount(services(memory({ ...base, 'loadcheck:bikeProfiles': two, 'loadcheck:bikeProfile': 'null', 'loadcheck:saved-at:v1': ledger({ [bike.id]: '2026-10-01T10:00:00Z', bike_b: '2026-11-02T10:00:00Z' }) })));
     expect(sel().value).toBe('bike_b');
-    render(null, host);
+    await unmount();
     await mount(services(memory({ ...base, 'loadcheck:bikeProfiles': two, 'loadcheck:bikeProfile': JSON.stringify(bikeB) })));
     expect(sel().value).toBe('bike_b');
     await pick('default');
@@ -664,7 +665,7 @@ describe('the bike box (device check, 6 November 2026)', () => {
     await changed(mem, { 'loadcheck:bikeProfiles': JSON.stringify([bikeC]) });
     expect(sel().value).toBe('default');
     expect(optionTexts()).toEqual(['my bike', T.tyreBikeWithout]);
-    render(null, host);
+    await unmount();
     const mem2 = memory({ ...base, 'loadcheck:bikeProfiles': '[]', 'loadcheck:bikeProfile': 'null' });
     await mount(services(mem2));
     await pick('default');
