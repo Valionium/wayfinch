@@ -12913,7 +12913,7 @@ function packingChecklistExtras(model,print=false){
 }
 function renderPrintableChecklist(model=getChecklistModel()){
   const root=$('printChecklist');if(!root)return false;
-  root.innerHTML=`<h1>${htmlEsc(sayBag('Bag planner · Packing checklist'))}</h1><p class="print-trip">${htmlEsc(model.tripLabel)}</p><p class="print-details">${htmlEsc([...model.tripDetails,model.modeLabel].join(' · '))}</p>
+  root.innerHTML=`<h1>Bag planner · Packing checklist</h1><p class="print-trip">${htmlEsc(model.tripLabel)}</p><p class="print-details">${htmlEsc([...model.tripDetails,model.modeLabel].join(' · '))}</p>
     ${bikeChecklistSummaryHtml(model.bikeProfile,true)}
     <p class="print-progress">${htmlEsc(sayBag('%1 of %2 selected items packed · %3 remaining',model.totals.packed,model.totals.items,model.totals.remaining))} · ${packingChecklistNumber(model.totals.L)} L selected kit volume · ${packingChecklistNumber(model.totals.kg,3)} kg of kit. Water is listed separately. One box covers the complete named quantity.</p>
     ${model.warnings.map(message=>`<p class="print-warning">${htmlEsc(message)}</p>`).join('')}
@@ -12921,6 +12921,7 @@ function renderPrintableChecklist(model=getChecklistModel()){
       `<li class="print-item"><span class="print-tick" aria-hidden="true">${row.packed?'✓':''}</span><span class="print-item-text"><span class="print-item-name">${htmlEsc(row.name)}</span><span class="print-item-meta">${htmlEsc(packingChecklistRowMeta(row))}</span>${row.note?`<span class="print-item-note">${htmlEsc(row.note)}</span>`:''}${row.bikeReference?`<span class="print-item-note">Bike reference: ${htmlEsc(row.bikeReference)}</span>`:''}</span></li>`).join('')}</ul></section>`).join('')}
     ${model.items.length?'':'<p>No kit items are selected in this plan.</p>'}${packingChecklistExtras(model,true)}
     <p class="print-footer">Printed from your current plan in the Bag planner. A tick means the full quantity has been packed; it does not confirm bag fit, weather suitability or refill availability.</p>`;
+  if(window.WayfinchBagText) root.querySelector('h1').textContent=sayBag('Bag planner · Packing checklist');
   return true;
 }
 function renderPackingSaveStatus(){
