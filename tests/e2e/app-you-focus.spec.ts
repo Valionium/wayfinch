@@ -52,7 +52,7 @@ test('[YOU-RIDER] the two ride inputs fit the first view, route language is touc
   await expect(page.getByLabel('Sprache für Tourplanung')).toHaveValue('de');
   await page.setViewportSize({ width: 320, height: 640 });
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
-  await expect(page.getByLabel('Your weight (kg)')).toBeVisible();
+  await expect(page.getByLabel('Dein Gewicht (kg)')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
