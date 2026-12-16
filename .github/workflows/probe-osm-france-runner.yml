@@ -1,0 +1,28 @@
+name: Probe the OSM France source
+
+on:
+  push:
+    branches: [probe/osm-france-runner]
+
+permissions: {}
+
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read the public checksum and first 256 KiB
+        shell: bash
+        run: |
+          set -euo pipefail
+          source=https://download.openstreetmap.fr/extracts/europe/france
+          checksum=$(curl --fail --silent --show-error --location --connect-timeout 15 --max-time 60 "$source.osm.pbf.md5" | awk 'NR == 1 {print $1}')
+          [[ "$checksum" =~ ^[0-9a-f]{32}$ ]]
+          curl --fail --silent --show-error --location --head --connect-timeout 15 --max-time 60 --output /dev/null \
+            --write-out 'HEAD: %{http_code} %{url_effective}\n' "$source-latest.osm.pbf"
+          range="$RUNNER_TEMP/osm-france-header.pbf"
+          status=$(curl --fail --silent --show-error --location --range 0-262143 --max-filesize 262144 --connect-timeout 15 --max-time 60 \
+            --output "$range" --write-out '%{http_code}' "$source-latest.osm.pbf")
+          [[ "$status" == 206 && $(wc -c < "$range") -eq 262144 ]]
+          printf 'Publisher MD5: %s\nRange response: HTTP %s, %s bytes\n' "$checksum" "$status" "$(wc -c < "$range")"
+
