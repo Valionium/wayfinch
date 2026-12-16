@@ -179,7 +179,7 @@ test('[TRIP-GPX] a real GPX file becomes the route: figures, profile and days sh
   const help = page.getByRole('button', { name: 'How do I get a GPX file?' });
   const guide = page.locator('dialog[aria-label="How do I get a GPX file?"]');
   await expect(page.locator('[data-choose-hint]')).toBeHidden();
-  await expect(page.locator('.trip-route-or')).toHaveText('or');
+  await expect(page.locator('.trip-route-or')).toHaveText('or sketch a route between towns');
   const plan = page.getByRole('button', { name: 'Plan from A to B', exact: true });
   const saved = page.getByRole('button', { name: 'Saved routes', exact: true });
   await expect(saved).toBeVisible();
