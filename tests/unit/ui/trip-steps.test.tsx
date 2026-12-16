@@ -75,6 +75,8 @@ function preparing(seen: string[] = []): Partial<TripServices> {
       const db = await openDb();
       for (let i = 0; i < 12; i++) await db.put('places', { id: `node/${i}`, kind: 'water' });
       await db.put('forecast', { fetchedAt: NOW, runs: [], grid: [{ km: 0, lat: 49, lon: 8, hours: [{ at: new Date('2026-10-16T12:00:00Z') }] }], has15: false }, 'current');
+      // Production preparation settles the saved matches before its result is shown.
+      if (await db.count('matches')) await (await import('../../../src/data/day-stops.ts')).settleStops(NOW, undefined, { announce: false });
       await savePrepared(trip.route.id, { at: NOW, steps: allOk(), build: { id: 'b', builtAt: '2026-10-28', countries: {} }, forecastFetchedAt: null, baselineYears: null });
       return allOk();
     },
