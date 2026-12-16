@@ -29,6 +29,21 @@ export function curlArgs(userAgent: string, limits: CurlLimits = CURL_LIMITS): s
   ];
 }
 
+/** Resolve one origin for both the extract and its checksum. GWDG is the mirror used by Geofabrik for Germany. */
+export async function resolveExtract(geofabrik: string, lookup: (url: string) => Promise<string>): Promise<string> {
+  const primary = `https://download.geofabrik.de/${geofabrik}-latest.osm.pbf`;
+  let resolved: string;
+  try {
+    resolved = await lookup(primary);
+  } catch (error) {
+    if (geofabrik !== 'europe/germany') throw error;
+    console.warn('Geofabrik Germany did not answer. Trying the GWDG mirror.');
+    resolved = await lookup('https://ftp.gwdg.de/pub/misc/openstreetmap/download.geofabrik.de/germany-latest.osm.pbf');
+  }
+  if (!/^https:\/\/\S+\.osm\.pbf$/.test(resolved)) throw new Error(`unexpected download address ${resolved}`);
+  return resolved;
+}
+
 /** The small address lookup and the checksum file: same rules, but a short time limit. */
 export const SMALL_LIMITS: CurlLimits = { ...CURL_LIMITS, attemptSeconds: 120 };
 
