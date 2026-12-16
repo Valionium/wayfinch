@@ -342,3 +342,39 @@ test('[BL-NO-FLASH] a tap on the drawing flashes no box: no tap highlight on the
   });
   expect(ring).toEqual({ visible: true, button: 'solid', canvas: 'none', stop: -1 });
 });
+
+test('[BL-LANGUAGE] German Tools opens the drawing, part search and build steps on a narrow phone offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => { localStorage.setItem('copilot:language:v1', 'de'); });
+  app = await loadApp(page, { launch: true });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.getByRole('link', { name: 'Werkzeuge' }).click();
+  await page.getByRole('link', { name: 'Fahrradteile erklärt öffnen' }).click();
+  await expect(page.getByRole('heading', { name: 'Fahrradteile erklärt', level: 2 })).toBeFocused();
+  await expect(page.locator('.bl')).toHaveAttribute('lang', 'de');
+  await expect(page.getByLabel('Fahrrad auswählen')).toHaveValue('gravel');
+  await page.locator('.bl-bike .bk-saddle').first().click({ force: true });
+  await expect(page.locator('.bl-name')).toHaveText('Sattel');
+  await expect(page.locator('.bl-does')).toContainText('Hier sitzt du.');
+  await expect(page.locator('.bl-label-hot')).toContainText('SATTEL');
+  await page.getByRole('button', { name: 'Teiledetails schließen' }).click();
+  await expect(page.getByRole('button', { name: 'Beschriftungen' })).toBeFocused();
+
+  await page.getByRole('searchbox', { name: 'Teil suchen' }).fill('Kette');
+  await part(page, 'chain').click();
+  await expect(page.locator('.bl-does')).toContainText('überträgt die Kette die Kraft');
+  const gears = page.locator('.bl-links').getByRole('button', { name: 'Kassette', exact: true });
+  await gears.click();
+  await expect(page.getByRole('heading', { name: 'Kassette' })).toBeFocused();
+  await expect(page.locator('.bl-label-hot')).toHaveAttribute('data-part', 'cassette');
+  await page.getByRole('button', { name: 'Aufbau', exact: true }).click();
+  await expect(page.locator('.bl-step')).toHaveText('Schritt 1 von 7: Rahmen');
+  await expect(page.locator('.bl-bike .bk-tyre')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await expect(page.locator('.bl-step')).toHaveText('Schritt 2 von 7: Gabel und Steuersatz');
+  await expect(page.locator('.bl-line')).toContainText('dreht sich im Steuerrohr');
+  await expect(page.locator('.bl-bike .bk-fork').first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

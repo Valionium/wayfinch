@@ -15,7 +15,7 @@ export const stepCount = (topic: WorkTopic): number => WORK_STEPS[topic].length;
 
 export function TopicPick({ topic, onTopic }: { topic: WorkTopic; onTopic: (t: WorkTopic) => void }) {
   return (
-    <label class="bl-kind bw-topic">
+    <label class="bl-kind bw-topic" lang="en">
       <span>{LW.topic}</span>
       <select value={topic} onChange={(e) => onTopic((e.currentTarget as HTMLSelectElement).value as WorkTopic)}>
         {TOPICS.map((t) => <option key={t} value={t}>{TOPIC_NAMES[t]}</option>)}
@@ -35,7 +35,7 @@ export function WorksSteps({ bike, topic, at, picked, onPick, onTurn, backRef, n
   const miss = missingOf(bike, topic, at);
   const parts = stepMarked(bike, topic, at);
   return (
-    <section class="bl-build bw-works" aria-labelledby="bw-step">
+    <section class="bl-build bw-works" aria-labelledby="bw-step" lang="en">
       <progress max={stepCount(topic)} value={at + 1} aria-hidden="true" />
       <h3 id="bw-step" class="bl-step bw-step">
         {LN.stepNumber(at + 1, stepCount(topic))}<span class="visually-hidden">: {TOPIC_NAMES[topic]}</span>

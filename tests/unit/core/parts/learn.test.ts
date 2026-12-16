@@ -9,8 +9,9 @@ import { TEMPLATES } from '../../../../src/core/bike/templates.ts';
 import { GUIDE } from '../../../../src/core/parts/guide.ts';
 import { EDGES, extrasMarkup, GROUPS, groupOf, hasPart, KINDS, kindBike, LEARN_PARTS, learnSpot, linksOf, NEW_PARTS, ownBike, partsOf, pickAt, spotDistance, stepOf, STEPS, tagOf } from '../../../../src/core/parts/learn.ts';
 import type { LearnBike, LearnId } from '../../../../src/core/parts/learn.ts';
-import { GROUP_NAMES, KIND_NAMES, LN, nameOf, tagWords } from '../../../../src/core/wording/en-learn.ts';
+import { GROUP_NAMES, KIND_NAMES, LN, nameOf, STEP_LINES, STEP_NAMES, tagWords } from '../../../../src/core/wording/en-learn.ts';
 import LN_DOES from '../../../../src/core/wording/en-learn-parts.json';
+import DE_LEARN from '../../../../src/core/wording/de-learn.json';
 import { LL } from '../../../../src/core/wording/en-learn-link.ts';
 import { PART_SHORT } from '../../../../src/core/wording/en-part-names.ts';
 import { bannedHits } from '../../../fixtures/banned.ts';
@@ -276,5 +277,22 @@ test('[BL-PICK] a tap on a part picks a part drawn right there; a tap on empty g
     expect(pickAt(drawn, spots, corner, 6)).toBeNull();
     const tube = learnSpot(bike, anchors, 'down-tube')!.at;
     expect(pickAt(drawn, spots, tube, 6)).toBe('down-tube');
+  }
+});
+
+test('[BL-LANGUAGE] the German lesson covers each part, label and build step', () => {
+  expect(Object.keys(DE_LEARN.parts).sort()).toEqual([...ALL].sort());
+  expect(Object.values(DE_LEARN.parts).every((part) => part.trim().length > 0)).toBe(true);
+  const keys = new Set([
+    ...ALL.map(nameOf), ...ALL.flatMap((id) => { const tag = tagOf(id); return tag ? [tagWords(tag)] : []; }),
+    ...Object.values(GROUP_NAMES), ...Object.values(KIND_NAMES), ...Object.values(STEP_NAMES), ...Object.values(STEP_LINES),
+    ...Object.values(LN).filter((value): value is string => typeof value === 'string'),
+    LN.showsBrakes('unset'), LN.showsBrakes('other'), '1 part', '%1 parts', 'A typical %1 bike',
+    'Step %1 of %2: %3', 'Only on bikes with %1.', 'Marked: %1.', 'Zoomed in.', 'Close',
+  ]);
+  const words: Readonly<Record<string, string>> = DE_LEARN.words;
+  for (const key of keys) {
+    expect(words[key]?.trim(), key).toBeTruthy();
+    expect(words[key]?.match(/%[1-9]/g), key).toEqual(key.match(/%[1-9]/g));
   }
 });
