@@ -12,7 +12,7 @@
 // final until the owner's read (O4).
 import type { Fluid } from '../care/fit.ts';
 import type { RimKind } from '../care/pictures.ts';
-import type { CareDetails, CareKey, CareTask, CareTaskOverview, CareValue, CarryItem, Part, RoadCard, Section } from '../care/types.ts';
+import type { CareDetails, CareKey, CareTask, CareTaskOverview, CareValue, CarryItem, Part, RoadCard, RoadCardOverview, Section } from '../care/types.ts';
 import { CL } from './en-care-link.ts';
 import taskSteps from './en-care-steps.json';
 
@@ -570,19 +570,10 @@ export const CARE_TASK_INDEX: CareTaskOverview[] = [
 const stepLists: Record<string, string[]> = taskSteps;
 export const CARE_TASKS: CareTask[] = /* @__PURE__ */ CARE_TASK_INDEX.map((task) => ({ ...task, steps: stepLists[task.id]! }));
 
-export const ROAD_CARDS: RoadCard[] = [
+export const ROAD_CARD_INDEX: RoadCardOverview[] = [
   {
     id: 'puncture-tube', problem: 'Puncture (inner tube)', part: 'tyres', applies: { tyres: ['tubes'] },
     checkFirst: 'Is the tyre flat or only soft? Find the hole in the tyre.',
-    steps: [
-      'Take the wheel off; let out remaining air. Hydraulic disc brakes: do not squeeze the brake lever while the wheel is out.',
-      "Squeeze the tyre's edges into the dip in the middle of the rim all round; then pry one tyre bead off with levers: hook the first lever on a spoke, then run a second lever round the rim. Do not catch the tube.",
-      'Pull the tube out and find the hole: pump it up and listen; for a tiny hole, hold the tube near your lips to feel the air.',
-      'Feel inside the tyre for the thorn or glass and remove it; look at the matching spot on the tube. Two side-by-side slits mean the tube was pinched against the rim.',
-      "To patch: roughen an area a bit bigger than the patch with the sandpaper, spread glue and wait about 30-60 seconds until it is tacky, not wet; press the patch on from the middle outwards; dust it with the kit's chalk. Light plastic (TPU) tubes need the patches made for them; ordinary glue patches do not hold.",
-      'Before refitting, run your fingers round the inside of the tyre and the rim again and remove any grit or small stones.',
-      'Fit the new or patched tube with a little air in it, valve straight through the rim; seat the tyre, squeeze its sides to check no tube is caught under the bead, pump up. Disc brakes: guide the disc between the pads as the wheel goes back in.',
-    ],
     rideOn: 'Fine if it holds air. Stop if the tyre has a cut or bulge.',
     carry: ['carry-spare-tube', 'carry-tyre-levers', 'carry-pump', 'carry-patch-kit'],
     words: ['flat', 'puncture', 'tube', 'slow leak', 'thorn', 'patch', 'pinch flat'], critical: false,
@@ -590,15 +581,6 @@ export const ROAD_CARDS: RoadCard[] = [
   {
     id: 'puncture-tubeless', problem: 'Puncture (tubeless)', part: 'tyres', applies: { tyres: ['tubeless'] },
     checkFirst: 'Spin the hole to the bottom so sealant plugs it. Is it still hissing?',
-    steps: [
-      'Find the hole; spin it to the bottom.',
-      'Pull out the thorn or glass.',
-      'Ream the hole and push a plug in with the tool.',
-      'Trim the plug; pump up.',
-      'Wait a few minutes for the sealant.',
-      'Still leaking: fit a spare tube. First take out the tubeless valve and any plug with a metal tip, which can hole the tube.',
-      'A plug can work loose, so check it later.',
-    ],
     rideOn: 'Fine once it holds air. Stop if the sidewall is cut or the tyre bulges.',
     carry: ['carry-plug-kit', 'carry-spare-tube', 'carry-pump', 'carry-tyre-levers', 'carry-multi-tool', 'carry-knife'],
     words: ['tubeless', 'plug', 'sealant', 'flat', 'hissing'], critical: false,
@@ -606,14 +588,6 @@ export const ROAD_CARDS: RoadCard[] = [
   {
     id: 'chain-broken', problem: 'Broken chain', part: 'chain', applies: { drive: ['chain'] },
     checkFirst: 'Where did it break? Is a link twisted or missing?',
-    steps: [
-      'Remove the damaged links with a chain tool.',
-      'Join the ends with a quick link made for your chain: the same speed count and, for a SRAM Flattop or T-Type chain, its own kind of link.',
-      'Stand on the pedal or squeeze the link until it clicks.',
-      'Flex the joined link sideways; if it is stiff, work it until it moves freely, or it will jump on the rear gears.',
-      'Test a gentle pedal turn.',
-      'Shift gently.',
-    ],
     rideOn: 'Fine on easy gears with gentle power. Walk if it keeps skipping. Get it replaced soon.',
     carry: ['carry-quick-link', 'carry-chain-tool'],
     words: ['chain', 'snapped', 'broke', 'quick link', 'master link'], critical: false,
@@ -621,13 +595,6 @@ export const ROAD_CARDS: RoadCard[] = [
   {
     id: 'spoke-snapped', problem: 'Snapped spoke', part: 'wheels', applies: {},
     checkFirst: 'Is only one spoke gone, and does the rim still turn?',
-    steps: [
-      "Bend the broken spoke gently around the next one, or tape it to it, so it can't catch. Spokes are thin steel and bend by hand. If it broke at the hub, pull it out.",
-      "Rim brakes: if the rim rubs, open the brake's quick release (on rim brakes), not the wheel's. Until you close it again, this brake works much less: ride slowly and use the other brake.",
-      'Disc brakes: the brake needs no opening. Spin the wheel: if the rim touches the frame or the fork, ride slowly.',
-      'Ride slowly to a shop.',
-      "Rim brakes: close the brake's quick release once the wheel is fixed.",
-    ],
     rideOn: "Fine for a slow ride home if only one spoke has gone and the rim turns. Walk if the wheel is badly bent, or more than one spoke has gone. With a brake's quick release open, that brake works much less. Wheels are critical.",
     carry: ['carry-zip-ties', 'carry-spoke-key', 'carry-multi-tool'],
     words: ['spoke', 'broken', 'wobbly wheel', 'wheel bent'], critical: true,
@@ -635,15 +602,6 @@ export const ROAD_CARDS: RoadCard[] = [
   {
     id: 'brake-rub-rim', problem: 'Brake rubbing', part: 'brakes', applies: { brakes: ['rim'] },
     checkFirst: 'Is the wheel straight in the frame? Is the pad touching one side? Is the rim bent? Is the tyre bead seated?',
-    steps: [
-      "Re-seat the wheel in the dropouts and tighten the wheel's quick release.",
-      'Check the tyre bead sits evenly; if not, let the air out, seat it, pump up.',
-      'Check the pad is not touching the tyre or spokes.',
-      'Cable brakes: if it still rubs on one side, centre the brake: on a road caliper, turn its small centring screw a little; on a V-brake, the spring screw on the side of one arm. If it still rubs, ride on gently and have it seen to at a shop.',
-      'Hydraulic rim brakes: there is no centring screw. If it still rubs on one side, ride on gently and have it seen to at a shop.',
-      "Rim bent and still rubbing: open the brake's quick release only if you must and ride slowly. Until you close it again, this brake works much less: ride slowly and use the other brake.",
-      "Close the brake's quick release once the wheel is fixed.",
-    ],
     rideOn: 'Fine if light rub. Walk if the wheel is bent or the brake will not stop you.',
     carry: ['carry-multi-tool'],
     words: ['brake rub', 'rubbing', 'scraping', 'rim brake'], critical: true,
@@ -651,13 +609,6 @@ export const ROAD_CARDS: RoadCard[] = [
   {
     id: 'brake-rub-disc', problem: 'Disc brake rubbing', part: 'brakes', applies: { brakes: ['cable-disc', 'hydraulic-disc'] },
     checkFirst: 'Is the wheel seated all the way? Is the disc bent or loose? Any play in the hub? Was the lever squeezed while the wheel was out?',
-    steps: [
-      "Undo the thru-axle or the wheel's quick release, push the wheel fully into the dropouts, and tighten it again firmly.",
-      'Spin the wheel and look at the pad gaps.',
-      'Loosen both caliper bolts a little, squeeze the lever and hold it, then tighten the bolts to the torque printed on the caliper. Without a torque wrench, tighten them evenly until the caliper no longer moves. Test the brake before riding.',
-      'Release, spin; if it still rubs, nudge the caliper away from the rub.',
-      'Cable brakes: turn the pad adjuster on the rubbing side a quarter turn out, to move that pad away from the disc.',
-    ],
     rideOn: 'Fine for light rub. Stop if the disc is bent hard or the brake feels odd. Brakes are critical.',
     carry: ['carry-multi-tool'],
     words: ['rubbing', 'scraping', 'disc', 'noisy brakes'], critical: true,
@@ -665,13 +616,6 @@ export const ROAD_CARDS: RoadCard[] = [
   {
     id: 'brake-weak-rim', problem: 'Brakes not biting', part: 'brakes', applies: { brakes: ['rim'] },
     checkFirst: "Wet or dirty rim? Cable loose? Brake's quick release open? Pads worn or hitting the tyre?",
-    steps: [
-      'Wipe the rim and pads.',
-      "Check the brake's quick release is closed.",
-      'Cable brakes: unscrew the barrel adjuster a turn or two to pull the cable tighter.',
-      'If still weak, check the cable clamp is tight, the pads are tight on the arms and sit square on the rim.',
-      'Replace pads with gone grooves or a scraping noise.',
-    ],
     rideOn: 'Walk if the brakes will not stop you. Brakes are critical.',
     carry: ['carry-multi-tool', 'carry-cloth'],
     words: ['no brakes', 'weak', 'wet', 'brake cable'], critical: true,
@@ -679,13 +623,6 @@ export const ROAD_CARDS: RoadCard[] = [
   {
     id: 'brake-weak-disc', problem: 'Disc brakes not biting', part: 'brakes', applies: { brakes: ['cable-disc', 'hydraulic-disc'] },
     checkFirst: 'Oil on the pads? Worn pads (a grinding noise)? Lever pulling to the bar?',
-    steps: [
-      'Signs of oil: squeal, hard lever, dark smeary pads; pads soaked in oil cannot be saved. A grinding noise means worn pads.',
-      'Wipe the disc; replace oily or worn pads when you can. Never touch the disc or pads with your fingers.',
-      'Cable: turn the pad adjuster in a little (some brakes have one on each side, a knob or a hex bolt), not the barrel adjuster.',
-      'Hydraulic: pump the lever; if it stays soft it needs a bleed.',
-      'Walk the hills.',
-    ],
     rideOn: 'Walk if the lever hits the bar or the brakes will not stop you. Brakes are critical; a mistake can cause a crash.',
     carry: ['carry-multi-tool', 'carry-cloth'],
     words: ['brakes fade', 'spongy', 'no brakes', 'oily', 'soft lever', 'grinding'], critical: true,
@@ -693,12 +630,6 @@ export const ROAD_CARDS: RoadCard[] = [
   {
     id: 'gears-skipping', problem: 'Gears skipping', part: 'gears', applies: { gears: ['derailleur'] },
     checkFirst: 'Chain worn or stiff link? Bent hanger? Cable loose?',
-    steps: [
-      'Look for a stiff link and wiggle it free.',
-      'Cable gears: turn the barrel adjuster a click at a time. Electronic gears have no cable: check the shifting battery instead.',
-      'Pick a gear where it holds.',
-      'Stay in that gear and go home.',
-    ],
     rideOn: 'Fine in a gear that holds. Walk if it slips under load.',
     carry: ['carry-multi-tool', 'carry-quick-link'],
     words: ['skipping', 'slipping', 'jump', 'chain jumps'], critical: false,
@@ -706,12 +637,6 @@ export const ROAD_CARDS: RoadCard[] = [
   {
     id: 'bolt-loose', problem: 'Loose bolt or rattle', part: 'frame', applies: {},
     checkFirst: 'Which part moves when you shake it?',
-    steps: [
-      'Carbon parts: do not twist them to test; their bolts take the torque printed on the part, set with a torque wrench. Without one, if unsure, a shop.',
-      'Find the bolt by feel.',
-      'Tighten to the torque printed on the part, with a torque wrench. Without one, tighten the bolts evenly, a little at a time, until the part no longer moves in the twist test. Carbon parts: never without a torque wrench.',
-      'Re-check after a short ride.',
-    ],
     rideOn: 'Only once the part no longer moves in the twist test. Have the torque checked at the next shop. A carbon part you could not torque: ride gently to a shop, or walk if it still moves. Stop if a stem, bar or steerer bolt will not tighten. Critical.',
     carry: ['carry-multi-tool'],
     words: ['loose', 'rattle', 'noise', 'bolt', 'carbon'], critical: true,
@@ -719,12 +644,6 @@ export const ROAD_CARDS: RoadCard[] = [
   {
     id: 'tyre-torn', problem: 'Torn tyre (needs a boot)', part: 'tyres', applies: { tyres: ['tubes', 'tubeless'] },
     checkFirst: 'How big is the cut? Is the tube bulging?',
-    steps: [
-      'Remove the wheel and the tube. Tubeless: take out the tubeless valve and any plug with a metal tip, and wipe the sealant off round the cut.',
-      'Put a boot (or a strong patch) inside, covering the cut.',
-      'Fit a tube and pump to low pressure first.',
-      'Check for bulging, then pump to a lower pressure than normal.',
-    ],
     rideOn: 'Fine to ride slowly if the boot holds. Walk if the tyre bulges.',
     carry: ['carry-tyre-boot', 'carry-spare-tube', 'carry-tyre-levers', 'carry-pump', 'carry-cloth'],
     words: ['cut tyre', 'sidewall', 'hole', 'boot', 'bulge'], critical: false,
@@ -732,18 +651,13 @@ export const ROAD_CARDS: RoadCard[] = [
   {
     id: 'ebike-no-power', problem: "E-bike won't power on", part: 'ebike', applies: { ebike: ['yes'] },
     checkFirst: 'Battery charged? Battery seated and clicked in?',
-    steps: [
-      'Switch the system off, then remove the battery and refit it until it clicks; lock it with the key if it has one. A battery that only comes out with tools stays in.',
-      'Wipe the contacts with a dry cloth.',
-      "Switch on with the battery's own button if it has one; on some newer bikes the main button is on the handlebar remote or the top tube.",
-      'Check display, remote and motor plugs are tight.',
-      'Try to power on again; note any error code.',
-    ],
     rideOn: 'Ride unpowered if the bike pedals fine. Stop if the motor smells hot or the battery is damaged.',
     carry: ['carry-charger', 'carry-cloth'],
     words: ["won't turn on", 'dead', 'battery', 'no power', 'display'], critical: false,
   },
 ];
+
+export const ROAD_CARDS: RoadCard[] = /* @__PURE__ */ ROAD_CARD_INDEX.map((card) => ({ ...card, steps: stepLists[card.id]! }));
 
 // ---- What to carry (group 3, Task 7) ----
 // The draft's carry list in its order and words. The draft's standalone "Dry cloth" row had "no source found"; the cloth is back as "Clean cloth or rag"

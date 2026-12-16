@@ -11,8 +11,8 @@ import { careDetails, careFluid, fitBike, fitted, softTag } from '../../core/car
 import { pictureDetails } from '../../core/care/pictures.ts';
 import { byType, riderType } from '../../core/care/type-order.ts';
 import { searchCare } from '../../core/care/search.ts';
-import type { CareDetails, CareKey, CareTaskOverview, Conditions, Fitted, Part, RoadCard, Section } from '../../core/care/types.ts';
-import { C, CARE_TASK_INDEX, CARRY, fitWords, KIND_TAG, PART_LABEL, PARTS, ROAD_CARDS, SECTION_LABEL, SECTIONS, TAG_LABEL, taskName, tellUsLine } from '../../core/wording/en-care.ts';
+import type { CareDetails, CareKey, CareTaskOverview, Conditions, Fitted, Part, RoadCardOverview, Section } from '../../core/care/types.ts';
+import { C, CARE_TASK_INDEX, CARRY, fitWords, KIND_TAG, PART_LABEL, PARTS, ROAD_CARD_INDEX, SECTION_LABEL, SECTIONS, TAG_LABEL, taskName, tellUsLine } from '../../core/wording/en-care.ts';
 import { bikeDetailsHref } from '../../ui/bike/link.ts';
 import { choiceVersion } from '../../ui/tools/bike-choice.ts';
 import { BikeLine } from '../../ui/tools/bike-line.tsx';
@@ -46,7 +46,7 @@ function chosenBike(services: TyreServices): BikeRecord | null {
 
 const searchText = (t: CareTaskOverview): string[] => [t.name, PART_LABEL[t.part], ...t.words];
 
-const cardText = (c: RoadCard): string[] => [c.problem, PART_LABEL[c.part], ...c.words];
+const cardText = (c: RoadCardOverview): string[] => [c.problem, PART_LABEL[c.part], ...c.words];
 
 /**
  * The tags of a Not sure detail (and a task's soft tag): "if you have disc brakes"; a task for one kind of rim brake names the kind. Tasks,
@@ -89,7 +89,7 @@ function CareFit({ words, all, onToggle }: { words: string[]; all: boolean; onTo
   );
 }
 
-function RoadItem({ card, details, onSteps, other = null }: { card: Fitted<RoadCard>; details: CareDetails; onSteps: OnSteps; other?: Other }) {
+function RoadItem({ card, details, onSteps, other = null }: { card: Fitted<RoadCardOverview>; details: CareDetails; onSteps: OnSteps; other?: Other }) {
   return (
     <div class={`care-road${other ? ' care-other-type' : ''}`} data-id={card.id} data-part={card.part}>
       <button type="button" class="care-open" aria-haspopup="dialog" onClick={(e) => onSteps({ kind: 'road', item: card }, e.currentTarget)}>
@@ -191,7 +191,7 @@ export function CareScreen({ services }: { services: TyreServices }) {
   const groups = SECTIONS.map((id) => ({ id, tasks: shown.filter((t) => t.section === id) })).filter((g) => g.tasks.length);
   const allOpen = groups.every((g) => expanded.includes(g.id));
   // The Care search also finds Roadside cards (decision 2): only while something is typed, as the bike and the part filter allow.
-  const allCards = fitted(ROAD_CARDS, details);
+  const allCards = fitted(ROAD_CARD_INDEX, details);
   const roadMatches = tab === 'road' ? searchCare(roadQuery, allCards, cardText) : [];
   const cardHits = query.trim() === '' ? [] : searchCare(query, part ? allCards.filter((c) => c.part === part) : allCards, cardText);
   const carryList = fitted(CARRY, details);

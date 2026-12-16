@@ -9,18 +9,20 @@ import { pictureDetails, picturesFor, type Shown } from '../../core/care/picture
 import { resolveBikeSpec } from '../../core/bike/spec.ts';
 import { cardParts, linkSegments, STEP_PARTS } from '../../core/parts/links.ts';
 import type { PartId } from '../../core/parts/guide.ts';
-import type { CareTaskOverview, RoadCard } from '../../core/care/types.ts';
+import type { CareTaskOverview, RoadCardOverview } from '../../core/care/types.ts';
 import { riderType } from '../../core/care/type-order.ts';
 import { C, CARRY, taskName, WHO_LABEL } from '../../core/wording/en-care.ts';
 import { partsLine } from '../../core/wording/en-part-names.ts';
 import { IF_WORDS, KIND_WORDS, SWITCH_WORDS } from '../../core/wording/en-care-pictures.ts';
 import { loadPictures, Picture, pictureReady, stepTitle } from './picture.tsx';
-import { cachedTaskSteps, loadTaskSteps } from './task-steps.ts';
+import { cachedCareSteps, loadCareSteps } from './task-steps.ts';
 
 /** The All steps choice, remembered on the phone: '1' or '0'. A copilot:* key, so Delete co-pilot data removes it. */
 export const ALL_STEPS_KEY = 'copilot:careAllSteps:v1';
 
-export type StepSource = { kind: 'road'; item: RoadCard } | { kind: 'task'; item: CareTaskOverview & { steps?: string[] } };
+export type StepSource =
+  | { kind: 'road'; item: RoadCardOverview & { steps?: string[] } }
+  | { kind: 'task'; item: CareTaskOverview & { steps?: string[] } };
 
 const readAll = (): boolean => { try { return localStorage.getItem(ALL_STEPS_KEY) === '1'; } catch { return false; } };
 const writeAll = (on: boolean): void => { try { localStorage.setItem(ALL_STEPS_KEY, on ? '1' : '0'); } catch { /* storage blocked: this visit only */ } };
@@ -174,7 +176,7 @@ export function StepView({ source, bike = null, addHref = null, onClose }: {
   const head = useRef<HTMLHeadingElement>(null);
   const [at, setAt] = useState(0);
   const [all, setAll] = useState(readAll);
-  const [instructions, setInstructions] = useState(() => source.item.steps ?? cachedTaskSteps(source.item.id));
+  const [instructions, setInstructions] = useState(() => source.item.steps ?? cachedCareSteps(source.item.id));
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, retry] = useState(0);
   const [, setReady] = useState(0);
@@ -196,6 +198,7 @@ export function StepView({ source, bike = null, addHref = null, onClose }: {
   const texts = (instructions ?? []).map((t, i) => stepWords(source.item.id, i, t, facts));
   const steps = shownSteps.map((i) => texts[i]!);
   const end = instructions ? endOf(source) : null;
+  const roadAdvice = loadFailed && source.kind === 'road' ? endOf(source) : null;
   const last = end ? steps.length + 1 : steps.length;
   const name = source.kind === 'road' ? source.item.problem : taskName(source.item, careDetails(bike));
   const titleId = `care-steps-title-${source.item.id}`;
@@ -231,7 +234,7 @@ export function StepView({ source, bike = null, addHref = null, onClose }: {
   useEffect(() => {
     if (instructions !== null) return;
     let alive = true;
-    void loadTaskSteps(source.item.id).then((steps) => {
+    void loadCareSteps(source.item.id).then((steps) => {
       if (!alive) return;
       if (steps) setInstructions(steps);
       else setLoadFailed(true);
@@ -316,6 +319,7 @@ export function StepView({ source, bike = null, addHref = null, onClose }: {
             </div>
           </div>
         )}
+        {roadAdvice ? <section class="care-step care-step-end"><h3>{roadAdvice.title}</h3>{roadAdvice.body}</section> : null}
       </div>
       <div class="care-steps-nav">
         {instructions === null ? (

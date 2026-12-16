@@ -237,6 +237,14 @@ test('[BC-SCREEN] Bike care opens offline after one visit, and works there', asy
   await goOffline(page);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Bike care', level: 2 })).toBeVisible();
+  await roadTab(page).click();
+  await card(page, 'puncture-tubeless').getByRole('button').click();
+  const roadside = page.getByRole('dialog', { name: 'Puncture (tubeless)' });
+  await roadside.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(roadside).toContainText('Find the hole; spin it to the bottom.');
+  await page.keyboard.press('Escape');
+  await expect(roadside).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Care', exact: true }).click();
   await expandSchedule(page);
   await page.getByRole('button', { name: 'Parts', exact: true }).click();
   await expect(task(page, 'brakes-pads-disc')).toBeVisible();
@@ -258,7 +266,7 @@ test('[BC-SCREEN] Bike care opens offline after one visit, and works there', asy
   await expect(page.locator('.care-carry li[data-id="carry-plug-kit"]')).toBeVisible();
 });
 
-test.describe('A routine instructions download that fails', () => {
+test.describe('An instructions download that fails', () => {
   test.use({ serviceWorkers: 'block' });
 
   test('[BC-CHUNK] a routine task opens its dialog and retries a failed instructions request', async ({ page }) => {
@@ -287,6 +295,28 @@ test.describe('A routine instructions download that fails', () => {
     await expect(opener).toBeFocused();
     await opener.press('Enter');
     await expect(guide.getByRole('button', { name: 'Next', exact: true })).toBeEnabled();
+    expect(requests).toBe(2);
+  });
+
+  test('[BC-CHUNK] a roadside card keeps its existing Ride on advice if the instructions file fails', async ({ page }) => {
+    let requests = 0;
+    await page.route('**/assets/en-care-steps-*.json', async (route) => {
+      requests++;
+      if (requests === 1) await route.fulfill({ status: 503 });
+      else await route.continue();
+    });
+
+    app = await loadApp(page, { launch: true, path: '/#/tools/care' });
+    await roadTab(page).click();
+    expect(requests).toBe(0);
+    await card(page, 'puncture-tube').getByRole('button').click();
+    const guide = page.getByRole('dialog', { name: 'Puncture (inner tube)' });
+    await expect(guide.getByRole('heading', { name: 'Before you start' })).toBeVisible();
+    await expect(guide.getByRole('alert')).toHaveText('The instructions could not open.');
+    await expect(guide.getByRole('heading', { name: 'Ride on?' })).toBeVisible();
+    await guide.getByRole('button', { name: 'Try again' }).click();
+    await guide.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(guide).toContainText('Take the wheel off');
     expect(requests).toBe(2);
   });
 });
