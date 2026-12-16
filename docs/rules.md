@@ -1087,7 +1087,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - Care for this bike in You opens Bike care with that bike chosen, even when another was chosen [BC-FROM-YOU]
 - the chosen bike deleted in another tab: the list refits to the fallback bike, with no error [BC-BIKE-GONE]
 - at 360 x 640 and 1280 x 720, both themes and 200% text, Bike care has no sideways scroll; it opens offline after one visit; the schedule starts with the intervals folded, each can open separately or all together, and search or a part filter reveals every match without losing the open intervals; Tab reaches every tab, filter, task and link; each task opens with Enter and Space; the tablist and the filters have names [BC-SCREEN]
-- Bike care is a lazy chunk. Routine task instructions load from their own precached file when a task opens. The task dialog and its introduction open immediately, and a failed instructions request can be retried there [BC-CHUNK]
+- Bike care is a lazy chunk. Routine tasks and roadside cards read their instructions from the same precached file. The dialog and introduction open immediately. The rider can retry an instructions download and still read the roadside card's Ride on guidance if it fails [BC-CHUNK]
 
 ## Tool: Bike care, Roadside repairs and What to carry (sub-project 12, group 3)
 

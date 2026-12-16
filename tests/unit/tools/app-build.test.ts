@@ -348,9 +348,12 @@ test("[BC-CHUNK] Bike care is a lazy chunk; en-care is not in the first screen's
   const chunk = lazy.filter((f) => text(on, f).includes('care-filters'));
   expect(chunk.length).toBe(1);
   expect(text(on, chunk[0]!)).toContain('Lube the chain, after every wash');
-  const careStep = 'Roll the bike and squeeze each lever.';
-  expect(lazy.filter((f) => text(on, f).includes(careStep)), 'routine instructions in a script').toEqual([]);
-  const instructions = files(on).filter((f) => f.startsWith('assets/') && f.endsWith('.json') && text(on, f).includes(careStep));
+  const samples = ['Roll the bike and squeeze each lever.', 'Find the hole; spin it to the bottom.'];
+  for (const step of samples) {
+    expect(first).not.toContain(step);
+    expect(lazy.filter((f) => text(on, f).includes(step)), 'care instructions in a script').toEqual([]);
+  }
+  const instructions = files(on).filter((f) => f.startsWith('assets/') && f.endsWith('.json') && samples.every((step) => text(on, f).includes(step)));
   expect(instructions).toHaveLength(1);
   expect(Object.keys(buildJson(on).files)).toContain(`/${instructions[0]}`);
   // loaded by a dynamic import from the first screen, never a static one or a preload

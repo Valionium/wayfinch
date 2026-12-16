@@ -311,5 +311,93 @@
     "Check battery contacts and charge fully.",
     "Try a full charge from room temperature.",
     "Still low: book a battery test."
+  ],
+  "puncture-tube": [
+    "Take the wheel off; let out remaining air. Hydraulic disc brakes: do not squeeze the brake lever while the wheel is out.",
+    "Squeeze the tyre's edges into the dip in the middle of the rim all round; then pry one tyre bead off with levers: hook the first lever on a spoke, then run a second lever round the rim. Do not catch the tube.",
+    "Pull the tube out and find the hole: pump it up and listen; for a tiny hole, hold the tube near your lips to feel the air.",
+    "Feel inside the tyre for the thorn or glass and remove it; look at the matching spot on the tube. Two side-by-side slits mean the tube was pinched against the rim.",
+    "To patch: roughen an area a bit bigger than the patch with the sandpaper, spread glue and wait about 30-60 seconds until it is tacky, not wet; press the patch on from the middle outwards; dust it with the kit's chalk. Light plastic (TPU) tubes need the patches made for them; ordinary glue patches do not hold.",
+    "Before refitting, run your fingers round the inside of the tyre and the rim again and remove any grit or small stones.",
+    "Fit the new or patched tube with a little air in it, valve straight through the rim; seat the tyre, squeeze its sides to check no tube is caught under the bead, pump up. Disc brakes: guide the disc between the pads as the wheel goes back in."
+  ],
+  "puncture-tubeless": [
+    "Find the hole; spin it to the bottom.",
+    "Pull out the thorn or glass.",
+    "Ream the hole and push a plug in with the tool.",
+    "Trim the plug; pump up.",
+    "Wait a few minutes for the sealant.",
+    "Still leaking: fit a spare tube. First take out the tubeless valve and any plug with a metal tip, which can hole the tube.",
+    "A plug can work loose, so check it later."
+  ],
+  "chain-broken": [
+    "Remove the damaged links with a chain tool.",
+    "Join the ends with a quick link made for your chain: the same speed count and, for a SRAM Flattop or T-Type chain, its own kind of link.",
+    "Stand on the pedal or squeeze the link until it clicks.",
+    "Flex the joined link sideways; if it is stiff, work it until it moves freely, or it will jump on the rear gears.",
+    "Test a gentle pedal turn.",
+    "Shift gently."
+  ],
+  "spoke-snapped": [
+    "Bend the broken spoke gently around the next one, or tape it to it, so it can't catch. Spokes are thin steel and bend by hand. If it broke at the hub, pull it out.",
+    "Rim brakes: if the rim rubs, open the brake's quick release (on rim brakes), not the wheel's. Until you close it again, this brake works much less: ride slowly and use the other brake.",
+    "Disc brakes: the brake needs no opening. Spin the wheel: if the rim touches the frame or the fork, ride slowly.",
+    "Ride slowly to a shop.",
+    "Rim brakes: close the brake's quick release once the wheel is fixed."
+  ],
+  "brake-rub-rim": [
+    "Re-seat the wheel in the dropouts and tighten the wheel's quick release.",
+    "Check the tyre bead sits evenly; if not, let the air out, seat it, pump up.",
+    "Check the pad is not touching the tyre or spokes.",
+    "Cable brakes: if it still rubs on one side, centre the brake: on a road caliper, turn its small centring screw a little; on a V-brake, the spring screw on the side of one arm. If it still rubs, ride on gently and have it seen to at a shop.",
+    "Hydraulic rim brakes: there is no centring screw. If it still rubs on one side, ride on gently and have it seen to at a shop.",
+    "Rim bent and still rubbing: open the brake's quick release only if you must and ride slowly. Until you close it again, this brake works much less: ride slowly and use the other brake.",
+    "Close the brake's quick release once the wheel is fixed."
+  ],
+  "brake-rub-disc": [
+    "Undo the thru-axle or the wheel's quick release, push the wheel fully into the dropouts, and tighten it again firmly.",
+    "Spin the wheel and look at the pad gaps.",
+    "Loosen both caliper bolts a little, squeeze the lever and hold it, then tighten the bolts to the torque printed on the caliper. Without a torque wrench, tighten them evenly until the caliper no longer moves. Test the brake before riding.",
+    "Release, spin; if it still rubs, nudge the caliper away from the rub.",
+    "Cable brakes: turn the pad adjuster on the rubbing side a quarter turn out, to move that pad away from the disc."
+  ],
+  "brake-weak-rim": [
+    "Wipe the rim and pads.",
+    "Check the brake's quick release is closed.",
+    "Cable brakes: unscrew the barrel adjuster a turn or two to pull the cable tighter.",
+    "If still weak, check the cable clamp is tight, the pads are tight on the arms and sit square on the rim.",
+    "Replace pads with gone grooves or a scraping noise."
+  ],
+  "brake-weak-disc": [
+    "Signs of oil: squeal, hard lever, dark smeary pads; pads soaked in oil cannot be saved. A grinding noise means worn pads.",
+    "Wipe the disc; replace oily or worn pads when you can. Never touch the disc or pads with your fingers.",
+    "Cable: turn the pad adjuster in a little (some brakes have one on each side, a knob or a hex bolt), not the barrel adjuster.",
+    "Hydraulic: pump the lever; if it stays soft it needs a bleed.",
+    "Walk the hills."
+  ],
+  "gears-skipping": [
+    "Look for a stiff link and wiggle it free.",
+    "Cable gears: turn the barrel adjuster a click at a time. Electronic gears have no cable: check the shifting battery instead.",
+    "Pick a gear where it holds.",
+    "Stay in that gear and go home."
+  ],
+  "bolt-loose": [
+    "Carbon parts: do not twist them to test; their bolts take the torque printed on the part, set with a torque wrench. Without one, if unsure, a shop.",
+    "Find the bolt by feel.",
+    "Tighten to the torque printed on the part, with a torque wrench. Without one, tighten the bolts evenly, a little at a time, until the part no longer moves in the twist test. Carbon parts: never without a torque wrench.",
+    "Re-check after a short ride."
+  ],
+  "tyre-torn": [
+    "Remove the wheel and the tube. Tubeless: take out the tubeless valve and any plug with a metal tip, and wipe the sealant off round the cut.",
+    "Put a boot (or a strong patch) inside, covering the cut.",
+    "Fit a tube and pump to low pressure first.",
+    "Check for bulging, then pump to a lower pressure than normal."
+  ],
+  "ebike-no-power": [
+    "Switch the system off, then remove the battery and refit it until it clicks; lock it with the key if it has one. A battery that only comes out with tools stays in.",
+    "Wipe the contacts with a dry cloth.",
+    "Switch on with the battery's own button if it has one; on some newer bikes the main button is on the handlebar remote or the top tube.",
+    "Check display, remote and motor plugs are tight.",
+    "Try to power on again; note any error code."
   ]
 }
