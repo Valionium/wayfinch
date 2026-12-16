@@ -197,8 +197,9 @@ test('[YOU-EXPORT-UI] [YOU-DELETE-UI] German backup preview, import and deletion
   const saved = await savedWeight(page);
   app = await loadApp(page, { launch: true, path: '/#/you' });
   await page.getByLabel('Language for trip planning').selectOption('de');
-  await page.getByLabel('Your weight (kg)').fill('82');
-  await page.getByLabel('Your weight (kg)').blur();
+  const weight = page.getByLabel('Dein Gewicht (kg)');
+  await weight.fill('82');
+  await weight.blur();
   await saved();
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
   await goOffline(page);
