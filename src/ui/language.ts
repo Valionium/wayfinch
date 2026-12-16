@@ -7,6 +7,7 @@ export { fillText } from '../core/wording/template.ts';
 export type { Translate } from '../core/wording/template.ts';
 export const LANGUAGE_KEY = 'copilot:language:v1';
 export type AppLanguage = 'en' | 'de';
+export type LocalizedWords = { say: Translate; lang: AppLanguage };
 export type TripCalendarWords = Pick<typeof W, 'appTripNoTrip' | 'appTripLineNoDate' | 'appTripLineStarts' | 'appTripLineDay' | 'appTripLineEnded'>;
 export type AgeWords = Pick<typeof W, 'appTripJustNow' | 'routeAgeMin' | 'routeAgeHours' | 'routeAgeDays'>;
 type SavedWords = AgeWords & Pick<typeof W, 'appTripPlaces' | 'appTripNoPlaces' | 'appTripMapDate' | 'appTripWeatherTo' | 'appTripWeatherEnded' | 'appTripNoWeather' | 'appTripFetched'>;

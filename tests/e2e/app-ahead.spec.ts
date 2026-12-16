@@ -687,6 +687,40 @@ test('[AH-MANUAL] denied location explains the German picker, which opens for th
   await expect(manual).toHaveAttribute('aria-expanded', 'false');
 });
 
+test('[AH-RIDE-DETAILS] German shortcuts and ride topics stay usable offline in a narrow view', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page);
+  await preparedTrip(page, 'heidelberg-strasbourg', { places: true });
+  await page.goto(`${app.origin}/#/ahead`);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  const row = page.getByRole('group', { name: 'Weitere Funktionen' });
+  await expect(row).toHaveAttribute('lang', 'de');
+  for (const label of ['Fahrradladen', 'Apotheke', 'Bahn als Ausweichmöglichkeit', 'Toiletten', 'Unterstand']) {
+    await expect(row.getByRole('button', { name: label, exact: true })).toBeVisible();
+  }
+  for (const label of ['Fahrradladen', 'Apotheke']) {
+    const opener = row.getByRole('button', { name: label, exact: true });
+    await opener.click();
+    const card = page.getByRole('region', { name: label, exact: true });
+    await expect(card).toBeVisible();
+    await expect(card.locator('.ah-topic')).toHaveAttribute('lang', 'de');
+    await card.getByRole('button', { name: 'Schließen', exact: true }).click();
+    await expect(opener).toBeFocused();
+  }
+  const details = page.locator('.ah-cards');
+  await expect(details).not.toHaveAttribute('open', '');
+  await details.getByText('Fahrtdetails', { exact: true }).click();
+  for (const label of ['Wasser', 'Verpflegung', 'Tageslicht', 'Anstiege', 'Übernachten']) {
+    await expect(details.getByText(label, { exact: true }).first()).toBeVisible();
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
 test('[AH-BEFORE-READY] on the real site, Ahead’s Prepare this route saves the places and the waiting cards answer', async ({ page }) => {
   app = await loadApp(page);
   const later = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);

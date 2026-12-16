@@ -4,6 +4,7 @@ import type { ComponentChildren } from 'preact';
 import { W } from '../core/wording/en.ts';
 import type { Status } from '../core/types.ts';
 import { StatusBadge } from './status.tsx';
+import type { LocalizedWords } from './language.ts';
 import { InfoHelp } from './info-help.tsx';
 
 export function Card({ title, help, status, children, lang }: { title: string; help?: ComponentChildren; status?: Status; children?: ComponentChildren; lang?: string }) {
@@ -18,7 +19,9 @@ export function Card({ title, help, status, children, lang }: { title: string; h
 }
 
 /** The first `limit` items, then "Show N more". Nothing is removed (Decision 6). */
-export function ListMore<T>({ items, limit = 5, render }: { items: readonly T[]; limit?: number; render: (item: T, index: number) => ComponentChildren }) {
+export function ListMore<T>({ items, limit = 5, render, copy }: {
+  items: readonly T[]; limit?: number; render: (item: T, index: number) => ComponentChildren; copy?: LocalizedWords;
+}) {
   const [open, setOpen] = useState(false);
   const hidden = items.length - limit;
   const shown = open || hidden <= 0 ? items : items.slice(0, limit);
@@ -26,8 +29,8 @@ export function ListMore<T>({ items, limit = 5, render }: { items: readonly T[];
     <>
       <ul>{shown.map((item, index) => <li key={index}>{render(item, index)}</li>)}</ul>
       {hidden > 0 ? (
-        <button type="button" class="btn" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? W.appListFewer : W.appListMore(hidden)}
+        <button type="button" class="btn" lang={copy?.lang} aria-expanded={open} onClick={() => setOpen(!open)}>
+          {copy ? copy.say(open ? W.appListFewer : 'Show %1 more', hidden) : open ? W.appListFewer : W.appListMore(hidden)}
         </button>
       ) : null}
     </>

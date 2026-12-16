@@ -65,6 +65,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   const german = useGermanTripText();
   const say = german?.say ?? fillText;
   const lang = german ? 'de' : 'en';
+  const copy = { say, lang } as const;
   const s = v.screen;
   const [open, setOpen] = useState<ReadonlySet<CardName>>(new Set());
   const details = useRef<HTMLDetailsElement>(null);
@@ -125,7 +126,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
     if (c) focusLater(`chip-${c}`);
   };
   const topic = (name: CardName) => (
-    <TopicCard key={name} name={name} open={open.has(name)} onToggle={() => toggle(name)}
+    <TopicCard key={name} name={name} copy={copy} open={open.has(name)} onToggle={() => toggle(name)}
       later={v.beforeReady && AFTER_READY.has(name)} v={v} actions={dayActions} onShelter={() => openChip('shelter')} />
   );
 
@@ -161,16 +162,16 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
         ) : null}
         <PositionControls v={v} actions={actions} say={say} lang={lang} pickerOpen={pickerOpen} onPicker={setPicker} pickerUse={pickerUse} onPickerUsed={pickerUsed} onFixKept={fixKept} rail={rail} />
         {s.notes.length > 0 ? <ul id="ah-notes" class="ah-notes notice" tabIndex={-1}>{s.notes.map((n, i) => <li key={i}>{n}</li>)}</ul> : null}
-        {backOffered ? <p id="ah-back-today" data-back-today><button type="button" class="btn" onClick={() => void dayActions.backToToday()}>{W.daylightBackToToday}</button></p> : null}
+        {backOffered ? <p id="ah-back-today" data-back-today><button type="button" class="btn" lang={lang} onClick={() => void dayActions.backToToday()}>{say(W.daylightBackToToday)}</button></p> : null}
         {v.badSpeed ? <p class="notice"><a href="#/trip">{W.appAheadSpeedLink}</a></p> : null}
         <RouteStrip strip={s.strip} bike={v.bike} onOpen={openCard} onSetPosition={rail ? (km) => void actions.setManual(km) : undefined} stopsLater={v.beforeReady} unconfirmed={!v.confirmed} />
         {/* Before preparing the route, only Emergency can answer without saved places. */}
-        <ChipRow shown={v.beforeReady ? ['emergency'] : CHIP_ORDER} open={chip} onOpen={openChip} />
-        {chip ? <ChipPanel chip={chip} screen={s} canShare={v.canShare} actions={actions} onClose={closeChip} position={v.position} /> : null}
+        <ChipRow copy={copy} shown={v.beforeReady ? ['emergency'] : CHIP_ORDER} open={chip} onOpen={openChip} />
+        {chip ? <ChipPanel chip={chip} copy={copy} screen={s} canShare={v.canShare} actions={actions} onClose={closeChip} position={v.position} /> : null}
         {v.beforeReady ? null : need}
       </div>
       <details class="ah-cards" ref={details}>
-        <summary class="btn" aria-controls="ah-ride-details">{W.appAheadRideDetails}</summary>
+        <summary class="btn" aria-controls="ah-ride-details" lang={lang}>{say(W.appAheadRideDetails)}</summary>
         <div id="ah-ride-details">{RIDE_DETAILS.map(topic)}</div>
       </details>
     </div>
