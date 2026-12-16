@@ -217,6 +217,7 @@ const shortDay = (t: Date, tz: string): string => {
 };
 /** Whole degrees, a minus with a real minus sign (the owner's ruling of 14 Nov 2026). */
 const degrees = (c: number): string => String(Math.round(c) + 0).replace('-', '−');
+const headlineKm = (km: Km, words: WeatherHeadlineWords): string => (words.km ?? showKm)(km);
 
 const kmRange = (w: RainWindow, lengthKm: Km, words: WeatherHeadlineWords = W): string => {
   const [a, b] = shownKm(w, lengthKm);
@@ -295,19 +296,19 @@ const EVENING_HOUR = 18;
 function nightStormTitle(f: WeatherFacts, r: WeatherReason & { kind: 'night-thunder' }, words: WeatherHeadlineWords): string {
   const tz = zoneAt(f, r.km);
   const hours = f.forecast && detailFor(r.to, f.forecast.fetchedAt) === '30min' ? words.rainHours(formatHm(r.from, tz), formatHm(r.to, tz)) : null;
-  return words.weatherThunderNight((words.km ?? showKm)(r.km), stormWhen(f, r.from, r.to, tz, words), hours);
+  return words.weatherThunderNight(headlineKm(r.km, words), stormWhen(f, r.from, r.to, tz, words), hours);
 }
 
-function seasonalLine(f: WeatherFacts, gap: Km, words: WeatherHeadlineWords = W): string | null {
+function seasonalLine(f: WeatherFacts, gap: Km, words: WeatherHeadlineWords): string | null {
   const tz = zoneAt(f, gap);
   const p = seasonalPoint(f.baseline, gap, f.ride.departure, tz);
   if (!p) return null;
-  const from = gap > f.ride.startKm ? words.weatherSeasonalFromKm((words.km ?? showKm)(gap)) : '';
+  const from = gap > f.ride.startKm ? words.weatherSeasonalFromKm(headlineKm(gap, words)) : '';
   return words.weatherSeasonalTitle(from, degrees(p.meanHighC), degrees(p.meanLowC), String(Math.round(p.rainDays)));
 }
 
 function gapTitle(f: WeatherFacts, gap: Km, words: WeatherHeadlineWords = W): string {
-  return seasonalLine(f, gap, words) ?? (gap > f.ride.startKm ? words.weatherNoForecastFrom((words.km ?? showKm)(gap)) : words.weatherNoForecastFor(rideName(f.ride, words)));
+  return seasonalLine(f, gap, words) ?? (gap > f.ride.startKm ? words.weatherNoForecastFrom(headlineKm(gap, words)) : words.weatherNoForecastFor(rideName(f.ride, words)));
 }
 
 // ---- the card ------------------------------------------------------------------------------------------------------
@@ -427,6 +428,7 @@ export function weatherAnswer(
   const likely = today.filter((w) => w.cls === 'likely');
   const possible = today.filter((w) => w.cls === 'possible');
   const here = rainHereTitle(f);
+  const headingFor = (window: RainWindow): WeatherHeadline => (words) => windowLabel(window, f, words);
 
   // The title: the first that applies (section 3.2).
   let title: WeatherHeadline;
@@ -437,7 +439,7 @@ export function weatherAnswer(
   const gusts = reasons.find((r) => r.kind === 'gusts');
   const low = reasons.find((r) => r.kind === 'low');
   if (thunder?.kind === 'thunder') {
-    title = (words) => windowLabel(thunder.window, f, words);
+    title = headingFor(thunder.window);
     stamp = windowStamp(thunder.window);
   } else if (nightStorm?.kind === 'night-thunder') {
     title = (words) => nightStormTitle(f, nightStorm, words);
@@ -449,18 +451,18 @@ export function weatherAnswer(
     title = (words) => words.rainHeavy(kmRange(heavy.window, f.trip.route.lengthKm, words), windowWhen(heavy.window, zoneAt(f, heavy.window.fromKm), words));
     stamp = windowStamp(heavy.window);
   } else if (gusts?.kind === 'gusts') {
-    title = (words) => words.weatherGustsTitle(String(gusts.kmh), (words.km ?? showKm)(gusts.km), timeText(f, gusts.at, zoneAt(f, gusts.km), words));
+    title = (words) => words.weatherGustsTitle(String(gusts.kmh), headlineKm(gusts.km, words), timeText(f, gusts.at, zoneAt(f, gusts.km), words));
     stamp = f.forecast && detailFor(gusts.at, f.forecast.fetchedAt) === '30min' ? { km: gusts.km, at: gusts.at } : { km: gusts.km };
   } else if (low?.kind === 'low') {
-    title = (words) => words.weatherLow(degrees(low.lowC), (words.km ?? showKm)(low.km));
+    title = (words) => words.weatherLow(degrees(low.lowC), headlineKm(low.km, words));
     stamp = { km: low.km };
   } else if (likely[0]) {
-    title = (words) => windowLabel(likely[0]!, f, words);
+    title = headingFor(likely[0]);
     stamp = windowStamp(likely[0]);
   } else if (gap !== null) {
     title = (words) => gapTitle(f, gap, words);
   } else if (possible[0]) {
-    title = (words) => windowLabel(possible[0]!, f, words);
+    title = headingFor(possible[0]);
   } else {
     const temps = onRide(f).flatMap((p) => {
       const h = hourAt(p.g.hours, p.t);
