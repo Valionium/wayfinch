@@ -3,6 +3,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { ActionNotice } from '../card.tsx';
 import { W } from '../../core/wording/en.ts';
+import { HO } from '../../core/wording/en-handoff.ts';
 import { english, TR } from '../../core/wording/en-trip.ts';
 import { appTripJump, appTripPrepareHelp, TF } from '../../core/wording/en-trip-fields.ts';
 import { askForHomeScreen } from '../install.ts';
@@ -115,9 +116,9 @@ export function PlanBags({ handOff, say }: { handOff: NonNullable<TripServices['
           setReason(null);
           const out = await handOff().catch(() => undefined);
           setBusy(false);
-          if (!out?.ok) setReason(out?.reason ?? W.appHandoffFailed);
-        }}>{say(busy ? W.appLazyLoading : W.appHandoffButton)}</button>
-        <InfoHelp title={say(W.appHandoffHelp)} closeLabel={say(W.appAheadClose)}><p>{say(W.appHandoffNote)}</p></InfoHelp>
+          if (!out?.ok) setReason(out?.reason ?? HO.appHandoffFailed);
+        }}>{say(busy ? W.appLazyLoading : HO.appHandoffButton)}</button>
+        <InfoHelp title={say(HO.appHandoffHelp)} closeLabel={say(W.appAheadClose)}><p>{say(HO.appHandoffNote)}</p></InfoHelp>
       </div>
       {reason ? <p class="notice" role="alert">{say(reason)}<ActionNotice text={say(reason)} error /></p> : null}
     </div>

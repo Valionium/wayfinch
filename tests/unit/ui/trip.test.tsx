@@ -1033,11 +1033,11 @@ describe('Plan bags for this trip (Contract 2)', () => {
     await openStep('bags');
 
     await until(() => host.querySelector('[data-handoff]') !== null, 'the packing action');
-    await click(button(W.appHandoffButton));
+    await click(button(HO.appHandoffButton));
     expect(button(W.appLazyLoading).disabled).toBe(true);
     await act(() => rejectHandoff(new Error('unavailable')));
-    await until(() => host.querySelector('[data-handoff] [role=alert]')?.textContent === W.appHandoffFailed, 'the failure message');
-    expect(button(W.appHandoffButton).disabled).toBe(false);
+    await until(() => host.querySelector('[data-handoff] [role=alert]')?.textContent === HO.appHandoffFailed, 'the failure message');
+    expect(button(HO.appHandoffButton).disabled).toBe(false);
     expect(host.querySelector('[data-step="bags"] a')?.textContent).toBe(W.appTripOpenBagPlanner);
   });
 
@@ -1050,14 +1050,14 @@ describe('Plan bags for this trip (Contract 2)', () => {
     await until(() => host.querySelector('[data-summary]') !== null, 'the route');
     await openStep('bags');
     await until(() => host.querySelector('[data-handoff]') !== null, 'the button');
-    expect(text()).toContain(W.appHandoffNote);
-    await click(button(W.appHandoffButton));
+    expect(text()).toContain(HO.appHandoffNote);
+    await click(button(HO.appHandoffButton));
     await until(() => text().includes(HO.appHandoffStorageFull), 'the reason');
     expect(calls).toBe(1);
     answer = { ok: true, id: 'a'.repeat(32) };
-    await click(button(W.appHandoffButton));
+    await click(button(HO.appHandoffButton));
     await until(() => !text().includes(HO.appHandoffStorageFull), 'the reason gone');
     expect(calls).toBe(2);
-    expect(bannedHits(`${W.appHandoffButton} ${W.appHandoffNote} ${W.appHandoffNoRoute} ${HO.appHandoffTooManyPoints} ${HO.appHandoffTooLarge} ${HO.appHandoffStorageFull} ${HO.appHandoffNotKept}`)).toEqual([]);
+    expect(bannedHits(`${HO.appHandoffButton} ${HO.appHandoffNote} ${W.appHandoffNoRoute} ${HO.appHandoffTooManyPoints} ${HO.appHandoffTooLarge} ${HO.appHandoffStorageFull} ${HO.appHandoffNotKept}`)).toEqual([]);
   });
 });
