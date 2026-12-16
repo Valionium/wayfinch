@@ -247,7 +247,7 @@ test('[TRIP-GPX] Android offers a document filter and a fallback, and an externa
 
   const next = await gpx('heidelberg-strasbourg');
   await page.evaluate((detail) => window.dispatchEvent(new CustomEvent('test-open-file', { detail })), { name: next.name, text: next.buffer.toString() });
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trip');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tour');
   await expect(page.getByText('Eine GPX-Datei enthält deinen genauen Streckenverlauf.')).toBeVisible();
   await expect(page.getByText('Alle Dateien durchsuchen', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Alle Dateien durchsuchen', { exact: true })).not.toHaveAttribute('accept');
