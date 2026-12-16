@@ -1,4 +1,5 @@
 import { signal } from '@preact/signals';
+import { useEffect } from 'preact/hooks';
 import type { W, shortMapDate } from '../core/wording/en.ts';
 import type { Translate } from '../core/wording/template.ts';
 
@@ -32,4 +33,10 @@ function savedLanguage(): AppLanguage {
 }
 
 export const language = signal<AppLanguage>(savedLanguage());
+
+export function useGermanTripText() {
+  const de = language.value === 'de';
+  useEffect(() => { if (de) void import('./trip/gpx-words.ts').then((locale) => locale.loadGermanGpx()).catch(() => undefined); }, [de]);
+  return de ? germanTripText.value : null;
+}
 if (typeof window !== 'undefined') window.addEventListener('copilot:deleted', () => { language.value = 'en'; });

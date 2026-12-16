@@ -12,7 +12,7 @@ import { incomingGpx } from '../nav.ts';
 import { degradedSignal, noteTripFacts } from '../degraded.ts';
 import { installOffer, promptInstall } from '../install.ts';
 import { InfoHelp } from '../info-help.tsx';
-import { fillText, germanTripText, language } from '../language.ts';
+import { fillText, germanTripText, useGermanTripText } from '../language.ts';
 import type { Translate } from '../language.ts';
 import { runningSignal } from './run-state.ts';
 import { TripBike } from './bike-hint.tsx';
@@ -106,10 +106,8 @@ function detailLine(snap: TripSnapshot, nights: number | null, german: typeof ge
 }
 
 export function TripScreen({ services }: { services: TripServices }) {
-  const de = language.value === 'de';
-  const german = de ? germanTripText.value : null;
+  const german = useGermanTripText();
   const say = german?.say ?? fillText;
-  useEffect(() => { if (de) void import('./gpx-words.ts').then((locale) => locale.loadGermanGpx()).catch(() => undefined); }, [de]);
   const [snap, setSnap] = useState<TripSnapshot | null>(null);
   // The step the rider opened; null: the one the trip suggests.
   const [chosen, setChosen] = useState<StepName | null>(null);

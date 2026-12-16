@@ -13,6 +13,7 @@ import type { ChipKey } from './chips.tsx';
 import { PositionControls, PositionLine } from './position-line.tsx';
 import { ShareSheet } from './share-sheet.tsx';
 import { RouteStrip } from './strip.tsx';
+import { fillText, useGermanTripText } from '../language.ts';
 import { lazy } from '../lazy.tsx';
 import { railSignal } from '../wide/wide.ts';
 import './ahead.css';
@@ -184,6 +185,9 @@ export function AheadScreen({ view, actions }: { view: AheadView; actions: Ahead
 
 function NoRoute({ view, actions }: { view: Extract<AheadView, { kind: 'no-route' | 'unreadable' }>; actions: AheadActions }) {
   const [open, setOpen] = useState(false);
+  const german = useGermanTripText();
+  const say = german?.say ?? fillText;
+  const lang = german ? 'de' : 'en';
   return (
     <div class="ahead" data-ahead={view.kind}>
       <RideHeader inlineOpen={open} onOpen={() => { actions.freshen(); setOpen(true); }} />
@@ -193,15 +197,15 @@ function NoRoute({ view, actions }: { view: Extract<AheadView, { kind: 'no-route
       }} /> : null}
       {view.kind === 'unreadable' ? (
         <>
-          <p class="notice" role="alert">{W.appAheadUnreadable}</p>
-          <p><button type="button" class="btn btn-primary" onClick={() => void actions.retry()}>{W.appAheadRetry}</button></p>
+          <p class="notice" role="alert" lang={lang}>{say(W.appAheadUnreadable)}</p>
+          <p lang={lang}><button type="button" class="btn btn-primary" onClick={() => void actions.retry()}>{say(W.appAheadRetry)}</button></p>
         </>
       ) : (
         // What En route is for, before there is a route (owner's finding M, 8 Nov 2026).
-        <div class="card ah-empty" data-empty>
-          <p role="status">{W.appNoRoute}</p>
-          <a class="btn btn-primary" href="#/trip">{W.appAheadToTrip}</a>
-          <EmptyHelp />
+        <div class="card ah-empty" data-empty lang={lang}>
+          <p role="status">{say(W.appNoRoute)}</p>
+          <a class="btn btn-primary" href="#/trip">{say(W.appAheadToTrip)}</a>
+          <EmptyHelp say={say} />
         </div>
       )}
     </div>
