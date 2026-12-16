@@ -150,6 +150,16 @@ test('[PERF-JS-LAZY] all lazy chunks together sit under 260 KB gzipped (260,000 
   expect(figures.lazyJsGzip).toBeLessThanOrEqual(260_000);
 });
 
+test('[AH-FORMS-LAZY] En route forms share one offline script outside the initial screen', () => {
+  const bundle = files(on).filter((f) => /^assets\/ride-forms-[\w-]+\.js$/.test(f));
+  expect(bundle).toHaveLength(1);
+  const file = bundle[0]!;
+  expect(measure(on).firstFiles).not.toContain(file);
+  const code = text(on, file);
+  for (const mark of ['ah-picker-fields', 'data-water-question', '"progress"']) expect(code).toContain(mark);
+  expect(text(on, 'offline-worker.js')).toContain('/' + file);
+});
+
 // The glide back (the owner's device check of 5 November): Wayfinch's entry script holds the first frame until it has run, so the bike is
 // drawn, and named, when the page is revealed. The hold can keep back nothing a rider could see: before the script runs the page is
 // empty. It is the only thing that holds a frame, and the worker keeps it, so offline it comes from the phone itself.
