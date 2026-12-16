@@ -607,6 +607,19 @@ test('[BC-OFFLINE-NOTES] routine closing notes are in the precached instruction 
 });
 
 
+test('[BC-OFFLINE-SEARCH] all Bike care aliases are in a precached data file outside JavaScript', () => {
+  const assets = files(on).filter((f) => /^assets\/en-care-search-[\w-]+\.json$/.test(f));
+  expect(assets).toHaveLength(1);
+  const asset = assets[0]!;
+  const aliases = JSON.parse(text(on, asset)) as Record<string, string[]>;
+  expect(Object.keys(aliases)).toHaveLength(62);
+  expect(aliases['gears-shift-test']).toContain('ghost shift');
+  expect(aliases['puncture-tube']).toContain('pinch flat');
+  expect(text(on, 'offline-worker.js')).toContain('/' + asset);
+  const js = files(on).filter((f) => f.startsWith('assets/') && f.endsWith('.js')).map((f) => text(on, f)).join('\n');
+  expect(js).not.toContain('ghost shift');
+});
+
 test('[BC-OFFLINE-SUPPLIES] routine materials are in the precached instructions and outside JavaScript', () => {
   const phrase = 'brake cleaner, clean rag, clean gloves';
   const all = files(on).filter((f) => f.startsWith('assets/'));
