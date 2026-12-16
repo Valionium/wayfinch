@@ -61,21 +61,20 @@ export async function loadGermanGpx(): Promise<void> {
     const tripText: Translate = (text, ...values) => fillText(lookup(text) ?? text, ...values);
     const number = (value: string): string => value.replace('.', ',');
     const forecastDay = (iso: string, near: boolean): string => (near ? germanDate.weekday : germanDate.short).format(new Date(iso));
-    const shortDay = (iso: string): string => forecastDay(iso, false);
-    const weather = weatherHeadline && germanWeatherHeadline(weatherHeadline);
+    const weather = weatherHeadline ? germanWeatherHeadline(weatherHeadline) : undefined;
     germanGpx.value = { words: { ...englishGpx, ...translated }, errors, tripText };
     germanTripText.value = {
       say: tripText,
       headline: (name, view) => {
         if (name === 'weather' && weather) return view.weatherHeadline(weather);
-        if (name === 'water') return view.waterHeadline({ say: tripText, number, date: shortDay });
+        if (name === 'water') return view.waterHeadline({ say: tripText, number, date: (iso) => forecastDay(iso, false) });
         const answer = view.screen.cards[name];
         if (name === 'daylight') {
           if (view.daylightHeadline) return view.daylightHeadline(tripText, number);
           if (answer.daylightDeparture) {
             const [day, time, km, sunset] = answer.daylightDeparture;
             const text = lookup(day ? 'daylight departure day one' : 'daylight departure');
-            return text && fillText(text, time, number(km), sunset, day ? shortDay(day) : '');
+            return text && fillText(text, time, number(km), sunset, day ? forecastDay(day, false) : '');
           }
         }
         if (!answer.placeTitle) return lookup(answer.title);
@@ -85,8 +84,8 @@ export async function loadGermanGpx(): Promise<void> {
       },
       tyre: (text, ...values) => fillText(tyre?.[text] ?? text, ...values),
       care: (text, ...values) => fillText(care?.[text] ?? tools?.[text] ?? text, ...values),
-      climbing: (answer, readout) => germanClimbingCard(answer, readout, tripText, shortDay),
-      weatherRefresh: germanWeatherRefresh(tripText, shortDay),
+      climbing: (answer, readout) => germanClimbingCard(answer, readout, tripText, (day) => germanDate.short.format(new Date(day))),
+      weatherRefresh: germanWeatherRefresh(tripText, (day) => germanDate.short.format(new Date(day))),
       positionLine: (readout) => readout({
         routePositionKm: (km, length) => tripText('km %1 of %2', km, length),
         routePositionNear: (town) => tripText('near %1', town),
@@ -103,7 +102,7 @@ export async function loadGermanGpx(): Promise<void> {
       }, (km) => germanNumber.format(Number(showKm(km)))),
       finder: (text, ...values) => fillText(finder?.[text] ?? text, ...values),
       calendar: {
-        day: (iso) => shortIsoDay(iso) ? shortDay(iso) : null,
+        day: (iso) => shortIsoDay(iso) ? germanDate.short.format(new Date(iso)) : null,
         words: {
           appTripNoTrip: tripText(W.appTripNoTrip),
           appTripLineNoDate: tripText(W.appTripLineNoDate),
