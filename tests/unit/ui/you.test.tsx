@@ -184,8 +184,9 @@ describe('Rider and water you can carry (spec section 3.5)', () => {
     expect(weight.value).toBe('900');
 
     await act(async () => { weight.dispatchEvent(new Event('change', { bubbles: true })); });
-    await until(() => text().includes(W.appStoreWeightRange), 'the second input to show its range error');
-    expect(weight.value).toBe('73');
+    // The error appears while saveProfile is still reloading the saved value.
+    await until(() => text().includes(W.appStoreWeightRange) && weight.value === '73',
+      'the range error and restored weight');
     expect((await readProfile()).weightKg).toBe(73);
   });
 
