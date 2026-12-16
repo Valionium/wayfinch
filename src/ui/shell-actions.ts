@@ -173,7 +173,7 @@ export function browserAhead(deps: AheadDeps = browserDeps()): AheadShell {
       bike: bikeSource.peek().bike, stillAboutL, badSpeed: !usableFlatKph(i.trip.flatKph),
       approximateHelp: p !== null && p.source === 'gps' && !(p.accuracyM <= APPROXIMATE_HELP_M),
       shareOld, mapLink: readMapLink(), canShare: deps.share !== null, position, weatherSay, weatherBusy, notice,
-      beforeReady: i.places.length === 0 && i.savedKm.length === 0 && i.forecast === null, failedSteps,
+      beforeReady: i.places.length === 0 && i.savedKm.length === 0 && i.forecast === null, climbReadout: built.parts.climbReadout, failedSteps,
     };
     view.value = next;
     noteRoute(true);

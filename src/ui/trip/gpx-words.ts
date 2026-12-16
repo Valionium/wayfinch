@@ -5,6 +5,7 @@ import { TR } from '../../core/wording/en-trip.ts';
 import { AB } from '../../core/wording/en-plan.ts';
 import { shortIsoDay, W } from '../../core/wording/en.ts';
 import { appAbHelp, TF } from '../../core/wording/en-trip-fields.ts';
+import { germanClimbingCard } from '../../core/wording/de-climbing-card.ts';
 import { fillText, germanTripText, language } from '../language.ts';
 import type { Translate } from '../language.ts';
 
@@ -59,6 +60,7 @@ export async function loadGermanGpx(): Promise<void> {
     germanTripText.value = {
       say: tripText,
       tyre: (text, ...values) => fillText(tyre?.[text] ?? text, ...values),
+      climbing: (answer, readout) => germanClimbingCard(answer, readout, tripText, (day) => germanDate.short.format(new Date(day))),
       calendar: {
         day: (iso) => shortIsoDay(iso) ? germanDate.short.format(new Date(iso)) : null,
         words: {

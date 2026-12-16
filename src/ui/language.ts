@@ -1,5 +1,7 @@
 import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
+import type { ClimbingReadout } from '../core/engines/climbing.ts';
+import type { Answer } from '../core/types.ts';
 import type { W, shortMapDate } from '../core/wording/en.ts';
 import type { Translate } from '../core/wording/template.ts';
 
@@ -23,6 +25,7 @@ export type SavedStatus = {
 type GermanTripText = {
   say: Translate;
   tyre: Translate;
+  climbing: (answer: Answer, readout: ClimbingReadout | null) => Answer;
   calendar: TripCalendar;
   saved: SavedStatus;
   details: (pace: string, speed: number, stay: string, start: string, date: string | null | undefined, nights: number | null) => string;

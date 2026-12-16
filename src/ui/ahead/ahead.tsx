@@ -2,7 +2,7 @@
 // It reads only the screen and the plain facts beside it, and calls one actions object: it computes no answer and sends
 // nothing. With no position it shows its answers all the same, from the start of today's stage, and says so (AH-FROM-START, the
 // owner's finding K); the Emergency chip stays in every state.
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { CardName } from '../../core/screen/screen.ts';
 import { W } from '../../core/wording/en.ts';
 import type { AheadActions, AheadTrip, AheadView } from './actions.ts';
@@ -66,6 +66,8 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   const say = german?.say ?? fillText;
   const lang = german ? 'de' : 'en';
   const copy = { say, lang } as const;
+  const climbing = useMemo(() => german?.climbing(v.screen.cards.climbing, v.climbReadout),
+    [german, v.screen.cards.climbing, v.climbReadout]);
   const s = v.screen;
   const [open, setOpen] = useState<ReadonlySet<CardName>>(new Set());
   const details = useRef<HTMLDetailsElement>(null);
@@ -127,6 +129,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   };
   const topic = (name: CardName) => (
     <TopicCard key={name} name={name} copy={copy} open={open.has(name)} onToggle={() => toggle(name)}
+      localized={name === 'climbing' ? climbing : undefined}
       later={v.beforeReady && AFTER_READY.has(name)} v={v} actions={dayActions} onShelter={() => openChip('shelter')} />
   );
 
