@@ -916,7 +916,7 @@ test('[BV-NO-FLASH] a tap on the bike view flashes no box: no tap highlight on t
   expect(ring).toEqual({ part: true, visible: true, button: 'solid', canvas: 'none', stop: -1 });
 });
 
-test('[BC-CARE-LANGUAGE] find a weekly check, a puncture and the repair kit from German Tools offline', async ({ page }) => {
+test('[BC-PUNCTURE-DE] [BC-CARE-LANGUAGE] find a weekly check, both puncture guides and the repair kit from German Tools offline', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.addInitScript(() => { localStorage.setItem('copilot:language:v1', 'de'); });
   app = await loadApp(page, { launch: true });
@@ -950,7 +950,11 @@ test('[BC-CARE-LANGUAGE] find a weekly check, a puncture and the repair kit from
   await puncture.click();
   const repair = page.getByRole('dialog', { name: 'Reifenpanne (mit Schlauch)' });
   await repair.getByRole('button', { name: 'Alle Schritte' }).click();
-  await expect(repair.locator('.care-step-t[lang="en"]').first()).toBeVisible();
+  await expect(repair.locator('.care-step-before span:lang(de)').filter({ hasText: 'Ist der Reifen platt oder nur weich? Suche das Loch im Reifen.' })).toBeVisible();
+  await expect(repair.locator('.care-step-t:lang(de)')).toHaveCount(7);
+  const wheel = repair.locator('.care-step-t').first().getByRole('button', { name: 'Laufrad', exact: true });
+  await expect(wheel).toBeVisible();
+  await expect(repair.locator('.care-step-end p')).toHaveText('Wenn der Reifen die Luft hält, kannst du weiterfahren. Halte an, wenn der Reifen einen Schnitt oder eine Beule hat.');
   await repair.getByRole('button', { name: 'Schließen' }).click();
   await expect(puncture).toBeFocused();
   await page.getByRole('button', { name: 'Reparaturset' }).click();
@@ -960,8 +964,11 @@ test('[BC-CARE-LANGUAGE] find a weekly check, a puncture and the repair kit from
   await seed(page, [A, B], 'bike_b');
   await page.getByRole('tab', { name: 'Pannenhilfe' }).click();
   await symptoms.fill('Plattfuß');
-  await expect(page.getByRole('button', { name: /^Reifenpanne \(schlauchlos\)/ })).toBeVisible();
   await expect(puncture).toBeHidden();
+  await page.getByRole('button', { name: /^Reifenpanne \(schlauchlos\)/ }).click();
+  const tubeless = page.getByRole('dialog', { name: 'Reifenpanne (schlauchlos)' });
+  await expect(tubeless.locator('.care-step-t:lang(de)')).toHaveCount(7);
+  await expect(tubeless.locator('.care-step-t').nth(5).getByRole('button', { name: 'Tubeless-Ventil', exact: true })).toBeVisible();
 });
 
 

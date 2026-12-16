@@ -1111,7 +1111,8 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 ## Tool: Bike care, Roadside repairs and What to carry (sub-project 12, group 3)
 
 - the Roadside tab lists the cards that fit the bike, in the content's order, each a problem with Check first, its steps as a numbered list, Ride on?, what to carry for it and, on a brakes, wheels or bolt card, "If unsure, a shop."; a card that depends on a Not sure detail carries its tag; every card has every field filled, 3 to 7 steps, existing carry ids and a source, and the draft's figures stay in their own fields [BC-ROAD]
-- in German, Bike care shows localized intervals, task and repair names, search and kit controls. German symptoms find the existing fitted cards offline. Repair procedure text retains its language [BC-CARE-LANGUAGE]
+- in German, Bike care shows localized intervals, task and repair names, search and kit controls. German symptoms find the existing fitted cards offline. Procedure text uses the language in which it is written [BC-CARE-LANGUAGE]
+- Both puncture guides show German preparation, steps and ride-on advice offline. The linked bike parts remain available [BC-PUNCTURE-DE]
 - the Care search also finds Roadside cards, in every form of a word as the plain word ("punctures", "Punctured"): they show under their own heading "Roadside repairs" below the Care results, only while something is typed, limited by the bike and the part filter; a tap opens the Roadside tab and that card's step view, and closed, focus is on that card (review of PR 72) [BC-ROAD-SEARCH]
 - the Roadside tab has its own search and a shortcut to What to carry; at the bottom of the Roadside tab, What to carry is a plain list, not ticks, of the carry items that fit the bike in the content's order, each tagged when it depends on a Not sure detail: a tubeless bike lists plugs and a knife, a tube bike a spare tube, levers and a patch kit [BC-CARRY]
 
