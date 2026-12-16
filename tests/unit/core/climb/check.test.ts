@@ -84,6 +84,19 @@ describe('[CC-LIST] the climbs, hardest first, with where, length, gain and grad
   });
 });
 
+test('[CC-GEAR] the steepest section can belong to a climb outside the ten hardest', async () => {
+  const route = await routeOf(sampled(100, 1, () => 100));
+  const hardest = Array.from({ length: 10 }, (_, n) => ({
+    startKm: n * 8, topKm: n * 8 + 5, gainM: 300, avgGradePct: 6, steepest500mPct: 7,
+  }));
+  const steepest = { startKm: 83, topKm: 84, gainM: 110, avgGradePct: 11, steepest500mPct: 15 };
+  const out = climbCheck({ ...route, climbs: [...hardest, steepest] }, { flatKph: 20 });
+  expect(out.kind).toBe('climbs');
+  if (out.kind !== 'climbs') return;
+  expect(out.climbs.map((c) => c.startKm)).not.toContain(steepest.startKm);
+  expect(out.steepest).toEqual(steepest);
+});
+
 describe('[CC-TIME] the time is the pace engine\'s riding time at the trip\'s flat speed, an estimate', () => {
   test('the same minutes as ridingMin for the climb, without breaks', async () => {
     const route = await routeOf([[0, 100], [5, 400], [10, 400]]);

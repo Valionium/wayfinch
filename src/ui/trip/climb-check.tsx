@@ -6,6 +6,7 @@ import type { Route } from '../../core/types.ts';
 import { CC } from '../../core/wording/en-climb.ts';
 import { showKm } from '../../core/wording/en.ts';
 import type { Translate } from '../../core/wording/template.ts';
+import { LowestGear } from './lowest-gear.tsx';
 
 const LEVEL: Record<ClimbLevel, string> = { steady: CC.appClimbSteady, steep: CC.appClimbSteep, walk: CC.appClimbWalk };
 
@@ -33,6 +34,7 @@ export function ClimbList({ route, flatKph, ebike, say, german }: {
         ))}
       </ol>
       {check.more > 0 ? <p class="muted">{CC.appClimbMore(check.more, say)}</p> : null}
+      <LowestGear key={route.id} climb={check.steepest} say={say} km={km} decimal={decimal} />
     </>
   );
 }
