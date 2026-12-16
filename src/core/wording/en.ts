@@ -681,13 +681,6 @@ export const W = {
   bikeHintLaterName: 'Later: show this smaller',
 
   // ---- Trip (sub-project 5, group 5): add a route, the summary, settings, Prepare this route, A to B. No word here calls a trip ready, safe or complete. ----
-  appTripDistance: (km: string): string => `${km} km`,
-  appTripClimbing: (m: string): string => `${m} m up`,
-  appTripClimbingUnknown: 'Climbing unknown',
-  appTripByDistance: 'Climbing is unknown, so the days are split by distance.',
-  appTripDayRow: (day: number | string, km: string): string => `Day ${day} · ${km} km`,
-  appTripDayLeaveBy: (about: string): string => `leave by ${about}`,
-  appTripDayDetail: (hours: string, up: string | null): string => `${hours} h riding${up === null ? '' : `, ${up} m up`}`,
   appTripMapDate: (date: string, fromSource: boolean): string => `map data ${fromSource ? 'of' : 'from'} ${date}`,
   appTripPaceSteady: 'Steady',
   appTripPaceSporting: 'Sporting',

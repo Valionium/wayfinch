@@ -13,6 +13,8 @@ import { GROUPS, groupOf, KINDS, kindBike, LEARN_PARTS, linksOf, ownBike, partsO
 import type { LearnBike, LearnGroup, LearnId, LearnKind, StepLine } from '../../core/parts/learn.ts';
 import type { WorkTopic } from '../../core/parts/works.ts';
 import { GROUP_NAMES, KIND_NAMES, LN, nameOf, STEP_NAMES, tagWords } from '../../core/wording/en-learn.ts';
+import englishUrl from '../../core/wording/en-learn-parts.json?url';
+import germanUrl from '../../core/wording/de-learn.json?url';
 import { themeChoice } from '../../ui/theme-apply.ts';
 import { bikeDetailsHref } from '../../ui/bike/link.ts';
 import { InfoHelp } from '../../ui/info-help.tsx';
@@ -70,8 +72,7 @@ type WorksChunk = typeof import('./works.tsx');
 let worksChunk: WorksChunk | undefined;
 
 // Like the parts guide, descriptions are precached separately. A failed request never blocks the drawing.
-const files = import.meta.glob('../../core/wording/{en-learn-parts,de-learn}.json', { query: '?url', import: 'default', eager: true });
-const WORDS = { en: files['../../core/wording/en-learn-parts.json']!, de: files['../../core/wording/de-learn.json']! };
+const WORDS = { en: englishUrl, de: germanUrl };
 type Descriptions = Record<LearnId, string>;
 type LessonData = { parts: Descriptions; build: Partial<Record<StepLine, string>>; words?: Record<string, string> };
 type LessonWords = LessonData & { lang: AppLanguage; say: Translate };

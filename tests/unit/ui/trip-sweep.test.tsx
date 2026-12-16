@@ -7,6 +7,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { W } from '../../../src/core/wording/en.ts';
+import { TRIP_SUMMARY_WORDS } from '../../../src/core/wording/en-trip-summary.ts';
 import { HO } from '../../../src/core/wording/en-handoff.ts';
 import { TF } from '../../../src/core/wording/en-trip-fields.ts';
 import type { StepName, StepReport } from '../../../src/data/prepare.ts';
@@ -170,7 +171,7 @@ describe('Trip\'s words say what they mean (sweep #6, #7, #10)', () => {
     expect(W.appTripDetailsLine('Sporting', '25', 'Camping', '08:30')).toBe('Sporting · 25 km/h · Camping · start 08:30');
     await withRoute();
     const trip = (await readTrip())!;
-    const s = summaryOf(trip, { day1LeaveBy: 'about 13:45' });
+    const s = summaryOf(trip, { words: TRIP_SUMMARY_WORDS, day1LeaveBy: 'about 13:45' });
     expect(s.climbing).toMatch(/^[\d,]+ m up$/);
     expect(host.querySelector('[data-summary]')!.textContent).not.toMatch(/m climbing/);
   });
