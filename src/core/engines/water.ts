@@ -1,13 +1,14 @@
 // Reliable sources, the reach rule and the Water card (spec sections 6.0, 6.3, 3.2 and 6.2a). This is the rider's safety
 // margin, so every "good" answer is reached by a positive test: anything non-finite stops at `finite()` or fails a
 // comparison written so that NaN lands on the careful side.
-import { compareFinal, formatAbout, makeAnswer } from '../answers/index.ts';
-import { addDaysIso, isKnownZone, localIsoDate } from '../answers/time.ts';
+import { compareFinal, makeAnswer } from '../answers/index.ts';
+import { addDaysIso, formatNearestHm, isKnownZone, localIsoDate } from '../answers/time.ts';
 import { bearingDeg } from '../geo/bearing.ts';
 import { pointAtRouteKm } from '../geo/project.ts';
 import { openWaterWindow, stateAt } from '../hours/check.ts';
 import type { Answer, AnswerItem, DayRide, Km, Missing, Place, PlaceHours, RouteMatch, ScreenInputs, SunSource, Trip } from '../types.ts';
-import { shortMapDate, showKm, W } from '../wording/en.ts';
+import { shortMapDate, shortIsoDay, showKm, W } from '../wording/en.ts';
+import { fillText, type Translate } from '../wording/template.ts';
 import { LOAD_PENALTY } from '../route/stages.ts';
 import { newestMapDate } from './covers.ts';
 import { fetchedLabel } from './weather.ts';
@@ -496,10 +497,14 @@ const nextWater = (t: Target & { kind: 'place' }): string => {
 };
 const mayBeFood = (p: Place): boolean => SHOP_KINDS.has(p.kind) || p.kind === 'restaurant' || p.kind === 'drink' || p.kind === 'ice_cream';
 
-const nameOf = (t: Target): string => {
-  if (t.kind === 'end') return W.waterRouteEnd;
-  if (t.kind === 'edge') return W.waterAtKm(showKm(t.km));
-  return t.place.name ?? W.waterAtKm(showKm(t.km));
+export type WaterTitleWords = { say: Translate; number: (value: string) => string; date: (iso: string) => string };
+export type WaterHeadline = (words: WaterTitleWords) => string;
+const englishWater: WaterTitleWords = { say: fillText, number: (value) => value, date: (iso) => shortIsoDay(iso) ?? '' };
+
+const nameOf = (t: Target, words = englishWater): string => {
+  if (t.kind === 'end') return words.say(W.waterRouteEnd);
+  if (t.kind === 'place' && typeof t.place.name === 'string') return t.place.name;
+  return words.say(W.waterAtKm('%1'), words.number(showKm(t.km)));
 };
 
 const labelsOf = (place: Place, km: Km, f: WaterFacts): string[] => {
@@ -516,20 +521,20 @@ const labelsOf = (place: Place, km: Km, f: WaterFacts): string[] => {
 const dated = (f: WaterFacts): boolean => f.trip.departureDate !== null;
 
 /** "about 08:45", with its day when it is not today's: tomorrow's water beside today's must not read as the same day. */
-function aboutOn(arrival: Date, tz: string, now: Date): string {
-  const about = formatAbout(arrival, tz);
+function aboutOn(arrival: Date, tz: string, now: Date, words: WaterTitleWords): string {
+  const about = words.say('about %1', formatNearestHm(arrival, tz));
   if (!validDate(now)) return about;
   const [day, today] = [localIsoDate(arrival, tz), localIsoDate(now, tz)];
   if (day === today) return about;
-  if (day === addDaysIso(today, 1)) return W.waterTomorrowAbout(about);
-  const [y, m, d] = day.split('-').map(Number) as [number, number, number];
-  const weekday = W.timeWeekday(new Date(Date.UTC(y, m - 1, d)).getUTCDay());
-  return W.waterDayAbout(W.timeShortDay(weekday, d, W.timeMonth(m - 1)), about);
+  if (day === addDaysIso(today, 1)) return words.say(W.waterTomorrowAbout('%1'), about);
+  return words.say(W.waterDayAbout('%1', '%2'), words.date(day), about);
 }
 
-function whereOf(f: WaterFacts, t: Target & { kind: 'place' }): string {
-  const distance = t.back ? W.waterBack(showKm(Math.abs(f.ride.behindFromKm - t.km))) : W.waterAhead(showKm(Math.abs(t.km - f.ride.startKm)));
-  return dated(f) && validDate(t.arrival) ? `${distance} · ${aboutOn(t.arrival, zoneOf(t.place, t.km, f), f.now)}` : distance;
+function whereOf(f: WaterFacts, t: Target & { kind: 'place' }, words = englishWater): string {
+  const km = showKm(Math.abs(t.km - (t.back ? f.ride.behindFromKm : f.ride.startKm)));
+  const label = t.back ? W.waterBack('%1') : W.waterAhead(km === '0' ? km : '%1');
+  const distance = words.say(label, words.number(km));
+  return dated(f) && validDate(t.arrival) ? `${distance} · ${aboutOn(t.arrival, zoneOf(t.place, t.km, f), f.now, words)}` : distance;
 }
 
 /**
@@ -632,7 +637,7 @@ const inputsUsable = (f: WaterFacts): boolean =>
   && f.trip.route.lengthKm >= 0 && f.trip.route.lengthKm < Infinity
   && validDate(f.now) && validDate(f.ride.departure) && Number.isFinite(f.ride.startKm);
 
-export function waterAnswer(f: WaterFacts): Answer {
+export function waterAnswer(f: WaterFacts, onHeadline?: (headline: WaterHeadline) => void): Answer {
   if (!inputsUsable(f)) return cantWorkOut(f);
 
   const { s1, s2 } = findS1S2(f);
@@ -680,11 +685,15 @@ export function waterAnswer(f: WaterFacts): Answer {
   const rideHours = f.schedule.ridingMinTo(f.ride.stopKm) / 60;
   if (f.profile.ebike || listS2.some((s) => outsideRange({ planT: s.planT, elevM: s.elevM, ridingHours: rideHours }))) lines.push(W.waterOutsideRange);
 
-  const card = (status: Answer['status'], title: string, extra: string[], items: AnswerItem[]): Answer => makeAnswer({
-    topic: 'water', status, title, stamp, detail: [...extra, ...lines].join(' '),
-    // A target is as good as the card it is on: it never reads "fine" on a card that isn't.
-    items: items.map((i) => (i.status === 'fine' ? { ...i, status } : i)), basis: basisOf(listS2.length > 0 ? listS2 : listS1, f), freshness: freshnessOf(f), missing,
-  });
+  const card = (status: Answer['status'], title: string | WaterHeadline, extra: string[], items: AnswerItem[]): Answer => {
+    const heading: WaterHeadline = typeof title === 'string' ? ({ say }) => say(title) : title;
+    onHeadline?.(heading);
+    return makeAnswer({
+      topic: 'water', status, title: heading(englishWater), stamp, detail: [...extra, ...lines].join(' '),
+      // A target is as good as the card it is on: it never reads "fine" on a card that isn't.
+      items: items.map((i) => (i.status === 'fine' ? { ...i, status } : i)), basis: basisOf(listS2.length > 0 ? listS2 : listS1, f), freshness: freshnessOf(f), missing,
+    });
+  };
   const nearby = (strict = false): AnswerItem[] => [
     ...(closeShown ? [itemFor(f, closeShown)] : []),
     ...otherItems(f, s1.km, closeShown ? [s1, s2, closeShown] : [s1, s2], strict),
@@ -703,30 +712,36 @@ export function waterAnswer(f: WaterFacts): Answer {
 
   if (shortS1) {
     const beyondBottles = capacity !== null && needS1 > capacity;
-    return card('warning', W.waterNotEnough(nameOf(s1), showUp(needS1)), [W.waterTips], [...targetItems.slice(0, 1), ...nearby(beyondBottles)]);
+    return card('warning', (words) => words.say(W.waterNotEnough('%1', '%2'), nameOf(s1, words), words.number(showUp(needS1))),
+      [W.waterTips], [...targetItems.slice(0, 1), ...nearby(beyondBottles)]);
   }
   if (capacity === null) return card('unknown', W.waterEnterCapacity, [], [...targetItems, ...nearby()]);
 
   if (s1.kind === 'place') {
     if (needS1S2 > capacity) {
       const extra = showUp(needS1S2 - capacity);
-      const title = W.waterFillUp(nameOf(s1), showKm(Math.abs(s2.km - s1.km)), extra);
+      const title: WaterHeadline = (words) => words.say(W.waterFillUp('%1', '%2', '%3'), nameOf(s1, words),
+        words.number(showKm(Math.abs(s2.km - s1.km))), words.number(extra));
       return card('action', title, [W.waterBottlesHold(trim(capacity), extra, nameOf(s1))], [...targetItems, ...nearby()]);
     }
     if (shortS2) {
       const fill = Math.min(capacity, upToTenth(needS1S2));
-      return card('action', W.waterRefill(nameOf(s1), whereOf(f, s1), trim(fill)), [], [...targetItems, ...nearby()]);
+      return card('action', (words) => words.say(W.waterRefill('%1', '%2', '%3'), nameOf(s1, words), whereOf(f, s1, words), words.number(trim(fill))),
+        [], [...targetItems, ...nearby()]);
     }
   }
   if (edge) {
     const at = s1.kind === 'edge' ? s1.km : s2.km;
     const resumes = savedRanges(f).filter((r) => r.fromKm > at && r.fromKm < f.trip.route.lengthKm).reduce((min, r) => Math.min(min, r.fromKm), f.trip.route.lengthKm);
-    return card('action', W.waterRefreshOrCarry(showKm(at), showKm(resumes - at)), [], [...targetItems, ...nearby()]);
+    return card('action', ({ say, number }) => say(W.waterRefreshOrCarry('%1', '%2'), number(showKm(at)), number(showKm(resumes - at))),
+      [], [...targetItems, ...nearby()]);
   }
   // The last row, reached only by a positive test.
   if (!(w0 - useS2 >= asideS2)) return cantWorkOut(f);
   if (!dated(f)) return card('unknown', W.waterSetDate, [], [...targetItems, ...nearby()]);
-  const title = s2.kind !== 'place' || s1.kind !== 'place' ? W.waterEnoughToEnd
-    : s1.place.id === s2.place.id ? W.waterEnoughToComeBack(nameOf(s1)) : W.waterEnoughToReach(nameOf(s2), nameOf(s1));
+  const title: string | WaterHeadline = s2.kind !== 'place' || s1.kind !== 'place' ? W.waterEnoughToEnd
+    : (words) => s1.place.id === s2.place.id
+      ? words.say(W.waterEnoughToComeBack('%1'), nameOf(s1, words))
+      : words.say(W.waterEnoughToReach('%1', '%2'), nameOf(s2, words), nameOf(s1, words));
   return card('fine', title, [], [...targetItems, ...nearby()]);
 }

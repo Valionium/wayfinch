@@ -127,9 +127,17 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
     setChip(c);
     if (c) focusLater(`chip-${c}`);
   };
+  const translatedTitle = (name: CardName): string | undefined => {
+    if (!german) return undefined;
+    if (name === 'weather' && german.weatherHeadline) return v.weatherHeadline(german.weatherHeadline);
+    if (name === 'water') return v.waterHeadline({
+      say, number: (value) => value.replace('.', ','), date: (iso) => german.saved.forecastDay(iso, false),
+    });
+    return undefined;
+  };
   const topic = (name: CardName) => (
     <TopicCard key={name} name={name} copy={copy} open={open.has(name)} onToggle={() => toggle(name)} waterReady={waterReady}
-      headline={name === 'weather' && german?.weatherHeadline ? v.weatherHeadline(german.weatherHeadline) : undefined}
+      headline={translatedTitle(name)}
       later={v.beforeReady && AFTER_READY.has(name)} v={v} actions={dayActions} onShelter={() => openChip('shelter')} />
   );
 

@@ -852,8 +852,11 @@ test('[AH-WATER-LANGUAGE] first offline German water entry saves a decimal comma
   await goOffline(page);
   await page.reload({ waitUntil: 'domcontentloaded' });
   const water = page.locator('[data-card="water"]');
+  const heading = water.locator('.ah-card-title button');
   await expect(water.locator('[data-water-question]')).toHaveCount(0);
   await page.getByText('Fahrtdetails', { exact: true }).click();
+  await expect(heading).toHaveText('Bestätige deinen Wasservorrat für den nächsten Abschnitt');
+  await expect(heading).toHaveAttribute('lang', 'de');
   await expect(water.getByRole('button', { name: '0,25 l', exact: true })).toBeVisible();
   await water.getByRole('heading', { level: 2 }).getByRole('button').click();
   const amount = water.getByRole('textbox', { name: 'Andere Menge (Liter)' });
@@ -873,6 +876,10 @@ test('[AH-WATER-LANGUAGE] first offline German water entry saves a decimal comma
   await expect(water.getByRole('button', { name: '0,25 l', exact: true })).toBeVisible();
   await withStore(page);
   await expect.poll(waterLeft).toBe(0.65);
+  await heading.click();
+  await amount.fill('0');
+  await save.click();
+  await expect(heading).toHaveText(/^Zu wenig Wasser .* Du brauchst etwa [\d,]+ l\.$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
