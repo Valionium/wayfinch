@@ -17,6 +17,7 @@ import { isFarOff, isOffRoute, rejoinKm } from '../engines/locate.ts';
 import type { Schedule } from '../engines/pace.ts';
 import { rainPlans } from '../engines/rain-plans.ts';
 import { progressText, townNear } from '../engines/share.ts';
+import type { ProgressWording } from '../engines/share.ts';
 import { latestUsable, shelterChip, thunderNear } from '../engines/shelter.ts';
 import { sleepAnswer } from '../engines/sleep.ts';
 import { stopIdeas, type Ideas } from '../engines/stop-ideas.ts';
@@ -41,7 +42,8 @@ export type ChipName = 'bike' | 'pharmacy' | 'train' | 'toilets' | 'shelter';
  */
 export type Screen = {
   positionLine: string | null; strip: Strip; cards: Record<CardName, Answer>; chips: Record<ChipName, Answer> & { emergency: EmergencyCard };
-  shareText: string | null; shareMapText: string | null; phase: DayPhase; ride: DayRide; notes: string[];
+  shareText: string | null; shareMapText: string | null;
+  phase: DayPhase; ride: DayRide; notes: string[];
   stamps: Record<CardName | ChipName | 'emergency', string | null>;
 };
 
@@ -300,6 +302,7 @@ const describe = (e: unknown): string => {
 
 /** What the screen was assembled from, for the simulator's checks: they judge a screen against the very values it was built on. */
 export type ScreenParts = {
+  shareIn: (words: ProgressWording) => { text: string | null; mapText: string | null };
   schedule: Schedule; position: Position | null; readout: PositionReadout | null; forecast: StoredForecast | null; stop: StopFacts; water: WaterFacts; leave: LeaveFacts; weather: WeatherFacts; food: StopFacts & Pick<ScreenInputs, 'holidays'>;
   windows: RainWindow[]; plans: RainPlan[]; lb: LeaveBy | null; wg: WaitOrGo | null; targets: ReturnType<typeof findS1S2> | null; ideas: Ideas | null;
 };
@@ -368,9 +371,9 @@ export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string
     emergency,
   };
 
-  const share = (addMapLink: boolean): string | null => part('share', () => progressText({
+  const share = (addMapLink: boolean, words?: ProgressWording): string | null => part('share', () => progressText({
     ride, position, schedule, trip, settlements: places.filter((p) => p.kind === 'settlement'), matches, addMapLink, now, routeZones, planTomorrow: i.planTomorrow,
-  }), () => null);
+  }, words), () => null);
 
   const readout = part('position-line', () => positionReadout(i, position), () => null);
   const screen: Screen = {
@@ -381,7 +384,8 @@ export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string
     notes: part('notes', () => notesOf(i, ride, position), () => []),
     stamps: stampsOf(i, ride, cards, chips),
   };
-  return { screen, faults, parts: { schedule, position, readout, forecast, stop, water, leave, weather, food, windows, plans, lb, wg, targets, ideas } };
+  const shareIn: ScreenParts['shareIn'] = (words) => ({ text: share(false, words), mapText: share(true, words) });
+  return { screen, faults, parts: { schedule, position, readout, shareIn, forecast, stop, water, leave, weather, food, windows, plans, lb, wg, targets, ideas } };
 }
 
 export const screen = (inputs: ScreenInputs): Screen => buildScreen(inputs).screen;

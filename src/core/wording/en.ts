@@ -592,7 +592,7 @@ export const W = {
   shareProgressTomorrow: (where: string): string => `Tomorrow: planning to stop ${where}.`,
   shareProgressReachedEnd: (town: string | null, km: string): string => `reached the end of my route${town === null ? '' : ` near ${town}`} (km ${km}).`,
   shareProgressStoppedAtEnd: (town: string | null, km: string): string => `stopped for the night at the end of my route${town === null ? '' : ` near ${town}`} (km ${km}).`,
-  shareProgressMap: (lat: string, lon: string): string => `Map: https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=14/${lat}/${lon}`,
+  shareProgressMap: (lat: string, lon: string, label = 'Map'): string => `${label}: https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=14/${lat}/${lon}`,
 
   // ---- The app's shell (sub-project 5): tabs, the update prompt, status words, shared lists and the degraded situations of section 8. ----
   appNavLabel: 'Main',

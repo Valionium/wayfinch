@@ -158,7 +158,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
           onShare={(button) => { shareFrom.current = button; actions.freshen(); setSharing(true); }} />
         {sharing && s.shareText !== null ? (
           <ProgressShare
-            text={s.shareText} mapText={s.shareMapText} mapLink={v.mapLink} old={v.shareOld}
+            text={s.shareText} mapText={s.shareMapText} shareIn={v.shareIn} mapLink={v.mapLink} old={v.shareOld}
             copy={copy} age={german?.saved.words} canShare={v.canShare} actions={actions}
             onClose={() => { setSharing(false); shareFrom.current?.focus(); }}
           />

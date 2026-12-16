@@ -11,6 +11,7 @@ export type ShareSheetProps = {
   title: string;
   text: string;
   copy?: LocalizedWords;
+  textLang?: LocalizedWords['lang'];
   edit?: (text: string) => void;
   notice?: ComponentChildren;
   option?: ComponentChildren;
@@ -34,7 +35,7 @@ export function ShareSheet(p: ShareSheetProps) {
       {p.notice}
       <label class="ah-field">
         <span>{say(W.appAheadShareText)}</span>
-        <textarea rows={5} lang="en" value={text} onInput={(event) => (p.edit ?? setDraft)(event.currentTarget.value)} />
+        <textarea rows={5} lang={p.textLang ?? 'en'} value={text} onInput={(event) => (p.edit ?? setDraft)(event.currentTarget.value)} />
       </label>
       {p.option}
       <div class="row">

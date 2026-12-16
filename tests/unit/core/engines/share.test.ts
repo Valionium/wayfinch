@@ -1,6 +1,7 @@
 import { fc, test as fcTest } from '@fast-check/vitest';
 import { describe, expect, test } from 'vitest';
 import { progressText, type ShareFacts } from '../../../../src/core/engines/share.ts';
+import { germanProgress } from '../../../../src/core/wording/de-share.ts';
 import { dayRide, scheduleFor } from '../../../../src/core/engines/tripday.ts';
 import type { PlanTomorrow, Position, Trip } from '../../../../src/core/types.ts';
 import { bannedHits } from '../../../fixtures/banned.ts';
@@ -354,5 +355,30 @@ describe('boundaries', () => {
   test('a stop that is the position\'s own claim needs the position: the rider reads the same with Plan tomorrow chosen but a different date', () => {
     const t = text({ trip: tripOn(FRI), positions: [pos({ km: 100, at: `${FRI} 19:10` })], now: `${FRI} 19:10`, plan: { date: '2026-10-15', backToTodayAt: null } })!;
     expect(t).not.toContain('stopped for the night');
+  });
+});
+
+describe('[SP-LANGUAGE] German progress', () => {
+  test('riding keeps the position timestamp, rounded arrival, town names and optional coordinates', () => {
+    const f = facts({
+      positions: [pos({ km: 112.4, at: `${SAT} 14:20`, acc: 12 })], now: `${SAT} 14:25`, arrival: `${SAT} 16:28`,
+      places: [town('Rastatt', 112), town('Kehl', 150)],
+    });
+    const plain = progressText(f, germanProgress)!;
+    expect(plain).toMatch(/^Sa\..*14:20 Uhr: Ich bin bei km 112 von 165, nahe Rastatt\. Geplanter Stopp in der Nähe von Kehl \(km 150\), gegen 16:30 Uhr\.$/);
+    expect(plain).not.toMatch(/\d+\.\d{3,}/);
+    const link = progressText({ ...f, addMapLink: true }, germanProgress)!.split('\n')[1]!;
+    expect(link.replace('Karte: ', '')).toBe(progressText({ ...f, addMapLink: true })!.split('\n')[1]!.replace('Map: ', ''));
+  });
+
+  test('before the trip reports the planned start; after riding it distinguishes tonight from tomorrow', () => {
+    const before = facts({ trip: tripOn(FRI), now: `${THU} 19:10`, arrival: `${FRI} 12:55`,
+      positions: [pos({ km: 30, off: 40_000, at: `${THU} 19:10` })], places: [town('Heidelberg', 0), town('Karlsruhe', 78)],
+    });
+    expect(progressText(before, germanProgress)).toContain('in der Nähe von Heidelberg (bei km 0 von 165) und fahre gegen 08:30 Uhr los.');
+    const after = facts({ trip: tripOn(FRI), positions: [pos({ km: 80, at: `${FRI} 19:10` })],
+      now: `${FRI} 19:10`, places: [town('Rheinstetten', 80), town('Kehl', 150)],
+    });
+    expect(progressText(after, germanProgress)).toContain('Ich übernachte in der Nähe von Rheinstetten (bei km 80 von 165). Morgen möchte ich in der Nähe von Kehl (km 150) halten.');
   });
 });

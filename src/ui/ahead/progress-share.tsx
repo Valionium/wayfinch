@@ -1,6 +1,7 @@
 // Progress sharing opens only on request. The emergency location editor keeps its own immediate path.
 import { useState } from 'preact/hooks';
 import { W } from '../../core/wording/en.ts';
+import { germanProgress } from '../../core/wording/de-share.ts';
 import { agoText } from '../trip/model.ts';
 import type { AgeWords, LocalizedWords } from '../language.ts';
 import { ShareSheet } from './share-sheet.tsx';
@@ -9,6 +10,7 @@ import type { AheadTrip } from './actions.ts';
 
 type Props = Pick<ShareSheetProps, 'text' | 'canShare' | 'actions' | 'onClose'> & {
   mapText: string | null;
+  shareIn: AheadTrip['shareIn'];
   mapLink: boolean;
   old: AheadTrip['shareOld'];
   copy: LocalizedWords;
@@ -17,10 +19,15 @@ type Props = Pick<ShareSheetProps, 'text' | 'canShare' | 'actions' | 'onClose'> 
 
 export function ProgressShare(p: Props) {
   const { say } = p.copy;
-  const [text, setText] = useState(p.mapLink && p.mapText !== null ? p.mapText : p.text);
-  const [linked, setLinked] = useState(p.mapLink && p.mapText !== null);
+  const [original] = useState(() => {
+    const translated = p.copy.lang === 'de' ? p.shareIn(germanProgress) : null;
+    return translated?.text ? { text: translated.text, map: translated.mapText, lang: 'de' as const }
+      : { text: p.text, map: p.mapText, lang: 'en' as const };
+  });
+  const [text, setText] = useState(p.mapLink && original.map !== null ? original.map : original.text);
+  const [linked, setLinked] = useState(p.mapLink && original.map !== null);
   // Add or remove only the map line. Edits to the rest of the text stay with the rider.
-  const [mapLine] = useState(() => p.mapText?.startsWith(p.text) ? p.mapText.slice(p.text.length) : null);
+  const mapLine = original.map?.startsWith(original.text) ? original.map.slice(original.text.length) : null;
   const choose = (on: boolean): void => {
     setLinked(on);
     p.actions.setMapLink(on);
@@ -33,7 +40,7 @@ export function ProgressShare(p: Props) {
     });
   };
   return (
-    <ShareSheet id="progress" title={W.appAheadShare} text={text} edit={setText} copy={p.copy}
+    <ShareSheet id="progress" title={W.appAheadShare} text={text} textLang={original.lang} edit={setText} copy={p.copy}
       canShare={p.canShare} actions={p.actions} onClose={p.onClose}
       notice={p.old ? (
         <p class="notice">

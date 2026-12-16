@@ -4,7 +4,7 @@
 import type { BikeRecord } from '../../core/bike/normalise.ts';
 import type { EmergencyCard } from '../../core/engines/emergency.ts';
 import type { Km } from '../../core/types.ts';
-import type { PositionReadout, Screen } from '../../core/screen/screen.ts';
+import type { PositionReadout, Screen, ScreenParts } from '../../core/screen/screen.ts';
 import type { Prepare } from '../trip/run.tsx';
 
 /** What the last tap on Update position (or the manual picker) led to. Texts are the wording file's, set by the shell. */
@@ -35,6 +35,7 @@ export type AheadTrip = {
   approximateHelp: boolean;
   /** "Your position is from 14:20 (40 min ago)" for a position over 30 minutes old; null otherwise. */
   shareOld: { time: string; at: Date; now: Date } | null;
+  shareIn: ScreenParts['shareIn'];
   /** Share progress's remembered map-link choice (copilot:share-progress). */
   mapLink: boolean;
   /** Whether this browser has a system share sheet. */
