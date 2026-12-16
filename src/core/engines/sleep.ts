@@ -273,8 +273,8 @@ export function sleepAnswer(f: SleepFacts): Answer {
   if (status !== 'fine' && rows.some((r) => r.n.unworked)) missing.push('hours');
 
   const named = bestOpen ?? bestUnknown;
-  const placeTitle = named ? [bestOpen ? W.sleepTitleOpen : W.sleepTitleUnknown, nameOf(named.p), showKm(named.c.pass.match.km)] as const : undefined;
-  const title = placeTitle ? fillText(...placeTitle)
+  const localizedTitle = named ? [bestOpen ? W.sleepTitleOpen : W.sleepTitleUnknown, nameOf(named.p), Number(showKm(named.c.pass.match.km))] as const : undefined;
+  const title = localizedTitle ? fillText(...localizedTitle)
     : status === 'unknown' && !saved && rows.length === 0 ? W.stopNoPlaceDataHere : W.sleepTitleNone;
 
   // The items, with the source line under the first item with data and the pitches line under the first Call.
@@ -336,5 +336,5 @@ export function sleepAnswer(f: SleepFacts): Answer {
   const stamp = best
     ? (best.c.arrival !== null && validDate(best.c.arrival) && best.c.side !== 'near' ? { km: best.c.pass.match.km, at: best.c.arrival } : { km: best.c.pass.match.km })
     : null;
-  return makeAnswer({ topic: 'sleep', status, title, stamp, detail, items, basis, freshness, missing, placeTitle });
+  return makeAnswer({ topic: 'sleep', status, title, stamp, detail, items, basis, freshness, missing, localizedTitle });
 }

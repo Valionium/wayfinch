@@ -68,19 +68,12 @@ export async function loadGermanGpx(): Promise<void> {
       headline: (name, view) => {
         if (name === 'weather' && weather) return view.weatherHeadline(weather);
         if (name === 'water') return view.waterHeadline({ say: tripText, number, date: (iso) => forecastDay(iso, false) });
+        if (name === 'daylight' && view.daylightHeadline) return view.daylightHeadline(tripText, number);
         const answer = view.screen.cards[name];
-        if (name === 'daylight') {
-          if (view.daylightHeadline) return view.daylightHeadline(tripText, number);
-          if (answer.daylightDeparture) {
-            const [day, time, km, sunset] = answer.daylightDeparture;
-            const text = lookup(day ? 'daylight departure day one' : 'daylight departure');
-            return text && fillText(text, time, number(km), sunset, day ? forecastDay(day, false) : '');
-          }
-        }
-        if (!answer.placeTitle) return lookup(answer.title);
-        const [template, place, km] = answer.placeTitle;
+        const [template, ...values] = answer.localizedTitle ?? [answer.title];
         const text = lookup(template);
-        return text && fillText(text, place, number(km));
+        return text && fillText(text, ...values.map((value) =>
+          typeof value === 'string' ? value : typeof value === 'number' ? number(String(value)) : germanDate.short.format(value)));
       },
       tyre: (text, ...values) => fillText(tyre?.[text] ?? text, ...values),
       care: (text, ...values) => fillText(care?.[text] ?? tools?.[text] ?? text, ...values),
