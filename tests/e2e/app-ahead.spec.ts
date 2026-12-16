@@ -652,6 +652,41 @@ test('[AH-EMPTY] [AH-BEFORE-READY] German route invitation, offline help and ret
   await expect(ready.getByRole('button', { name: 'Erneut versuchen', exact: true })).toBeVisible();
 });
 
+test('[AH-MANUAL] denied location explains the German picker, which opens for the first time offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => {
+    localStorage.setItem('copilot:language:v1', 'de');
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
+      watchPosition(_ok: PositionCallback, denied: PositionErrorCallback) {
+        queueMicrotask(() => denied({ code: 1 } as GeolocationPositionError));
+        return 1;
+      },
+      clearWatch() {},
+    } });
+  });
+  app = await loadApp(page);
+  await preparedTrip(page, 'heidelberg-strasbourg');
+  await page.goto(`${app.origin}/#/ahead`);
+  const update = page.getByRole('button', { name: 'Position aktualisieren', exact: true });
+  const manual = page.getByRole('button', { name: 'Position von Hand setzen', exact: true });
+  await expect(page.getByText('Wo bist du gerade auf der Strecke?')).toBeVisible();
+  await update.click();
+  await expect(page.locator('.ah-position-controls [role=status]')).toContainText('Der Standortzugriff ist ausgeschaltet oder für Wayfinch gesperrt.');
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(manual).toHaveAttribute('aria-expanded', 'false');
+  await manual.click();
+  const picker = page.getByRole('group', { name: 'Position von Hand setzen', exact: true });
+  await expect(picker).toHaveAttribute('lang', 'de');
+  await picker.getByLabel('Streckenkilometer').fill('12.5');
+  await expect(picker.getByRole('slider')).toHaveAttribute('aria-valuetext', /^km 12,5 von /);
+  await picker.getByRole('button', { name: 'Position übernehmen' }).click();
+  await expect(page.locator('[data-position-line]')).toContainText('km 12.5');
+  await expect(manual).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('[AH-BEFORE-READY] on the real site, Ahead’s Prepare this route saves the places and the waiting cards answer', async ({ page }) => {
   app = await loadApp(page);
   const later = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);

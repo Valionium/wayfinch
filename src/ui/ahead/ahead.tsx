@@ -62,6 +62,9 @@ function RideHeader({ onOpen, inlineOpen }: { onOpen: () => void; inlineOpen?: b
 }
 
 function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
+  const german = useGermanTripText();
+  const say = german?.say ?? fillText;
+  const lang = german ? 'de' : 'en';
   const s = v.screen;
   const [open, setOpen] = useState<ReadonlySet<CardName>>(new Set());
   const details = useRef<HTMLDetailsElement>(null);
@@ -149,14 +152,14 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
       <div class="ah-main">
         {v.beforeReady ? need : null}
         {v.notice ? <p class="notice" role="status">{v.notice}</p> : null}
-        <PositionLine v={v} onShare={() => { actions.freshen(); setSharing(true); }} />
+        <PositionLine v={v} say={say} lang={lang} onShare={() => { actions.freshen(); setSharing(true); }} />
         {sharing && s.shareText !== null ? (
           <ShareSheet
             id="progress" title={W.appAheadShare} text={s.shareText} mapText={s.shareMapText} mapLink={v.mapLink} old={v.shareOld}
             canShare={v.canShare} actions={actions} onClose={() => setSharing(false)}
           />
         ) : null}
-        <PositionControls v={v} actions={actions} pickerOpen={pickerOpen} onPicker={setPicker} pickerUse={pickerUse} onPickerUsed={pickerUsed} onFixKept={fixKept} rail={rail} />
+        <PositionControls v={v} actions={actions} say={say} lang={lang} pickerOpen={pickerOpen} onPicker={setPicker} pickerUse={pickerUse} onPickerUsed={pickerUsed} onFixKept={fixKept} rail={rail} />
         {s.notes.length > 0 ? <ul id="ah-notes" class="ah-notes notice" tabIndex={-1}>{s.notes.map((n, i) => <li key={i}>{n}</li>)}</ul> : null}
         {backOffered ? <p id="ah-back-today" data-back-today><button type="button" class="btn" onClick={() => void dayActions.backToToday()}>{W.daylightBackToToday}</button></p> : null}
         {v.badSpeed ? <p class="notice"><a href="#/trip">{W.appAheadSpeedLink}</a></p> : null}

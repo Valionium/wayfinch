@@ -15,9 +15,9 @@ import { bannedHits } from '../../fixtures/banned.ts';
 import { stamps } from '../core/engines/weather-helpers.ts';
 import { inputsOf } from '../core/screen/screen-helpers.ts';
 import { FRI, ownersDay, rainyStop, SAT } from './ahead-fixture.ts';
-import { buttonNamed, click, dialled, expandAll, fakeActions, host, show, typeInto, viewOf } from './ahead-helpers.tsx';
+import { buttonNamed, click, dialled, expandAll, fakeActions, host, openManualPicker, show, typeInto, viewOf } from './ahead-helpers.tsx';
 
-afterEach(() => { render(null, host); });
+afterEach(() => { render(null, host); railSignal.value = false; });
 
 const text = (): string => host.textContent ?? '';
 const trip = (v: ReturnType<typeof viewOf>): AheadTrip => { if (v.kind !== 'trip') throw new Error(v.kind); return v; };
@@ -313,7 +313,7 @@ describe('cards', () => {
     railSignal.value = true; // a computer: the picker stays open once a position is set (spec 9.2)
     const before = trip(viewOf(rainyStop({ positions: [pos({ km: 40, at: `${SAT} 14:20` })] })));
     await show(before, actions);
-    if (!host.querySelector('#ah-picker')) await click(buttonNamed('Set position by hand'));
+    await openManualPicker();
     const kmField = () => host.querySelector<HTMLInputElement>('#ah-picker input[type=number]')!;
     expect(kmField().value).toBe(String(before.screen.ride.startKm));
     // A computer keeps the picker open; a fix then moves the rider on.
@@ -350,7 +350,7 @@ describe('cards', () => {
     const { actions, calls } = fakeActions();
     const at = (km: number, time: string) => trip(viewOf(rainyStop({ now: `${SAT} ${time}`, positions: [pos({ km, at: `${SAT} 14:20` })] })));
     await show(at(40, '14:20'), actions);
-    await click(buttonNamed('Set position by hand'));
+    await openManualPicker();
     const kmField = () => host.querySelector<HTMLInputElement>('#ah-picker input[type=number]');
     await typeInto(kmField()!, '7');
     for (const next of [at(40, '14:21'), at(40, '14:25'), at(141, '14:30')]) {
@@ -361,7 +361,7 @@ describe('cards', () => {
     await click(buttonNamed('Use this position'));
     expect(calls.filter((c) => c[0] === 'setManual')).toEqual([['setManual', 77]]);
     expect(kmField()).toBeNull(); // used: on a phone it closes
-    await click(buttonNamed('Set position by hand'));
+    await openManualPicker();
     expect(kmField()).not.toBeNull();
     await click(buttonNamed('Set position by hand'));
     expect(kmField()).toBeNull(); // closed by the rider
@@ -379,7 +379,7 @@ describe('cards', () => {
     expect(host.querySelectorAll('[data-card]')).toHaveLength(6);
     expect(host.querySelector('[data-update-position]')).not.toBeNull();
     // Being typed into: a fix arriving then leaves the picker and the typing alone.
-    await click(buttonNamed('Set position by hand'));
+    await openManualPicker();
     kmField()!.focus();
     await typeInto(kmField()!, '4');
     await act(async () => { render(<AheadScreen view={found} actions={actions} />, host); });
@@ -402,7 +402,7 @@ describe('cards', () => {
       const after = at(141);
       await show(before, actions);
       // folded at every width since the owner's ruling of 14 Nov 2026 (sweep item 23): the rider opens it first
-      await click(buttonNamed('Set position by hand'));
+      await openManualPicker();
       expect(kmField()!.value).toBe(String(before.screen.ride.startKm));
       await focusOnly(kmField()!);
       await focusOnly(slider()!);
@@ -415,7 +415,7 @@ describe('cards', () => {
       const { actions } = fakeActions();
       const after = at(141);
       await show(at(40), actions);
-      await click(buttonNamed('Set position by hand'));
+      await openManualPicker();
       await focusOnly(kmField()!);
       await again(after, actions);
       expect(kmField()!.value).toBe(String(after.screen.ride.startKm));
@@ -428,7 +428,7 @@ describe('cards', () => {
         const after = at(141);
         const newer = W.appAheadManualNewer(showKm(after.screen.ride.startKm));
         await show(at(40), actions);
-        if (!kmField()) await click(buttonNamed('Set position by hand'));
+        if (!kmField()) await openManualPicker();
         await typeInto(kmField()!, '42');
         expect(text()).not.toContain(newer);
         await again(after, actions);
@@ -436,7 +436,7 @@ describe('cards', () => {
         expect(host.querySelector('#ah-picker')!.textContent, rail ? 'computer' : 'phone').toContain(newer);
         // A pick and a slider move count as using it too.
         await show(at(40), actions);
-        if (!kmField()) await click(buttonNamed('Set position by hand'));
+        if (!kmField()) await openManualPicker();
         await typeInto(slider()!, '50');
         await again(after, actions);
         expect(kmField()!.value).toBe('50');
@@ -447,7 +447,7 @@ describe('cards', () => {
     test('[AH-MANUAL] a refused position keeps the typing, also through a new screen afterwards', async () => {
       const { actions, calls } = fakeActions({ kept: false });
       await show(at(40), actions);
-      await click(buttonNamed('Set position by hand'));
+      await openManualPicker();
       await typeInto(kmField()!, '77');
       await click(buttonNamed('Use this position'));
       expect(calls.filter((c) => c[0] === 'setManual')).toEqual([['setManual', 77]]);
@@ -463,7 +463,7 @@ describe('cards', () => {
       let shown = false;
       const actions = { ...base, setManual: async () => { await again(moved, actions); shown = true; return false; } };
       await show(at(40), actions);
-      await click(buttonNamed('Set position by hand'));
+      await openManualPicker();
       await typeInto(kmField()!, '77');
       buttonNamed('Use this position').click(); // outside act, so the new screen's effects are not held until the refusal
       await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
@@ -474,26 +474,26 @@ describe('cards', () => {
     test('[AH-MANUAL] on a phone Update position closes a picker the rider opened but has not used, so the warnings show; a used one stays open', async () => {
       const { actions, calls } = fakeActions();
       await show(at(40), actions);
-      await click(buttonNamed('Set position by hand'));
+      await openManualPicker();
       await focusOnly(kmField()!);
       await click(host.querySelector('[data-update-position]'));
       expect(calls.filter((c) => c[0] === 'updatePosition')).toHaveLength(1);
       expect(kmField()).toBeNull();
-      await click(buttonNamed('Set position by hand'));
+      await openManualPicker();
       await typeInto(kmField()!, '42');
       await click(host.querySelector('[data-update-position]'));
       expect(kmField()?.value).toBe('42');
       // Not kept (denied, no fix): nothing closes.
       const refused = fakeActions({ kept: false }).actions;
       await show(at(40), refused);
-      await click(buttonNamed('Set position by hand'));
+      await openManualPicker();
       await click(host.querySelector('[data-update-position]'));
       expect(kmField()).not.toBeNull();
       // On a computer an opened picker stays open (spec 9.2); since the owner's ruling of 14 Nov 2026 it starts folded there too.
       railSignal.value = true;
       await show(at(40), actions);
       expect(kmField()).toBeNull();
-      await click(buttonNamed('Set position by hand'));
+      await openManualPicker();
       await click(host.querySelector('[data-update-position]'));
       expect(kmField()).not.toBeNull();
     });
@@ -508,7 +508,7 @@ describe('cards', () => {
       expect(host.querySelector('#ah-picker')).toBeNull();
       const toggle = buttonNamed('Set position by hand');
       expect(toggle.getAttribute('aria-expanded')).toBe('false');
-      await click(toggle);
+      await openManualPicker();
       expect(toggle.getAttribute('aria-expanded')).toBe('true');
       expect(slider()).not.toBeNull();
       expect(kmField()).not.toBeNull();
