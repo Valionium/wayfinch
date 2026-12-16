@@ -3,13 +3,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page, Request } from '@playwright/test';
+import { pointAtRouteKm } from '../../src/core/geo/project.ts';
 import { atPosition, goOffline, loadApp, preparedTrip, removeBuilds, servePack, withStore } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
 import type { StoreInPage } from './fixtures/store-page.ts';
 import { sunOf } from '../gen/clocks.ts';
 import { encodeCase } from '../sim/harness.ts';
 import { ownersDay, rainyStop, SAT } from '../unit/ui/ahead-fixture.ts';
-import { stamps } from '../unit/core/engines/weather-helpers.ts';
+import { forecastOf, stamps } from '../unit/core/engines/weather-helpers.ts';
 
 declare const __store: StoreInPage;
 
@@ -888,5 +889,37 @@ test('[AH-WATER-LANGUAGE] first offline German water entry saves a decimal comma
   await expect(water.getByRole('button', { name: '0,25 l', exact: true })).toBeVisible();
   await withStore(page);
   await expect.poll(waterLeft).toBe(0.65);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('[WX-HEADLINE-DE] the offline weather heading uses the German forecast and no-forecast wording', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => { localStorage.setItem('copilot:language:v1', 'de'); });
+  const now = new Date('2026-10-17T11:00:00Z');
+  await page.clock.setFixedTime(now);
+  app = await loadApp(page, { launch: true });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  const trip = await preparedTrip(page, 'heidelberg-strasbourg', { departureDate: '2026-10-17', places: true, atMs: now.getTime() });
+  await atPosition(page, 40, { accuracyM: 12 });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const weather = page.locator('[data-card="weather"]').getByRole('heading', { level: 2 }).getByRole('button');
+  await expect(weather).toHaveText('Wetter unbekannt. Es sind weder Vorhersage noch saisonale Daten gespeichert.');
+  await expect(weather).toHaveAttribute('lang', 'de');
+
+  await withStore(page);
+  const forecast = forecastOf(trip.route, [], { fetchedAt: '2026-10-17 12:00' });
+  forecast.grid = forecast.grid.map((point) => ({ ...point, ...pointAtRouteKm(trip.route, point.km) }));
+  await page.evaluate(async (data) => {
+    const db = await __store.openDb();
+    await db.put('forecast', data, 'current');
+  }, forecast);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(weather).toHaveText('Regen unwahrscheinlich für die heutige Etappe · 12 °C');
+  await expect(weather).toHaveAttribute('lang', 'de');
+  await weather.press('Enter');
+  await expect(weather).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('button', { name: 'Wetter aktualisieren' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

@@ -296,23 +296,30 @@ export const shownKm = (w: RainWindow, lengthKm: Km): [Km, Km] => [
 /** The day of the week of an instant, on the zone's clock. */
 export const weekdayOf = (t: Date, tz: string): string => W.timeWeekday(new Date(`${localIsoDate(t, tz)}T00:00:00Z`).getUTCDay());
 
-const dayPartOf = (t: Date, tz: string): string => {
+export type WindowWording = Pick<typeof W, 'rainDayPart' | 'rainPartNight' | 'rainPartMorning' | 'rainPartAfternoon'
+  | 'rainPartEvening' | 'rainHours' | 'rainFrom' | 'rainOnAndOff' | 'rainDryAgain' | 'weatherCantForecastExact'> & {
+  weekday?: typeof weekdayOf;
+  rainTime?: (time: string) => string;
+};
+
+const dayPartOf = (t: Date, tz: string, words: WindowWording): string => {
   const { hour } = wallClock(t, tz);
-  if (hour < 6) return W.rainPartNight;
-  if (hour < 12) return W.rainPartMorning;
-  return hour < 18 ? W.rainPartAfternoon : W.rainPartEvening;
+  if (hour < 6) return words.rainPartNight;
+  if (hour < 12) return words.rainPartMorning;
+  return hour < 18 ? words.rainPartAfternoon : words.rainPartEvening;
 };
 
 /** A window's time, to the detail its range allows. An area gives whole hours and no onset. */
-export function windowWhen(w: RainWindow, tz: string): string {
-  const area = w.kind === 'rain' ? '' : `. ${W.weatherCantForecastExact}`;
+export function windowWhen(w: RainWindow, tz: string, words: WindowWording = W): string {
+  const area = w.kind === 'rain' ? '' : `. ${words.weatherCantForecastExact}`;
   const start = w.onset ?? w.hoursFrom;
-  if (w.detail === 'trend') return `${weekdayOf(start, tz)}${area}`;
-  if (w.detail === 'daypart') return `${W.rainDayPart(weekdayOf(start, tz), dayPartOf(start, tz))}${area}`;
-  if (w.kind !== 'rain') return `${W.rainHours(formatHm(w.hoursFrom, tz), formatHm(w.hoursTo, tz))}${area}`;
-  const parts = [W.rainFrom(formatRainOnset(w.onset!, tz))];
-  if (w.onAndOff) parts.push(W.rainOnAndOff);
-  if (w.end && w.cls === 'likely') parts.push(W.rainDryAgain(formatRainEnd(w.end, tz)));
+  const weekday = words.weekday ?? weekdayOf;
+  if (w.detail === 'trend') return `${weekday(start, tz)}${area}`;
+  if (w.detail === 'daypart') return `${words.rainDayPart(weekday(start, tz), dayPartOf(start, tz, words))}${area}`;
+  if (w.kind !== 'rain') return `${words.rainHours(formatHm(w.hoursFrom, tz), formatHm(w.hoursTo, tz))}${area}`;
+  const parts = [words.rainFrom(formatRainOnset(w.onset!, tz, words.rainTime))];
+  if (w.onAndOff) parts.push(words.rainOnAndOff);
+  if (w.end && w.cls === 'likely') parts.push(words.rainDryAgain(formatRainEnd(w.end, tz, words.rainTime)));
   return parts.join(', ');
 }
 

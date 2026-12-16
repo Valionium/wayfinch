@@ -3,6 +3,7 @@
 // real actions, and a test can hand in its own.
 import type { BikeRecord } from '../../core/bike/normalise.ts';
 import type { EmergencyCard } from '../../core/engines/emergency.ts';
+import type { WeatherHeadline } from '../../core/engines/weather.ts';
 import type { Km } from '../../core/types.ts';
 import type { PositionReadout, Screen, ScreenParts } from '../../core/screen/screen.ts';
 import type { Prepare } from '../trip/run.tsx';
@@ -51,6 +52,7 @@ export type AheadTrip = {
   /** The prepared route starts today in its start zone, and the rider has not yet set a position. */
   departureChecklist: boolean;
   readout: PositionReadout | null;
+  weatherHeadline: WeatherHeadline;
   /** The steps the last Get ready offline did not save, with their reasons: the top card names them (review of PR 73, I2). */
   failedSteps: { step: string; ok: boolean; note: string | null }[];
 };
