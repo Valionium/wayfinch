@@ -5,6 +5,7 @@ import { W } from '../../core/wording/en.ts';
 import { ActionNotice } from '../card.tsx';
 import type { AppLanguage, Translate } from '../language.ts';
 import { lazy } from '../lazy.tsx';
+import { DEPARTURE_CHECKLIST_HREF } from '../nav.ts';
 import type { AheadActions, AheadTrip } from './actions.ts';
 
 const ManualPicker = lazy(() => import('./manual-picker.tsx').then((module) => module.ManualPicker));
@@ -16,6 +17,7 @@ export function PositionLine({ v, onShare, say, lang }: PositionWords & { v: Ahe
   return (
     <p class="ah-position" data-position-line={line !== null || undefined}>
       <span lang={line === null ? lang : 'en'}>{line ?? say(W.appAheadPositionPrompt)}</span>
+      {v.departureChecklist ? <a class="btn linky" href={DEPARTURE_CHECKLIST_HREF} lang={lang}>{say('Departure checklist')}</a> : null}
       {v.screen.shareText !== null ? <> <button type="button" class="btn" onClick={onShare}>{W.appAheadShare}</button></> : null}
     </p>
   );

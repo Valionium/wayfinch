@@ -8,7 +8,7 @@ import { shortIsoDay, W } from '../../core/wording/en.ts';
 import { onChanged } from '../../store/changed.ts';
 import { bikeSource } from '../bike/live.ts';
 import { ActionNotice } from '../card.tsx';
-import { incomingGpx } from '../nav.ts';
+import { DEPARTURE_CHECKLIST_HREF, incomingGpx } from '../nav.ts';
 import { degradedSignal, noteTripFacts } from '../degraded.ts';
 import { installOffer, promptInstall } from '../install.ts';
 import { InfoHelp } from '../info-help.tsx';
@@ -109,8 +109,9 @@ export function TripScreen({ services }: { services: TripServices }) {
   const german = useGermanTripText();
   const say = german?.say ?? fillText;
   const [snap, setSnap] = useState<TripSnapshot | null>(null);
+  const [focusChecklist, setFocusChecklist] = useState(() => typeof location !== 'undefined' && location.hash === DEPARTURE_CHECKLIST_HREF);
   // The step the rider opened; null: the one the trip suggests.
-  const [chosen, setChosen] = useState<StepName | null>(null);
+  const [chosen, setChosen] = useState<StepName | null>(focusChecklist ? 'getready' : null);
   // The message after a route was added, which goes on to Get ready offline.
   const [added, setAdded] = useState<string | null>(null);
   // A GPX dropped anywhere on Trip (spec 3.8) goes to the Route step, which asks before it replaces a route (review of PR 73, I3).
@@ -211,6 +212,7 @@ export function TripScreen({ services }: { services: TripServices }) {
             {trip ? (
               <GetReady
                 key={lineKey(trip.route)} services={services} snap={snap} reload={reload} lead={added}
+                onChecklistOpened={focusChecklist ? () => setFocusChecklist(false) : undefined}
                 onRun={() => { setAdded(null); setChosen('getready'); }}
               />
             ) : null}

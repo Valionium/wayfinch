@@ -728,6 +728,42 @@ test('[AH-RIDE-DETAILS] German shortcuts and ride topics stay usable offline in 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
+test('[AH-DEPARTURE-CHECKLIST] the prepared first departure opens the existing checklist offline', async ({ page }) => {
+  test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  // This route starts in Central European summer time. Its departure date starts before UTC midnight.
+  await page.clock.setFixedTime(new Date('2026-07-14T21:30:00Z'));
+  app = await loadApp(page);
+  await preparedTrip(page, 'heidelberg-strasbourg', { departureDate: '2026-07-15', places: true });
+  await page.goto(`${app.origin}/#/ahead`);
+  const link = page.getByRole('link', { name: 'Checkliste vor der Abfahrt', exact: true });
+  await expect(page.getByRole('button', { name: 'Fahrradladen', exact: true })).toBeVisible();
+  await expect(link).toHaveCount(0);
+
+  await page.clock.setFixedTime(new Date('2026-07-14T22:30:00Z'));
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(link).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Position aktualisieren' })).toBeVisible();
+  await link.click();
+  await expect(page).toHaveURL(/#\/trip\?before-you-leave$/);
+  const checklist = page.getByRole('heading', { name: 'Vor der Abfahrt', exact: true });
+  await expect(checklist).toBeFocused();
+  await expect(page.locator('[data-prep]').getByRole('checkbox', { name: 'Beide Bremsen testen' })).toBeVisible();
+
+  await page.goBack({ waitUntil: 'domcontentloaded' });
+  await expect(link).toBeVisible();
+  await page.getByRole('button', { name: 'Position von Hand setzen' }).click();
+  await page.getByLabel('Streckenkilometer').fill('5');
+  await page.getByRole('button', { name: 'Position übernehmen' }).click();
+  await expect(link).toHaveCount(0);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('[data-position-line]')).toBeVisible();
+  await expect(link).toHaveCount(0);
+});
+
 test('[AH-BEFORE-READY] on the real site, Ahead’s Prepare this route saves the places and the waiting cards answer', async ({ page }) => {
   app = await loadApp(page);
   const later = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);

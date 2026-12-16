@@ -47,6 +47,8 @@ export type AheadTrip = {
   notice: string | null;
   /** The route is there but nothing Get ready offline saves: no places, no saved stretch, no forecast (AH-BEFORE-READY). */
   beforeReady: boolean;
+  /** The prepared route starts today in its start zone, and the rider has not yet set a position. */
+  departureChecklist: boolean;
   /** The steps the last Get ready offline did not save, with their reasons: the top card names them (review of PR 73, I2). */
   failedSteps: { step: string; ok: boolean; note: string | null }[];
 };
