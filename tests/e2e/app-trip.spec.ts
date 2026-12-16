@@ -308,7 +308,7 @@ test('[TRIP-DETAILS-ALL] German trip details keep a date, nights and pace after 
   await nights.blur();
   await panel.getByRole('radio', { name: 'Gemütlich' }).check();
   await expect(panel.getByText('Vorschlag:', { exact: false })).toBeVisible();
-  await expect(panel.getByRole('spinbutton', { name: 'Tempo in der Ebene, ohne Gepäck (km/h)' })).toBeVisible();
+  await expect(panel.getByLabel('Tempo in der Ebene, ohne Gepäck (km/h)')).toHaveAttribute('inputmode', 'decimal');
 
   const helpButton = panel.getByRole('button', { name: 'Tourdetails', exact: true });
   await helpButton.click();
