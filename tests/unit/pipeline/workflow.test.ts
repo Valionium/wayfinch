@@ -4,12 +4,14 @@ import { expect, test } from 'vitest';
 const yaml = readFileSync('.github/workflows/place-packs.yml', 'utf8');
 const countryJob = yaml.slice(yaml.indexOf('\n  country:'), yaml.indexOf('\n  publish:\n    needs: merge'));
 
-test('[PIPE-WF-01] a staged France input is checked before merge and a dry run keeps state read-only', () => {
-  expect(yaml).toContain('"$GITHUB_REF" != refs/heads/main || "$COUNTRIES" != FR || -n "$FORCE_FAIL"');
-  expect(countryJob).toContain('--pattern "country-FR-staged-$FRANCE_SHA.json.gz"');
+test('[PIPE-WF-01] a staged country input verifies its matching asset and a dry run keeps state read-only', () => {
+  expect(yaml).toContain('staged_sha256:');
+  expect(yaml).toContain('france_sha256:');
+  expect(yaml).toContain('"$PUBLISH" == true && "$GITHUB_REF" != refs/heads/main');
+  expect(countryJob).toContain('--pattern "country-$STAGED_CC-staged-$STAGED_SHA.json.gz"');
   expect(countryJob).toContain('sha256sum --strict --check');
-  expect(yaml).toContain('options+=(--require-fresh-france)');
-  expect(yaml).toContain('if [[ "$PUBLISH" != true ]]; then options+=(--read-only-state); fi');
+  expect(yaml).toContain('options+=(--require-fresh-country "$STAGED_CC")');
+  expect(yaml).toContain('if [[ "$DRY_RUN" == true ]]; then options+=(--read-only-state); fi');
 });
 
 test('[PIPE-WF-01] workflow rules', () => {
@@ -45,8 +47,8 @@ test('[PIPE-WF-01] runs never overlap, so two merges cannot meddle with the same
 
 test('[PIPE-WF-01] the merge job waits for the countries, runs even if some fail, and may write releases and issues', () => {
   const merge = yaml.slice(yaml.indexOf('\n  merge:'));
-  expect(merge).toMatch(/needs: country/);
-  expect(merge).toMatch(/if: \$\{\{ !cancelled\(\) \}\}/);
+  expect(merge).toContain("needs: [setup, country]");
+  expect(merge).toContain("if: ${{ !cancelled() && needs.setup.result == 'success' }}");
   expect(merge).toMatch(/timeout-minutes: 60/);
   expect(merge).toMatch(/contents: write/);
   expect(merge).toMatch(/issues: write/);
