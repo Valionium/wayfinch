@@ -10,6 +10,7 @@ import { loadFixtureRoute } from '../fixtures/packs/index.ts';
 import { goOffline, loadApp, preparedTrip, removeBuilds, serveRainyWeather, servePack } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
 import type { StoreInPage } from './fixtures/store-page.ts';
+import { registerAndControl } from './fixtures/sw-helpers.ts';
 
 declare const __store: StoreInPage;
 
@@ -71,6 +72,36 @@ async function riderPrepares(page: Page, afterPrepare?: () => Promise<void>): Pr
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
 }
+
+
+test('[LC-LANGUAGE] German Bag planner controls and guide remain available offline', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page);
+  await page.goto(app.origin + '/tools/bags/', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Wohin und wann?' })).toBeVisible();
+  await expect(page.getByLabel('Wohin fährst du?')).toBeVisible();
+  await expect(page.getByLabel('Monat')).toContainText('März');
+  await registerAndControl(page);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  const steps = page.locator('#crumbs');
+  await expect(steps.getByRole('button')).toHaveText(['Tour', 'Taschen', 'Ausrüstung', 'Packcheck']);
+  await page.getByRole('button', { name: /^(Kurzanleitung|Anleitung)$/ }).click();
+  await expect(page.getByRole('heading', { name: 'Beschreibe deine Tour' })).toBeFocused();
+  await page.locator('#walkthroughNext').click();
+  await expect(page.getByRole('heading', { name: 'Füge deine Taschen hinzu' })).toBeFocused();
+  await page.locator('#walkthroughClose').click();
+  await steps.getByRole('button', { name: 'Ausrüstung' }).click();
+  await expect(page.getByRole('heading', { name: 'Was nimmst du mit?' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Eigene Maße angeben' })).toBeVisible();
+  await page.getByLabel('Gegenstand suchen oder hinzufügen').fill('Regenjacke');
+  await expect(page.locator('[data-find="rain"]')).toBeVisible();
+  await steps.getByRole('button', { name: 'Packcheck' }).click();
+  await expect(page.getByRole('heading', { name: 'Dein Packcheck' })).toBeVisible();
+  await expect(page.locator('#packingChecklistTitle')).toHaveText('Packliste');
+});
 
 test('[TRIP-DAY-STOPS] German elevation profile and stop choices work on a saved route', async ({ page }) => {
   test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');

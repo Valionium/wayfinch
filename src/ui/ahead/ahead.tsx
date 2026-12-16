@@ -2,7 +2,7 @@
 // It reads only the screen and the plain facts beside it, and calls one actions object: it computes no answer and sends
 // nothing. With no position it shows its answers all the same, from the start of today's stage, and says so (AH-FROM-START, the
 // owner's finding K); the Emergency chip stays in every state.
-import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { CardName } from '../../core/screen/screen.ts';
 import { W } from '../../core/wording/en.ts';
 import type { AheadActions, AheadTrip, AheadView } from './actions.ts';
@@ -12,6 +12,7 @@ import { EmergencyPanel } from './emergency.tsx';
 import type { ChipKey } from './chips.tsx';
 import { PositionControls, PositionLine } from './position-line.tsx';
 import { RouteStrip } from './strip.tsx';
+import { ActionNotice } from '../card.tsx';
 import { fillText, useGermanTripText } from '../language.ts';
 import { lazy } from '../lazy.tsx';
 import { railSignal } from '../wide/wide.ts';
@@ -66,8 +67,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   const say = german?.say ?? fillText;
   const lang = german ? 'de' : 'en';
   const copy = { say, lang } as const;
-  const climbing = useMemo(() => german?.climbing(v.screen.cards.climbing, v.climbReadout),
-    [german, v.screen.cards.climbing, v.climbReadout]);
+  const notice = v.notice && say(v.notice);
   const s = v.screen;
   const [open, setOpen] = useState<ReadonlySet<CardName>>(new Set());
   const [waterReady, setWaterReady] = useState(false);
@@ -131,7 +131,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   };
   const topic = (name: CardName) => (
     <TopicCard key={name} name={name} copy={copy} open={open.has(name)} onToggle={() => toggle(name)} waterReady={waterReady}
-      headline={german?.headline(name, v)} localized={name === 'climbing' ? climbing : undefined}
+      headline={german?.headline(name, v)} localized={german?.card(name, v)}
       weatherWords={german?.weatherRefresh}
       later={v.beforeReady && AFTER_READY.has(name)} v={v} actions={dayActions} onShelter={() => openChip('shelter')} />
   );
@@ -158,7 +158,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
       {topic('weather')}
       <div class="ah-main">
         {v.beforeReady ? need : null}
-        {v.notice ? <p class="notice" role="status">{v.notice}</p> : null}
+        {notice ? <p class="notice" role="status" lang={lang}>{notice}<ActionNotice text={notice} error /></p> : null}
         <PositionLine v={v} line={german && v.readout ? german.positionLine(v.readout) : s.positionLine} say={say} lang={lang}
           onShare={(button) => { shareFrom.current = button; actions.freshen(); setSharing(true); }} />
         {sharing && s.shareText !== null ? (

@@ -2714,6 +2714,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
 
 <section id="printChecklist" class="print-checklist"></section>
 <!-- The bike drawing (spec 7.4): the same module as the app's, served beside this page and precached with it. -->
+<script src="de-ui.js"></script>
 <script src="bike.js"></script>
 <script>
 /* ==== 00-regions.js ==== */
@@ -2737,6 +2738,7 @@ const REGIONS = [
   { id:'nordsee', name:'Nordsee coast',          lat:53.85, lon:8.7, elev:5,   janNight:0,  julNight:13, janDay:4,  julDay:21, nightSpread:4, rainBase:10, water:'good',      note:'Relentless headwind. Almost no shelter.' },
 ];
 
+const sayBag = (text,...values) => window.WayfinchBagText?.(text,...values) ?? text.replace(/%([1-9])/g,(token,n) => values[Number(n)-1] ?? token);
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
 function climate(regionId, monthIdx) {
@@ -3838,7 +3840,7 @@ function renderBikeProfiles(force=false){
   select.value=BIKE_PROFILES.some(p=>p.id===selected) ? selected : '';
   if(force || !BIKE_PROFILE_FORM_READY){fillBikeProfileForm(S.bikeProfile);$('bikeRemovePrompt').classList.add('hidden');}
   $('bikeSave').textContent=BIKE_PROFILES.some(p=>p.id===BIKE_PROFILE_EDITOR_ID) ? 'Update saved bike' : 'Save bike for next time';
-  $('bikeStepSummary').textContent=S.bikeProfile ? bikeProfileSummary(S.bikeProfile) : 'Bike repair details · optional';
+  $('bikeStepSummary').textContent=S.bikeProfile ? bikeProfileSummary(S.bikeProfile) : sayBag('Bike repair details · optional');
   const ready=typeof DRAFT_READY!=='undefined' && DRAFT_READY && !BIKE_PROFILE_BUSY;
   select.disabled=!ready;
   Object.values(BIKE_PROFILE_INPUTS).forEach(id=>$(id).disabled=!ready);
@@ -4782,6 +4784,7 @@ function oneSpareTube(){ if(S.nights === 0 && S.kit.tubes && !S.custom.tubes && 
 // day ride and carries no "yours"; once the trip has nights the size goes again (applyTripKitDefaults), two tubes under KIT's name.
 const dayTubeNow=() => S.nights === 0 && isDayTube(S.custom.tubes);
 function kitName(k){ return k && k.id === 'tubes' && dayTubeNow() ? 'Spare tube (one, for a day ride)' : k.name; }
+function kitDisplayName(k){ return k.added ? k.name : sayBag(kitName(k)); }
 function kitSizeIsRiders(k){ return isTweaked(k) && !(k.id === 'tubes' && isDayTube(S.custom.tubes)); }
 /* Water without bottle cages (owner: "at least water"): when the plan will have no bottle, neither its own nor the cages the day ride's
    proposal adds on the bike's in-frame mounts (proposedTripBags), the day's water goes in a bag, placed by the frozen selection. */
@@ -9588,7 +9591,7 @@ function snapshotAt(n){
   });
 }
 
-function plural(n){ return n === 1 ? '1 night' : n + ' nights'; }
+function plural(n){ return n === 1 ? sayBag('1 night') : sayBag('%1 nights',n); }
 // comma list with a final "and", trimmed so the note stays two sentences
 
 function listOf(arr){
@@ -11123,24 +11126,24 @@ function mountRouteVisuals(profile){
 function renderNightsSuggestion(){
   const pending=routePending(),profile=pending ? null : planRoute(),P=profile?.distanceKm>0 ? profile : null;
   // nights not entered (the owner's ruling of 14 Nov 2026, sweep #32): one line says what the plan uses until the rider enters a number
-  const open=nightsOpenNow(),stays=open ? '' : ' Your chosen number stays unchanged.';
+  const open=nightsOpenNow(),stays=open ? '' : ' '+sayBag('Your chosen number stays unchanged.');
   // a day ride whatever the reason (a 0-night suggestion, the route still measured), and the planner's limit named as such (review of PR 173, m1, m2)
   const capped=!!P && P.suggestedNights>30 && S.nights===30;
-  const planned=S.nights === 0 || !P ? 'Planned as a day ride until you enter nights.' : capped ? `Planned with ${plural(S.nights)}, this planner’s limit, until you enter nights.` : `Planned with the suggested ${plural(S.nights)} until you enter nights.`;
-  let value='—',hint='Choose both ends or upload a GPX for a suggestion.'+stays;
-  if(pending){value='Calculating…';hint='The route is being measured.'+stays;}
+  const planned=S.nights === 0 || !P ? sayBag('Planned as a day ride until you enter nights.') : capped ? `Planned with ${plural(S.nights)}, this planner’s limit, until you enter nights.` : `Planned with the suggested ${plural(S.nights)} until you enter nights.`;
+  let value='—',hint=sayBag('Choose both ends or upload a GPX for a suggestion.')+stays;
+  if(pending){value=sayBag('Calculating…');hint=sayBag('The route is being measured.')+stays;}
   else if(P){
     value=plural(P.suggestedNights);
     hint=`Based on ${P.flat} kph unloaded and ${P.pace.hours} riding hours a day${P.ascent == null ? '; climbing is unavailable, so this is a distance-only minimum' : ', including estimated climbing effort'}.`+
       (P.suggestedNights>30 ? ' The suggestion exceeds this planner’s 30-night limit.' : '')+stays;
-  }else if(S.place && S.place2){hint='A suggestion is unavailable. Retry the route or upload a GPX.'+stays;}
+  }else if(S.place && S.place2){hint=sayBag('A suggestion is unavailable. Retry the route or upload a GPX.')+stays;}
   const trip=$('nightsSuggestion'),check=$('checkNightsSuggestion'),help=$('nightsSuggestionHint');
   trip?.classList.toggle('hidden',!pending && !P);
   [help,check].forEach(el=>el?.classList.toggle('hidden',!pending && !P && !open));
-  if(trip)trip.innerHTML=`<span>Suggested:</span><b>${htmlEsc(value)}</b>`;
+  if(trip)trip.innerHTML=`<span>${htmlEsc(sayBag('Suggested:'))}</span><b>${htmlEsc(value)}</b>`;
   if(help)help.innerHTML=P ? `${open ? planned : 'Your chosen number stays unchanged.'} ${infoHelp('How suggested nights are calculated', `<p>${htmlEsc(hint)}</p>`)}` : htmlEsc(open && (!pending || S.nights === 0) ? planned : hint);
   if(check)check.innerHTML=P ? `Suggested: ${htmlEsc(value)}${P.ascent == null ? ' · distance only' : ''}${P.suggestedNights>30 ? ' · above the 30-night limit' : ''} · ${open ? (S.nights === 0 ? 'planned as a day ride until you enter nights' : capped ? `planned with ${plural(S.nights)} until you enter nights` : 'planned with them until you enter nights') : 'your choice stays'} ${infoHelp('How suggested nights are calculated',`<p>${htmlEsc(hint)}</p>`)}` :
-    pending ? `Suggested nights: calculating…${open ? (S.nights === 0 ? ' · planned as a day ride until you enter nights' : '') : ' · your choice stays'}` : open ? 'Planned as a day ride until you enter nights' : 'Suggested nights: — · add a route in Ride';
+    pending ? `Suggested nights: calculating…${open ? (S.nights === 0 ? ' · planned as a day ride until you enter nights' : '') : ' · your choice stays'}` : open ? 'Planned as a day ride until you enter nights' : sayBag('Suggested nights: — · add a route in Ride');
 }
 
 // Estimated daily effort, split across the number of days the rider chose.
@@ -11315,7 +11318,7 @@ function softRefresh(){
   const btl = bottles();
   $('bagTotal').innerHTML = S.bags.length
     ? `<b>${capL()} L</b> usable <em class="of">of ${ratedShown()} L rated</em>${btl.length?` · <b>${waterL()} L</b> water`:''}`
-    : `<b>Nothing yet</b>`;
+    : `<b>${htmlEsc(sayBag('Nothing yet'))}</b>`;
 }
 
 // Adding a bag from anywhere: quick-pick button, or tapping the spot on the bike.
@@ -11603,15 +11606,15 @@ function renderBags(){
   const gear = gearBags(), btl = bottles();
   $('bagTotal').innerHTML = S.bags.length
     ? `<b>${capL()} L</b> usable <em class="of">of ${ratedShown()} L rated</em>${btl.length?` · <b>${waterL()} L</b> water`:''}`
-    : `<b>Nothing yet</b>`;
+    : `<b>${htmlEsc(sayBag('Nothing yet'))}</b>`;
 
   const row = b => {
     const p = POSITIONS[b.pos], bot = isBottle(b.pos), n = countOf(b);
     const spec = bagSpec(b);
     return `<div class="bagrow on${bot?' isbottle':''}" data-uid="${b.uid}">
       <div class="nm">
-        <select class="bagpos" aria-label="Mounting position for ${htmlEsc(bagLabel(b))}">${POS_ORDER.map(id =>
-          `<option value="${id}"${id===b.pos?' selected':''}>${POSITIONS[id].label}</option>`).join('')}</select>
+        <select class="bagpos" aria-label="${htmlEsc(sayBag('Mounting position for %1',bagLabel(b)))}">${POS_ORDER.map(id =>
+          `<option value="${id}"${id===b.pos?' selected':''}>${htmlEsc(sayBag(POSITIONS[id].label))}</option>`).join('')}</select>
         <i>${p.accessible?'<span class="reachdot">Reachable</span> · ':''}${p.takes}</i>
         ${!spec.usable?`<i class="warnline fitmark"><b>${spec.reason}${spec.assumed?' (assumed: tick the bolts if your frame has them)':''}.</b> This bag stays in your cupboard and is not used.${
           spec.assumed && (isBottle(b.pos) && b.slot || b.pos === 'top') ? `<span class="fitfixes"><button class="opt" data-bolt-yes="${isBottle(b.pos) ? b.slot : 'top'}">${b.pos === 'top' ? 'My frame has room for a top-tube bag' : 'My frame has bolts here'}</button></span>` : ''}${
@@ -11833,7 +11836,7 @@ function openCustomKit(name){
   $('kitCustomForm').reset();
   $('kitCustomName').value = String(name).trim().slice(0,100);
   $('kitCustomCat').innerHTML = '<option value="">Choose a category</option>' +
-    CATS.map(cat => `<option value="${cat}">${CAT_LABEL[cat]}</option>`).join('');
+    CATS.map(cat => `<option value="${cat}">${htmlEsc(sayBag(CAT_LABEL[cat]))}</option>`).join('');
   $('kitCustomMsg').textContent = '';
   $('kitFindStatus').textContent = '';
   $('kitCustomForm').classList.remove('hidden');
@@ -11878,11 +11881,11 @@ function renderFind(){
     .filter(c => c.n.toLowerCase().includes(q) && !have.has(slug(c.n)) && !names.has(c.n.toLowerCase()))
     .sort((a,b) => a.n.toLowerCase().indexOf(q) - b.n.toLowerCase().indexOf(q) || a.n.length - b.n.length)
     .slice(0, 8);
-  const already = KIT.filter(k => k.name.toLowerCase().includes(q)).slice(0,8);
-  const exact = names.has(q);
+  const already = KIT.filter(k => k.name.toLowerCase().includes(q) || kitDisplayName(k).toLowerCase().includes(q)).slice(0,8);
+  const exact = names.has(q) || already.some(k => kitDisplayName(k).toLowerCase() === q);
   out.classList.remove('hidden');
   out.innerHTML =
-    already.map(k => `<button class="findrow" data-find="${htmlEsc(k.id)}"><span>${htmlEsc(kitName(k))}</span><em>Already on your list · ${S.kit[k.id] ? 'selected' : 'not selected'} · show item</em></button>`).join('') +
+    already.map(k => `<button class="findrow" data-find="${htmlEsc(k.id)}"><span>${htmlEsc(kitDisplayName(k))}</span><em>${htmlEsc(sayBag('Already on your list'))} · ${htmlEsc(sayBag(S.kit[k.id] ? 'selected' : 'not selected'))} · ${htmlEsc(sayBag('show item'))}</em></button>`).join('') +
     hits.map(c => `<button class="findrow" data-add="${htmlEsc(encodeURIComponent(JSON.stringify(c)))}">
         <span>Add ${htmlEsc(c.n)}</span><em>${CAT_LABEL[c.c]} · typical ${c.L} L · ${c.kg} kg</em></button>`).join('') +
     (exact ? '' : `<button class="findrow custom" data-custom="1">
@@ -11913,13 +11916,13 @@ function renderKit(){
   const foodChoices=S.nights===1 ? [[1,'1 day'],['all','whole trip']] : [[1,'1 day'],[2,'2 days'],['all','whole trip']];
   const foodChoice=S.nights===1 && S.foodMode===2 ? 'all' : S.foodMode;
   renderBikeKitSummary();
-  const starterTitle=S.nights===0?'A starting list for a day ride':`A starting list for ${plural(S.nights)} · ${S.sleep==='indoor'?'accommodation':S.sleep==='mixed'?'camping and accommodation':'camping'}`;
+  const starterTitle=S.nights===0 ? sayBag('A starting list for a day ride') : sayBag('A starting list for %1 · %2',plural(S.nights),sayBag(S.sleep==='indoor'?'accommodation':S.sleep==='mixed'?'camping and accommodation':'camping'));
   const starterMethod=S.nights===0
-    ? 'Overnight clothes, toiletries and camping kit are left unticked for a day ride.'
-    : (S.nights<=2?'Extra camp clothes, a wash kit and cooking equipment are optional for this short trip. ':'')+'Starting selections use your nights, accommodation or camping choice and bike details. Weather-dependent kit is reviewed in the packing check.';
-  $('kitStartingList').innerHTML=`${htmlEsc(starterTitle)}. ${infoHelp('How the starting kit is chosen',`<p>${htmlEsc(starterMethod)} Your own choices are kept when the trip changes.</p>`)} Keep only the items you plan to take.`;
+    ? sayBag('Overnight clothes, toiletries and camping kit are left unticked for a day ride.')
+    : (S.nights<=2 ? sayBag('Extra camp clothes, a wash kit and cooking equipment are optional for this short trip.')+' ' : '') + sayBag('Starting selections use your nights, accommodation or camping choice and bike details. Weather-dependent kit is reviewed in the packing check.');
+  $('kitStartingList').innerHTML=`${htmlEsc(starterTitle)}. ${infoHelp(sayBag('How the starting kit is chosen'),`<p>${htmlEsc(starterMethod)} ${htmlEsc(sayBag('Your own choices are kept when the trip changes.'))}</p>`)} ${htmlEsc(sayBag('Keep only the items you plan to take.'))}`;
   $('advBtn').setAttribute('aria-pressed', S.adv);
-  $('advBtn').textContent = S.adv ? 'Hide sizes' : 'Set my own sizes';
+  $('advBtn').textContent = sayBag(S.adv ? 'Hide sizes' : 'Set my own sizes');
   const tweaks = Object.keys(S.custom).length;
   $('advCount').textContent = tweaks ? tweaks + ' item' + (tweaks>1?'s':'') + ' adjusted' : '';
 
@@ -11931,7 +11934,7 @@ function renderKit(){
     const sel = all.filter(k => S.kit[k.id]);
     const vol = sel.reduce((s,k)=>s+itemL(k),0).toFixed(1);
     return `<div class="catblock"><div class="cathead">
-        <h3>${CAT_LABEL[cat]}</h3><em>${sel.length}/${all.length} · ${vol} L</em>
+        <h3>${htmlEsc(sayBag(CAT_LABEL[cat]))}</h3><em>${sel.length}/${all.length} · ${vol} L</em>
       </div>` +
       items.map(k => {
         const on = S.kit[k.id];
@@ -11948,7 +11951,7 @@ function renderKit(){
           <div class="kititem ${on?'on':'off'}" data-k="${htmlEsc(k.id)}">
             <button type="button" class="kit-toggle" data-toggle-kit="${htmlEsc(k.id)}" role="checkbox" aria-checked="${!!on}">
             <span class="kitbox" aria-hidden="true"></span>
-            <span class="kn">${htmlEsc(kitName(k))}${k.perDay?` <em class="dim">(${foodDays()} day${foodDays()>1?'s':''}${resupplying()?', then resupply':''})</em>`:''}${kitSizeIsRiders(k)?' <em class="tag">yours</em>':''}${k.added?' <em class="atag">added</em>':k.comfort?' <em class="ctag">comfort</em>':''}</span>
+            <span class="kn">${htmlEsc(kitDisplayName(k))}${k.perDay?` <em class="dim">(${foodDays()} day${foodDays()>1?'s':''}${resupplying()?', then resupply':''})</em>`:''}${kitSizeIsRiders(k)?' <em class="tag">yours</em>':''}${k.added?' <em class="atag">added</em>':k.comfort?' <em class="ctag">comfort</em>':''}</span>
             </button>
             ${on && k.perDay && S.nights>0 ? `<span class="foodsel">${
               foodChoices.map(([v,lab]) =>
@@ -12062,9 +12065,9 @@ function firstFixes({weatherReady,miss,over,fix,routeFailed,spill,stranded}){
   if(spill.some(k=>k.tooLong)) items.push({text:'Some items are too long for the available bags. Check another position or carry suitable items outside.',jump:'length',label:'Review long items'});
   if(stranded.some(x=>x.item && x.item.rainkit)) items.push({text:'Rain gear is buried in a bag that needs unpacking. Move it somewhere reachable.',jump:'reach',label:'Review access'});
   if(routeFailed) items.push({text:'Retry the route calculation or load a GPX before relying on distance and climbing.',jump:'route',label:'Review route'});
-  return `<section class="firstfixes" aria-labelledby="firstFixesTitle"><h3 id="firstFixesTitle">${items.length ? 'Fix these first' : 'Ready to pack'}</h3>${items.length
-    ? `<ol>${items.slice(0,4).map(item=>`<li><span>${htmlEsc(item.text)}</span><button class="linky retry" data-result-jump="${item.jump}">${item.label}</button></li>`).join('')}</ol>`
-    : '<p>No issues were flagged in the current check. Use the bag-by-bag list to mark what you have packed.</p><button class="linky retry" data-result-jump="allocation">Open packing list</button>'}</section>`;
+  return `<section class="firstfixes" aria-labelledby="firstFixesTitle"><h3 id="firstFixesTitle">${htmlEsc(sayBag(items.length ? 'Fix these first' : 'Ready to pack'))}</h3>${items.length
+    ? `<ol>${items.slice(0,4).map(item=>`<li><span>${htmlEsc(sayBag(item.text))}</span><button class="linky retry" data-result-jump="${item.jump}">${htmlEsc(sayBag(item.label))}</button></li>`).join('')}</ol>`
+    : `<p>${htmlEsc(sayBag('No issues were flagged in the current check. Use the bag-by-bag list to mark what you have packed.'))}</p><button class="linky retry" data-result-jump="allocation">${htmlEsc(sayBag('Open packing list'))}</button>`}</section>`;
 }
 function jumpToResult(target){
   // Comfortable or Lightweight sits at the start of Kit since the ruling of 14 Nov 2026: there, the focus on the choice (review of PR 166, I1)
@@ -12154,11 +12157,11 @@ function renderResult(){
   const tight = !over && Math.abs(d) < 1.2;
   const fix = over ? fixSuggestion() : null;
   $('verdictBox').innerHTML = `<div class="verdict">
-    <div class="big ${over?'over':(tight?'tight':'fits')}">${over ? (gearBags().length ? d + ' litres over' : 'No bags yet') : (tight ? 'It fits, but only just' : 'It fits')}</div>
+    <div class="big ${over?'over':(tight?'tight':'fits')}">${htmlEsc(over ? (gearBags().length ? sayBag('%1 litres over',d) : sayBag('No bags yet')) : sayBag(tight ? 'It fits, but only just' : 'It fits'))}</div>
     <p>${over
       ? (!gearBags().length
-        ? 'Add your bags in the Bags step to check how much of your kit fits.'
-        : 'Review the suggestions below. If the essentials still don’t fit, you may need more space.')
+        ? htmlEsc(sayBag('Add your bags in the Bags step to check how much of your kit fits.'))
+        : htmlEsc(sayBag('Review the suggestions below. If the essentials still don’t fit, you may need more space.')))
       : tight
       ? (S.mode === 'light'
         ? `The minimum setup uses ${bagCount(holding)} with ${Math.abs(d)} L to spare. For more room, choose Comfortable at the start of Kit. <button class="linky retry" type="button" data-result-jump="comfort">Go to Comfortable in Kit</button>`
@@ -12684,7 +12687,7 @@ function renderResult(){
     sec(false, 'Bags you can leave at home', leaveU.length ? leaveU.length + ' of ' + usableUnits().length : 'none suggested', leaveU.length?'amber':'green', bagsBody,
       leaveU.length ? 'saves ' + bagL(leaveU.reduce((s,x)=>s+(+x.u.L||0),0)) + ' L of bag' : null) +
     sec(false, 'Can you reach it', rainUnplaced.length ? 'rain kit has no bag' : rainBuried.length ? 'rain kit out of reach' : (otherBuried.length||otherNoBag.length ? 'some out of reach' : 'good'), rainUnplaced.length||rainBuried.length?'red':(otherBuried.length||otherNoBag.length?'amber':'green'), reach) +
-    sec(false, 'Where it goes',
+    sec(false, sayBag('Where it goes'),
         slots.length + (slots.length === 1 ? ' bag' : ' bags') + (spill.length?' + overflow':'') + (A.hand.kept.length ? ' · ' + A.hand.kept.length + ' moved' : ''),
         spill.length?'red':'green',
         (Object.keys(S.pinned).length || packingTotals.packed
@@ -12912,12 +12915,13 @@ function renderPrintableChecklist(model=getChecklistModel()){
   const root=$('printChecklist');if(!root)return false;
   root.innerHTML=`<h1>Bag planner · Packing checklist</h1><p class="print-trip">${htmlEsc(model.tripLabel)}</p><p class="print-details">${htmlEsc([...model.tripDetails,model.modeLabel].join(' · '))}</p>
     ${bikeChecklistSummaryHtml(model.bikeProfile,true)}
-    <p class="print-progress">${model.totals.packed} of ${model.totals.items} selected items packed · ${model.totals.remaining} remaining · ${packingChecklistNumber(model.totals.L)} L selected kit volume · ${packingChecklistNumber(model.totals.kg,3)} kg of kit. Water is listed separately. One box covers the complete named quantity.</p>
+    <p class="print-progress">${htmlEsc(sayBag('%1 of %2 selected items packed · %3 remaining',model.totals.packed,model.totals.items,model.totals.remaining))} · ${packingChecklistNumber(model.totals.L)} L selected kit volume · ${packingChecklistNumber(model.totals.kg,3)} kg of kit. Water is listed separately. One box covers the complete named quantity.</p>
     ${model.warnings.map(message=>`<p class="print-warning">${htmlEsc(message)}</p>`).join('')}
     ${model.groups.map(group=>`<section class="print-group"><h2>${htmlEsc(group.title)}</h2>${group.subtitle?`<p class="print-group-subtitle">${htmlEsc(group.subtitle)}</p>`:''}<ul>${group.items.map(row=>
       `<li class="print-item"><span class="print-tick" aria-hidden="true">${row.packed?'✓':''}</span><span class="print-item-text"><span class="print-item-name">${htmlEsc(row.name)}</span><span class="print-item-meta">${htmlEsc(packingChecklistRowMeta(row))}</span>${row.note?`<span class="print-item-note">${htmlEsc(row.note)}</span>`:''}${row.bikeReference?`<span class="print-item-note">Bike reference: ${htmlEsc(row.bikeReference)}</span>`:''}</span></li>`).join('')}</ul></section>`).join('')}
     ${model.items.length?'':'<p>No kit items are selected in this plan.</p>'}${packingChecklistExtras(model,true)}
     <p class="print-footer">Printed from your current plan in the Bag planner. A tick means the full quantity has been packed; it does not confirm bag fit, weather suitability or refill availability.</p>`;
+  if(window.WayfinchBagText) root.querySelector('h1').textContent=sayBag('Bag planner · Packing checklist');
   return true;
 }
 function renderPackingSaveStatus(){
@@ -12941,18 +12945,18 @@ function renderPackingChecklist(allocation){
   const focus=captureFocus(root),model=getChecklistModel(allocation),ready=typeof DRAFT_READY !== 'undefined' && DRAFT_READY;
   root.className='packing-checklist';root.setAttribute('role','region');root.setAttribute('aria-labelledby','packingChecklistTitle');
   const groups=model.groups.map(group=>({...group,items:CHECKLIST_UNPACKED_ONLY ? group.items.filter(row=>!row.packed) : group.items})).filter(group=>group.items.length);
-  root.innerHTML=`<details class="packing-disclosure"${wasOpen || SMALL_VIEW?' open':''}><summary><b id="packingChecklistTitle">Packing checklist</b><em>${model.totals.packed} of ${model.totals.items} packed</em></summary><div class="packing-disclosure-body"><p class="packing-trip">${htmlEsc(model.tripLabel)}</p><p>${htmlEsc([...model.tripDetails,model.modeLabel].join(' · '))}</p>
+  root.innerHTML=`<details class="packing-disclosure"${wasOpen || SMALL_VIEW?' open':''}><summary><b id="packingChecklistTitle">${htmlEsc(sayBag('Packing checklist'))}</b><em>${htmlEsc(sayBag('%1 of %2 packed',model.totals.packed,model.totals.items))}</em></summary><div class="packing-disclosure-body"><p class="packing-trip">${htmlEsc(model.tripLabel)}</p><p>${htmlEsc([...model.tripDetails,model.modeLabel].join(' · '))}</p>
     ${bikeChecklistSummaryHtml(model.bikeProfile)}
-    <div class="packing-progress"><span class="packing-progress-text" id="packingProgressText" role="status" aria-live="polite" aria-atomic="true">${model.totals.packed} of ${model.totals.items} selected items packed · ${model.totals.remaining} remaining</span><progress value="${model.totals.packed}" max="${Math.max(1,model.totals.items)}" aria-label="Packing progress"></progress></div>
+    <div class="packing-progress"><span class="packing-progress-text" id="packingProgressText" role="status" aria-live="polite" aria-atomic="true">${model.totals.packed} of ${model.totals.items} selected items packed · ${model.totals.remaining} remaining</span><progress value="${model.totals.packed}" max="${Math.max(1,model.totals.items)}" aria-label="${htmlEsc(sayBag('Packing progress'))}"></progress></div>
     <p>${packingChecklistNumber(model.totals.L)} L selected kit volume · ${packingChecklistNumber(model.totals.kg,3)} kg of kit. ${infoHelp('What the checklist totals and ticks mean','<p>Totals count the selected kit and carried food. Water is listed separately. One tick covers the complete named quantity, including every listed bag share. Shared items appear once; pack all their shares before ticking them.</p>')}</p>
     <div class="packing-save-status" id="packingSaveStatus" role="status" aria-live="polite"></div>
-    <div class="packing-toolbar"><label class="packing-filter"><input id="packingUnpackedOnly" type="checkbox"${CHECKLIST_UNPACKED_ONLY?' checked':''}${!ready?' disabled':''}>Show only unpacked</label><button class="go small" id="printPackingChecklist"${!ready || !model.items.length?' disabled':''}>Print checklist / PDF</button></div>
+    <div class="packing-toolbar"><label class="packing-filter"><input id="packingUnpackedOnly" type="checkbox"${CHECKLIST_UNPACKED_ONLY?' checked':''}${!ready?' disabled':''}>${htmlEsc(sayBag('Show only unpacked'))}</label><button class="go small" id="printPackingChecklist"${!ready || !model.items.length?' disabled':''}>${htmlEsc(sayBag('Print checklist / PDF'))}</button></div>
     <p>On Android Chrome, you can also use the browser menu → Share → Print → Save as PDF.</p>
     <div id="offlinePackingPanel"></div>
     ${model.warnings.map(message=>`<p class="packing-warning">${htmlEsc(message)}</p>`).join('')}
     <div class="packing-groups">${groups.map(group=>`<section class="packing-group${['overflow','unassigned'].includes(group.id)?' needs-space':''}"><h4>${htmlEsc(group.title)}</h4>${group.subtitle?`<p class="packing-group-subtitle">${htmlEsc(group.subtitle)}</p>`:''}<ul class="packing-items">${group.items.map(row=>
-      `<li><label class="packing-item${row.packed?' done':''}"><input type="checkbox" data-checklist-item="${htmlEsc(row.id)}" aria-label="${htmlEsc('Packed: '+row.name+(row.quantityLabel?' · '+row.quantityLabel:''))}"${row.packed?' checked':''}${!ready?' disabled':''}><span class="packing-item-text"><span class="packing-item-name">${htmlEsc(row.name)}</span><span class="packing-item-meta">${htmlEsc(packingChecklistRowMeta(row))}</span>${row.note?`<span class="packing-item-note">${htmlEsc(row.note)}</span>`:''}${row.bikeReference?`<span class="packing-item-note">Bike reference: ${htmlEsc(row.bikeReference)}</span>`:''}</span></label></li>`).join('')}</ul></section>`).join('')}</div>
-    ${!model.items.length?'<p>No kit items are selected. Choose your kit in the Kit step.</p>':!groups.length?'<p>Everything in your selected kit is ticked as packed. Turn off Show only unpacked to review it all.</p>':''}
+      `<li><label class="packing-item${row.packed?' done':''}"><input type="checkbox" data-checklist-item="${htmlEsc(row.id)}" aria-label="${htmlEsc(sayBag('Packed: %1',row.name+(row.quantityLabel?' · '+row.quantityLabel:'')))}"${row.packed?' checked':''}${!ready?' disabled':''}><span class="packing-item-text"><span class="packing-item-name">${htmlEsc(row.name)}</span><span class="packing-item-meta">${htmlEsc(packingChecklistRowMeta(row))}</span>${row.note?`<span class="packing-item-note">${htmlEsc(row.note)}</span>`:''}${row.bikeReference?`<span class="packing-item-note">Bike reference: ${htmlEsc(row.bikeReference)}</span>`:''}</span></label></li>`).join('')}</ul></section>`).join('')}</div>
+    ${!model.items.length?`<p>${htmlEsc(sayBag('No kit items are selected. Choose your kit in the Kit step.'))}</p>`:!groups.length?`<p>${htmlEsc(sayBag('Everything in your selected kit is ticked as packed. Turn off Show only unpacked to review it all.'))}</p>`:''}
     ${packingChecklistExtras(model)}</div></details>`;
   $('packingUnpackedOnly').onchange=event=>{CHECKLIST_UNPACKED_ONLY=event.target.checked;renderPackingChecklist();};
   root.querySelectorAll('[data-checklist-item]').forEach(input=>input.onchange=()=>{
@@ -14879,7 +14883,7 @@ window.addEventListener('pagehide', flushDraft);
 const RESTORED_NOTED_KEY = 'loadcheck:restoredNoted:v1';
 function showRecoveredDraft(){
   try { if(window.sessionStorage.getItem(RESTORED_NOTED_KEY)) return; window.sessionStorage.setItem(RESTORED_NOTED_KEY, '1'); } catch(e){}
-  $('draftText').textContent = 'Your working plan was restored from this browser.';
+  $('draftText').textContent = sayBag('Your working plan was restored from this browser.');
   $('draftNew').classList.add('hidden'); $('draftKeep').classList.add('hidden');
   $('draftBar').classList.add('restored'); $('draftBar').classList.remove('hidden');
 }
@@ -15636,9 +15640,9 @@ function freePlayTripRoute(){ return !!S.gpx && typeof S.gpx.copilotRoute === 's
 var RIDE_OPEN=false;   // a var: renderFreePlayBar can run before this line has (FREE_PLAY_WORDS is one for the same reason)
 function rideSummaryText(){
   const where=S.place && S.place2 ? `${placeLabel(S.place)} → ${placeLabel(S.place2)}` : S.place ? placeLabel(S.place) : 'Your route';
-  const when=S.departureDate ? `${+S.departureDate.slice(8,10)} ${MONTHS[+S.departureDate.slice(5,7)-1].slice(0,3)}` : MONTHS[S.month];
+  const when=S.departureDate ? `${+S.departureDate.slice(8,10)} ${MONTHS[+S.departureDate.slice(5,7)-1].slice(0,3)}` : sayBag(MONTHS[S.month]);
   const gpx=S.gpx && (S.gpx.name || S.gpx.file);
-  return [where,when,S.nights === 0 ? 'day ride' : plural(S.nights),gpx ? `GPX: ${gpx}` : ''].filter(Boolean).join(' · ');
+  return [where,when,S.nights === 0 ? sayBag('day ride') : plural(S.nights),gpx ? `GPX: ${gpx}` : ''].filter(Boolean).join(' · ');
 }
 function renderRideSummary(){
   const box=$('rideSummary'); if(!box) return;
@@ -15646,7 +15650,7 @@ function renderRideSummary(){
   box.hidden=!trip;
   $('rideFields').hidden=trip && !RIDE_OPEN;
   $('rideChange').setAttribute('aria-expanded',String(trip && RIDE_OPEN));
-  $('rideChange').textContent=trip && RIDE_OPEN ? 'Done' : 'Change';
+  $('rideChange').textContent=sayBag(trip && RIDE_OPEN ? 'Done' : 'Change');
   if(trip) freePlaySetText($('rideSummaryText'),rideSummaryText());
 }
 // Comfortable or Lightweight, at the start of Kit since the same ruling: pressed as the plan says, wherever the plan changed
@@ -16045,13 +16049,13 @@ function rememberWalkthrough(done=false){
 function renderWalkthrough(){
   const root=$('walkthroughBox'),card=WALKTHROUGH_CARDS[WALKTHROUGH_INDEX];
   root.innerHTML=`<section class="walkthrough-card">
-    <div class="walkthrough-head"><p>Guide · ${WALKTHROUGH_INDEX+1} of ${WALKTHROUGH_CARDS.length}</p><button type="button" id="walkthroughClose" aria-label="Close walkthrough">×</button></div>
-    <nav class="walkthrough-steps" aria-label="Walkthrough steps">${WALKTHROUGH_CARDS.map((step,index)=>`<button type="button" data-guide-index="${index}" aria-label="Guide step ${index+1}: ${step.label}"${index===WALKTHROUGH_INDEX?' aria-current="step"':''}>${step.label}</button>`).join('')}</nav>
-    <h2 id="walkthroughTitle" tabindex="-1">${htmlEsc(card.title)}</h2>
-    <p class="walkthrough-copy" id="walkthroughCopy">${htmlEsc(card.copy)}</p>
-    <p class="walkthrough-tip">${htmlEsc(card.tip)}</p>
-    <details class="walkthrough-options"><summary>More tips</summary><ul>${card.optional.map(item=>`<li>${htmlEsc(item)}</li>`).join('')}</ul></details>
-    <div class="walkthrough-actions"><button class="kitact" type="button" id="walkthroughBack"${WALKTHROUGH_INDEX===0?' disabled':''}>Back</button><button class="go small" type="button" id="walkthroughNext">${WALKTHROUGH_INDEX===WALKTHROUGH_CARDS.length-1?'Finish guide':'Next · '+WALKTHROUGH_CARDS[WALKTHROUGH_INDEX+1].label}</button></div>
+    <div class="walkthrough-head"><p>${htmlEsc(sayBag('Guide · %1 of %2',WALKTHROUGH_INDEX+1,WALKTHROUGH_CARDS.length))}</p><button type="button" id="walkthroughClose" aria-label="${htmlEsc(sayBag('Close walkthrough'))}">×</button></div>
+    <nav class="walkthrough-steps" aria-label="${htmlEsc(sayBag('Walkthrough steps'))}">${WALKTHROUGH_CARDS.map((step,index)=>`<button type="button" data-guide-index="${index}" aria-label="${htmlEsc(sayBag('Guide step %1: %2',index+1,sayBag(step.label)))}"${index===WALKTHROUGH_INDEX?' aria-current="step"':''}>${htmlEsc(sayBag(step.label))}</button>`).join('')}</nav>
+    <h2 id="walkthroughTitle" tabindex="-1">${htmlEsc(sayBag(card.title))}</h2>
+    <p class="walkthrough-copy" id="walkthroughCopy">${htmlEsc(sayBag(card.copy))}</p>
+    <p class="walkthrough-tip">${htmlEsc(sayBag(card.tip))}</p>
+    <details class="walkthrough-options"><summary>${htmlEsc(sayBag('More tips'))}</summary><ul>${card.optional.map(item=>`<li>${htmlEsc(sayBag(item))}</li>`).join('')}</ul></details>
+    <div class="walkthrough-actions"><button class="kitact" type="button" id="walkthroughBack"${WALKTHROUGH_INDEX===0?' disabled':''}>${htmlEsc(sayBag('Back'))}</button><button class="go small" type="button" id="walkthroughNext">${WALKTHROUGH_INDEX===WALKTHROUGH_CARDS.length-1?htmlEsc(sayBag('Finish guide')):htmlEsc(sayBag('Next')+' · '+sayBag(WALKTHROUGH_CARDS[WALKTHROUGH_INDEX+1].label))}</button></div>
     </section>`;
   $('walkthroughClose').onclick=()=>closeWalkthrough();
   $('walkthroughBack').onclick=()=>showWalkthroughCard(WALKTHROUGH_INDEX-1);
@@ -16609,7 +16613,7 @@ initialiseAdvisor();
 advisorEarly();
 initialiseLook();
 S.month = new Date().getMonth();   // a new plan starts in the month the rider is in, not always in June
-$('month').innerHTML = MONTHS.map((m,i) => `<option value="${i}"${i===S.month?' selected':''}>${m}</option>`).join('');
+$('month').innerHTML = MONTHS.map((m,i) => `<option value="${i}"${i===S.month?' selected':''}>${htmlEsc(sayBag(m))}</option>`).join('');
 DRAFT_BASELINE = JSON.stringify(captureDraft());
 wireGeo('geoInput',  'geoOut',  1);
 wireGeo('geoInput2', 'geoOut2', 2);

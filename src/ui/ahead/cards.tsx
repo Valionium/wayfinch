@@ -59,7 +59,7 @@ export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, 
         </p>
       </div>
       <h2 class="ah-card-title">
-        <button type="button" class="ah-toggle" aria-expanded={open} aria-controls={body} onClick={onToggle} lang={headline || localized ? lang : 'en'}>{headline ?? answer.title}</button>
+        <button type="button" class="ah-toggle" aria-expanded={open} aria-controls={body} onClick={onToggle} lang={headline || answer.title !== v.screen.cards[name].title ? lang : 'en'}>{headline ?? answer.title}</button>
       </h2>
       {/* A forecast over 12 hours old is labelled on the card itself, not only in its basis (section 8, rule 3). */}
       {answer.freshness.stale ? <p class="ah-stale" data-stale lang={lang}>{say(W.weatherStale)}</p> : null}
@@ -67,7 +67,7 @@ export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, 
       {/* "Enter the water you can carry (You) to plan refills." leads there (sweep of 14 Nov 2026, finding 18). */}
       {name === 'water' && answer.title === W.waterEnterCapacity ? <p><a class="btn" lang={lang} href="#/you">{say(W.appAheadSetCapacity)}</a></p> : null}
       {/* "Stopping for the night? Plan tomorrow" asks for the very tap the Daylight card offers. */}
-      {name === 'sleep' && answer.detail.includes(W.sleepPlanTomorrow) ? (
+      {name === 'sleep' && v.screen.cards.sleep.detail.includes(W.sleepPlanTomorrow) ? (
         <p><button type="button" class="btn" lang={lang} onClick={() => void actions.planTomorrow(v.screen.ride.date)}>{say(W.daylightPlanTomorrow)}</button></p>
       ) : null}
       {/* Unconfirmed, the closed card asks in full; confirmed, a refill is still one tap (M7 of the group 6 review). */}

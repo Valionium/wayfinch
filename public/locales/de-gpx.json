@@ -577,7 +577,21 @@
     "Not everything could be deleted. Try again.": "Ein Teil deiner Daten konnte nicht gelöscht werden. Versuche es erneut.",
     "Deleting…": "Daten werden gelöscht …"
   },
+  "stopDetails": [
+    ["^([\\d.]+) km ahead$","%1 km voraus"],
+    ["^([\\d.]+) km back$","%1 km zurück"],
+    ["^about (\\d\\d?:\\d\\d)$","gegen %1 Uhr"],
+    ["^open at arrival, closes (\\d\\d?:\\d\\d)$","bei Ankunft geöffnet, schließt um %1 Uhr"],
+    ["^open for (.+)$","geöffnet für %1"],
+    ["^closed for the season \\((.+)\\)$","saisonal geschlossen (%1)"],
+    ["^closed for (.+)$","geschlossen für %1"],
+    ["^hours not known for (.+)$","Öffnungszeiten unbekannt für %1"]
+  ],
   "status": {
+    "open on arrival": "bei Ankunft geöffnet",
+    "open 24/7": "rund um die Uhr geöffnet",
+    "near you": "in deiner Nähe",
+    "Choice not saved. Your plan stays as it was. Try again.": "Auswahl nicht gespeichert. Dein Plan bleibt unverändert. Versuch es erneut.",
     "Packing notes by stage": "Packnotizen je Etappe",
     "Estimate food and water": "Verpflegung und Wasser berechnen",
     "Enter your own amounts per riding hour. The totals use the estimated riding time for this stage.": "Gib deine eigenen Mengen pro Fahrstunde ein. Die Berechnung verwendet die geschätzte Fahrzeit dieser Etappe.",

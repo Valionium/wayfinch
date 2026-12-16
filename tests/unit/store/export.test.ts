@@ -7,6 +7,7 @@ import type { ExportFile } from '../../../src/store/export.ts';
 import { HOLIDAYS_META, readInputs } from '../../../src/store/inputs.ts';
 import { addPosition, confirmWater, setPlanTomorrow } from '../../../src/store/positions.ts';
 import { readProfile } from '../../../src/store/profile.ts';
+import { packingStageKey, readStagePacking, readSupplyRates, saveStagePackingField, saveSupplyRate } from '../../../src/store/stage-packing.ts';
 import { readSettings, writeSettings } from '../../../src/store/settings.ts';
 import { readTrip, saveTrip } from '../../../src/store/trip.ts';
 import { pos } from '../../fixtures/build.ts';
@@ -94,6 +95,40 @@ test('[ST-EXPORT] byte-identical for generated trips too, and an empty phone exp
     expect((await importAll(file)).ok).toBe(true);
     expect(JSON.stringify((await exportAll()).trip)).toBe(JSON.stringify(file.trip));
   }), { numRuns: 25 });
+});
+
+
+test('[ST-EXPORT-TRIP-PACKING] restores stage notes and personal rates on a new device', async () => {
+  const active = trip();
+  const stage = packingStageKey(active.route.stages[0]!);
+  await saveTrip(active);
+  await saveStagePackingField(active.route.id, stage, 'food', 'Two rolls');
+  await saveStagePackingField(active.route.id, stage, 'gear', 'Rain jacket');
+  await saveSupplyRate(active.route.id, 'food', 0);
+  await saveSupplyRate(active.route.id, 'water', 0.75);
+
+  const file: unknown = JSON.parse(JSON.stringify(await exportAll()));
+  freshStore();
+
+  expect((await importAll(file)).ok).toBe(true);
+  expect(await readStagePacking(active.route.id, stage)).toEqual({ food: 'Two rolls', water: '', gear: 'Rain jacket' });
+  expect(await readSupplyRates(active.route.id)).toEqual({ food: 0, water: 0.75 });
+  expect(await exportAll()).toEqual(file);
+});
+
+test('[ST-EXPORT-TRIP-PACKING] older and damaged backups preserve packing for the same route', async () => {
+  const active = trip();
+  const stage = packingStageKey(active.route.stages[0]!);
+  await saveTrip(active);
+  const old = await exportAll();
+  const oldTrip = { ...old.trip, packing: undefined };
+  await saveStagePackingField(active.route.id, stage, 'water', 'Refill at the fountain');
+  await saveSupplyRate(active.route.id, 'water', 0.5);
+
+  expect((await importAll({ ...old, trip: oldTrip })).ok).toBe(true);
+  expect((await importAll({ ...old, trip: { ...oldTrip, packing: { notes: [], rates: { food: null, water: -1 } } } })).ok).toBe(true);
+  expect(await readStagePacking(active.route.id, stage)).toMatchObject({ water: 'Refill at the fountain' });
+  expect(await readSupplyRates(active.route.id)).toMatchObject({ water: 0.5 });
 });
 
 test('[ST-EXPORT] no forbidden field in an export, whatever the phone holds', async () => {

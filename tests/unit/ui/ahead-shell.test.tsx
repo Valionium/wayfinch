@@ -392,6 +392,7 @@ describe('refusals and failures', () => {
     await click(host.querySelector('[data-card="daylight"] .ah-toggle'));
     await click(buttonNamed(W.daylightPlanTomorrow, host.querySelector('[data-card="daylight"]')!));
     await until(() => host.textContent?.includes(W.appAheadChoiceNotKept) ?? false, 'the refusal');
+    expect(host.querySelector('.action-notice[data-error]')?.getAttribute('data-notice')).toBe(W.appAheadChoiceNotKept);
     refuse.mockRestore();
     expect(shell.view.value.kind === 'trip' && shell.view.value.screen.phase).toBe('riding');
     stop();

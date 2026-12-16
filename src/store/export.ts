@@ -15,6 +15,8 @@ import { DEFAULT_PROFILE, PROFILE_META, usableProfile } from './profile.ts';
 import { DEFAULT_SETTINGS, settingProblem, tripProblem, usableTrip } from './rules.ts';
 import type { Settings } from './rules.ts';
 import { readLocalSettings, SETTINGS_KEY, writeLocalSettings } from './settings-local.ts';
+import { exportPacking, importPacking } from './stage-packing.ts';
+import type { PackingBackup } from './stage-packing.ts';
 import { clearRouteData, forgetPlanTomorrow, forgetRouteChoices, readStamp, ROUTE_TX, sameLine, stampKey } from './trip.ts';
 
 export const TYRES_META = 'tyres';
@@ -27,7 +29,7 @@ export type JsonRide = Omit<Ride, 'at'> & { at: string };
 export type ExportFile = {
   app: 'copilot'; kind: 'export'; v: 1;
   profile: Stamped & Profile;
-  trip: (Stamped & Trip) | null;
+  trip: (Stamped & Trip & { packing?: PackingBackup }) | null;
   settings: Stamped & Settings;
   calibration: Stamped & { rides: JsonRide[] };
   tyres: Stamped & { byBike: Record<string, unknown> };
@@ -97,10 +99,11 @@ export function exportAll(): Promise<ExportFile> {
     const rides = (await tx.objectStore('calibration').getAll()) as unknown[];
     const tyres: unknown = await tx.objectStore('meta').get(TYRES_META);
     const stamp = async (section: string): Promise<string | null> => cleanStamp(await readStamp(tx, section));
+    const packing = trip ? await exportPacking(tx, trip.route) : undefined;
     return {
       app: 'copilot' as const, kind: 'export' as const, v: 1 as const,
       profile: { updatedAt: await stamp(PROFILE_META), ...profileOf(usableProfile(await tx.objectStore('meta').get(PROFILE_META))) },
-      trip: trip && { updatedAt: await stamp('trip'), ...tripOf(trip) },
+      trip: trip && { updatedAt: await stamp('trip'), ...tripOf(trip), ...(packing ? { packing } : {}) },
       settings: { updatedAt: cleanStamp(local.stamp), ...settingsOf(local.settings) },
       calibration: { updatedAt: await stamp('calibration'), rides: rides.flatMap(jsonRide) },
       // The tyre tool keeps its details in its own key; they travel here. Older data in the database still goes when the tool has none.
@@ -201,6 +204,7 @@ async function importing(file: unknown): Promise<ImportResult> {
         routeChanged = !sameLine(before?.route, trip.route);
         if (routeChanged) await clearRouteData(tx);
         await tx.objectStore('trip').put(trip, CURRENT);
+        await importPacking(tx, trip.route, f.trip?.packing);
         await putStamp(tx, 'trip', tripStamp as string | null);
       }
       if (bringProfile) {
