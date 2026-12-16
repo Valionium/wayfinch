@@ -57,7 +57,14 @@ async function main(): Promise<number> {
   const small = curlArgs(USER_AGENT, SMALL_LIMITS);
   const downloadLimits = cc === 'FR' ? FRANCE_CURL_LIMITS : CURL_LIMITS;
   let t = Date.now();
-  const real = await resolveExtract(job.geofabrik, (url) => sh('curl', [...small, '--head', '-o', '/dev/null', '-w', '%{url_effective}', url]));
+  const real = await resolveExtract(job.geofabrik, (url) => {
+    // Diagnostic branch: force the real resolver to take the fallback on a runner.
+    if (cc === 'DE' && url.startsWith('https://download.geofabrik.de/')) {
+      console.log('Diagnostic: substituting a closed local port for the Germany primary HEAD request.');
+      return sh('curl', ['--noproxy', '*', '--fail', '--head', '--connect-timeout', '2', 'https://127.0.0.1:9/']);
+    }
+    return sh('curl', [...small, '--head', '-o', '/dev/null', '-w', '%{url_effective}', url]);
+  });
   let expected = ''; let actual = '';
   for (let attempt = 1; attempt <= 2; attempt++) {
     await sh('curl', [...small, '-o', f('in.pbf.md5'), `${real}.md5`]);

@@ -2,8 +2,6 @@ name: Place packs
 
 # Weekly on Tuesdays at 03:17 UTC, or by hand. Only the deploy step of the publish job has secrets.
 on:
-  schedule:
-    - cron: '17 3 * * 2'
   workflow_dispatch:
     inputs:
       countries:
@@ -38,6 +36,7 @@ concurrency:
 jobs:
   # No needs, so a failing country cannot stop it. Re-enables the other schedule and makes no commit.
   keep-alive:
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -138,7 +137,7 @@ jobs:
 
   publish:
     needs: merge
-    if: ${{ !cancelled() && needs.merge.result == 'success' && (github.event_name == 'schedule' || inputs.publish) }}
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -231,7 +230,7 @@ jobs:
           name: place-pack-build
           path: pipeline/build
       - name: Open or update the one issue, when something needs a look
-        if: ${{ github.event_name == 'schedule' || inputs.publish }}
+        if: ${{ false }}
         env:
           GH_TOKEN: ${{ github.token }}
           COUNTRY_RESULT: ${{ needs.country.result }}
