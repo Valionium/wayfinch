@@ -1,6 +1,7 @@
 // The tyre screen (spec section 7.2): inputs on top of a figure that is recomputed on every change. It renders what `resolve` and
 // `tyreEstimate` give and computes no pressure itself. It reads Load Check's records and never writes them.
 import { effect } from '@preact/signals';
+import { parseDecimal as parseNumber } from '../../core/number.ts';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { T, TM } from '../../core/wording/en-tyre.ts';
@@ -43,12 +44,6 @@ const ASSUMED_WORDS: Record<FieldName, string> = {
   surface: TQ.tyreAssumedSurface, carriedKg: TQ.tyreAssumedNoLuggage,
 };
 
-const parseNumber = (text: string, signed = false): number | null => {
-  const t = text.trim().replace(',', '.');
-  if (t === '' || !(signed ? /^-?(\d*\.?\d+|\d+\.)$/ : /^(\d*\.?\d+|\d+\.)$/).test(t)) return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
-};
 const bar2 = (n: number): string => n.toFixed(2);
 
 // ---- small pieces --------------------------------------------------------------------------------------------------------------
