@@ -682,6 +682,7 @@ export const W = {
 
   // ---- Trip (sub-project 5, group 5): add a route, the summary, settings, Prepare this route, A to B. No word here calls a trip ready, safe or complete. ----
   appTripMapDate: (date: string, fromSource: boolean): string => `map data ${fromSource ? 'of' : 'from'} ${date}`,
+  appTripDistance: (km: string): string => `${km} km`,
   appTripPaceSteady: 'Steady',
   appTripPaceSporting: 'Sporting',
   appTripPaceHard: 'Hard',

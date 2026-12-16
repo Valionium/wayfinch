@@ -5,7 +5,8 @@ import { buildRoute } from '../../../src/core/route/profile.ts';
 import { W } from '../../../src/core/wording/en.ts';
 import { TRIP_SUMMARY_WORDS } from '../../../src/core/wording/en-trip-summary.ts';
 import { TF } from '../../../src/core/wording/en-trip-fields.ts';
-import { planned, profileOf, profileY, routeDoneLine, summaryOf, tripLineOf, tripRuns } from '../../../src/ui/trip/model.ts';
+import { planned, profileOf, profileY, routeDoneLine, tripLineOf, tripRuns } from '../../../src/ui/trip/model.ts';
+import { summaryOf } from '../../../src/ui/trip/summary-model.ts';
 import { routeFromGpx } from '../../../src/ui/trip/read-gpx.ts';
 import type { Trip } from '../../../src/core/types.ts';
 import { fixtureGpx, gpxText } from '../../fixtures/gpx.ts';
@@ -25,7 +26,7 @@ describe('Add a route and the summary (spec section 3.3)', () => {
     const suggested = planStages(route, { flatKph: 25, pace: 'sporting', nights: 0 }).suggestedNights;
     const expected = planStages(route, { flatKph: 25, pace: 'sporting', nights: suggested });
     expect(withDays.stages).toEqual([...expected]);
-    const s = summaryOf(tripOf(withDays), { words: TRIP_SUMMARY_WORDS, day1LeaveBy: null });
+    const s = summaryOf(tripOf(withDays), { day1LeaveBy: null });
     expect(s.distance).toBe(`${Math.round(route.lengthKm * 10) / 10} km`);
     expect(s.climbing).toMatch(/^[\d,]+ m up$/);
     expect(s.profile).not.toBeNull();
@@ -63,7 +64,7 @@ describe('Add a route and the summary (spec section 3.3)', () => {
   test('[TRIP-SUMMARY] the day rows read "Day 1 · 78 km", the day before departure adds "leave by about 13:45", and a route without heights says so', async () => {
     const { route } = await routeFromGpx(await fixtureGpx('multi-day-800'), 'a.gpx', parseXml);
     const withDays = planned(route, { flatKph: 25, pace: 'sporting', nights: 3 });
-    const s = summaryOf(tripOf(withDays), { words: TRIP_SUMMARY_WORDS, day1LeaveBy: 'about 13:45' });
+    const s = summaryOf(tripOf(withDays), { day1LeaveBy: 'about 13:45' });
     expect(s.stages).toHaveLength(4);
     expect(s.stages[0]!.text).toMatch(/^Day 1 · [\d.]+ km · leave by about 13:45$/);
     expect(s.stages[1]!.text).toMatch(/^Day 2 · [\d.]+ km$/);
@@ -71,7 +72,7 @@ describe('Add a route and the summary (spec section 3.3)', () => {
     expect(s.note).toBeNull();
 
     const bare = planned(await buildRoute((await loadFixtureRoute('loop')).points.map((p) => ({ lat: p.lat, lon: p.lon, ele: null })), 'Flat', 'gpx'), { flatKph: 25, pace: 'sporting', nights: 1 });
-    const unknown = summaryOf(tripOf(bare), { words: TRIP_SUMMARY_WORDS, day1LeaveBy: null });
+    const unknown = summaryOf(tripOf(bare), { day1LeaveBy: null });
     expect(unknown.climbing).toBe(TRIP_SUMMARY_WORDS.appTripClimbingUnknown);
     expect(unknown.profile).toBeNull();
     expect(unknown.note).toBe(TRIP_SUMMARY_WORDS.appTripByDistance);
@@ -80,7 +81,7 @@ describe('Add a route and the summary (spec section 3.3)', () => {
   test('[TRIP-SUMMARY] the days shown are the stored ones, never a recomputation: what Ahead reads is what Trip shows', async () => {
     const { route } = await routeFromGpx(await fixtureGpx('multi-day-800'), 'a.gpx', parseXml);
     const stored = planned(route, { flatKph: 25, pace: 'steady', nights: 2 });
-    const s = summaryOf(tripOf(stored, { pace: 'hard', flatKph: 40 }), { words: TRIP_SUMMARY_WORDS, day1LeaveBy: null });
+    const s = summaryOf(tripOf(stored, { pace: 'hard', flatKph: 40 }), { day1LeaveBy: null });
     expect(s.stages).toHaveLength(3);
     expect(s.stages[0]!.text).toBe(`Day 1 · ${Math.round((stored.stages[0]!.endKm - stored.stages[0]!.startKm) * 10) / 10} km`);
   });
