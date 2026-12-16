@@ -11,9 +11,6 @@ import { sunOf } from '../gen/clocks.ts';
 import { encodeCase } from '../sim/harness.ts';
 import { ownersDay, rainyStop, SAT } from '../unit/ui/ahead-fixture.ts';
 import { forecastOf, stamps } from '../unit/core/engines/weather-helpers.ts';
-import type { StoreInPage } from './fixtures/store-page.ts';
-
-declare const __store: StoreInPage;
 
 declare const __store: StoreInPage;
 
