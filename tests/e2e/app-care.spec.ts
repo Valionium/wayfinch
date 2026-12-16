@@ -899,3 +899,51 @@ test('[BV-NO-FLASH] a tap on the bike view flashes no box: no tap highlight on t
   });
   expect(ring).toEqual({ part: true, visible: true, button: 'solid', canvas: 'none', stop: -1 });
 });
+
+test('[BC-CARE-LANGUAGE] find a weekly check, a puncture and the repair kit from German Tools offline', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => { localStorage.setItem('copilot:language:v1', 'de'); });
+  app = await loadApp(page, { launch: true });
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise<void>((resolve) => navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true }));
+    }
+  });
+  await goOffline(page);
+  await page.getByRole('link', { name: 'Werkzeuge' }).click();
+  await page.getByRole('link', { name: 'Fahrradpflege öffnen' }).click();
+  await expect(page.getByRole('heading', { name: 'Fahrradpflege', level: 2 })).toBeVisible();
+  const week = page.getByRole('button', { name: /Jede Woche.*10 Aufgaben/ });
+  await week.click();
+  const check = page.getByRole('button', { name: /^Reifendruck und Reifen prüfen/ });
+  await check.click();
+  const steps = page.getByRole('dialog', { name: 'Reifendruck und Reifen prüfen' });
+  await expect(steps).toBeVisible();
+  await steps.getByRole('button', { name: 'Schließen' }).click();
+  await expect(check).toBeFocused();
+  const maintenance = page.getByRole('searchbox', { name: 'Suchen' });
+  await maintenance.fill('Reifendruck');
+  await expect(check).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Schaltung prüfen/ })).toBeHidden();
+  await page.getByRole('tab', { name: 'Pannenhilfe' }).click();
+  const symptoms = page.getByRole('searchbox', { name: 'Reparatur suchen' });
+  await symptoms.fill('mein Reifen ist platt');
+  await expect(page.locator('.care-road')).toHaveCount(2);
+  const puncture = page.getByRole('button', { name: /^Reifenpanne \(mit Schlauch\)/ });
+  await puncture.click();
+  const repair = page.getByRole('dialog', { name: 'Reifenpanne (mit Schlauch)' });
+  await repair.getByRole('button', { name: 'Alle Schritte' }).click();
+  await expect(repair.locator('.care-step-t[lang="en"]').first()).toBeVisible();
+  await repair.getByRole('button', { name: 'Schließen' }).click();
+  await expect(puncture).toBeFocused();
+  await page.getByRole('button', { name: 'Reparaturset' }).click();
+  await expect(page.getByRole('heading', { name: 'Reparaturset' })).toBeFocused();
+  await expect(page.getByText('Reifenheber', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await seed(page, [A, B], 'bike_b');
+  await page.getByRole('tab', { name: 'Pannenhilfe' }).click();
+  await symptoms.fill('Plattfuß');
+  await expect(page.getByRole('button', { name: /^Reifenpanne \(schlauchlos\)/ })).toBeVisible();
+  await expect(puncture).toBeHidden();
+});
