@@ -22,12 +22,8 @@ import { choiceVersion } from './bike-choice.ts';
 import { fillText, useGermanTripText } from '../language.ts';
 import type { LocalizedWords, Translate } from '../language.ts';
 import { lazy } from '../lazy.tsx';
-// These five cards arrive after the bike. Bring their icons in this chunk so rendering them starts no more requests.
-import advisorIcon from './icons/advisor.svg?inline';
-import pressureIcon from './icons/pressure.svg?inline';
-import careIcon from './icons/care.svg?inline';
-import finderIcon from './icons/finder.svg?inline';
-import learnIcon from './icons/learn.svg?inline';
+// The five remaining cards share this stylesheet and its precached SVGs.
+import './tool-icons.css';
 
 // How a bike is built (design of 14 Nov 2026): Tools' own page at #/tools?learn, a chunk of its own loaded from here. An address under
 // Tools rather than a screen of the shell's, so the first screen carries nothing of it (its budget never rises).
@@ -154,21 +150,21 @@ function ToolsCards({ services }: { services: TyreServices }) {
         {chosen === null ? <p class="muted tools-no-bike">{say(TL.toolsNoBike)}</p> : null}
       </BagCard>
       {[
-        { title: GA.advisorCardTitle, href: ADVISOR_HREF, icon: advisorIcon, line: say(GA.advisorCardLine), onClick: () => noteSeen('g') },
+        { title: GA.advisorCardTitle, href: ADVISOR_HREF, icon: 'advisor', line: say(GA.advisorCardLine), onClick: () => noteSeen('g') },
         {
-          title: TK.tyreCardTitle, href: '#/tools/tyre', icon: pressureIcon,
+          title: TK.tyreCardTitle, href: '#/tools/tyre', icon: 'pressure',
           line: last ? (german
             ? say('front %1 · rear %2 bar', pressure(last.frontBar), pressure(last.rearBar))
             : TK.tyreCardLast(pressure(last.frontBar), pressure(last.rearBar))) : say(W.tyreCardNone),
           bike: last?.bike ? (german ? say('For %1', last.bike) : TK.tyreCardBike(last.bike)) : undefined,
         },
-        { title: CL.careCardTitle, href: '#/tools/care', icon: careIcon, line: say(TL.toolsCare) },
-        { title: FL.finderCardTitle, href: FINDER_HREF, icon: finderIcon, line: say(FL.finderCardBody) },
-        { title: LL.learnCardTitle, href: LEARN_HREF, icon: learnIcon, line: say(TL.toolsLearn) },
+        { title: CL.careCardTitle, href: '#/tools/care', icon: 'care', line: say(TL.toolsCare) },
+        { title: FL.finderCardTitle, href: FINDER_HREF, icon: 'finder', line: say(FL.finderCardBody) },
+        { title: LL.learnCardTitle, href: LEARN_HREF, icon: 'learn', line: say(TL.toolsLearn) },
       ].map(({ title, href, icon, line, bike, onClick }) => {
         const name = say(title);
         return (
-          <section key={href} class="card tool-entry" lang={words.lang} style={{ '--symbol': `url("${icon}")` }}>
+          <section key={href} class="card tool-entry" lang={words.lang} data-tool-icon={icon}>
             <h2 aria-label={name}><a href={href} aria-label={openTool(say, name)} onClick={onClick}>{name}</a></h2>
             {line ? <p>{line}</p> : null}
             {bike ? <p>{bike}</p> : null}

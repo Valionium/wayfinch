@@ -87,3 +87,24 @@ test('[TB-TOOLS-LANGUAGE] German Tools labels and saved values survive a first o
   await page.goBack();
   await expect(page.getByRole('link', { name: 'Fahrradteile erklärt öffnen' })).toBeFocused();
 });
+
+test('[TB-TOOLS-ICONS] the five lazy Tools cards draw cached SVG icons on their first offline visit', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  app = await loadApp(page, { launch: true });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.getByRole('link', { name: 'Tools' }).click();
+  const cards = page.locator('.card.tool-entry');
+  await expect(cards).toHaveCount(5);
+  const masked = await cards.evaluateAll((elements) => elements.map((el) => getComputedStyle(el, '::after').maskImage));
+  expect(masked).toHaveLength(5);
+  for (const mask of masked) {
+    expect(mask).toMatch(/^url\(".+\/assets\/[^"\/]+\.svg"\)$/);
+  }
+  expect(new Set(masked).size).toBe(5);
+  const cached = await page.evaluate((masks) => Promise.all(masks.map(async (mask) => {
+    const reply = await fetch(mask.slice(5, -2));
+    return reply.ok && (await reply.text()).includes('<svg');
+  })), masked);
+  expect(cached).toEqual([true, true, true, true, true]);
+});
