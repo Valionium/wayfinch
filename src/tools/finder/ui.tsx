@@ -5,15 +5,33 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { InfoHelp } from '../../ui/info-help.tsx';
 import { fillText, useGermanTripText } from '../../ui/language.ts';
 import { W } from '../../core/wording/en.ts';
-import { complete, findTypes, lookFor, missing, ORDER, QUESTIONS } from '../../core/finder/rank.ts';
+import { complete, findTypes, lookFor, missing, ORDER, QUESTIONS, TYPES } from '../../core/finder/rank.ts';
 import type { AnswerKey, Answers, FinderType, Question } from '../../core/finder/rank.ts';
-import { FN, FN_ANSWERS, FN_LOOK, FN_LOOK_LABEL, FN_MIND, FN_MOTOR_TOO, FN_NEED, FN_QUESTIONS, FN_QUESTIONS_LEFT, FN_TYPES, FN_WHY } from '../../core/wording/en-finder.ts';
+import { FN, FN_ANSWERS, FN_LOOK_LABEL, FN_MOTOR_TOO, FN_NEED, FN_QUESTIONS, FN_QUESTIONS_LEFT, FN_TYPES, FN_WHY } from '../../core/wording/en-finder.ts';
+import type { LookWords } from '../../core/wording/en-finder.ts';
 import { bikeDetailsHref } from '../../ui/bike/link.ts';
 import { clearAnswers, readAnswers, writeAnswers } from './answers.ts';
 import './finder.css';
 
 /** The type whose drawing the rider opened last: back from How a bike is built, the focus goes to its link. This visit only. */
 let followed: FinderType | null = null;
+
+type Details = { mind: Partial<Record<AnswerKey, string>>; look: Record<FinderType, LookWords> };
+const detailsUrl = Object.values(import.meta.glob('../../core/wording/en-finder-details.json', { query: '?url', import: 'default', eager: true }))[0] as string;
+let cachedDetails: Details | null = null;
+let loadingDetails: Promise<Details> | null = null;
+function loadDetails(): Promise<Details> {
+  if (cachedDetails) return Promise.resolve(cachedDetails);
+  return loadingDetails ??= fetch(detailsUrl).then(async (response) => {
+    if (!response.ok) throw new Error('Finder details unavailable');
+    const data = await response.json() as Partial<Details> | null;
+    if (!data?.mind || !data.look || !TYPES.every((type) => typeof data.look?.[type]?.tyres === 'string')) {
+      throw new Error('Finder details incomplete');
+    }
+    cachedDetails = data as Details;
+    return cachedDetails;
+  }).finally(() => { loadingDetails = null; });
+}
 
 const EVENTS = ['storage', 'pageshow', 'copilot:deleted'];
 const firstRadio = (root: HTMLElement | null, q: Question): HTMLInputElement | null | undefined => root?.querySelector<HTMLInputElement>(`input[name="bf-${q}"]`);
@@ -28,6 +46,9 @@ export function FinderScreen({ back }: { back: boolean }) {
   const [shown, setShown] = useState(() => complete(answers));
   const [asked, setAsked] = useState(false);
   const [said, setSaid] = useState('');
+  const [details, setDetails] = useState(cachedDetails);
+  const [detailsFailed, setDetailsFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -86,6 +107,13 @@ export function FinderScreen({ back }: { back: boolean }) {
   const left = missing(answers).length;
   const full = shown && complete(answers) ? answers : null;
   const fits = full ? findTypes(full) : null;
+  const showingResults = full !== null;
+  useEffect(() => {
+    if (!showingResults || details) return;
+    let active = true;
+    void loadDetails().then((data) => { if (active) setDetails(data); }, () => { if (active) setDetailsFailed(true); });
+    return () => { active = false; };
+  }, [showingResults, retry]);
   return (
     <div class="bf" ref={root} lang={german ? 'de' : 'en'}>
       <div class="with-info">
@@ -113,17 +141,23 @@ export function FinderScreen({ back }: { back: boolean }) {
             <h3 id="bf-results-title" tabIndex={-1} ref={heading}>{t(FN.results)}</h3>
             <InfoHelp title={t(FN.results)} closeLabel={t(W.appAheadClose)}><p>{t(FN.order)}</p><p>{t(FN.frame)}</p></InfoHelp>
           </div>
+          {!details ? <p role="status">{detailsFailed ? <>
+            {t(FN.detailsFailed)}{' '}
+            <button type="button" class="btn" onClick={() => { heading.current?.focus(); setDetailsFailed(false); setRetry((n) => n + 1); }}>{t(FN.retry)}</button>
+          </> : t(FN.detailsLoading)}</p> : null}
           <ol class="bf-list">
             {fits.map((f) => (
               <li key={f.type} class="bf-type" data-finder-type={f.type}>
                 <h4>{t(FN_TYPES[f.type])}</h4>
                 <p class="bf-sub">{t(FN.why)}</p>
                 <ul class="bf-why">{f.why.map((k) => <li key={k}>{t(FN_WHY[k as AnswerKey]?.[f.type] ?? FN_NEED[k]!)}</li>)}</ul>
-                {f.mind ? <p class="bf-mind"><strong>{t(FN.mind)}</strong> {t(FN_MIND[f.mind]!)}</p> : null}
-                <p class="bf-sub">{t(FN.look)}</p>
-                <ul class="bf-look">
-                  {lookFor(f.type, full).map((k) => <li key={k}><strong>{t(FN_LOOK_LABEL[k])}:</strong> {t(FN_LOOK[f.type][k] ?? FN_MOTOR_TOO)}</li>)}
-                </ul>
+                {details ? <>
+                  {f.mind && details.mind[f.mind] ? <p class="bf-mind"><strong>{t(FN.mind)}</strong> {t(details.mind[f.mind]!)}</p> : null}
+                  <p class="bf-sub">{t(FN.look)}</p>
+                  <ul class="bf-look">
+                    {lookFor(f.type, full).map((k) => <li key={k}><strong>{t(FN_LOOK_LABEL[k])}:</strong> {t(details.look[f.type][k] ?? FN_MOTOR_TOO)}</li>)}
+                  </ul>
+                </> : null}
                 <a class="bf-learn" href={`#/tools?learn=${f.type}`} data-finder-learn={f.type} onClick={() => { followed = f.type; }}>
                   {t(FN.learn)}<span class="visually-hidden"> ({t(FN_TYPES[f.type])})</span>
                 </a>

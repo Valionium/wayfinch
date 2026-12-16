@@ -1,0 +1,77 @@
+{
+  "mind": {
+    "rides:commute": "Heavier and slower for trips in town.",
+    "rides:touring": "Rack mounts are rare on this type.",
+    "rides:bikepacking": "Less suited to bikepacking off-road.",
+    "ground:paved": "Knobbly tyres roll slower on paved roads.",
+    "ground:mixed": "Very wide tyres roll slower on paved parts.",
+    "ground:gravel": "Less suited to loose gravel and trails.",
+    "ground:trails": "Rough trails want more grip and suspension.",
+    "ground:soft": "Sand and snow want wider tyres.",
+    "carry:little": "Heavier than you need for little kit.",
+    "carry:days": "Little room for racks or big bags.",
+    "pace:speed": "Heavier and slower than sportier types.",
+    "pace:comfort": "A low, stretched position."
+  },
+  "look": {
+    "road": {
+      "tyres": "25–32 mm.",
+      "mounts": "Two bottle mounts; mudguard mounts for wet days.",
+      "mountsDays": "Rack mounts are rare: check for them.",
+      "gears": "Two chainrings or a wide cassette for hills.",
+      "brakes": "Disc or rim; discs stop better in the wet."
+    },
+    "gravel": {
+      "tyres": "38–50 mm, room for wider.",
+      "mounts": "Bottle and mudguard mounts.",
+      "mountsDays": "Rack and fork cage mounts, room for a frame bag.",
+      "gears": "Low gears for climbs.",
+      "brakes": "Disc brakes."
+    },
+    "touring": {
+      "tyres": "35–50 mm, sturdy for a load.",
+      "mounts": "Rack, mudguard and bottle mounts.",
+      "mountsDays": "Mounts for front and rear racks.",
+      "gears": "A wide range with very low gears.",
+      "brakes": "Strong brakes for a loaded bike."
+    },
+    "city": {
+      "tyres": "35–47 mm, often with puncture protection.",
+      "mounts": "A rack, mudguards and lights, often fitted.",
+      "mountsDays": "A sturdy rack for panniers.",
+      "gears": "Hub gears: little care.",
+      "brakes": "Rim, roller or disc brakes."
+    },
+    "mtb": {
+      "tyres": "2.2–2.6 inch (about 56–66 mm).",
+      "mounts": "A bottle mount inside the frame.",
+      "mountsDays": "Room for a frame bag; fork cage mounts.",
+      "gears": "One chainring, a wide cassette.",
+      "brakes": "Hydraulic disc brakes.",
+      "suspension": "A fork with about 100–140 mm of travel."
+    },
+    "full": {
+      "tyres": "2.3–2.6 inch (about 58–66 mm).",
+      "mounts": "A bottle mount inside the frame, where it has room.",
+      "mountsDays": "Little room for a frame bag: check the frame.",
+      "gears": "One chainring, a wide cassette.",
+      "brakes": "Hydraulic disc brakes.",
+      "suspension": "A fork and a rear shock."
+    },
+    "fat": {
+      "tyres": "3.8–5 inch (about 97–127 mm).",
+      "mounts": "Bottle mounts; fork cargo mounts on many.",
+      "mountsDays": "Fork cargo mounts, room for a frame bag.",
+      "gears": "Low gears for soft ground.",
+      "brakes": "Disc brakes."
+    },
+    "ebike": {
+      "tyres": "40–55 mm.",
+      "mounts": "A rack and mudguards, often fitted.",
+      "mountsDays": "A sturdy rack: check its load limit.",
+      "gears": "Hub or derailleur gears.",
+      "brakes": "Hydraulic disc brakes for the weight.",
+      "motor": "At the cranks for hills; a battery for your longest day."
+    }
+  }
+}
