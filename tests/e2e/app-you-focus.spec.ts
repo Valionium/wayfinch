@@ -73,6 +73,7 @@ test('[APP-TAB-LANGUAGE] German labels match the active page and persist offline
   }
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   expect(await nav.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(320);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
   await page.context().setOffline(true);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(nav.getByRole('link', { name: 'Du', exact: true })).toHaveAttribute('aria-current', 'page');
