@@ -726,8 +726,8 @@ describe('Plan from A to B on Trip (spec section 7.1)', () => {
     expect(ab.querySelector('#ab-from')).toBeNull();
     expect(ab.querySelector('#ab-to')).toBeNull();
     expect([...ab.querySelectorAll('.tool-line')].map((x) => x.textContent)).toEqual(['Heidelberg', 'Strasbourg']);
-    expect(button(TR.appAbChangeFrom)).toBeDefined();
-    expect(button(TR.appAbChangeTo)).toBeDefined();
+    expect(button(`${TR.appAbChange} ${TR.appAbFrom.toLowerCase()}`)).toBeDefined();
+    expect(button(`${TR.appAbChange} ${TR.appAbTo.toLowerCase()}`)).toBeDefined();
     // Opening it sent nothing and wrote nothing.
     const sent = net.urls.length;
     await settle(50);
@@ -742,7 +742,7 @@ describe('Plan from A to B on Trip (spec section 7.1)', () => {
     await click(button(TF.appTripReplaceCancel));
     expect(kept((await readTrip())!)).toEqual(kept(before));
     // Changing one end opens its search, as after a pick.
-    await click(button(TR.appAbChangeTo));
+    await click(button(`${TR.appAbChange} ${TR.appAbTo.toLowerCase()}`));
     await until(() => ab.querySelector<HTMLInputElement>('#ab-to') !== null, 'the End search');
     expect(ab.querySelector<HTMLInputElement>('#ab-to')!.value).toBe('');
     expect(kept((await readTrip())!)).toEqual(kept(before));

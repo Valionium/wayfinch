@@ -9,7 +9,7 @@ import type { FoundPlace } from '../../data/routing.ts';
 import { InfoHelp } from '../info-help.tsx';
 import type { AppLanguage } from '../language.ts';
 import { GeoNamesCredit, OsmCredit } from './credit.tsx';
-import { englishGpx } from './gpx-words.ts';
+import { englishGpx, germanGpx } from './gpx-words.ts';
 import type { RouteEntryWords } from './gpx-words.ts';
 import { routeFromPoints } from './read-gpx.ts';
 import type { TripServices } from './services.ts';
@@ -19,8 +19,8 @@ type Slot = 'from' | 'to';
 /** The one hint under Start and End, which both fields name as their description (sweep of 14 Nov 2026, #8). */
 const HINT_ID = 'ab-hint';
 
-function PlaceChoice({ id, label, changeLabel, words, services, chosen, onChoose }: {
-  id: string; label: string; changeLabel: string; words: RouteEntryWords;
+function PlaceChoice({ id, label, words, services, chosen, onChoose }: {
+  id: string; label: string; words: RouteEntryWords;
   services: TripServices; chosen: FoundPlace | null; onChoose: (place: FoundPlace | null) => void;
 }) {
   const [text, setText] = useState('');
@@ -50,7 +50,7 @@ function PlaceChoice({ id, label, changeLabel, words, services, chosen, onChoose
       <div class="field">
         <span class="field-label">{label}</span>
         <p class="tool-line">{chosen.name}<span class="muted">{[chosen.street, chosen.where].filter(Boolean).map((x) => ` · ${x}`).join('')}</span></p>
-        <button type="button" class="btn" onClick={() => { onChoose(null); setHits(null); }}>{changeLabel}</button>
+        <button type="button" class="btn" onClick={() => { onChoose(null); setHits(null); }}>{words.appAbChange(label)}</button>
       </div>
     );
   }
@@ -128,7 +128,7 @@ export function PlanAB({ services, onRoute, ends, under, words = englishGpx, lan
       const route = await routeFromPoints(line, AB.appAbName(from.name, to.name));
       await onRoute({ route, hadHeights: route.points.every((p) => p.ele !== null) });
     } catch (e) {
-      if (e instanceof GpxError) setProblem(lang === 'de' ? words.appAbBuildFailed : e.message);
+      if (e instanceof GpxError) setProblem((lang === 'de' && germanGpx.peek()?.errors[e.reason]) || e.message);
       else setNone(true);
     } finally {
       setBusy(false);
@@ -139,8 +139,8 @@ export function PlanAB({ services, onRoute, ends, under, words = englishGpx, lan
     <div data-plan-ab lang={lang}>
       <Heading><button type="button" class="btn trip-ab-toggle" aria-expanded={open} aria-controls="trip-ab-form" onClick={() => setOpen(!open)}>{words.appAbTitle}</button></Heading>
       <div id="trip-ab-form" hidden={!open}>
-        <PlaceChoice id="ab-from" label={words.appAbFrom} changeLabel={words.appAbChangeFrom} words={words} services={services} chosen={picked.from} onChoose={choose('from')} />
-        <PlaceChoice id="ab-to" label={words.appAbTo} changeLabel={words.appAbChangeTo} words={words} services={services} chosen={picked.to} onChoose={choose('to')} />
+        <PlaceChoice id="ab-from" label={words.appAbFrom} words={words} services={services} chosen={picked.from} onChoose={choose('from')} />
+        <PlaceChoice id="ab-to" label={words.appAbTo} words={words} services={services} chosen={picked.to} onChoose={choose('to')} />
         <div class="with-info">
           <InfoHelp title={words.appAbHelp} closeLabel={words.closeHelp}><p>{words.appAbRouteHint}</p><p id={HINT_ID}>{words.appAbHint}</p></InfoHelp>
           <InfoHelp title={words.appAbWhatIsSent} closeLabel={words.closeHelp}><p>{words.appAbNote}</p></InfoHelp>
