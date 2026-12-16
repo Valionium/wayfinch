@@ -13,7 +13,7 @@
     "Bike details": "Fahrraddetails",
     "Drawn as a typical gravel bike, size M.": "Typisches Gravelbike, Größe M.",
     "Add your bike": "Fahrrad hinzufügen",
-    "and the frame bag fits your frame.": "für eine passende Rahmentasche.",
+    "and the frame bag fits your frame.": "für passende Taschenmaße.",
     "Yours": "Deine Taschen",
     "Tap a dashed spot to add it": "Gestrichelte Stelle antippen, um eine Tasche hinzuzufügen",
     "Choose your bags and bottles in step two.": "Wähle im nächsten Schritt Taschen und Flaschen.",

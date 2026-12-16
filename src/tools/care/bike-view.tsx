@@ -296,6 +296,14 @@ export function BikeView({ card, tapped: first, type, motor = null, details, add
   const box = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const say = useGermanTripText()?.care ?? fillText;
+  const de = language.value === 'de';
+  const [, refreshWords] = useState(0);
+  useEffect(() => {
+    if (!de || germanParts) return;
+    let mounted = true;
+    void loadWords().then(() => { if (mounted) refreshWords(1); });
+    return () => { mounted = false; };
+  }, [de]);
   // The tapped part, and the parts opened from "Not to be mixed up with" after it (Back goes along them).
   const [trail, setTrail] = useState<PartId[]>(first ? [first] : []);
   const [said, setSaid] = useState('');

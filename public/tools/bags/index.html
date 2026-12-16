@@ -2036,7 +2036,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
 .themebtn svg{width:24px;height:24px}
 @media screen and (max-width:640px){
   .mast h1{font-size:25px}
-  .crumbs button{flex:1 1 auto;font-size:clamp(14px,4vw,16px);min-height:44px;padding:8px 4px}
+  .crumbs button{flex:1 1 auto;font-size:clamp(.875rem,4vw,1rem);min-height:44px;padding:8px 4px;overflow-wrap:anywhere}
 }
 /* A short first screen for Ride. Only the non-interactive preview is smaller.
    Bags and Check keep the full drawing and its touch targets. */
@@ -7007,7 +7007,7 @@ function renderFitLines(){
     const line = $(id); if(!line) continue;
     const show = none && (id !== 'advisorFitLine' || !ADVISOR.error && !advisorMissing() && !!ADVISOR.answer);
     if(show && !line.dataset.filled){
-      line.innerHTML = `${htmlEsc(before())} <button class="linky" type="button" id="${add}" aria-haspopup="dialog" aria-controls="bikeDetailsBox">${htmlEsc(bikeWord('fitAdd'))}</button> ${htmlEsc(after())}`;
+      line.innerHTML = `${htmlEsc(before())} <button class="linky" type="button" id="${add}" aria-haspopup="dialog" aria-controls="bikeDetailsBox">${htmlEsc(sayBag(bikeWord('fitAdd')))}</button> ${htmlEsc(after())}`;
       line.dataset.filled = '1';
       const button = $(add); if(button) button.onclick = () => openBikeDetails(button,'quick');   // Add your bike: its frame and size
     }
