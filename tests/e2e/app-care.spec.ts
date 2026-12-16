@@ -949,7 +949,7 @@ test('[BC-CARE-LANGUAGE] find a weekly check, a puncture and the repair kit from
 });
 
 
-test('[BC-OFFLINE-NOTES] the first offline routine task shows its exact closing note in both views', async ({ page }) => {
+test('[BC-OFFLINE-NOTES] [BC-OFFLINE-SUPPLIES] the first offline routine task shows the preparation details and closing note in both views', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   app = await loadApp(page, { launch: true });
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
@@ -960,6 +960,8 @@ test('[BC-OFFLINE-NOTES] the first offline routine task shows its exact closing 
   const opener = task(page, 'brakes-rotor-wipe').getByRole('button');
   await opener.click();
   const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('squeal or weak brakes after wet or muddy rides');
+  await expect(dialog).toContainText(/brake cleaner, clean rag, clean gloves.*5 min/);
   const end = dialog.getByText('Never touch the braking surface with bare or oily hands.', { exact: true });
   const all = dialog.getByRole('button', { name: 'All steps' });
   await all.click();
