@@ -61,12 +61,12 @@ function cardText(c: RoadCardOverview, say: Translate, aliases: string[]): strin
  * The tags of a Not sure detail (and a task's soft tag): "if you have disc brakes"; a task for one kind of rim brake names the kind. Tasks,
  * cards and carry items alike.
  */
-function Tags({ item, details }: { item: { tags: CareKey[]; applies: Conditions; soft?: CareTaskOverview['soft']; rimBrake?: CareTaskOverview['rimBrake'] }; details: CareDetails }) {
+function Tags({ item, details, say }: { item: { tags: CareKey[]; applies: Conditions; soft?: CareTaskOverview['soft']; rimBrake?: CareTaskOverview['rimBrake'] }; details: CareDetails; say: Translate }) {
   const soft = softTag(item, details);
   // a soft tag that says a detail's own tag stands in for it (sweep of 14 November 2026, item 45): the condition said once
   const own = soft ? item.tags.filter((k) => !item.soft?.replaces?.includes(k)) : item.tags;
   const all = [...own.map((k: CareKey) => (k === 'brakes' && item.rimBrake ? KIND_TAG(item.rimBrake) : TAG_LABEL(k, item.applies[k] as never))), ...(soft ? [soft] : [])];
-  return all.length === 0 ? null : <span class="muted care-tags" lang="en">{all.join(' · ')}</span>;
+  return all.length === 0 ? null : <span class="muted care-tags">{all.map((tag) => say(tag)).join(' · ')}</span>;
 }
 
 /**
@@ -107,18 +107,18 @@ function RoadItem({ card, details, onSteps, say, other = null }: {
   return (
     <div class={`care-road${other ? ' care-other-type' : ''}`} data-id={card.id} data-part={card.part}>
       <button type="button" class="care-open" aria-haspopup="dialog" onClick={(e) => onSteps({ kind: 'road', item: card }, e.currentTarget)}>
-        <span class="care-name">{say(card.problem)}</span> <Tags item={card} details={details} /><Unusual type={other} />
+        <span class="care-name">{say(card.problem)}</span> <Tags item={card} details={details} say={say} /><Unusual type={other} />
       </button>
     </div>
   );
 }
 
 /** `name`: the task's name as its step view names it (review of PR 160, m-2: under Show all, for the bike when the task fits it). */
-function TaskItem({ task, name, details, onSteps, other = null }: { task: Fitted<CareTaskOverview>; name: string; details: CareDetails; onSteps: OnSteps; other?: Other }) {
+function TaskItem({ task, name, details, say, onSteps, other = null }: { task: Fitted<CareTaskOverview>; name: string; details: CareDetails; say: Translate; onSteps: OnSteps; other?: Other }) {
   return (
     <div class={`care-task${other ? ' care-other-type' : ''}`} data-id={task.id}>
       <button type="button" class="care-open" aria-haspopup="dialog" onClick={(e) => onSteps({ kind: 'task', item: task }, e.currentTarget)}>
-        <span class="care-name">{name}</span> <Tags item={task} details={details} /><Unusual type={other} />
+        <span class="care-name">{name}</span> <Tags item={task} details={details} say={say} /><Unusual type={other} />
       </button>
     </div>
   );
@@ -311,7 +311,7 @@ export function CareScreen({ services }: { services: TyreServices }) {
                 )}</h3>
                 <div id={`care-${id}`} hidden={!open}>
                   {byType(tasks, type, details).map(({ item: t, usual }) => (
-                    <TaskItem key={t.id} task={t} name={say(taskName(t, fitBike(t, own, ownRim).show ? own : details))} details={details} onSteps={openSteps} other={usual ? null : type} />
+                    <TaskItem key={t.id} task={t} name={say(taskName(t, fitBike(t, own, ownRim).show ? own : details))} details={details} say={say} onSteps={openSteps} other={usual ? null : type} />
                   ))}
                 </div>
               </section>
@@ -324,7 +324,7 @@ export function CareScreen({ services }: { services: TyreServices }) {
             <ul class="care-hits">
               {cardHits.map((c) => (
                 <li key={c.id}>
-                  <button type="button" class="btn care-road-hit" onClick={() => { setRoadQuery(''); setOpenCard(c.id); setTab('road'); }}>{say(c.problem)}</button> <Tags item={c} details={details} />
+                  <button type="button" class="btn care-road-hit" onClick={() => { setRoadQuery(''); setOpenCard(c.id); setTab('road'); }}>{say(c.problem)}</button> <Tags item={c} details={details} say={say} />
                 </li>
               ))}
             </ul>
@@ -354,7 +354,7 @@ export function CareScreen({ services }: { services: TyreServices }) {
               <h3 tabIndex={-1} ref={carryTitle}>{say(C.careCarryTitle)}</h3>
               <ul class="care-carry">
                 {carryList.map((c) => (
-                  <li key={c.id} data-id={c.id}>{say(c.name)} <Tags item={c} details={details} /></li>
+                  <li key={c.id} data-id={c.id}>{say(c.name)} <Tags item={c} details={details} say={say} /></li>
                 ))}
               </ul>
             </section>

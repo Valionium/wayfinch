@@ -49,7 +49,9 @@ export default defineConfig({
             // The tab heading and page-return listeners both follow the shared theme after the shell renders.
             { name: 'tab-top', test: /[/\\]ui[/\\](?:tab-top\.tsx|page-return\.ts|theme-choice\.ts|moved-card\.tsx)$/ },
             // Preparation and route entry share Trip’s wording loader without loading each other’s controls.
-            { name: 'offline-progress', test: /[/\\]ui[/\\](?:trip[/\\](?:run\.tsx|getready\.tsx|gpx-words\.ts)|ahead[/\\]need-ready\.tsx|section-focus\.ts)$/ },
+            { name: 'offline-progress', test: /[/\\]ui[/\\](?:trip[/\\](?:run\.tsx|getready\.tsx|gpx-words\.ts)|ahead[/\\]need-ready\.tsx|section-focus\.ts)$|[/\\]core[/\\]wording[/\\]de-stop-details\.ts$/ },
+            // Route summary checks are only used inside the route summary.
+            { name: 'route-summary-tools', test: /[/\\]ui[/\\]trip[/\\](?:climb-check|stage-packing)\.tsx$/ },
             // Reading public holidays already loads the opening-hours parser. Keep those downloads together.
             { name: 'opening-hours', test: /[/\\]core[/\\]hours[/\\](?:spans|holidays)\.ts$/ },
             // Position, water and progress sharing are forms opened from the already visible En route controls.

@@ -43,7 +43,7 @@ function focusLater(id: string, view?: string): void {
  * With a route, jump to the emergency panel by the shortcuts. Without one the panel is right here,
  * so a single button opens it. Neither action changes the tab address.
  */
-function RideHeader({ onOpen, inlineOpen }: { onOpen: () => void; inlineOpen?: boolean }) {
+function RideHeader({ onOpen, inlineOpen, emergency }: { onOpen: () => void; inlineOpen?: boolean; emergency: string }) {
   // Focus after the panel has rendered, even when it was already open.
   const [jumps, setJumps] = useState(0);
   useLayoutEffect(() => { if (jumps) focusShown('chip-emergency'); }, [jumps]);
@@ -52,10 +52,10 @@ function RideHeader({ onOpen, inlineOpen }: { onOpen: () => void; inlineOpen?: b
     <div class="ah-emergency-top">
       <p class="tab-sub muted" data-tab-sub="ahead"><AheadSubtitle /></p>
       {inlineOpen === undefined ? (
-        <a href="#chip-emergency" class="btn ah-emergency-link" data-emergency-link onClick={(e) => { e.preventDefault(); jump(); }}>{W.appAheadChipEmergency}</a>
+        <a href="#chip-emergency" class="btn ah-emergency-link" data-emergency-link onClick={(e) => { e.preventDefault(); jump(); }}>{emergency}</a>
       ) : (
         <div class="ah-chips">
-          <button type="button" class="btn ah-emergency-link" data-emergency-link aria-expanded={inlineOpen} aria-controls="chip-emergency" onClick={jump}>{W.appAheadChipEmergency}</button>
+          <button type="button" class="btn ah-emergency-link" data-emergency-link aria-expanded={inlineOpen} aria-controls="chip-emergency" onClick={jump}>{emergency}</button>
         </div>
       )}
     </div>
@@ -154,7 +154,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   ) : null;
   return (
     <div class="ahead" data-ahead="answers" onKeyDown={onKeyDown}>
-      <RideHeader onOpen={() => { actions.freshen(); setChip('emergency'); }} />
+      <RideHeader emergency={say(W.appAheadChipEmergency)} onOpen={() => { actions.freshen(); setChip('emergency'); }} />
       {topic('weather')}
       <div class="ah-main">
         {v.beforeReady ? need : null}
@@ -202,7 +202,7 @@ function NoRoute({ view, actions }: { view: Extract<AheadView, { kind: 'no-route
   const lang = german ? 'de' : 'en';
   return (
     <div class="ahead" data-ahead={view.kind}>
-      <RideHeader inlineOpen={open} onOpen={() => { actions.freshen(); setOpen(true); }} />
+      <RideHeader emergency={say(W.appAheadChipEmergency)} inlineOpen={open} onOpen={() => { actions.freshen(); setOpen(true); }} />
       {open ? <EmergencyPanel card={view.emergency} canShare={view.canShare} actions={actions} position={view.position} onClose={() => {
         setOpen(false);
         document.querySelector<HTMLElement>('[data-emergency-link]')?.focus();

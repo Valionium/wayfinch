@@ -93,7 +93,9 @@ export function picturesFor(id: string, step: number, d: PictureDetails): Shown[
   if (typeof entry === 'string') return [{ id: entry, kind: null }];
   const pics = entry.pictures as Partial<Record<string, string>>;
   const assumed = (entry.by === 'brakes' && d.brakes === null) || (entry.by === 'shifting' && d.shifting === null);
-  return kindOrder(entry.by, d).flatMap((kind): Shown[] => {
+  // The rim-brake card’s generic first instruction names the quick release.
+  const order = id === 'brake-rub-rim' && entry.by === 'axle' && !d.axle ? lead(AXLE_ORDER, 'qr') : kindOrder(entry.by, d);
+  return order.flatMap((kind): Shown[] => {
     const id = pics[kind];
     return id ? [assumed ? { id, kind, assumed: true } : { id, kind }] : [];
   });

@@ -14,6 +14,19 @@ const message = form.querySelector('textarea');
 const submit = form.querySelector('button');
 const status = form.querySelector('[role=status]');
 
+const de = (() => {
+  try { return localStorage.getItem('copilot:language:v1') === 'de'; }
+  catch { return false; }
+})();
+if (de) {
+  document.documentElement.lang = 'de';
+  document.querySelector('[data-feedback-back]').textContent = '← Zurück zu Wayfinch';
+  document.querySelector('.lg-main > p').textContent = 'Deine Nachricht und der Link werden über Formspree an das Wayfinch-Team gesendet. Lass persönliche Angaben bitte weg.';
+  document.querySelector('[data-feedback-source]').textContent = 'Seite, von der du hierhergekommen bist';
+  form.querySelector('label').textContent = 'Deine Nachricht';
+  submit.textContent = 'Senden';
+}
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const text = message.value.trim();
@@ -23,7 +36,7 @@ form.addEventListener('submit', async (event) => {
   }
   submit.disabled = true;
   message.readOnly = true;
-  status.textContent = 'Sending…';
+  status.textContent = de ? 'Wird gesendet …' : 'Sending…';
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
@@ -35,11 +48,11 @@ form.addEventListener('submit', async (event) => {
       signal: controller.signal,
     });
     if (!response.ok) throw new Error('Feedback request failed');
-    status.textContent = 'Sent — thank you.';
+    status.textContent = de ? 'Gesendet. Danke!' : 'Sent — thank you.';
   } catch {
     submit.disabled = false;
     message.readOnly = false;
-    status.textContent = 'Could not send. Your message is still here. Try again when you’re online.';
+    status.textContent = de ? 'Senden fehlgeschlagen. Deine Nachricht bleibt hier. Versuche es online erneut.' : 'Could not send. Your message is still here. Try again when you’re online.';
   } finally {
     clearTimeout(timeout);
   }

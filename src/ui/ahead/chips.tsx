@@ -22,7 +22,7 @@ export function ChipRow({ shown, open, onOpen, copy: { say, lang } }: { shown: C
       {shown.map((c) => (
         <button
           key={c} type="button" class={`btn ah-chip${c === 'emergency' ? ' ah-chip-emergency' : ''}`} aria-expanded={open === c} aria-controls={`chip-${c}`}
-          onClick={() => onOpen(open === c ? null : c)} lang={c === 'emergency' ? 'en' : undefined}
+          onClick={() => onOpen(open === c ? null : c)}
         >{say(CHIP_LABEL[c])}</button>
       ))}
     </div>

@@ -4,5 +4,5 @@ export function focusSection(selector: string): void {
   if (!heading) return;
   heading.tabIndex = -1;
   heading.focus({ preventScroll: true });
-  heading.scrollIntoView({ block: 'start' });
+  heading.scrollIntoView?.({ block: 'start' });
 }

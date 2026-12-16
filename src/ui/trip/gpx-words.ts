@@ -5,7 +5,7 @@ import { TR } from '../../core/wording/en-trip.ts';
 import { AB } from '../../core/wording/en-plan.ts';
 import { shortIsoDay, showKm, W } from '../../core/wording/en.ts';
 import { appAbHelp, TF } from '../../core/wording/en-trip-fields.ts';
-import { germanStopDetails } from '../../core/wording/de-stop-details.ts';
+import { germanStopDetails, type StopDetailPattern } from '../../core/wording/de-stop-details.ts';
 import { germanClimbingCard } from '../../core/wording/de-climbing-card.ts';
 import { germanWeatherRefresh } from '../../core/wording/de-weather-refresh.ts';
 import { germanWeatherHeadline } from '../../core/wording/de-weather-headline.ts';
@@ -29,7 +29,7 @@ export const englishGpx = {
 export type RouteEntryWords = typeof englishGpx;
 type GpxErrors = Record<GpxErrorReason, string>;
 type TripStrings = Record<string, string>;
-type Locale = Partial<Record<keyof RouteEntryWords, string>> & { errors: GpxErrors; preparation?: TripStrings; details?: TripStrings; overview?: TripStrings; status?: TripStrings; data?: TripStrings; tools?: TripStrings; care?: TripStrings; finder?: TripStrings; tyre?: TripStrings; weatherHeadline?: TripStrings; stopDetails?: [string, string][] };
+type Locale = Partial<Record<keyof RouteEntryWords, string>> & { errors: GpxErrors; preparation?: TripStrings; details?: TripStrings; overview?: TripStrings; status?: TripStrings; data?: TripStrings; tools?: TripStrings; care?: TripStrings; finder?: TripStrings; tyre?: TripStrings; weatherHeadline?: TripStrings; stopDetails?: StopDetailPattern[] };
 
 const germanDate = {
   weekday: new Intl.DateTimeFormat('de-DE', { weekday: 'long', timeZone: 'UTC' }),
@@ -76,6 +76,11 @@ export async function loadGermanGpx(): Promise<void> {
         const text = lookup(template);
         return text && fillText(text, ...values.map((value) =>
           value instanceof Date ? germanDate.short.format(value) : typeof value === 'number' ? number(value) : value));
+      },
+      routeDone: ({ route }) => {
+        const days = Math.max(1, route.stages.length);
+        const up = route.ascentM === null ? tripText('climbing unknown') : tripText('%1 m up', germanNumber.format(Math.round(route.ascentM)));
+        return tripText('%1 km · %2 · %3', number(showKm(route.lengthKm)), up, tripText(days === 1 ? '1 day' : '%1 days', days));
       },
       card: (name, view) => name === 'climbing'
         ? germanClimbingCard(view.screen.cards.climbing, view.climbReadout, tripText, (day) => germanDate.short.format(new Date(day)))

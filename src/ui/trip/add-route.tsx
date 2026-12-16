@@ -1,5 +1,6 @@
 // Add a route on Trip (spec section 3.3): a GPX file (chosen, or dropped anywhere on Trip), or Plan from A to B; a second route asks
 // before it replaces the first. A chunk of its own, shown in the open Route step.
+import { focusSection } from '../section-focus.ts';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { GPX_MAX_BYTES, GpxError } from '../../core/route/gpx.ts';
 import type { Route } from '../../core/types.ts';
@@ -25,7 +26,8 @@ import type { RouteChoice, TripServices, TripSnapshot } from './services.ts';
  * only says which credit a list of hits carries, never shown for a place already chosen). null for a GPX route or another name.
  */
 export function routeEnds(route: Route): { from: FoundPlace; to: FoundPlace } | null {
-  const names = route.name.split(AB.appAbName('', ''));
+  const parts = route.name.split(AB.appAbName('', ''));
+  const names = parts.length === 1 ? route.name.split(' to ') : parts;
   if (route.source !== 'planned' || names.length !== 2 || !names[0] || !names[1]) return null;
   const end = (name: string, at: Route['points'][number]): FoundPlace => ({ name, where: '', lat: at.lat, lon: at.lon, source: 'osm' });
   return { from: end(names[0], route.points[0]!), to: end(names[1], route.points[route.points.length - 1]!) };
@@ -68,10 +70,13 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
     setPending(null);
     try {
       const out = await services.addRoute(found, old?.route ?? null);
+      await reload();
       setRound((n) => n + 1);
       if (out.kind === 'same') setSaid(words.appTripSameRoute);
-      else onAdded(`${out.kind === 'added' ? words.appTripAdded(out.name) : out.dateNotSaved ? words.appTripReplacedNoDate(out.name) : words.appTripReplaced(out.name)} ${words.appTripNextGetReady}`);
-      await reload();
+      else {
+        onAdded(`${out.kind === 'added' ? words.appTripAdded(out.name) : out.dateNotSaved ? words.appTripReplacedNoDate(out.name) : words.appTripReplaced(out.name)} ${words.appTripNextGetReady}`);
+        requestAnimationFrame(() => focusSection('[data-step="getready"][data-open] h2'));
+      }
     } catch (e) {
       refused(reasonOf(e));
     } finally {

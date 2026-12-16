@@ -14,7 +14,7 @@ import type { PartId } from '../../core/parts/guide.ts';
 import type { CareTaskOverview, CareTaskSupplies, RoadCardOverview } from '../../core/care/types.ts';
 import { riderType } from '../../core/care/type-order.ts';
 import { C, CARRY, taskName, WHO_LABEL } from '../../core/wording/en-care.ts';
-import { partsLine } from '../../core/wording/en-part-names.ts';
+import { PART_SHORT } from '../../core/wording/en-part-names.ts';
 import { IF_WORDS, KIND_WORDS, SWITCH_WORDS } from '../../core/wording/en-care-pictures.ts';
 import { loadPictures, Picture, pictureReady, stepTitle } from './picture.tsx';
 import { cachedCareNote, cachedCareSteps, cachedCareSupplies, loadCareSteps } from './task-steps.ts';
@@ -83,10 +83,10 @@ function Before({ source, say, supplies }: { source: StepSource; say: Translate;
   const t = source.item;
   return (
     <>
-      {supplies ? <p><strong>{say(C.careSigns)}:</strong> <span lang="en">{supplies.signs}</span></p> : null}
-      {t.alsoWet ? <p lang="en">{C.careAlsoWet}</p> : null}
-      {supplies ? <p><strong>{say(C.careTools)}:</strong> <span lang="en">{supplies.tools}{supplies.minutes ? ` · ${C.careTime(supplies.minutes[0], supplies.minutes[1])}` : ''}</span></p> : null}
-      <p><strong>{say(C.careWho)}:</strong> <span lang="en">{t.why ?? supplies?.why ?? WHO_LABEL[t.who]}</span></p>
+      {supplies ? <p><strong>{say(C.careSigns)}:</strong> <span>{say(supplies.signs)}</span></p> : null}
+      {t.alsoWet ? <p>{say(C.careAlsoWet)}</p> : null}
+      {supplies ? <p><strong>{say(C.careTools)}:</strong> <span>{say(supplies.tools)}{supplies.minutes ? ` · ${supplies.minutes[0] === supplies.minutes[1] ? say('About %1 min', supplies.minutes[0]) : say('About %1–%2 min', ...supplies.minutes)}` : ''}</span></p> : null}
+      <p><strong>{say(C.careWho)}:</strong> <span>{say(t.why ?? supplies?.why ?? WHO_LABEL[t.who])}</span></p>
     </>
   );
 }
@@ -95,7 +95,7 @@ function Before({ source, say, supplies }: { source: StepSource; say: Translate;
  * A step's picture: one at a time (care pictures redo, answer 4). Where its kind depends on the bike, the bike's own kind shows (or, not
  * told, the most common modern one), and a row "Other kinds" offers each other kind with one tap; none until loaded.
  */
-function Pictures({ shown, view }: { shown: Shown[]; view: string }) {
+function Pictures({ shown, view, say }: { shown: Shown[]; view: string; say: Translate }) {
   const ready = shown.filter((p) => pictureReady(p.id));
   const [pick, setPick] = useState<string | null>(null);
   // the pressed button leaves the row as its picture shows (final review of PR 72, M1): focus goes to the one that switches back
@@ -108,15 +108,16 @@ function Pictures({ shown, view }: { shown: Shown[]; view: string }) {
   const now = ready.find((p) => p.id === pick) ?? ready[0]!;
   const others = ready.filter((p) => p !== now && p.kind);
   return (
-    <div class="care-pics" lang="en">
-      {now.assumed && now.kind && IF_WORDS[now.kind] ? <p class="care-pic-if">{IF_WORDS[now.kind]}</p> : null}
-      <Picture key={now.id} id={now.id} view={view} />
+    <div class="care-pics">
+      {now.assumed && now.kind && IF_WORDS[now.kind] ? <p class="care-pic-if">{say(IF_WORDS[now.kind]!)}</p> : null}
+      {now.id === 'pad-spacer' ? <p class="care-pic-warning">{say('Hydraulic disc brakes: do not squeeze the lever while the wheel is out.')}</p> : null}
+      <Picture key={now.id} id={now.id} view={view} say={say} />
       {others.length > 0 ? (
-        <div class="care-kinds" role="group" aria-label={SWITCH_WORDS.other} ref={row}>
-          <span class="care-kinds-label" aria-hidden="true">{SWITCH_WORDS.other}:</span>
+        <div class="care-kinds" role="group" aria-label={say(SWITCH_WORDS.other)} ref={row}>
+          <span class="care-kinds-label" aria-hidden="true">{say(SWITCH_WORDS.other)}:</span>
           {others.map((p) => (
-            <button key={p.id} type="button" class="btn care-kind" data-pic={p.id} aria-label={SWITCH_WORDS.show(KIND_WORDS[p.kind!] ?? p.kind!)}
-              onClick={() => { setBack(now.id); setPick(p.id); }}>{KIND_WORDS[p.kind!] ?? p.kind}</button>
+            <button key={p.id} type="button" class="btn care-kind" data-pic={p.id} aria-label={say(SWITCH_WORDS.show('%1'), say(KIND_WORDS[p.kind!] ?? p.kind!))}
+              onClick={() => { setBack(now.id); setPick(p.id); }}>{say(KIND_WORDS[p.kind!] ?? p.kind!)}</button>
           ))}
         </div>
       ) : null}
@@ -138,6 +139,13 @@ export const loadBikeView = (): Promise<Sheet | null> => (viewChunk ??= import('
  * The button under a step's text (design 2.1; the owner's answer 6 (a)): the card's parts on a second line; it opens the bike view
  * with no part tapped yet. Same place on every screen of the card.
  */
+function sayParts(parts: readonly PartId[], say: Translate): string {
+  return parts.map((id, index) => {
+    const short = PART_SHORT[id], label = say(short);
+    return index && label === short ? short[0]!.toLowerCase() + short.slice(1) : label;
+  }).join(', ');
+}
+
 function WhereButton({ parts, onPart, say }: { parts: readonly PartId[]; onPart: OnPart; say: Translate }) {
   if (parts.length === 0) return null;
   return (
@@ -145,7 +153,7 @@ function WhereButton({ parts, onPart, say }: { parts: readonly PartId[]; onPart:
       <svg class="care-where-bike" viewBox="0 0 28 16" aria-hidden="true" focusable="false">
         <circle cx="6" cy="10" r="5" /><circle cx="22" cy="10" r="5" /><path d="M6 10 L11 4 L19 4 L22 10 M11 4 L14 10 L19 4 M14 10 L6 10" />
       </svg>
-      <span class="care-where-words"><span class="care-where-name">{say(C.careWhere)}</span><span class="care-where-parts" lang="en">{partsLine(parts)}</span></span>
+      <span class="care-where-words"><span class="care-where-name">{say(C.careWhere)}</span><span class="care-where-parts">{sayParts(parts, say)}</span></span>
     </button>
   );
 }
@@ -177,7 +185,7 @@ function endOf(source: StepSource, say: Translate): { title: string; body: preac
   }
   const t = source.item;
   const note = t.note === undefined ? cachedCareNote(t.id) : t.note;
-  return note || t.critical ? { title: say(C.careStepsEnd), body: <>{note ? <p lang="en">{note}</p> : null}{unsure}</> } : null;
+  return note || t.critical ? { title: say(C.careStepsEnd), body: <>{note ? <p>{say(note)}</p> : null}{unsure}</> } : null;
 }
 
 /**
@@ -321,8 +329,8 @@ export function StepView({ source, bike = null, addHref = null, onClose, words }
               const title = stepTitle(source.item.id, shownSteps[i]!);
               return (
                 <section key={i} class="care-step-all">
-                  <Pictures shown={pictures[i]!} view={`a${i}`} />
-                  <h3 lang={title ? 'en' : undefined}>{title ?? say('Step %1', i + 1)}</h3>
+                  <Pictures shown={pictures[i]!} view={`a${i}`} say={say} />
+                  <h3 lang={title ? 'en' : undefined}>{title ? say(title) : say('Step %1', i + 1)}</h3>
                   <StepText id={source.item.id} at={shownSteps[i]!} text={s} onPart={openPart} say={say} />
                 </section>
               );
@@ -331,10 +339,10 @@ export function StepView({ source, bike = null, addHref = null, onClose, words }
           </div>
         ) : (
           <div key={at} class={`care-step${hasPic ? ' care-step-pic' : ''}`}>
-            <Pictures shown={pics} view={`s${at}`} />
+            <Pictures shown={pics} view={`s${at}`} say={say} />
             <div class="care-step-words">
               <h2 ref={head} tabIndex={-1} class={heading ? 'care-step-h' : 'care-step-h visually-hidden'}
-                lang={onStep && heading ? 'en' : undefined}>{heading ?? say('Step %1', at)}</h2>
+                lang={onStep && heading ? 'en' : undefined}>{heading ? say(heading) : say('Step %1', at)}</h2>
               {at === 0 ? <Before source={source} say={say} supplies={supplies} /> : onStep ? <StepText id={source.item.id} at={shownSteps[at - 1]!} text={steps[at - 1]!} onPart={openPart} say={say} /> : end!.body}
               <WhereButton parts={parts} onPart={openPart} say={say} />
             </div>

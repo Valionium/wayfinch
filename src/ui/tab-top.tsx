@@ -1,5 +1,9 @@
 // What sits at the top of Ahead, Trip and Tools (and nothing on You) beside the heading, in one chunk loaded after the first screen: the colour mode button
 // (theme-button.tsx, the same corner of all three) and, on Trip and Ahead, the line saying what the tab is for (its words, en-subtitles.ts).
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import { W } from '../core/wording/en.ts';
+import { trackHeight } from './bar-h.ts';
+import type { Updater } from './update.ts';
 import { SKIP, SUB } from '../core/wording/en-subtitles.ts';
 import { language } from './language.ts';
 import { feedbackLink, tabOf } from './nav.ts';
@@ -8,6 +12,19 @@ import { ThemeButton } from './theme-button.tsx';
 
 // En route can show its help as soon as the subtitle arrives, with no second download.
 export { EmptyHelp } from './ahead/empty.tsx';
+
+export function UpdateBar({ updater }: { updater: Updater }) {
+  const bar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (bar.current) return trackHeight(bar.current);
+  }, []);
+  return (
+    <div class="update-bar" ref={bar}>
+      <button type="button" class="btn btn-primary" onClick={updater.apply}>{W.appUpdateReady}</button>
+      {updater.note.value && <p role="status">{updater.note.value}</p>}
+    </div>
+  );
+}
 
 export function AheadSubtitle() {
   const lang = language.value;

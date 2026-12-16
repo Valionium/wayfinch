@@ -77,6 +77,7 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
           {button}
           <InfoHelp title={say(appTripPrepareHelp)} closeLabel={german?.words.closeHelp}>
             <p>{say(TR.appTripPrepareLine)}</p>
+            <p>{say(W.appTripFlightMode)}</p>
             {line ? null : <p>{say(TF.appTripNothingSaved)}</p>}
             {snap.storageMb !== null ? <p>{say(TF.appTripStorage('%1')).replace('%1', () => String(snap.storageMb))}</p> : null}
             {!progress && saved.length > 0 ? <p>{say(TF.appTripStepsOk)}: {savedLabels}.</p> : null}
@@ -97,7 +98,6 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
       ) : null}
       {progress ? null : <NotSaved failed={failed} say={say} />}
       {line ? <p class="tool-line">{line}</p> : null}
-      <p class="tool-line">{say(W.appTripFlightMode)}</p>
       <button type="button" class="trip-step-change trip-jump" onClick={() => focusSection('.trip-side h2')}>{say(appTripJump)}</button>
       <BeforeYouGo snap={snap} />
     </div>

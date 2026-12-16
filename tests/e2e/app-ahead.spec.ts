@@ -823,7 +823,7 @@ test('[AH-RIDE-DETAILS] German shortcuts and ride topics stay usable offline in 
 
   const row = page.getByRole('group', { name: 'Weitere Funktionen' });
   await expect(row).toHaveAttribute('lang', 'de');
-  for (const label of ['Fahrradladen', 'Apotheke', 'Bahn als Ausweichmöglichkeit', 'Toiletten', 'Unterstand']) {
+  for (const label of ['Fahrradladen', 'Apotheke', 'Bahn als Alternative', 'Toiletten', 'Unterstand']) {
     await expect(row.getByRole('button', { name: label, exact: true })).toBeVisible();
   }
   for (const label of ['Fahrradladen', 'Apotheke']) {

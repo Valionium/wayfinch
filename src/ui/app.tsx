@@ -1,10 +1,9 @@
 // The app's shell: the update bar, the current screen and the four tabs (spec section 3.1).
 // The screens are placeholders until their groups arrive; the shell already opens on Trip when no trip runs.
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { FunctionComponent } from 'preact';
 import { W } from '../core/wording/en.ts';
 import { AheadScreen } from './ahead/ahead.tsx';
-import { trackHeight } from './bar-h.ts';
 import { browserAhead, browserDeps } from './shell-actions.ts';
 import { browserServices } from '../tools/tyre/services.ts';
 import { lazy } from './lazy.tsx';
@@ -99,20 +98,7 @@ function Screen({ name, lang }: { name: ScreenName; lang: AppLanguage }) {
   );
 }
 
-function UpdateBar({ updater }: { updater: Updater }) {
-  const ready = updater.ready.value;
-  const bar = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (ready && bar.current) return trackHeight(bar.current);
-  }, [ready]);
-  if (!ready) return null;
-  return (
-    <div class="update-bar" ref={bar}>
-      <button type="button" class="btn btn-primary" onClick={updater.apply}>{W.appUpdateReady}</button>
-      {updater.note.value && <p role="status">{updater.note.value}</p>}
-    </div>
-  );
-}
+const UpdateBar = lazy(() => import('./tab-top.tsx').then((m) => m.UpdateBar));
 
 export function App({ updater = null }: { updater?: Updater | null }) {
   const current = screenSignal.value;
@@ -121,7 +107,7 @@ export function App({ updater = null }: { updater?: Updater | null }) {
   return (
     <div class="shell">
       <div>
-        {updater && <UpdateBar updater={updater} />}
+        {updater?.ready.value && <UpdateBar updater={updater} />}
         <Screen name={current} lang={lang} />
       </div>
       <nav class="tabs" lang={lang} aria-label={lang === 'de' ? 'Hauptnavigation' : W.appNavLabel}>

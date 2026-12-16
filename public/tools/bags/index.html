@@ -2036,7 +2036,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
 .themebtn svg{width:24px;height:24px}
 @media screen and (max-width:640px){
   .mast h1{font-size:25px}
-  .crumbs button{font-size:16px;padding:10px 4px}
+  .crumbs button{flex:1 1 auto;font-size:clamp(14px,4vw,16px);min-height:44px;padding:8px 4px}
 }
 /* A short first screen for Ride. Only the non-interactive preview is smaller.
    Bags and Check keep the full drawing and its touch targets. */
@@ -6641,7 +6641,7 @@ const ADVISOR_WORDING = {
   // the "fits better" line above the results (wish 17, design of 9 Nov 2026, section 5), around Add your bike
   fitTypical:{text:'Sizes for a typical frame.'}, fitTypicalAfter:{text:'for bag sizes that fit it.'},
 };
-const advisorWord = (key, values = {}) => ADVISOR_WORDING[key].text.replace(/\{(\w+)\}/g, (m, k) => values[k] ?? m);
+const advisorWord = (key, values = {}) => sayBag(ADVISOR_WORDING[key].text).replace(/\{(\w+)\}/g, (m, k) => values[k] ?? m);
 const ADVISOR_TYPES = { top:'typeTop', frame:'typeFrame', fork:'typeFork', bar:'typeBar', seat:'typeSeat', rack:'typeRack', pack:'typePack', bottle:'typeBottle', bottleU:'typeBottle' };
 const ADVISOR_GROUPS = { frame:'gMiddle', top:'gMiddle', bottle:'gMiddle', bottleU:'gMiddle', fork:'gFork', rack:'gRack', deck:'gRack', bar:'gBar', seat:'gSeat', pack:'gBack' };
 // A search running longer than this shows "Trying N options…" (GA-PROGRESS).
@@ -6702,7 +6702,7 @@ function advisorBagPhrase(bag, range, input){
   const type = advisorType(bag).toLowerCase();
   if(bag.pos === 'frame') return `${advisorAn(bag.L)} ${bag.L} L ${type} (${advisorShape(bag)})`;
   const size = advisorRange(range[0], range[1]);
-  const phrase = bag.pair ? `${advisorWord('pairOf', { size })} ${type}` : `${advisorAn(range[0])} ${size} ${type}`;
+  const phrase = bag.pair ? `${advisorWord('pairOf', { size })} ${type}` : `${window.WayfinchBagText ? '' : advisorAn(range[0])+' '}${size} ${type}`;
   return advisorNewRack(bag, input) ? 'a rack and ' + phrase : phrase;
 }
 // The rider's bag a swap takes out: "14 L seat pack", "2 × 20 L panniers".
@@ -6720,7 +6720,7 @@ function advisorDeckText(s, input, inList){
   if(inList) return own ? (items ? advisorWord('deckOwnPlus', { items }) : advisorWord('deckOwnPlusBare')) : (items ? advisorWord('deckNew', { items }) : advisorWord('deckNewBare')).replace(/^./, c => c.toLowerCase());
   return items ? advisorWord(own ? 'deckOwn' : 'deckNew', { items }) : advisorWord(own ? 'deckOwnBare' : 'deckNewBare');
 }
-const advisorLower = t => t.replace(/^./, c => c.toLowerCase());
+const advisorLower = t => window.WayfinchBagText ? t : t.replace(/^./, c => c.toLowerCase());
 // A seat pack beside a loaded rack top, which share the space behind the saddle (the owner's ruling of 14 Nov 2026): a suggestion
 // whose bike has both, and which brings them together, a seat pack it adds or the rack top's kit where the plan had none (GA-DECK-SEAT).
 function advisorSeatDeck(s, input){
@@ -6997,7 +6997,7 @@ function renderAdvisorAnswer(){
    line under the drawing (beside it when wide), and one above the Gear advisor's results while it shows some, say what they are worked out on. Add your
    bike opens this page's own Bike details, so closing it comes back here. They read only this page's bikes; nothing is counted,
    remembered or written. [line, its button, the words before and after it, what takes the focus back when a bike saved there hides it] */
-const FIT_LINES = [['planFitLine', 'planFitAdd', () => bikeWord('fitPlanner'), () => bikeWord('fitPlannerAfter'), 'rigSvg'],
+const FIT_LINES = [['planFitLine', 'planFitAdd', () => sayBag(bikeWord('fitPlanner')), () => sayBag(bikeWord('fitPlannerAfter')), 'rigSvg'],
   ['advisorFitLine', 'advisorFitAdd', () => advisorWord('fitTypical'), () => advisorWord('fitTypicalAfter'), 'advisorTitle']];
 // set once the page has read its bikes and the plan at start-up, so a rider with a bike never sees the line flash
 let FIT_LINES_READY = false;
@@ -10837,20 +10837,20 @@ function drawRig(){
 
   if(stage === 1){
     foot.innerHTML = '';
-    leg.innerHTML = `<span class="lg ghost-key"></span> Choose your bags and bottles in step two.`;
+    leg.innerHTML = `<span class="lg ghost-key"></span> ${htmlEsc(sayBag('Choose your bags and bottles in step two.'))}`;
   } else if(stage === 2){
     foot.innerHTML = `<span>Usable <b>${capL()} L</b> <em class="of">of ${ratedShown()} L rated</em></span>` +
       `<span>${gearBags().length} bag${gearBags().length===1?'':'s'}${waterL()?' · '+waterL()+' L water':''}</span>` +
       `<span>&nbsp;</span>`;
     leg.innerHTML = S.editMode === 'remove'
-      ? `<span class="lg del-key"></span> Tap any of your bags to take it off. Tap a pair once to drop to one.`
-      : `<span class="lg owned-key"></span> Yours &nbsp; <span class="lg ghost-key"></span> Tap a dashed spot to add it`;
+      ? `<span class="lg del-key"></span> ${htmlEsc(sayBag('Tap any of your bags to take it off. Tap a pair once to drop to one.'))}`
+      : `<span class="lg owned-key"></span> ${htmlEsc(sayBag('Yours'))} &nbsp; <span class="lg ghost-key"></span> ${htmlEsc(sayBag('Tap a dashed spot to add it'))}`;
   } else {
-    foot.innerHTML = `<span>Mounted <b>${mounted} L</b></span><span>Kit <b>${kit} L</b></span>` +
-      `<span>${packing.over ? `<b class="over">${d} L over</b>` : `<b class="fits">${Math.abs(d)} L spare</b>`}</span>`;
-    leg.innerHTML = `<span class="lg ramp-key"></span> Room to spare → packed to the brim` +
-      ` &nbsp; <span class="lg outline-key"></span> Empty` +
-      ` &nbsp; <span class="lg ghost-key"></span> Left at home`;
+    foot.innerHTML = `<span>${htmlEsc(sayBag('Mounted'))} <b>${mounted} L</b></span><span>${htmlEsc(sayBag('Kit'))} <b>${kit} L</b></span>` +
+      `<span>${packing.over ? `<b class="over">${htmlEsc(sayBag('%1 L over',d))}</b>` : `<b class="fits">${htmlEsc(sayBag('%1 L spare',Math.abs(d)))}</b>`}</span>`;
+    leg.innerHTML = `<span class="lg ramp-key"></span> ${htmlEsc(sayBag('Room to spare → packed to the brim'))}` +
+      ` &nbsp; <span class="lg outline-key"></span> ${htmlEsc(sayBag('Empty'))}` +
+      ` &nbsp; <span class="lg ghost-key"></span> ${htmlEsc(sayBag('Left at home'))}`;
   }
   labelRigActions();
   renderFitLines();

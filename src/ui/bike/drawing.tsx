@@ -74,9 +74,10 @@ export type BikeDrawingProps = {
   /** Trip's saved bike: the caption is its name and Bike details (sweep 2 of 15 Nov 2026, #5). */
   name?: string | undefined;
   linkLabel?: string;
+  say?: (text: string) => string;
 };
 
-export function BikeDrawing({ bike, summary, size = 'large', back, caption = true, known, tryColour, name, linkLabel }: BikeDrawingProps) {
+export function BikeDrawing({ bike, summary, size = 'large', back, caption = true, known, tryColour, name, linkLabel, say = (text) => text }: BikeDrawingProps) {
   const theme = useTheme();
   const [prefix] = useState(() => `bk${(drawings += 1)}-`);
   const look = bike?.look?.paint;
@@ -106,7 +107,7 @@ export function BikeDrawing({ bike, summary, size = 'large', back, caption = tru
       {caption ? (
         <figcaption class="bike-caption">
           {/* A no-break space keeps the separator with the caption before it. */}
-          {name ? <span class="bike-name">{words.text}</span> : words.text}{' · '}<a href={href}>{words.action}</a>
+          {name ? <span class="bike-name">{words.text}</span> : say(words.text)}{' · '}<a href={href}>{say(words.action)}</a>
         </figcaption>
       ) : null}
     </figure>
