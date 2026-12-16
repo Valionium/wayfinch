@@ -11,6 +11,7 @@ import { english } from '../../core/wording/en-trip.ts';
 import { readTicks, setTick } from '../../store/prep-ticks.ts';
 import { bikeSource } from '../bike/live.ts';
 import { InfoHelp } from '../info-help.tsx';
+import { DEPARTURE_CHECKLIST_HREF } from '../nav.ts';
 import { useGermanTrip } from './gpx-words.ts';
 import type { TripSnapshot } from './services.ts';
 import './prep.css';
@@ -21,7 +22,7 @@ type Ticks = { route: string; ticked: string[]; notKept: boolean };
 type Snap = Pick<TripSnapshot, 'trip'> & Partial<Pick<TripSnapshot, 'now' | 'zone'>>;
 
 /** The list for Trip's snapshot and Trip's bike (the bag planner's current one, as Trip draws it); nothing without a trip. */
-export function BeforeYouGo({ snap, onOpened }: { snap: Snap; onOpened?: (() => void) | undefined }) {
+export function BeforeYouGo({ snap }: { snap: Snap }) {
   const german = useGermanTrip();
   const say = german?.tripText ?? english;
   const trip: Trip | null = snap.trip;
@@ -30,10 +31,11 @@ export function BeforeYouGo({ snap, onOpened }: { snap: Snap; onOpened?: (() => 
   const [state, setState] = useState<Ticks>(() => ({ route, ticked: readTicks(route), notKept: false }));
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (!onOpened || !title.current) return;
+    if (location.hash !== DEPARTURE_CHECKLIST_HREF || !title.current) return;
+    // Keep browser Back pointing to En route and focus this checklist only on entry.
+    history.replaceState(history.state, '', '#/trip');
     title.current.focus();
-    onOpened();
-  }, [onOpened]);
+  }, []);
   // Another route: its own ticks, read afresh.
   const ticks = state.route === route ? state : { route, ticked: readTicks(route), notKept: false };
   if (!trip) return null;

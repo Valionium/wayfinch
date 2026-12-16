@@ -109,9 +109,9 @@ export function TripScreen({ services }: { services: TripServices }) {
   const german = useGermanTripText();
   const say = german?.say ?? fillText;
   const [snap, setSnap] = useState<TripSnapshot | null>(null);
-  const [focusChecklist, setFocusChecklist] = useState(() => typeof location !== 'undefined' && location.hash === DEPARTURE_CHECKLIST_HREF);
   // The step the rider opened; null: the one the trip suggests.
-  const [chosen, setChosen] = useState<StepName | null>(focusChecklist ? 'getready' : null);
+  const [chosen, setChosen] = useState<StepName | null>(() =>
+    globalThis.location?.hash === DEPARTURE_CHECKLIST_HREF ? 'getready' : null);
   // The message after a route was added, which goes on to Get ready offline.
   const [added, setAdded] = useState<string | null>(null);
   // A GPX dropped anywhere on Trip (spec 3.8) goes to the Route step, which asks before it replaces a route (review of PR 73, I3).
@@ -212,7 +212,6 @@ export function TripScreen({ services }: { services: TripServices }) {
             {trip ? (
               <GetReady
                 key={lineKey(trip.route)} services={services} snap={snap} reload={reload} lead={added}
-                onChecklistOpened={focusChecklist ? () => setFocusChecklist(false) : undefined}
                 onRun={() => { setAdded(null); setChosen('getready'); }}
               />
             ) : null}

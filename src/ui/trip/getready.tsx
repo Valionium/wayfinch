@@ -20,7 +20,7 @@ import type { TripServices, TripSnapshot } from './services.ts';
  * The Get ready offline step's body. `lead` is the message after a route was added (owner's item 2): it carries the step's one
  * Get ready offline button until the first run. `onRun` tells the steps a run started, so the step stays open with its result.
  */
-type Props = { services: TripServices; snap: TripSnapshot; reload: () => Promise<void>; lead?: string | null; onRun?: () => void; onChecklistOpened?: (() => void) | undefined };
+type Props = { services: TripServices; snap: TripSnapshot; reload: () => Promise<void>; lead?: string | null; onRun?: () => void };
 
 /**
  * The step's body; with the snapshot alone, what goes beside the folded step's Update instead: Before you leave (prep.tsx; the sweep
@@ -32,7 +32,7 @@ export function GetReady(props: Props | { snap: TripSnapshot; statusOnly?: true;
   return <PrepBeside snap={props.snap} />;
 }
 
-function Body({ services, snap, reload, lead = null, onRun, onChecklistOpened }: Props) {
+function Body({ services, snap, reload, lead = null, onRun }: Props) {
   const german = useGermanTrip();
   const say = german?.tripText ?? english;
   const run = usePrepareRun(services.prepare, reload);
@@ -97,7 +97,7 @@ function Body({ services, snap, reload, lead = null, onRun, onChecklistOpened }:
       {line ? <p class="tool-line">{line}</p> : null}
       <p class="tool-line">{say(W.appTripFlightMode)}</p>
       <button type="button" class="trip-step-change trip-jump" onClick={() => focusSection('.trip-side h2')}>{say(appTripJump)}</button>
-      <BeforeYouGo snap={snap} onOpened={onChecklistOpened} />
+      <BeforeYouGo snap={snap} />
     </div>
   );
 }
