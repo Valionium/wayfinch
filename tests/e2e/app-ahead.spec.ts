@@ -748,7 +748,7 @@ test('[AH-DEPARTURE-CHECKLIST] the prepared first departure opens the existing c
   await expect(link).toBeVisible();
   await expect(page.getByRole('button', { name: 'Position aktualisieren' })).toBeVisible();
   await link.click();
-  await expect(page).toHaveURL(/#\/trip\?before-you-leave$/);
+  await expect(page).toHaveURL(/#\/trip$/);
   const checklist = page.getByRole('heading', { name: 'Vor der Abfahrt', exact: true });
   await expect(checklist).toBeFocused();
   await expect(page.locator('[data-prep]').getByRole('checkbox', { name: 'Beide Bremsen testen' })).toBeVisible();
