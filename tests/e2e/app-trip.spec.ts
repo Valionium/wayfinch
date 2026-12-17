@@ -400,6 +400,33 @@ test('[TRIP-GPX-BAD] a bad file is refused in words and the route stays; a secon
   await expect(page.locator('[data-summary]')).toContainText('Gotthard');
 });
 
+test('[TRIP-GPX-STOPS] personal stops reopen offline in Trip and En route, separate from map suggestions', async ({ page }) => {
+  app = await loadApp(page);
+  const file = page.locator('input[type=file]').first();
+  const markup = '<gpx><wpt lat="49.04" lon="8.002"><name>Café &amp; Bakery</name></wpt>'
+    + '<wpt lat="49.01" lon="8"><name>Tap</name></wpt><wpt lat="50" lon="9"><name>Far away</name></wpt>'
+    + '<trk><trkseg><trkpt lat="49" lon="8"/><trkpt lat="49.1" lon="8"/></trkseg></trk></gpx>';
+  await file.setInputFiles({ name: 'stops.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(markup) });
+  const list = page.locator('[data-gpx-stops]');
+  await expect(list.locator('summary')).toHaveText('My GPX stops (3)');
+  await list.locator('summary').click();
+  await expect(list.locator('li bdi')).toHaveText(['Tap', 'Café & Bakery', 'Far away']);
+  await expect(list.locator('li').nth(1)).toContainText('49.04, 8.002');
+  await expect(list.locator('li').last()).toContainText('No match within 1 km');
+  await expect(page.locator('[data-resupply]')).toHaveCount(0);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.goto(`${app.origin}/#/ahead`, { waitUntil: 'domcontentloaded' });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('[data-ahead="answers"]')).toBeVisible();
+  await list.locator('summary').click();
+  await expect(list.locator('li').first()).toContainText('Tap');
+  await expect(list.locator('li').first()).toContainText('km ahead');
+  await expect(list.locator('li')).toHaveCount(3);
+});
+
 test('[TRIP-SAVED-ROUTES] accepted GPX routes reopen after a reload and removing the active trip', async ({ page }) => {
   app = await loadApp(page);
   const file = page.locator('input[type=file]');

@@ -21,6 +21,7 @@ import { readInputs } from '../../../src/store/inputs.ts';
 import { savePrepared } from '../../../src/store/prepared.ts';
 import { preparedStore } from '../../../src/store/prepared.ts';
 import { readTrip } from '../../../src/store/trip.ts';
+import { listSavedRoutes, readSavedRoute } from '../../../src/store/saved-routes.ts';
 import { planned } from '../../../src/ui/trip/model.ts';
 import { routeFromGpx } from '../../../src/ui/trip/read-gpx.ts';
 import { routeEnds } from '../../../src/ui/trip/add-route.tsx';
@@ -112,6 +113,36 @@ async function withRoute(id: 'heidelberg-strasbourg' | 'loop' | 'alpine-pass' = 
 }
 
 describe('Add a route and the summary (spec section 3.3)', () => {
+  test('[TRIP-GPX-STOPS] updating stops asks first and keeps the existing trip, offline data and single saved line', async () => {
+    const raw = await fixtureGpx('loop');
+    const changed = raw.replace(/<gpx\b[^>]*>/, '$&<wpt lat="49" lon="8"><name>My stop</name></wpt>');
+    await withRoute('loop');
+    const before = (await readTrip())!;
+    await until(() => host.querySelector('[data-added]') !== null, 'import summary');
+    const added = host.querySelector('[data-added]');
+    expect(added?.textContent).toContain('No personal stops in this GPX.');
+    expect(added?.textContent).toContain('food and water');
+    expect(added?.querySelector('button')?.textContent).toBe(W.appTripGetReadyButton);
+    const db = await openDb();
+    await db.put('places', { id: 'node/1', kind: 'water' });
+    await pick(changed);
+    await until(() => text().includes('Update personal stops?'), 'update question');
+    await click(button(TF.appTripReplaceCancel));
+    expect(await readTrip()).toEqual(before);
+    await pick(changed);
+    await until(() => text().includes('Update personal stops?'), 'ask again');
+    await click(button('Update stops'));
+    await until(() => text().includes('Stops updated.'), 'confirmation');
+    const gpxStops = [{ lat: 49, lon: 8, name: 'My stop' }];
+    expect(await readTrip()).toEqual({ ...before, route: { ...before.route, gpxStops } });
+    expect(await db.count('places')).toBe(1);
+    await pick(raw);
+    await until(() => text().includes(TF.appTripSameRoute), 'empty file leaves stops alone');
+    expect((await readTrip())!.route.gpxStops).toEqual(gpxStops);
+    const saved = await listSavedRoutes();
+    expect(saved).toHaveLength(1);
+    expect((await readSavedRoute(saved[0]!.id)).gpxStops).toEqual(gpxStops);
+  });
   test('[TRIP-ROUTE-CHOICE] GPX import, A-to-B and saved routes are visible alternatives', async () => {
     await show();
     const form = host.querySelector('[data-add-route]')!;

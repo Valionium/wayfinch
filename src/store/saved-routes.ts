@@ -27,12 +27,13 @@ export async function readSavedRoute(id: string): Promise<Route> {
 }
 
 export async function prepareSavedRoutes(before: Route | undefined, incoming: Route, opened: string | undefined, now: Date): Promise<SavedRouteWrite> {
-  const archives: { summary: SavedRouteSummary; route: Route }[] = [];
+  const archives: { summary: SavedRouteSummary; route: Route; updateStops: boolean }[] = [];
   for (const route of [before, opened ? undefined : incoming]) {
     if (route?.source !== 'gpx') continue;
     // Trip preparation can fill in missing heights. The same line still belongs to the same entry.
     const id = await routeHash(route.points.map((point) => ({ ...point, ele: null })));
     archives.push({
+      updateStops: route === incoming && !!route.gpxStops?.length,
       summary: { id, name: route.name, lengthKm: route.lengthKm, savedAt: now.getTime() },
       route: { ...route, stages: [], sampleGrid: [] },
     });
@@ -42,8 +43,8 @@ export async function prepareSavedRoutes(before: Route | undefined, incoming: Ro
     async apply(tx) {
       const meta = tx.objectStore('meta');
       if (opened && !(await meta.getKey(ROUTE + opened))) throw new RefusedError(TR.appTripSavedRouteMissing);
-      for (const { summary, route } of archives) {
-        if (await meta.getKey(ROUTE + summary.id)) continue;
+      for (const { summary, route, updateStops } of archives) {
+        if (!updateStops && await meta.getKey(ROUTE + summary.id)) continue;
         await meta.put(route, ROUTE + summary.id);
         await meta.put(summary, SUMMARY + summary.id);
       }

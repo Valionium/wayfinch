@@ -32,7 +32,7 @@ export default defineConfig({
     target: 'es2022',
     // Leave room for translated flows within the existing startup and lazy JavaScript budgets.
     minify: 'terser',
-    terserOptions: { compress: { passes: 2 } },
+    terserOptions: { compress: { passes: 3 } },
     assetsInlineLimit: 0, // fonts stay files, so the worker precaches them
     cssCodeSplit: false,
     sourcemap: false,
@@ -48,8 +48,8 @@ export default defineConfig({
             { name: 'bike-picker', test: /[/\\](?:ui[/\\](?:tools[/\\]bike-(?:choice|line|link)|trip[/\\]colour-dots|bike[/\\](?:fit-line|hint-seen))|tools[/\\]tyre[/\\]choice|core[/\\]wording[/\\]en-(?:care-link|tools))\.tsx?$/ },
             // The tab heading and page-return listeners both follow the shared theme after the shell renders.
             { name: 'tab-top', test: /[/\\]ui[/\\](?:tab-top\.tsx|page-return\.ts|theme-choice\.ts|moved-card\.tsx)$/ },
-            // Preparation and route entry share Trip’s wording loader without loading each other’s controls.
-            { name: 'offline-progress', test: /[/\\]ui[/\\](?:trip[/\\](?:run\.tsx|getready\.tsx|gpx-words\.ts)|ahead[/\\]need-ready\.tsx|section-focus\.ts)$|[/\\]core[/\\]wording[/\\]de-stop-details\.ts$/ },
+            // Keep offline preparation, its forecast requests and the shared wording loader together.
+            { name: 'offline-progress', test: /[/\\]data[/\\]openmeteo-prep\.ts$|[/\\]ui[/\\](?:trip[/\\](?:run\.tsx|getready\.tsx|gpx-words\.ts)|ahead[/\\]need-ready\.tsx|section-focus\.ts)$|[/\\]core[/\\]wording[/\\]de-stop-details\.ts$/ },
             // Route summary checks are only used inside the route summary.
             { name: 'route-summary-tools', test: /[/\\]ui[/\\]trip[/\\](?:climb-check|stage-packing)\.tsx$/ },
             // Reading public holidays already loads the opening-hours parser. Keep those downloads together.
@@ -58,8 +58,8 @@ export default defineConfig({
             { name: 'ride-forms', test: /[/\\](?:ui[/\\]ahead[/\\](?:manual-picker|progress-share|water-question)|core[/\\]wording[/\\]en-position-picker)\.tsx?$/ },
             // The route summary and the stop planner both use the overnight search and stage boundaries.
             { name: 'trip-stages', test: /[/\\]core[/\\](?:engines[/\\]day-beds|route[/\\]day-stops)\.ts$/ },
-            // Keep the Route step’s GPX picker, saved routes, A-to-B form and missing-height support together.
-            { name: 'trip-route', test: /[/\\](?:ui[/\\]trip[/\\](?:add-route\.tsx|plan\.tsx|read-gpx\.ts)|store[/\\]saved-routes\.ts|data[/\\]heights\.ts)$/ },
+            // Share the route editor, waypoints, summary and settings in one offline script.
+            { name: 'trip-route', test: /[/\\](?:ui[/\\]trip[/\\](?:add-route\.tsx|plan\.tsx|read-gpx\.ts|route-edits\.ts|settings\.tsx|summary\.tsx|stops\.ts|personal-stops\.tsx)|store[/\\]saved-routes\.ts|data[/\\]heights\.ts)$/ },
           ],
         },
       },

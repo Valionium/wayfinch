@@ -1,6 +1,7 @@
 // What the store accepts (spec section 3.3's settings table), in one place. A bad flat speed or start time must never reach
 // `screen()`: the time formatters throw on an Invalid Date, and an unusable speed reads as unknown.
 import { usablePosition } from '../core/engines/locate.ts';
+import { validStops } from '../core/route/personal-stops.ts';
 import { usableFlatKph } from '../core/engines/pace.ts';
 import type { DayStart, Position, Route, ScreenInputs, Stay, Trip, ZoneSpan } from '../core/types.ts';
 import { W } from '../core/wording/en.ts';
@@ -73,6 +74,7 @@ export function routeProblem(route: unknown): string | null {
   const good = typeof r === 'object' && r !== null
     && typeof r.id === 'string' && typeof r.name === 'string' && typeof r.hash === 'string'
     && (r.source === 'gpx' || r.source === 'planned')
+    && (r.gpxStops === undefined || validStops(r.gpxStops))
     && finite(r.lengthKm) && r.lengthKm >= 0 && nullOr(r.ascentM, finite)
     && Array.isArray(r.points) && r.points.length >= 2
     && r.points.every((p) => typeof p === 'object' && p !== null && finite(p.lat) && finite(p.lon) && finite(p.km) && nullOr(p.ele, finite))

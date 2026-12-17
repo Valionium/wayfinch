@@ -32,6 +32,7 @@ import { useGermanTrip } from './gpx-words.ts';
 import { PROFILE_BOX, packDate, profileY, summaryOf } from './model.ts';
 import { TRIP_SUMMARY_WORDS } from '../../core/wording/en-trip-summary.ts';
 import { runningSignal } from './run-state.ts';
+import { PersonalStops } from './personal-stops.tsx';
 import type { TripServices, TripSnapshot } from './services.ts';
 
 // Climb check's list is a chunk of its own, loaded when the rider opens it (CC-TRIP).
@@ -295,6 +296,7 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
       <div data-summary>
         <p class="tool-line"><strong>{s.name}</strong></p>
         <p class="tool-line">{s.distance} · {s.climbing}</p>
+        {trip.route.gpxStops?.length ? <PersonalStops route={trip.route} say={say} german={!!german} /> : null}
         {s.profile ? (
           <div class={ready ? 'trip-profile-box trip-profile-room' : 'trip-profile-box'}>
             <svg class="trip-profile" viewBox={`0 0 ${PROFILE_BOX.w} ${PROFILE_BOX.h}`} role="img" aria-label={say(TF.appTripProfileLabel('%1', '%2'), s.profile.minM, s.profile.maxM)} preserveAspectRatio="none">

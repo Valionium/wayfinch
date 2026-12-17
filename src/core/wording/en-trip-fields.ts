@@ -33,7 +33,7 @@ export const TF = {
   appTripStopNight: (name: string | null, night: number, was?: boolean): string => `${name ?? 'No stop'} (${was ? 'was ' : ''}night ${night})`,
   appTripDayUneven: (day: number, km: string, long: boolean): string => `day ${day} (${km} km) is much ${long ? 'longer' : 'shorter'} than an even day`,
   // the line after a route is added, only Add a route's chunk says it (moved word for word from en.ts to keep the first screen at main's figure)
-  appTripNextGetReady: 'Save for En route offline.',
+  appTripNextGetReady: 'Save offline to find food and water in En route.',
   appTripPace: 'Pace',
   appTripFlatKph: 'Flat speed, unloaded (km/h)',
   appTripStay: 'Stay type',

@@ -8,7 +8,7 @@ import type { ClimbingReadout } from '../../core/engines/climbing.ts';
 import type { WaterHeadline } from '../../core/engines/water.ts';
 import type { WeatherRefreshWords } from '../../core/wording/weather-refresh.ts';
 import type { WeatherHeadline } from '../../core/engines/weather.ts';
-import type { Km } from '../../core/types.ts';
+import type { Km, Route } from '../../core/types.ts';
 import type { PositionReadout, Screen, ScreenParts } from '../../core/screen/screen.ts';
 import type { Prepare } from '../trip/run.tsx';
 
@@ -23,6 +23,7 @@ export type PositionState =
 export type Town = { name: string; km: Km };
 
 export type AheadTrip = {
+  stopRoute?: { route: Route; fromKm: number };
   kind: 'trip';
   screen: Screen;
   daylightHeadline?: DaylightHeadline | null;

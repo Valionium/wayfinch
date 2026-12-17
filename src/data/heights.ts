@@ -108,7 +108,9 @@ export async function routeWithHeights(route: Route, deps: PrepareDeps, store: P
   } catch {
     /* never read again: the route's id changes with its heights */
   }
-  return buildRoute(rawOf(route, (i) => heights[i] ?? null), route.name, route.source);
+  const rebuilt = await buildRoute(rawOf(route, (i) => heights[i] ?? null), route.name, route.source);
+  if (route.gpxStops) rebuilt.gpxStops = route.gpxStops;
+  return rebuilt;
 }
 
 // ---- Prepare this route's other parts that only it needs, off the first screen ----

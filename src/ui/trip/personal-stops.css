@@ -1,0 +1,7 @@
+.gpx-stops { min-width: 0; overflow-wrap: anywhere; }
+.gpx-stops p { margin: 4px 0 8px; }
+.gpx-stops ul { list-style: none; padding: 0; margin: 0; }
+.gpx-stops li { padding: 10px 0 10px 12px; border-inline-start: 3px solid var(--blaze); margin-bottom: 10px; }
+.gpx-stops bdi { font-weight: 650; }
+.gpx-stops span { display: block; font-variant-numeric: tabular-nums; }
+.gpx-stops .gpx-location { font-size: .875rem; user-select: all; }

@@ -3,6 +3,7 @@
 import { focusSection } from '../section-focus.ts';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { GPX_MAX_BYTES, GpxError } from '../../core/route/gpx.ts';
+import { sameStops } from '../../core/route/personal-stops.ts';
 import type { Route } from '../../core/types.ts';
 import { showKm, W } from '../../core/wording/en.ts';
 import { AB } from '../../core/wording/en-plan.ts';
@@ -12,6 +13,7 @@ import type { SavedRouteSummary } from '../../store/saved-routes.ts';
 import { sameLine } from '../../store/trip.ts';
 import { ActionNotice } from '../card.tsx';
 import { InfoHelp } from '../info-help.tsx';
+import { fillText } from '../language.ts';
 import { englishGpx, useGermanTrip } from './gpx-words.ts';
 import { lineKey } from './model.ts';
 import { PlanAB } from './plan.tsx';
@@ -35,7 +37,7 @@ export function routeEnds(route: Route): { from: FoundPlace; to: FoundPlace } | 
 
 /** `onAdded`: a route was added or replaced, with the message that goes on to the next step (owner's item 2). */
 export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken }: {
-  services: TripServices; snap: TripSnapshot | null; reload: () => Promise<void>; onAdded: (said: string) => void;
+  services: TripServices; snap: TripSnapshot | null; reload: () => Promise<void>; onAdded: (said: string | null) => void;
   /** A file dropped anywhere on Trip (spec 3.8), read as if it had been chosen here, once: `onDropTaken` lets it go. */
   dropped: File | 'unreadable' | null; onDropTaken: () => void;
 }) {
@@ -51,6 +53,14 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
   const german = useGermanTrip();
   const lang = german ? 'de' : 'en';
   const words = german?.words ?? englishGpx;
+  const say = german?.tripText ?? fillText;
+  const updatingStops = !!(old && pending && sameLine(old.route, pending.route));
+  const stopNote = ({ route, skippedStops }: RouteChoice): string => {
+    const n = route.gpxStops?.length ?? 0;
+    const note = n ? say(n === 1 ? '1 personal stop.' : '%1 personal stops.', n)
+      : say('No personal stops in this GPX.');
+    return skippedStops ? `${note} ${say('Skipped %1 invalid or excess stops.', skippedStops)}` : note;
+  };
   const android = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
   useEffect(() => { if (pending) asking.current?.focus(); }, [pending]);
   useEffect(() => {
@@ -73,9 +83,13 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
       await reload();
       setRound((n) => n + 1);
       if (out.kind === 'same') setSaid(words.appTripSameRoute);
-      else {
+      else if (out.kind === 'stops') {
+        onAdded(null); // The earlier import message had the previous count.
+        setSaid(`${say('Stops updated.')} ${stopNote(found)}`);
+      } else {
         const previousFocus = document.activeElement;
-        onAdded(`${out.kind === 'added' ? words.appTripAdded(out.name) : out.dateNotSaved ? words.appTripReplacedNoDate(out.name) : words.appTripReplaced(out.name)} ${words.appTripNextGetReady}`);
+        const note = found.route.source === 'gpx' ? ` ${stopNote(found)}` : '';
+        onAdded(`${out.kind === 'added' ? words.appTripAdded(out.name) : out.dateNotSaved ? words.appTripReplacedNoDate(out.name) : words.appTripReplaced(out.name)} ${words.appTripNextGetReady}${note}`);
         requestAnimationFrame(() => {
           // A newer interaction, such as Remove trip, may already have moved the focus.
           if (document.activeElement === previousFocus || document.activeElement === document.body) {
@@ -100,8 +114,9 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
   const chooseRoute = async (found: RouteChoice): Promise<void> => {
     // A route that cannot be read leaves an open question as it was.
     setPending(null);
-    if (old && sameLine(old.route, found.route)) setSaid(words.appTripSameRoute);
-    else if (old) setPending(found);
+    if (old && sameLine(old.route, found.route) && (!found.route.gpxStops?.length || sameStops(old.route.gpxStops, found.route.gpxStops))) {
+      setSaid(found.route.source === 'gpx' ? `${words.appTripSameRoute} ${stopNote(found)}` : words.appTripSameRoute);
+    } else if (old) setPending(found);
     else await commit(found);
   };
 
@@ -196,10 +211,12 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
           {said ? <p role="status">{said}<ActionNotice text={said} /></p> : null}
           {pending && old ? (
             <div class="notice" role="alertdialog" aria-labelledby="trip-replace-title" data-replace>
-              <h3 id="trip-replace-title" tabIndex={-1} ref={asking}>{words.appTripReplaceTitle}</h3>
-              <p>{words.appTripReplaceBody(old.route.name, pending.route.name, showKm(pending.route.lengthKm))}</p>
+              <h3 id="trip-replace-title" tabIndex={-1} ref={asking}>{updatingStops ? say('Update personal stops?') : words.appTripReplaceTitle}</h3>
+              <p>{updatingStops ? say('Only the stop list will be replaced. Your trip and offline data stay saved.')
+                : words.appTripReplaceBody(old.route.name, pending.route.name, showKm(pending.route.lengthKm))}</p>
+              {pending.route.source === 'gpx' ? <p>{stopNote(pending)}</p> : null}
               <div class="row">
-                <button type="button" class="btn btn-primary" onClick={() => void commit(pending)}>{words.appTripReplaceYes}</button>
+                <button type="button" class="btn btn-primary" onClick={() => void commit(pending)}>{updatingStops ? say('Update stops') : words.appTripReplaceYes}</button>
                 <button type="button" class="btn" onClick={() => setPending(null)}>{words.appTripReplaceCancel}</button>
               </div>
             </div>

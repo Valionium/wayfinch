@@ -1,6 +1,7 @@
 // Places matched to the route (spec sections 4.5 and 6.0): one route kilometre per pass within the place's category
 // radius; passes closer than twice the radius are one pass.
 import { buildSegmentIndex, segmentsNear, type SegmentIndex } from '../geo/index.ts';
+import type { LatLng } from '../geo/haversine.ts';
 import { passesOf, projectOnSegment, type Projection } from '../geo/project.ts';
 import type { PackRescuePoint } from '../places/types.ts';
 import type { Place, PlaceKind, RescuePoint, Roof, Route, RouteMatch } from '../types.ts';
@@ -32,6 +33,15 @@ function merged(passes: Projection[], mergeKm: number): Projection[] {
     previousKm = q.km;
   }
   return out;
+}
+
+/** Keep the nearest point of each pass, merging nearby approaches (section 4.5). */
+export function nearbyPasses(idx: SegmentIndex, route: Route, point: LatLng, radius: number, skipBreaks = false): Projection[] {
+  const candidates = segmentsNear(idx, point, radius);
+  // segmentsNear can fall back to all segments, including breaks omitted from the index.
+  const segments = skipBreaks ? candidates.filter((i) => route.points[i]!.km < route.points[i + 1]!.km) : candidates;
+  const within = segments.map((i) => projectOnSegment(point, route, i)).filter((q) => q.offKm <= radius);
+  return merged(passesOf(within, point, route, radius), 2 * radius);
 }
 
 const ROOF_SEARCH_KM = 0.31; // a little over the 300 m of section 6.0: coverAt holds the limit, on the rounded distance
@@ -73,10 +83,7 @@ export function matchRoofs(roofs: Roof[], route: Route): RoofMatch[] {
   const passes: RoofPass[] = [];
   roofs.forEach((roof, at) => {
     if (!(Math.abs(roof.lat) <= 90 && Math.abs(roof.lon) <= 180)) return; // written so that NaN fails
-    const within = segmentsNear(idx, roof, ROOF_SEARCH_KM)
-      .map((s) => projectOnSegment(roof, route, s))
-      .filter((q) => q.offKm <= ROOF_SEARCH_KM);
-    for (const q of merged(passesOf(within, roof, route, ROOF_SEARCH_KM), 2 * ROOF_SEARCH_KM)) {
+    for (const q of nearbyPasses(idx, route, roof, ROOF_SEARCH_KM)) {
       const offRouteM = Math.round(q.offKm * 1e6) / 1e3;
       list.push({ roof, km: q.km, offRouteM });
       passes.push({ at, km: q.km, offRouteM });
@@ -93,11 +100,7 @@ export function matchRoofs(roofs: Roof[], route: Route): RoofMatch[] {
 export function matchPlaces(places: Place[], route: Route, idx: SegmentIndex): RouteMatch[] {
   const out: RouteMatch[] = [];
   for (const place of places) {
-    const radius = radiusKmFor(place);
-    const within = segmentsNear(idx, place, radius)
-      .map((s) => projectOnSegment(place, route, s))
-      .filter((q) => q.offKm <= radius);
-    for (const q of merged(passesOf(within, place, route, radius), 2 * radius)) {
+    for (const q of nearbyPasses(idx, route, place, radiusKmFor(place))) {
       out.push({ placeId: place.id, km: q.km, offRouteM: Math.round(q.offKm * 1e6) / 1e3 });
     }
   }
@@ -114,10 +117,7 @@ export function matchRescuePoints(points: PackRescuePoint[], route: Route): Resc
   const idx = buildSegmentIndex(route);
   return points.map((p) => {
     if (!(Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180)) return { ...p, kms: [] }; // written so that NaN fails
-    const within = segmentsNear(idx, p, RESCUE_ROUTE_KM)
-      .map((s) => projectOnSegment(p, route, s))
-      .filter((q) => q.offKm <= RESCUE_ROUTE_KM);
-    return { ...p, kms: merged(passesOf(within, p, route, RESCUE_ROUTE_KM), 2 * RESCUE_ROUTE_KM).map((q) => q.km) };
+    return { ...p, kms: nearbyPasses(idx, route, p, RESCUE_ROUTE_KM).map((q) => q.km) };
   });
 }
 

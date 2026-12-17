@@ -12,11 +12,12 @@ const stem = (fileName: string): string => fileName.replace(/^.*[\\/]/, '').repl
  * A GPX file as a route with no days yet. Throws GpxError with the reason's own plain message for a file that can't be used.
  * `hadHeights` is whether every point came with a height; if not, Get ready offline looks them up.
  */
-export async function routeFromGpx(text: string, fileName: string, parseXml: (s: string) => XmlDocLike): Promise<{ route: Route; hadHeights: boolean }> {
+export async function routeFromGpx(text: string, fileName: string, parseXml: (s: string) => XmlDocLike): Promise<{ route: Route; hadHeights: boolean; skippedStops: number }> {
   const parsed = parseGpx(text, parseXml);
   const raw: RawPoint[] = parsed.points;
   const route = await buildRoute(raw, parsed.name || stem(fileName) || TF.appTripUnnamed, 'gpx');
-  return { route, hadHeights: route.points.every((p) => p.ele !== null) };
+  if (parsed.stops.length) route.gpxStops = parsed.stops;
+  return { route, hadHeights: route.points.every((p) => p.ele !== null), skippedStops: parsed.skippedStops };
 }
 
 /** A router's line as a route: the very building a GPX file goes through, with all its points. */
