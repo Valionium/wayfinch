@@ -263,6 +263,8 @@ export type ScreenInputs = {
   savedKm: { fromKm: Km; toKm: Km }[]; forecast: StoredForecast | null; baseline: Baseline | null;
   positions: Position[]; dayStarts: DayStart[];
   routeEndDate: string | null; planTomorrow: PlanTomorrow | null; profile: Profile; loadSummary: LoadSummary | null;
+  /** Resolved by the store for this packing. Null blocks the legacy profile fallback. */
+  reachableL?: number | null;
   waterLeft: { litres: number; at: Date; confirmed: boolean } | null;
   settings: { campWaterL: number; keepFresh: boolean };
   now: Date; sun: SunSource;

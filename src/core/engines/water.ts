@@ -20,7 +20,7 @@ import { capacityFrom, lapse, masses, outsideRange, planningWeather, riderPower,
 
 /** `positions`, `now` and `routeZones` go beyond the plan's list: the default's expiry and tonight's water need them. */
 export type WaterFacts = Pick<ScreenInputs, 'places' | 'matches' | 'hours' | 'savedKm' | 'forecast' | 'baseline' | 'profile' | 'loadSummary' | 'waterLeft' | 'positions' | 'now' | 'routeZones'>
-  & { trip: Trip; ride: DayRide; schedule: Schedule; sun: SunSource };
+  & Pick<ScreenInputs, 'reachableL'> & { trip: Trip; ride: DayRide; schedule: Schedule; sun: SunSource };
 
 /** A place, or point E: the route end or the edge of the place data. `tonight` is timed for riding there now. */
 export type Target =
@@ -413,8 +413,8 @@ export function camp(f: WaterFacts, a: Km | 'now' | Target, b: Target): number {
   return f.trip.campWaterL * nights;
 }
 
-/** Capacity C: the summary's total, else "Water you can carry", else none. Anything that is no positive number is none. */
-export const capacityOf = (f: WaterFacts): number | null => capacityFrom(f.profile, f.loadSummary);
+/** Stored trips carry a checked capacity. Standalone inputs use the original capacity rule. */
+export const capacityOf = (f: WaterFacts): number | null => f.reachableL === undefined ? capacityFrom(f.profile, f.loadSummary) : f.reachableL;
 
 // ---- Water now (section 3.2) ---------------------------------------------------------------------------------------
 

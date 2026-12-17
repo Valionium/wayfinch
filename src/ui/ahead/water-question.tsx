@@ -5,6 +5,7 @@ import type { TargetedInputEvent } from 'preact';
 import { parseDecimal } from '../../core/number.ts';
 import { W } from '../../core/wording/en.ts';
 import { WE } from '../../core/wording/en-water-entry.ts';
+import { CarryCheck } from '../carry-check.tsx';
 import { ActionNotice } from '../card.tsx';
 import type { LocalizedWords } from '../language.ts';
 import type { AheadActions } from './actions.ts';
@@ -36,6 +37,7 @@ export function WaterQuestion({ stillAboutL, actions, quick = false, copy: { say
   };
   return (
     <div class="ah-water" data-water-question lang={lang}>
+      <CarryCheck say={say} lang={lang} />
       {stillAboutL !== null && !quick ? (
         <p>
           <button type="button" class="btn btn-primary" onClick={() => void confirm(stillAboutL)}>{say(WE.appAheadWaterYes('%1'), shown(stillAboutL))}</button>

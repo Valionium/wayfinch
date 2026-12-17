@@ -9,6 +9,7 @@ import { Y } from '../../core/wording/en-you.ts';
 import { WEATHER_MODE } from '../../data/weather-mode.ts';
 import type { WeatherMode } from '../../data/weather-mode.ts';
 import { RefusedError } from '../../store/changed.ts';
+import { readLoadSummary } from '../../store/loadcheck-read.ts';
 import { deleteCopilotData, exportAll, importAll } from '../../store/export.ts';
 import type { ExportFile, ImportResult } from '../../store/export.ts';
 import { DEFAULT_PROFILE, readProfile } from '../../store/profile.ts';
@@ -179,10 +180,8 @@ export function describeImport(text: string, here: ExportFile | null = null, has
 }
 
 function bottleL(): number | null {
-  const summary = readJson('loadcheck:summary:v1');
-  if (!isObject(summary) || summary.empty === true || !isObject(summary.water)) return null;
-  const total = summary.water.totalL;
-  return typeof total === 'number' && Number.isFinite(total) && total > 0 ? total : null;
+  const plan = readLoadSummary();
+  return plan && !('empty' in plan) && plan.water.totalL > 0 ? plan.water.totalL : null;
 }
 
 const refusal = (e: unknown): string => (e instanceof RefusedError ? e.message : W.appStoreNotKept);

@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { fixtureGpx, gpxText } from '../fixtures/gpx.ts';
 import { loadFixtureRoute } from '../fixtures/packs/index.ts';
-import { goOffline, loadApp, preparedTrip, removeBuilds } from './helpers.ts';
+import { goOffline, loadApp, preparedTrip, removeBuilds, withStore } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
 import type { StoreInPage } from './fixtures/store-page.ts';
 
@@ -215,6 +215,63 @@ test('[TRIP-TOUR-CHECK] [TRIP-START-COMPARE] a German offline check previews a l
   await expect(check).toContainText('Geplanter Start 09:00 Uhr');
   await expect(preview).toBeHidden();
   await expect(check).toHaveCount(1);
+  expect(await check.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test('[W-BAG-REACH] check bottles offline, keep the actual water and review a new bag on return', async ({ page }) => {
+  const now = new Date('2026-06-09T14:00:00Z');
+  await page.clock.setFixedTime(now);
+  if (test.info().project.name !== 'app-laptop') await page.setViewportSize({ width: 320, height: 680 });
+  app = await loadApp(page);
+  await preparedTrip(page, 'loop', { departureDate: '2026-06-10', atMs: now.getTime() });
+  await page.evaluate(async ({ seed, at }) => {
+    localStorage.setItem('copilot:language:v1', 'de');
+    for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, v);
+    const db = await __store.openDb();
+    await db.put('meta', { capacityL: 3 }, 'profile');
+    await db.put('waterLeft', { at: new Date(at), confirmed: true, litres: 0.4 }, 'current');
+  }, { seed: SEED, at: now.getTime() });
+  await page.goto(`${app.origin}/#/trip`);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const check = page.locator('[data-carry-check]');
+  await expect(check).toContainText('Welche Flaschen erreichst du?');
+  await expect(check).toContainText('Profilwert von 3 L');
+  await check.getByLabel(/Unterrohr/).check();
+  await check.getByRole('button', { name: '0,75 L bestätigen' }).click();
+  await expect(check).toContainText('0,75 L erreichbar');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(check).toContainText('0,75 L erreichbar');
+  await withStore(page);
+  const amounts = () => page.evaluate(async () => {
+    const i = (await __store.readInputs(new Date()))!;
+    return [i.reachableL, i.waterLeft?.litres, i.profile.capacityL];
+  });
+  expect(await amounts()).toEqual([0.75, 0.4, 3]);
+  // A second tab saves a changed frame bag. The bottle sizes themselves stay the same.
+  const other = await page.context().newPage();
+  await other.goto(`${app.origin}/#/tools`);
+  await other.evaluate(() => {
+    const key = 'loadcheck:summary:v1';
+    const plan = JSON.parse(localStorage.getItem(key)!);
+    plan.bags.items[0].shape = 0;
+    localStorage.setItem(key, JSON.stringify(plan));
+  });
+  await other.close();
+  await expect(check.getByLabel(/Unterrohr/)).not.toBeChecked();
+  await expect(check).toContainText('Welche Flaschen erreichst du?');
+  expect(await amounts()).toEqual([null, 0.4, 3]);
+  await check.getByLabel(/Sitzrohr/).check();
+  await check.getByRole('button', { name: '0,5 L bestätigen' }).click();
+  await expect(check).toContainText('0,5 L erreichbar');
+  expect(await amounts()).toEqual([0.5, 0.4, 3]);
+  await page.goto(`${app.origin}/#/you`);
+  await expect(check).toContainText('0,5 L erreichbar');
+  await check.getByRole('button').click();
+  await expect(check.getByLabel(/Sitzrohr/)).toBeChecked();
   expect(await check.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 

@@ -265,6 +265,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - Water is fine only with enough water at the second source, never at a data edge or unconfirmed (§1, §6.3) [W-REACH-FINE]
 - A dry stretch longer than the bottles is never fine (§6.3) [W-DRY-STRETCH]
 - Without a bottle capacity only the warning row can apply, else unknown (§6.3, §8) [W-NO-CAPACITY]
+- On returning from the bag planner, confirm the reachable bottles and extra water for this bike and bag layout. Changed packing invalidates that check. A profile fallback needs confirmation with an empty plan. Never change water on hand [W-BAG-REACH]
 - With no reliable source ahead the card says so and is never fine at a data edge (§6.3) [W-NO-SOURCE]
 - After the ride tonight's refill uses tonight's water first (§6.3) [W-TONIGHT]
 - On an out-and-back the same tap is next on both legs (§11) [W-OUTBACK]

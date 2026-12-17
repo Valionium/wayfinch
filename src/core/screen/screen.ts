@@ -332,7 +332,7 @@ export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string
   const forecast: StoredForecast | null = part('forecast', () => (i.forecast ? routeForecast(i.forecast, trip.route) : null), () => null);
 
   const stop: StopFacts = { trip, places, matches, roofs, hours, savedKm, forecast, positions, now, routeZones, sun, ride, schedule };
-  const water: WaterFacts = { ...stop, baseline: i.baseline, profile: i.profile, loadSummary: i.loadSummary, waterLeft: i.waterLeft };
+  const water: WaterFacts = { ...stop, baseline: i.baseline, profile: i.profile, loadSummary: i.loadSummary, reachableL: i.reachableL, waterLeft: i.waterLeft };
   const leave: LeaveFacts = { ...water, holidays: i.holidays };
   const weather: WeatherFacts = { forecast, baseline: i.baseline, trip, now, routeZones, ride, schedule, position };
 
