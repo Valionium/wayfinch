@@ -12,7 +12,7 @@ export type SegmentIndex = { segments: number; cells: Map<number, number[]> };
 const cellOf = (lat: number, lon: number): [number, number] => [Math.floor((lat + 90) / CELL_DEG), Math.floor((lon + 180) / CELL_DEG)];
 const keyOf = (row: number, col: number): number => row * COLS + col;
 
-export function buildSegmentIndex(route: Route): SegmentIndex {
+export function buildSegmentIndex(route: Route, skipBreaks = false): SegmentIndex {
   const cells = new Map<number, number[]>();
   const pts = route.points;
   const add = (lat: number, lon: number, seg: number): void => {
@@ -25,6 +25,7 @@ export function buildSegmentIndex(route: Route): SegmentIndex {
   for (let seg = 0; seg + 1 < pts.length; seg++) {
     const a = pts[seg]!;
     const b = pts[seg + 1]!;
+    if (skipBreaks && b.km === a.km) continue;
     // Long segments are walked in half-cell steps. A corner missed between two steps is covered by the extra cell
     // of margin that `segmentsNear` searches.
     const steps = Math.max(1, Math.ceil(Math.max(Math.abs(b.lat - a.lat), Math.abs(b.lon - a.lon)) / (CELL_DEG / 2)));

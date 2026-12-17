@@ -1,7 +1,10 @@
 // The route summary (spec section 3.3): distance, climbing, the elevation profile and the stage model's days. What it says about
 // heights and places is only what was done: looked-up heights are credited, a route without them says so.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { RouteStop } from '../../core/screen/route-stops.ts';
+import type { TourCheck } from '../../core/screen/tour-check.ts';
+import { TripCheck, type EditPlan } from './tour-check.tsx';
+import { CarryCheck } from '../carry-check.tsx';
 import { windowKm } from '../../core/engines/day-beds.ts';
 import type { BedChoice, DayBed } from '../../core/engines/day-beds.ts';
 import { websiteLink } from '../../core/places/contact.ts';
@@ -32,11 +35,13 @@ import { useGermanTrip } from './gpx-words.ts';
 import { PROFILE_BOX, packDate, profileY, summaryOf } from './model.ts';
 import { TRIP_SUMMARY_WORDS } from '../../core/wording/en-trip-summary.ts';
 import { runningSignal } from './run-state.ts';
+import { PersonalStops } from './personal-stops.tsx';
 import type { TripServices, TripSnapshot } from './services.ts';
 
 // Climb check's list is a chunk of its own, loaded when the rider opens it (CC-TRIP).
 const ClimbList = lazy(() => import('./climb-check.tsx').then((m) => m.ClimbList));
 const StagePackingPlan = lazy(() => import('./stage-packing.tsx').then((m) => m.StagePackingPlan));
+const Navigation = lazy(() => import('./navigation.tsx').then((m) => m.Navigation));
 
 /**
  * Climb check (CC-TRIP): one button under the days, folded until the rider opens it. An e-bike gets no walk judgement (CC-EBIKE).
@@ -219,7 +224,8 @@ async function findZones(): Promise<void> {
   }
 }
 
-export function RouteSummary({ snap, stops, beds, settle = settleStops, choices = stopChoices }: {
+export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, choices = stopChoices }: {
+  onEdit?: EditPlan;
   snap: TripSnapshot; stops: TripServices['stops']; beds?: TripServices['dayBeds'];
   settle?: (change?: StopChange) => Promise<TripStops | null>; choices?: (day: number) => Promise<BedChoice[]>;
 }) {
@@ -227,12 +233,24 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
   const say = german?.tripText ?? fillText;
   const km = german ? localizedKm : showKm;
   const { trip } = snap;
+  const nav = useRef<HTMLDetailsElement>(null);
+  const [navOpen, setNavOpen] = useState(0);
+  const showStop = () => {
+    if (nav.current) {
+      setNavOpen((n) => n + 1);
+      nav.current.open = true;
+      nav.current.querySelector('summary')?.focus();
+      nav.current.scrollIntoView?.({ block: 'start' });
+    }
+  };
   // A route added, or one Trip opens with: its zones, if none are stored yet.
   useEffect(() => { if (trip) findZones().catch(() => undefined); }, [trip?.route.id]);
   // The stops come once Get ready offline has saved places: read again when the route, its days, its date, what was saved or the
   // forecast (Update weather moves the cover icons: review of PR 73, M2) change.
   const ready = trip !== null && (snap.prepared !== null || snap.places > 0);
-  const key = ready ? [trip.route.id, trip.route.stages.map((s) => s.endKm).join(','), trip.departureDate, trip.startTime, trip.stay, snap.places, snap.prepared?.at?.getTime?.(), snap.forecastFetchedAt?.getTime()].join('|') : '';
+  const key = ready ? [trip.route.id, trip.route.stages.map((s) => s.endKm).join(','), trip.departureDate, trip.startTime,
+    trip.stay, trip.flatKph, trip.pace, snap.zone, snap.places, snap.prepared?.at?.getTime?.(), snap.forecastFetchedAt?.getTime(),
+    Math.floor(snap.now.getTime() / 60_000)].join('|') : '';
   // The days end where you can sleep once places are saved: settled again whenever the route, its plan or what was saved change. Nights
   // set apart from the days (a change whose code could not load: review of PR 175, m-2) are planned the same way, now and when the
   // phone is back online.
@@ -271,12 +289,18 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
     setSaid('');
     settle({ restore: before }).then(() => focusChange(day), () => undefined);
   };
-  const [found, setFound] = useState<RouteStop[] | null>(null);
+  const [plan, setPlan] = useState<{ key: string; stops: RouteStop[]; check: TourCheck | null } | null>(null);
+  const current = plan?.key === key ? plan : null;
+  const found = current?.stops;
   useEffect(() => {
-    setFound(null);
+    setPlan(null);
     if (!key) return undefined;
     let alive = true;
-    stops().then((s) => { if (alive) setFound(s); }, () => { if (alive) setFound([]); });
+    let check: TourCheck | null = null;
+    stops((c) => { check = c; }).then(
+      (s) => { if (alive) setPlan({ key, stops: s, check }); },
+      () => { if (alive) setPlan({ key, stops: [], check: null }); },
+    );
     return () => { alive = false; };
   }, [key, stops]);
   const [bedsFound, setBeds] = useState<TripBeds | null>(null);
@@ -295,6 +319,13 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
       <div data-summary>
         <p class="tool-line"><strong>{s.name}</strong></p>
         <p class="tool-line">{s.distance} · {s.climbing}</p>
+        <TripCheck snap={snap} ready={ready} check={current?.check} onEdit={onEdit} onDetour={showStop} say={say} km={km} />
+        <CarryCheck say={say} lang={german ? 'de' : 'en'} />
+        {trip.route.gpxStops?.length ? <PersonalStops route={trip.route} say={say} german={!!german} /> : null}
+        <details ref={nav} data-nav-export onToggle={(e) => { if (e.currentTarget.open) setNavOpen((n) => n || 1); }}>
+          <summary class="btn linky">{say('Detours and GPS export')}</summary>
+          {navOpen > 0 && <Navigation key={trip.route.id} review={navOpen} route={trip.route} stops={found} check={current?.check} say={say} km={km} />}
+        </details>
         {s.profile ? (
           <div class={ready ? 'trip-profile-box trip-profile-room' : 'trip-profile-box'}>
             <svg class="trip-profile" viewBox={`0 0 ${PROFILE_BOX.w} ${PROFILE_BOX.h}`} role="img" aria-label={say(TF.appTripProfileLabel('%1', '%2'), s.profile.minM, s.profile.maxM)} preserveAspectRatio="none">

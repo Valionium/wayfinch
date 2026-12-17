@@ -5,6 +5,7 @@ import { W } from '../../core/wording/en.ts';
 import { Y } from '../../core/wording/en-you.ts';
 import { DEFAULT_SETTINGS } from '../../store/rules.ts';
 import { Card } from '../card.tsx';
+import { CarryCheck } from '../carry-check.tsx';
 import { InfoHelp } from '../info-help.tsx';
 import { fillText } from '../language.ts';
 import type { AppLanguage, Translate } from '../language.ts';
@@ -88,6 +89,7 @@ export function RiderCards({ services, snap, reload, translate, lang }: {
         <div data-capacity>
           <NumberField id="you-capacity" lang={lang} label={say(Y.youCapacity)} value={profile.capacityL} step="0.25" min={0} max={20} onCommit={(v) => saveProfile('capacityL', v)} problem={problem('capacityL')} />
           {snap.planBottleL !== null ? <p data-plan-bottles>{say(Y.youCapacityPlan('%1'), lang === 'de' ? bottleLitres.replace('.', ',') : bottleLitres)}</p> : null}
+          <CarryCheck say={say} lang={lang} profileL={profile.capacityL} />
         </div>
       </Card>
     </>

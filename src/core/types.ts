@@ -21,7 +21,10 @@ export type Status = 'fine' | 'action' | 'warning' | 'unknown';
 export type RoutePoint = { lat: number; lon: number; ele: number | null; km: Km };
 export type Stage = { day: number; startKm: Km; endKm: Km; ridingHours: number; ascentM: number | null };
 export type Climb = { startKm: Km; topKm: Km; gainM: number; avgGradePct: number; steepest500mPct: number };
+/** A rider's GPX waypoint. The original spot, never a verified place or an extra track point. */
+export type GpxStop = { lat: number; lon: number; name: string };
 export type Route = {
+  gpxStops?: GpxStop[];
   id: string; name: string; points: RoutePoint[]; lengthKm: Km; ascentM: number | null;
   stages: Stage[]; climbs: Climb[]; source: 'gpx' | 'planned'; sampleGrid: Km[];
   /** SHA-256 of the canonical encoding (Contract 5), fixed once heights are final (section 5). */
@@ -260,6 +263,8 @@ export type ScreenInputs = {
   savedKm: { fromKm: Km; toKm: Km }[]; forecast: StoredForecast | null; baseline: Baseline | null;
   positions: Position[]; dayStarts: DayStart[];
   routeEndDate: string | null; planTomorrow: PlanTomorrow | null; profile: Profile; loadSummary: LoadSummary | null;
+  /** Resolved by the store for this packing. Null blocks the legacy profile fallback. */
+  reachableL?: number | null;
   waterLeft: { litres: number; at: Date; confirmed: boolean } | null;
   settings: { campWaterL: number; keepFresh: boolean };
   now: Date; sun: SunSource;

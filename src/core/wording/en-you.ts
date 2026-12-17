@@ -30,8 +30,8 @@ export const Y = {
   // ---- Water you can carry ----
   youCapacityTitle: 'Water you can carry',
   youCapacity: 'Capacity (L)',
-  youCapacityHint: 'Used if the bag plan has no water saved.',
-  youCapacityPlan: (litres: string): string => `Your bag plan carries ${litres} L in its bottles.`,
+  youCapacityHint: 'Without a bag plan, your profile sets the capacity.',
+  youCapacityPlan: (litres: string): string => `Bag plan total · ${litres} L`,
 
   // ---- Water learning ----
   youLearnTitle: 'Water learning',

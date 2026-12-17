@@ -10,6 +10,7 @@ import { markChanged, tracked } from './changed.ts';
 import { CURRENT, inExistingTx, inTx, ROUTE_META_PREFIX, ROUTE_STORES } from './db.ts';
 import type { Tx } from './db.ts';
 import { readLoadSummary } from './loadcheck-read.ts';
+import { CARRY, carryState } from './carry-state.ts';
 import { keptPositions, readPlanTomorrow, sweepPositions, withoutStampedAhead, ZONES_KEY } from './positions.ts';
 import { PROFILE_META, usableProfile } from './profile.ts';
 import { goodDate, goodDayStart, usableHolidays, usableSavedKm, usableTrip, usableWater, usableZones, zonesOrDevice } from './rules.ts';
@@ -50,6 +51,7 @@ export async function readInputs(now: Date): Promise<ScreenInputs | null> {
       forecast: await one<StoredForecast>('forecast', CURRENT), baseline: await one<Baseline>('baseline', CURRENT),
       positions: await all<Position>('positions'), dayStarts: await all<unknown>('dayStarts'),
       waterLeft: await one<unknown>('waterLeft', CURRENT),
+      carry: await one<unknown>('meta', CARRY),
       savedKm: await one<unknown>('meta', SAVED_KM_META),
       routeZones: await one<unknown>('meta', ZONES_META), holidays: await one<unknown>('meta', HOLIDAYS_META),
       routeEndDate: await one<unknown>('meta', ROUTE_END_META),
@@ -68,11 +70,13 @@ export async function readInputs(now: Date): Promise<ScreenInputs | null> {
   const waterBad = read.waterLeft !== undefined && water === null;
   if (clock) await sweep(now, trip, routeZones, positions.length !== read.positions.length, dayStarts.length !== read.dayStarts.length, waterOver || waterBad);
 
+  const profile = usableProfile(read.profile);
+  const loadSummary = readLoadSummary();
   return {
     trip, matches: read.matches, places: read.places, roofs: read.roofs, hours: read.hours, rescuePoints: read.rescuePoints,
     savedKm: usableSavedKm(read.savedKm), forecast: read.forecast ?? null, baseline: read.baseline ?? null,
     positions, dayStarts, routeEndDate: goodDate(read.routeEndDate) ? read.routeEndDate : null, planTomorrow: readPlanTomorrow(),
-    profile: usableProfile(read.profile), loadSummary: readLoadSummary(), waterLeft: waterOver ? null : water,
+    profile, loadSummary, reachableL: carryState(loadSummary, profile.capacityL, read.carry).capacity, waterLeft: waterOver ? null : water,
     settings: { campWaterL: trip.campWaterL, keepFresh: local.keepFresh },
     now, sun: sunFromSuncalc, routeZones: zonesOrDevice(routeZones), holidays: usableHolidays(read.holidays), demo: null,
   };

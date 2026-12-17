@@ -3,6 +3,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page, Request } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { pointAtRouteKm } from '../../src/core/geo/project.ts';
 import { atPosition, goOffline, loadApp, preparedTrip, removeBuilds, servePack, withStore } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
@@ -965,6 +966,30 @@ test('[AH-SHARE-LANGUAGE] German controls preserve edits and restore focus offli
   await dialog.getByRole('button', { name: 'Schließen' }).click();
   await expect(open).toBeFocused();
   expect(log.filter((request) => !request.includes(app!.origin) || request.startsWith('POST'))).toEqual([]);
+});
+
+test('[W-BAG-REACH] confirming bottles in En route does not answer the independent water question', async ({ page }) => {
+  const bagPlan = readFileSync(new URL('../../contracts/load-summary/full.json', import.meta.url), 'utf8');
+  app = await loadApp(page, { launch: true });
+  await preparedTrip(page, 'heidelberg-strasbourg', { departureDate: today(), places: true });
+  await page.evaluate((plan) => localStorage.setItem('loadcheck:summary:v1', plan), bagPlan);
+  await atPosition(page, 40);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByText('Ride details', { exact: true }).click();
+  const water = page.locator('[data-card="water"]');
+  await water.getByLabel(/Seat tube/).check();
+  await water.getByRole('button', { name: 'Confirm 0.5 L' }).click();
+  await expect(water.locator('[data-carry-check]')).toContainText('0.5 L reachable');
+  await withStore(page);
+  const amounts = () => page.evaluate(async () => {
+    const inputs = (await __store.readInputs(new Date()))!;
+    return [inputs.reachableL, inputs.waterLeft?.litres ?? null];
+  });
+  expect(await amounts()).toEqual([0.5, null]);
+  await water.getByRole('button', { name: '0.25 L', exact: true }).click();
+  await expect.poll(amounts).toEqual([0.5, 0.25]);
 });
 
 test('[AH-WATER-LANGUAGE] first offline German water entry saves a decimal comma and keeps the amount after reload', async ({ page }) => {

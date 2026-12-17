@@ -3,6 +3,8 @@
 // sections. The XML parser is injected, so this file needs no DOM: the app passes DOMParser, the tests jsdom.
 import { W } from '../wording/en.ts';
 import { RF } from '../wording/en-route-file.ts';
+import type { GpxStop } from '../types.ts';
+import { MAX_STOP_NAME, MAX_STOPS } from './personal-stops.ts';
 
 /** One point as the file gives it. `break` marks the first point of a new section: no distance is counted into it. */
 export type RawPoint = { lat: number; lon: number; ele: number | null; break?: true };
@@ -10,6 +12,7 @@ export type RawPoint = { lat: number; lon: number; ele: number | null; break?: t
 /** The little of the DOM that parseGpx reads. A browser Document or a jsdom Document satisfies it. */
 export type XmlElementLike = {
   localName: string;
+  namespaceURI?: string | null;
   parentNode: XmlElementLike | null;
   textContent: string | null;
   children: ArrayLike<XmlElementLike>;
@@ -46,6 +49,34 @@ function byteLength(text: string): number {
   return new TextEncoder().encode(text).length;
 }
 
+function coordinates(n: XmlElementLike): { lat: number; lon: number } | null {
+  const lat = Number(n.getAttribute('lat')?.trim() || NaN);
+  const lon = Number(n.getAttribute('lon')?.trim() || NaN);
+  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
+}
+
+function waypoints(doc: XmlDocLike): { stops: GpxStop[]; skippedStops: number } {
+  const stops: GpxStop[] = [];
+  const seen = new Set<string>();
+  let skippedStops = 0;
+  const root = doc.children[0];
+  if (root?.localName === 'gpx') {
+    for (const n of Array.from(root.children)) {
+      if (n.localName !== 'wpt' || n.namespaceURI !== root.namespaceURI) continue;
+      const point = coordinates(n);
+      if (!point) { skippedStops++; continue; }
+      const label = Array.from(n.children).find((c) => c.localName === 'name' && c.namespaceURI === root.namespaceURI);
+      const name = (label?.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, MAX_STOP_NAME);
+      const key = `${point.lat},${point.lon}:${name}`;
+      if (seen.has(key)) continue;
+      if (stops.length >= MAX_STOPS) { skippedStops++; continue; }
+      seen.add(key);
+      stops.push({ ...point, name });
+    }
+  }
+  return { stops, skippedStops };
+}
+
 function nameFrom(doc: XmlDocLike): string {
   const own = (el: XmlElementLike | undefined): XmlElementLike | undefined =>
     el ? Array.from(el.children).find((c) => c.localName === 'name') : undefined;
@@ -68,7 +99,7 @@ function pointTags(text: string, tag: 'trkpt' | 'rtept'): number {
 export function parseGpx(
   text: string,
   parseXml: (s: string) => XmlDocLike,
-): { points: RawPoint[]; segments: number; name: string; hasElev: boolean } {
+): { points: RawPoint[]; segments: number; name: string; hasElev: boolean; stops: GpxStop[]; skippedStops: number } {
   if (typeof text !== 'string' || byteLength(text) > GPX_MAX_BYTES) throw new GpxError('too-large', W.routeGpxTooLarge);
   // Counted in the text first, so a file far over the limit is refused before a document of it is built (a phone's memory).
   if (pointTags(text, 'trkpt') > GPX_MAX_POINTS || pointTags(text, 'rtept') > GPX_MAX_POINTS) throw new GpxError('too-many-points', RF.routeGpxTooManyPoints);
@@ -93,11 +124,8 @@ export function parseGpx(
   for (const n of nodes) {
     let group: XmlElementLike | null = n.parentNode;
     while (group && !SECTION_TAGS.includes(group.localName)) group = group.parentNode;
-    const latText = n.getAttribute('lat');
-    const lonText = n.getAttribute('lon');
-    const lat = latText && latText.trim() ? Number(latText) : NaN;
-    const lon = lonText && lonText.trim() ? Number(lonText) : NaN;
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+    const point = coordinates(n);
+    if (!point) {
       gap = true;
       continue;
     }
@@ -107,7 +135,7 @@ export function parseGpx(
     const boundary = points.length === 0 || group !== previousGroup || gap;
     if (boundary) segments++;
     points.push({
-      lat, lon, ele: Number.isFinite(ele) && ele >= MIN_ELE && ele <= MAX_ELE ? ele : null,
+      ...point, ele: Number.isFinite(ele) && ele >= MIN_ELE && ele <= MAX_ELE ? ele : null,
       ...(points.length > 0 && boundary ? { break: true as const } : {}),
     });
     previousGroup = group;
@@ -115,5 +143,5 @@ export function parseGpx(
   }
   if (points.length < 2) throw new GpxError('unreadable', W.routeGpxUnreadable);
   if (segments > GPX_MAX_SECTIONS) throw new GpxError('too-many-sections', RF.routeGpxTooManySections);
-  return { points, segments, name: nameFrom(doc), hasElev: points.some((p) => p.ele !== null) };
+  return { points, segments, name: nameFrom(doc), hasElev: points.some((p) => p.ele !== null), ...waypoints(doc) };
 }

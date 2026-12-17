@@ -10,7 +10,6 @@ import { buildScreen } from '../../core/screen/screen.ts';
 import type { Route, Trip } from '../../core/types.ts';
 import { shortIsoDay, W } from '../../core/wording/en.ts';
 import { prepareTrip } from '../../data/prepare.ts';
-import { stopsCode } from '../../data/trip-stops-code.ts';
 import type { StepName, StepReport } from '../../data/prepare.ts';
 import { fetchBaseline, fetchElevation, fetchForecast, fetchModelRuns } from '../../data/openmeteo.ts';
 import { WEATHER_MODE } from '../../data/weather-mode.ts';
@@ -18,16 +17,17 @@ import type { WeatherMode } from '../../data/weather-mode.ts';
 import { NewerDataError, RefusedError } from '../../store/changed.ts';
 import { inExistingTx, inTx, openExisting } from '../../store/db.ts';
 import type { HandoffOutcome } from './handoff.ts';
+import type { TourCheck } from '../../core/screen/tour-check.ts';
 import type { RouteStop } from '../../core/screen/route-stops.ts';
 import type { TripBeds } from './stops.ts';
 import type { Place } from '../../core/places/types.ts';
 import { readInputs, SAVED_KM_META } from '../../store/inputs.ts';
 import { readPrepared, readStoredZones } from '../../store/prepared.ts';
 import type { PreparedRecord } from '../../store/prepared.ts';
-import { DEFAULT_SETTINGS, deviceZone, goodDate, usableSavedKm, zonesOrDevice } from '../../store/rules.ts';
+import { DEFAULT_SETTINGS, usableSavedKm, zonesOrDevice } from '../../store/rules.ts';
 import type { Settings } from '../../store/rules.ts';
-import { readSettings, writeSettings } from '../../store/settings.ts';
-import { readTrip, replaceRoute, RouteGoneError, sameLine, saveTrip } from '../../store/trip.ts';
+import { readSettings } from '../../store/settings.ts';
+import { readTrip, RouteGoneError, sameLine } from '../../store/trip.ts';
 import { preparedStore } from '../../store/prepared.ts';
 import { inTurn } from '../../store/turn.ts';
 import type { PreparedStore } from '../../store/prepared.ts';
@@ -60,8 +60,8 @@ export type TripSnapshot = {
 };
 
 /** `dateNotSaved`: the route was replaced, but the write of its departure date was refused. */
-export type AddOutcome = { kind: 'added' | 'replaced' | 'same'; name: string; dateNotSaved?: true };
-export type RouteChoice = { route: Route; hadHeights: boolean; savedId?: string };
+export type AddOutcome = { kind: 'added' | 'replaced' | 'same' | 'stops'; name: string; dateNotSaved?: true };
+export type RouteChoice = { route: Route; hadHeights: boolean; savedId?: string; skippedStops?: number };
 export type SettingsOutcome = { ok: boolean; reasons: Partial<Record<keyof Settings, string>>; note: string | null };
 
 export type TripEnv = {
@@ -88,7 +88,7 @@ export type TripServices = {
   setDeparture: (date: string | null) => Promise<string | null>;
   prepare: (onProgress: (step: StepName, done: number, total: number) => void, onNotice: (text: string) => void) => Promise<StepReport[]>;
   /** The stops on the height profile (TRIP-STOPS): Ahead's strip rule for each day, from what is stored; a chunk of its own. */
-  stops: () => Promise<RouteStop[]>;
+  stops: (report?: (check: TourCheck | null) => void) => Promise<RouteStop[]>;
   /** A place to sleep near each day's end (TRIP-DAY-BEDS), from the same chunk. */
   dayBeds?: () => Promise<TripBeds | null>;
   /** Contract 2: the trip to the bag planner, which then opens. Absent where there is no bag planner to open. */
@@ -99,21 +99,11 @@ export type TripServices = {
 export const HEIGHTS_FLAG = 'copilot:heights-lookup';
 type Fingerprint = { n: number; a: [number, number]; b: [number, number] };
 
-const fingerprint = (route: Route): Fingerprint => {
+export const fingerprint = (route: Route): Fingerprint => {
   const first = route.points[0]!;
   const last = route.points[route.points.length - 1]!;
   return { n: route.points.length, a: [first.lat, first.lon], b: [last.lat, last.lon] };
 };
-
-/** A route that came without heights is marked, so the credit for looked-up heights is told only of those. */
-function noteHeights(route: Route, hadHeights: boolean): void {
-  try {
-    if (hadHeights) localStorage.removeItem(HEIGHTS_FLAG);
-    else localStorage.setItem(HEIGHTS_FLAG, JSON.stringify(fingerprint(route)));
-  } catch {
-    // Storage blocked: the credit is simply not shown.
-  }
-}
 
 function heightsLookedUp(route: Route): boolean {
   try {
@@ -214,75 +204,7 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
     }
   };
 
-  const addRoute = async ({ route, hadHeights, savedId }: RouteChoice, expected: Route | null): Promise<AddOutcome> => {
-    const settings = await readSettings();
-    const before = await readTrip();
-    // The question the rider answered named a route; if another window has put in a different one since, nothing is replaced.
-    // By the line, not the id: Get ready's heights step gives the same line a new id in this very window.
-    const asExpected = before === null ? expected === null : expected !== null && sameLine(before.route, expected);
-    if (!asExpected) throw new RefusedError(W.appStoreChangedElsewhere);
-    // The same line is the same route, whatever heights it has now.
-    if (before && sameLine(before.route, route)) return { kind: 'same', name: before.route.name };
-    const flatKph = before?.flatKph ?? settings.flatKph;
-    const pace = before?.pace ?? settings.pace;
-    // A replaced route starts with the stage model's nights; the first one takes what was set for the next trip.
-    const withDays = planned(route, { flatKph, pace, nights: before ? null : settings.nights });
-    const today = localIsoDate(now(), deviceZone());
-    const savedRoutes = route.source === 'gpx' || before?.route.source === 'gpx'
-      ? await (await import('../../store/saved-routes.ts')).prepareSavedRoutes(before?.route, route, savedId, now())
-      : undefined;
-    if (before) {
-      await replaceRoute(withDays, savedRoutes);
-      // The route is replaced from here on. If only the date is refused, that is said as it is.
-      try {
-        const stored = await readTrip();
-        if (stored) await saveTrip({ ...stored, departureDate: today });
-      } catch {
-        noteHeights(withDays, hadHeights);
-        return { kind: 'replaced', name: route.name, dateNotSaved: true };
-      }
-    } else {
-      await saveTrip({ route: withDays, departureDate: today, startTime: settings.startTime, flatKph, stay: settings.stay, campWaterL: settings.campWaterL, pace }, savedRoutes);
-    }
-    noteHeights(withDays, hadHeights);
-    return { kind: before ? 'replaced' : 'added', name: route.name };
-  };
-
-  const changeSettings = async (partial: Partial<Record<keyof Settings, unknown>>): Promise<SettingsOutcome> => {
-    try {
-      await readSettings();
-      const result = await writeSettings(partial);
-      const replans = ['flatKph', 'pace', 'nights'].some((k) => k in partial && !(k in result.reasons));
-      let note = result.newerReason;
-      if (result.newer.length === 0 && replans) {
-        try {
-          // After pace, speed or nights change, the days (and the forecast grid made with them) are made again, so Trip and Ahead
-          // agree: by the day stops' own settle, in this turn, so they are written once, already planned around the rider's stops and
-          // ending at the places (review of PR 101, M5). With no places saved that is the stage model's own plan.
-          if (await readTrip()) await (await stopsCode()).settleInTurn(now(), undefined, { announce: false });
-        } catch {
-          // The setting is kept; only the days are behind. Said on its own, not as a refusal of the setting.
-          note = W.appTripReplanFailed;
-        }
-      }
-      return { ok: result.ok, reasons: result.reasons, note };
-    } catch (e) {
-      return { ok: false, reasons: {}, note: reasonOf(e) };
-    }
-  };
-
-  const changeDeparture = async (date: string | null): Promise<string | null> => {
-    if (date !== null && !goodDate(date)) return W.appStoreDepartureDate;
-    try {
-      const trip = await readTrip();
-      if (!trip) return W.appStoreNotKept;
-      await saveTrip({ ...trip, departureDate: date });
-      return null;
-    } catch (e) {
-      return reasonOf(e);
-    }
-  };
-
+  const edits = () => import('./route-edits.ts');
   const services: TripServices = {
     now,
     env: {
@@ -293,7 +215,7 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
     parseXml: (text) => new DOMParser().parseFromString(text, 'application/xml') as unknown as XmlDocLike,
     load,
 
-    addRoute: (found, expected) => inTurn(() => addRoute(found, expected)),
+    addRoute: (found, expected) => inTurn(async () => (await edits()).acceptRoute(found, expected, now)),
     prepareStore: (base) => ({
       ...base,
       saveTrip: (trip) => inTurn(async () => {
@@ -302,11 +224,13 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
         if (!current || !sameLine(current.route, trip.route)) throw new RouteGoneError();
         // Planned again with the settings as they are now: the last word is the rider's current pace, speed and nights.
         const route = planned(trip.route, { flatKph: current.flatKph, pace: current.pace ?? settings.pace, nights: settings.nights });
+        // The rider may have updated only the GPX stops since this preparation started.
+        if (current.route.gpxStops) route.gpxStops = current.route.gpxStops;
         await base.saveTrip({ ...current, route });
       }),
     }),
-    writeSettings: (partial) => inTurn(() => changeSettings(partial)),
-    setDeparture: (date) => inTurn(() => changeDeparture(date)),
+    writeSettings: (partial) => inTurn(async () => (await edits()).changeSettings(now, partial)),
+    setDeparture: (date) => inTurn(async () => (await edits()).changeDeparture(date)),
 
     handOff: () => inTurn(async () => {
       // Plan bags for this trip is a tap away: its code is a chunk of its own, so the first screen does not carry it. A chunk that
@@ -329,7 +253,7 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
       return handOffTrip(trip, settings, deps);
     }),
 
-    stops: () => stopsRead().then((m) => m.readStops(now())),
+    stops: (report) => stopsRead().then((m) => m.readStops(now(), report)),
     dayBeds: () => stopsRead().then((m) => m.readDayBeds(now())),
 
     prepare(onProgress, onNotice) {

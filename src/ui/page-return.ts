@@ -32,7 +32,10 @@ export function followReturns(): void {
   const follow = (): void => applyTheme(themeNow());
   follow();   // the first paint had the two records and this app's setting; the rule also knows Load Check's older choice
   onChanged(follow);
-  window.addEventListener('storage', (e) => { if (e.key === null || /^(copilot|loadcheck):theme/.test(e.key)) follow(); });
+  window.addEventListener('storage', (e) => {
+    if (e.key === null || /^(copilot|loadcheck):theme/.test(e.key)) follow();
+    if (e.key === null || e.key === 'loadcheck:summary:v1') announceHere('profile');
+  });
   window.addEventListener('pageshow', (e) => {
     follow();
     if (!e.persisted) return;

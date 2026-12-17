@@ -14,6 +14,17 @@ import { pos } from '../../fixtures/build.ts';
 
 beforeEach(freshStore);
 
+test('[TRIP-GPX-STOPS] the trip backup restores original waypoint coordinates and text', async () => {
+  const t = trip();
+  t.route.gpxStops = [{ name: 'Café & Wasser', lat: 49.16273, lon: 8.11223 }];
+  await saveTrip(t);
+  const file = JSON.parse(JSON.stringify(await exportAll())) as ExportFile;
+  expect(file.trip?.route.gpxStops).toEqual(t.route.gpxStops);
+  await freshStore();
+  expect((await importAll(file)).ok).toBe(true);
+  expect((await readTrip())?.route.gpxStops).toEqual(t.route.gpxStops);
+});
+
 const NOW = new Date('2026-10-17T10:00:00Z');
 const SECTIONS = ['profile', 'trip', 'settings', 'calibration', 'tyres'] as const;
 

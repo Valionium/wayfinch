@@ -1,0 +1,52 @@
+import { parseAst, type ESTree, type Plugin } from 'vite';
+
+// The pinned opening_hours module embeds all its calendars as literal data. Store each
+// set of field names and each holiday name only once, in the same lazy, offline script.
+// A negative first number marks a packed row. Reject unknown data instead of guessing.
+function literal(node: ESTree.Node | null): unknown {
+  if (node?.type === 'Literal') return node.value;
+  if (node?.type === 'ArrayExpression') return node.elements.map(literal);
+  if (node?.type === 'UnaryExpression' && node.operator === '-' && node.argument.type === 'Literal'
+    && typeof node.argument.value === 'number') return -node.argument.value;
+  if (node?.type === 'ObjectExpression') return Object.fromEntries(node.properties.map((p) => {
+    if (p.type !== 'Property' || p.computed || p.kind !== 'init') throw new Error('Unsupported calendar key');
+    return [p.key.type === 'Identifier' ? p.key.name : literal(p.key), literal(p.value)];
+  }));
+  throw new Error('Unsupported calendar entry');
+}
+
+export function packCalendar(code: string): string {
+  const end = code.indexOf('var holiday_definitions =');
+  if (end < 0) throw new Error('Missing opening_hours calendar');
+  const entries = parseAst(code.slice(0, end)).body.filter((s) => s.type !== 'ImportDeclaration');
+  const calendars = Object.fromEntries(entries.map((s) => {
+    if (s.type !== 'VariableDeclaration' || s.declarations.length !== 1) throw new Error('Unexpected opening_hours declaration');
+    const d = s.declarations[0]!;
+    if (d.id.type !== 'Identifier' || !/^[a-z]{2}$/.test(d.id.name)) throw new Error('Unexpected calendar id');
+    return [d.id.name, literal(d.init)];
+  }));
+  const columns: string[][] = [];
+  const shapes = new Map<string, number>();
+  const names = new Map<string, number>();
+  const rows = JSON.stringify(calendars, (_, value: unknown) => {
+    if (Array.isArray(value) && value[0] < 0) throw new Error('Reserved calendar row');
+    if (!value || typeof value !== 'object' || Array.isArray(value) || !('name' in value)) return value;
+    if (typeof value.name !== 'string') throw new Error('Unexpected holiday name');
+    if (!names.has(value.name)) names.set(value.name, names.size);
+    const keys = Object.keys(value);
+    const shape = JSON.stringify(keys);
+    if (!shapes.has(shape)) shapes.set(shape, columns.push(keys) - 1);
+    return [~shapes.get(shape)!, ...Object.values({ ...value, name: names.get(value.name) })];
+  });
+  const data = `const columns=${JSON.stringify(columns)},names=${JSON.stringify([...names.keys()])};
+    const {${Object.keys(calendars).join(',')}}=JSON.parse(${JSON.stringify(rows)},(_,v)=>
+      Array.isArray(v) && v[0]<0 ? Object.fromEntries(columns[~v[0]].map((k,i)=>[k,k==='name'?names[v[i+1]]:v[i+1]])) : v);`;
+  return code.slice(0, entries[0]!.start) + data + '\n' + code.slice(end);
+}
+
+export const holidayAsset: Plugin = {
+  name: 'wf-holiday-data', apply: 'build', enforce: 'pre',
+  transform(code, id) {
+    if (id.replaceAll('\\', '/').endsWith('/opening_hours/build/opening_hours.esm.mjs')) return packCalendar(code);
+  },
+};

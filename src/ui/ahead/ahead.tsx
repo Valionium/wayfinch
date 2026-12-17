@@ -20,6 +20,7 @@ import './ahead.css';
 
 // The top card's button and progress before Get ready offline: a chunk only a rider without it loads (AH-BEFORE-READY).
 const NeedReady = lazy(() => import('./need-ready.tsx').then((m) => m.NeedReady));
+const PersonalStops = lazy(() => import('../trip/personal-stops.tsx').then((m) => m.PersonalStops));
 const ProgressShare = lazy(() => import('./progress-share.tsx').then((m) => m.ProgressShare));
 
 // The subtitle and empty-state help load with the tab heading. Neither blocks the route or emergency actions.
@@ -178,6 +179,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
         {chip ? <ChipPanel chip={chip} copy={copy} screen={s} canShare={v.canShare} actions={actions} onClose={closeChip} position={v.position} /> : null}
         {v.beforeReady ? null : need}
       </div>
+      {v.stopRoute ? <PersonalStops {...v.stopRoute} say={say} german={!!german} /> : null}
       <details class="ah-cards" ref={details} onToggle={(event) => { if (event.currentTarget.open) setWaterReady(true); }}>
         <summary class="btn" aria-controls="ah-ride-details" lang={lang}>{say(W.appAheadRideDetails)}</summary>
         <div id="ah-ride-details">{RIDE_DETAILS.map(topic)}</div>

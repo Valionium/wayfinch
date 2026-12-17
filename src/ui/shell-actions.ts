@@ -171,6 +171,8 @@ export function browserAhead(deps: AheadDeps = browserDeps()): AheadShell {
     const departureChecklist = !beforeReady && p === null && pendingFix === null
       && s.ride.phase === 'before-ride' && s.ride.date === i.trip.departureDate;
     const next: AheadTrip = {
+      // The strip can already show tomorrow's plan. Only a position or the day's start advances personal stops.
+      stopRoute: i.trip.route.gpxStops?.length ? { route: i.trip.route, fromKm: p?.km ?? s.ride.dayStartKm } : undefined,
       kind: 'trip', screen: s, answers: true, confirmed: s.positionLine !== null, lengthKm: i.trip.route.lengthKm, towns: townsOf(i),
       bike: bikeSource.peek().bike, stillAboutL, badSpeed: !usableFlatKph(i.trip.flatKph),
       approximateHelp: p !== null && p.source === 'gps' && !(p.accuracyM <= APPROXIMATE_HELP_M),

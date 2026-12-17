@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { fixtureGpx, gpxText } from '../fixtures/gpx.ts';
 import { loadFixtureRoute } from '../fixtures/packs/index.ts';
-import { goOffline, loadApp, preparedTrip, removeBuilds } from './helpers.ts';
+import { goOffline, loadApp, preparedTrip, removeBuilds, servePack, serveRainyWeather, withStore } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
 import type { StoreInPage } from './fixtures/store-page.ts';
 
@@ -171,6 +171,108 @@ test('[TRIP-SUMMARY] the phone shortcut above the checklist takes focus to the r
   await expect(page.locator('[data-summary] svg[role=img]')).toBeInViewport();
   await expect(page.locator('[data-summary] li').first()).toBeInViewport();
   await expect(page).toHaveURL(before);
+});
+
+test('[TRIP-TOUR-CHECK] [TRIP-START-COMPARE] a German offline check previews a later start, resets and responds to an edit', async ({ page }) => {
+  const now = new Date('2026-06-09T14:00:00Z');
+  await page.clock.setFixedTime(now);
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page);
+  await preparedTrip(page, 'loop', { departureDate: '2026-06-10', places: true, atMs: now.getTime() });
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.goto(`${app.origin}/#/trip`);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const check = page.locator('[data-tour-check]');
+  await expect(check).toContainText('Tourcheck · Etappe 1');
+  await expect(check).toContainText('Geplanter Start 08:30 Uhr');
+  const comparison = check.locator('[data-start-compare]');
+  const toggle = comparison.locator('summary');
+  const preview = comparison.locator('[data-preview]');
+  await expect(toggle).toBeVisible();
+  await expect(preview).toBeHidden();
+  await toggle.click();
+  await expect(preview).toContainText('09:15 Uhr');
+  await expect(preview).toContainText('Ankunft');
+  await expect(check).toContainText('Geplanter Start 08:30 Uhr');
+  expect(await check.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await toggle.press('Enter');
+  await expect(preview).toBeHidden();
+  await toggle.click();
+  await check.getByRole('button', { name: 'Startzeit prüfen' }).click();
+  const start = page.locator('#trip-start');
+  await expect(start).toBeFocused();
+  await expect(start).toHaveValue('08:30');
+  await start.fill('09:00');
+  await start.blur();
+  await expect(check).toContainText('Geplanter Start 09:00 Uhr');
+  await expect(preview).toBeHidden();
+  await toggle.click();
+  await expect(preview).toContainText('09:45 Uhr');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(check).toContainText('Geplanter Start 09:00 Uhr');
+  await expect(preview).toBeHidden();
+  await expect(check).toHaveCount(1);
+  expect(await check.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test('[W-BAG-REACH] check bottles offline, keep the actual water and review a new bag on return', async ({ page }) => {
+  const now = new Date('2026-06-09T14:00:00Z');
+  await page.clock.setFixedTime(now);
+  if (test.info().project.name !== 'app-laptop') await page.setViewportSize({ width: 320, height: 680 });
+  app = await loadApp(page);
+  await preparedTrip(page, 'loop', { departureDate: '2026-06-10', atMs: now.getTime() });
+  await page.evaluate(async ({ seed, at }) => {
+    localStorage.setItem('copilot:language:v1', 'de');
+    for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, v);
+    const db = await __store.openDb();
+    await db.put('meta', { capacityL: 3 }, 'profile');
+    await db.put('waterLeft', { at: new Date(at), confirmed: true, litres: 0.4 }, 'current');
+  }, { seed: SEED, at: now.getTime() });
+  await page.goto(`${app.origin}/#/trip`);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const check = page.locator('[data-carry-check]');
+  await expect(check).toContainText('Welche Flaschen erreichst du?');
+  await expect(check).toContainText('Profilwert von 3 L');
+  await check.getByLabel(/Unterrohr/).check();
+  await check.getByRole('button', { name: '0,75 L bestätigen' }).click();
+  await expect(check).toContainText('0,75 L erreichbar');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(check).toContainText('0,75 L erreichbar');
+  await withStore(page);
+  const amounts = () => page.evaluate(async () => {
+    const i = (await __store.readInputs(new Date()))!;
+    return [i.reachableL, i.waterLeft?.litres, i.profile.capacityL];
+  });
+  expect(await amounts()).toEqual([0.75, 0.4, 3]);
+  // A second tab saves a changed frame bag. The bottle sizes themselves stay the same.
+  const other = await page.context().newPage();
+  await other.goto(`${app.origin}/#/tools`);
+  await other.evaluate(() => {
+    const key = 'loadcheck:summary:v1';
+    const plan = JSON.parse(localStorage.getItem(key)!);
+    plan.bags.items[0].shape = 0;
+    localStorage.setItem(key, JSON.stringify(plan));
+  });
+  await other.close();
+  await expect(check.getByLabel(/Unterrohr/)).not.toBeChecked();
+  await expect(check).toContainText('Welche Flaschen erreichst du?');
+  expect(await amounts()).toEqual([null, 0.4, 3]);
+  await check.getByLabel(/Sitzrohr/).check();
+  await check.getByRole('button', { name: '0,5 L bestätigen' }).click();
+  await expect(check).toContainText('0,5 L erreichbar');
+  expect(await amounts()).toEqual([0.5, 0.4, 3]);
+  await page.goto(`${app.origin}/#/you`);
+  await expect(check).toContainText('0,5 L erreichbar');
+  await check.getByRole('button').click();
+  await expect(check.getByLabel(/Sitzrohr/)).toBeChecked();
+  expect(await check.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
 test('[TRIP-GPX] a real GPX file becomes the route: figures, profile and days show, and they are still there after a reload', async ({ page }) => {
@@ -398,6 +500,145 @@ test('[TRIP-GPX-BAD] a bad file is refused in words and the route stays; a secon
   await page.locator('input[type=file]').setInputFiles(await gpx('alpine-pass'));
   await page.locator('[data-replace]').getByRole('button', { name: 'Replace route' }).click();
   await expect(page.locator('[data-summary]')).toContainText('Gotthard');
+});
+
+test('[TRIP-FIRST-REVIEW] a first ride from GPX to the offline bike computer export in German', async ({ page }) => {
+  test.setTimeout(180_000);
+  if (test.info().project.name.startsWith('app-phone')) await page.setViewportSize({ width: 320, height: 680 });
+  await page.clock.setFixedTime(new Date('2026-06-09T04:30:00Z'));
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page);
+  await servePack(page, 'heidelberg-strasbourg');
+  await serveRainyWeather(page);
+  const { lat, lon } = (await loadFixtureRoute('heidelberg-strasbourg')).points[5]!;
+  const xml = (await fixtureGpx('heidelberg-strasbourg')).replace('<trk>', `<wpt lat="${lat}" lon="${lon}"><name>Mein Brunnen</name></wpt><trk>`);
+  const add = page.locator('[data-add-route]');
+  await add.locator('input[type=file]').first().setInputFiles({ name: 'reise.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(xml) });
+  await expect(page.locator('[data-added]')).toContainText('1 eigener Stopp');
+  await expect(page.locator('[data-prep]')).not.toContainText('Roadside repairs');
+  await page.locator('[data-added] button.btn-primary').click();
+  await expect(page.locator('[data-prepare-result]')).toBeVisible({ timeout: 120_000 });
+  await page.evaluate((summary) => localStorage.setItem('loadcheck:summary:v1', JSON.stringify(summary)), full);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  // Today's prepared ride opens on En route once the store has loaded.
+  await expect(page.locator('a[href="#/ahead"][aria-current="page"]')).toHaveText('Unterwegs');
+  await page.locator('a[href="#/trip"]').filter({ hasText: /^Tour$/ }).first().click();
+  const check = page.locator('[data-tour-check]');
+  if (test.info().project.name.startsWith('app-phone')) {
+    await expect(page.locator('.trip-jump')).toHaveText('Tourcheck und Stopps');
+    await page.getByRole('button', { name: /Tourcheck und Stopps/ }).click();
+    await expect(check).toBeInViewport();
+  }
+  await expect(check).toContainText('45 Min.');
+  await check.locator('summary').click();
+  await expect(check.locator('table')).toContainText('Ziel');
+  await expect(check.locator('table')).toContainText('+45 Min.');
+  await check.locator('summary').click();
+  const capacity = page.locator('[data-carry-check]');
+  await expect(page.locator('.trip-bike .bike-caption')).toContainText('Reiserad mit deinen Packtaschen');
+  await capacity.getByLabel(/Unterrohr/).check();
+  await capacity.getByRole('button', { name: '0,75 L bestätigen' }).click();
+  await expect(capacity).toContainText('0,75 L erreichbar');
+  const own = page.locator('[data-gpx-stops]');
+  await own.locator('summary').click();
+  await expect(own.getByText('Mein Brunnen')).toBeVisible();
+  await expect(own.locator('.gpx-location')).toBeHidden();
+  await own.getByLabel('Koordinaten anzeigen').check();
+  await expect(own.locator('.gpx-location')).toBeVisible();
+  const nav = page.locator('[data-nav-export]');
+  await nav.locator('summary').click();
+  const stop = nav.locator('li').filter({ hasText: 'Mein Brunnen' });
+  await expect(stop).toContainText('Auf der Strecke');
+  await expect(stop.getByRole('button', { name: /Umweg prüfen/ })).toHaveCount(0);
+  await stop.getByRole('checkbox').check();
+  const file = page.waitForEvent('download');
+  await nav.getByRole('button', { name: 'GPX speichern' }).click();
+  const gpx = readFileSync(await (await file).path(), 'utf8');
+  expect(gpx.match(/<wpt /g)).toHaveLength(1);
+  expect(gpx).toContain('<name>Mein Brunnen</name>');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('[TRIP-NAV] [TRIP-DETOUR] check one stop on request and download only the chosen locations offline', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  if (test.info().project.name.startsWith('app-phone')) await page.setViewportSize({ width: 320, height: 680 });
+  app = await loadApp(page);
+  let requests = 0;
+  await page.context().route('https://routing.openstreetmap.de/**', async (r) => {
+    requests++;
+    const path = new URL(r.request().url()).pathname;
+    const waypoints = path.split('/').at(-1)!.split(';').map((p) => ({ location: p.split(',').map(Number) }));
+    await r.fulfill({ json: { code: 'Ok', waypoints, routes: [{ legs: [
+      { distance: 620, duration: 180 }, { distance: 1070, duration: 240 },
+    ] }] } });
+  });
+  const xml = '<gpx><wpt lat="49.05" lon="8.002"><name>Café &amp; Markt</name></wpt>'
+    + '<wpt lat="49.01" lon="8"><name>Brunnen</name></wpt><wpt lat="50" lon="9"><name>Privat</name></wpt>'
+    + '<trk><trkseg><trkpt lat="49" lon="8"/><trkpt lat="49.1" lon="8"/></trkseg></trk></gpx>';
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'tour.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(xml) });
+  const nav = page.locator('[data-nav-export]');
+  await nav.locator('summary').click();
+  await nav.getByRole('button', { name: /Umweg prüfen.*Café/ }).click();
+  await expect(nav).toContainText('Luftlinie');
+  await expect(nav).toContainText('FOSSGIS');
+  await expect(nav).toContainText('protokolliert die Anfrage');
+  expect(requests).toBe(0);
+  await nav.getByRole('button', { name: 'Radweg prüfen' }).click();
+  await expect(nav).toContainText('1,7 km hin und zurück · ca. 7 Min.');
+  expect(requests).toBe(1);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await nav.locator('summary').click();
+  await nav.getByRole('checkbox', { name: /Café/ }).check();
+  await nav.getByRole('checkbox', { name: /Brunnen/ }).check();
+  await expect(nav).toContainText('2 von 3 Stopps');
+  expect(await nav.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const download = async (label: string) => {
+    const pending = page.waitForEvent('download');
+    await nav.getByRole('button', { name: label }).click();
+    return readFileSync(await (await pending).path(), 'utf8');
+  };
+  const gpx = await download('GPX speichern');
+  expect(gpx).toContain('<wpt lat="49.05" lon="8.002"><name>Café &amp; Markt</name>');
+  expect(gpx.indexOf('Brunnen')).toBeLessThan(gpx.indexOf('Café'));
+  expect(gpx.match(/<wpt /g)).toHaveLength(2);
+  expect(gpx.match(/<trkpt /g)).toHaveLength(2);
+  const sheet = await download('Stoppliste speichern');
+  expect(sheet).toContain('Café & Markt');
+  expect(sheet).toContain('Brunnen');
+  expect(gpx + sheet).not.toContain('Privat');
+  expect(requests).toBe(1);
+});
+
+test('[TRIP-GPX-STOPS] personal stops reopen offline in Trip and En route, separate from map suggestions', async ({ page }) => {
+  app = await loadApp(page);
+  const file = page.locator('input[type=file]').first();
+  const markup = '<gpx><wpt lat="49.04" lon="8.002"><name>Café &amp; Bakery</name></wpt>'
+    + '<wpt lat="49.01" lon="8"><name>Tap</name></wpt><wpt lat="50" lon="9"><name>Far away</name></wpt>'
+    + '<trk><trkseg><trkpt lat="49" lon="8"/><trkpt lat="49.1" lon="8"/></trkseg></trk></gpx>';
+  await file.setInputFiles({ name: 'stops.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(markup) });
+  const list = page.locator('[data-gpx-stops]');
+  await expect(list.locator('summary')).toHaveText('My GPX stops (3)');
+  await list.locator('summary').click();
+  await expect(list.locator('li bdi')).toHaveText(['Tap', 'Café & Bakery', 'Far away']);
+  await expect(list.locator('li').nth(1)).toContainText('49.04, 8.002');
+  await expect(list.locator('li').last()).toContainText('No match within 1 km');
+  await expect(page.locator('[data-resupply]')).toHaveCount(0);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.goto(`${app.origin}/#/ahead`, { waitUntil: 'domcontentloaded' });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('[data-ahead="answers"]')).toBeVisible();
+  await list.locator('summary').click();
+  await expect(list.locator('li').first()).toContainText('Tap');
+  await expect(list.locator('li').first()).toContainText('km ahead');
+  await expect(list.locator('li')).toHaveCount(3);
 });
 
 test('[TRIP-SAVED-ROUTES] accepted GPX routes reopen after a reload and removing the active trip', async ({ page }) => {

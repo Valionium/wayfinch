@@ -1,13 +1,14 @@
 // The app's build (sub-project 5). tools/build.mjs runs it only with the launch switch on, into a folder of its own.
 // `publicDir` is off on purpose: tools/build.mjs copies public/ itself, so nothing in it reaches a build by accident.
 import { defineConfig } from 'vite';
+import { holidayAsset } from './tools/holiday-asset.ts';
 
 export default defineConfig({
   // The entry script holds the first frame until it has run (blocking="render"), so the bike is drawn, and named, when a page that
   // glides in from the bag planner is revealed (spec section 9.8; the owner's device check of 5 November). Before it runs the page is
   // an empty #app, so the hold keeps back nothing a rider could see; a script that fails ends it (LC-GLIDE-OFF). Vite drops the
   // attribute from index.html's own tag, so it is put back on the built one here.
-  plugins: [{
+  plugins: [holidayAsset, {
     name: 'wf-render-blocking-entry',
     transformIndexHtml: { order: 'post', handler: (html: string) => html.replace(/<script type="module"( crossorigin)? src="\/assets\//, (m) => m.replace('<script type="module"', '<script type="module" blocking="render"')) },
   }, {
@@ -30,9 +31,12 @@ export default defineConfig({
   define: { __WF_TEST_HOOKS__: 'false' },
   build: {
     target: 'es2022',
+    // The worker precaches all chunks and CSS is a single file. Native imports can load
+    // a tool on demand without shipping a second dependency map and preload polyfill.
+    modulePreload: false,
     // Leave room for translated flows within the existing startup and lazy JavaScript budgets.
     minify: 'terser',
-    terserOptions: { compress: { passes: 2 } },
+    terserOptions: { compress: { passes: 3 } },
     assetsInlineLimit: 0, // fonts stay files, so the worker precaches them
     cssCodeSplit: false,
     sourcemap: false,
@@ -44,22 +48,18 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'shell', tags: ['$initial'] },
-            // The tools share the bike picker and its hints. Bundle their small modules together to avoid separate downloads.
-            { name: 'bike-picker', test: /[/\\](?:ui[/\\](?:tools[/\\]bike-(?:choice|line|link)|trip[/\\]colour-dots|bike[/\\](?:fit-line|hint-seen))|tools[/\\]tyre[/\\]choice|core[/\\]wording[/\\]en-(?:care-link|tools))\.tsx?$/ },
-            // The tab heading and page-return listeners both follow the shared theme after the shell renders.
-            { name: 'tab-top', test: /[/\\]ui[/\\](?:tab-top\.tsx|page-return\.ts|theme-choice\.ts|moved-card\.tsx)$/ },
-            // Preparation and route entry share Trip’s wording loader without loading each other’s controls.
-            { name: 'offline-progress', test: /[/\\]ui[/\\](?:trip[/\\](?:run\.tsx|getready\.tsx|gpx-words\.ts)|ahead[/\\]need-ready\.tsx|section-focus\.ts)$|[/\\]core[/\\]wording[/\\]de-stop-details\.ts$/ },
-            // Route summary checks are only used inside the route summary.
-            { name: 'route-summary-tools', test: /[/\\]ui[/\\]trip[/\\](?:climb-check|stage-packing)\.tsx$/ },
+            // The tools overview and bike picker share the saved bike choice and tyre settings.
+            { name: 'tools', test: /[/\\](?:ui[/\\](?:tools[/\\](?:tools|bike-(?:choice|line|link))|trip[/\\]colour-dots|bike[/\\](?:fit-line|hint-seen))|tools[/\\]tyre[/\\](?:storage|choice)|core[/\\]wording[/\\]en-(?:care-link|tools))\.tsx?$/ },
+            // Trip, You and En route share the bottle selector and numeric inputs without opening the ride forms.
+            { name: 'tab-top', test: /[/\\](?:ui[/\\](?:tab-top\.tsx|page-return\.ts|theme-choice\.ts|moved-card\.tsx|trip[/\\]gpx-words\.ts|section-focus\.ts|carry-check\.tsx)|core[/\\](?:number|wording[/\\]de-stop-details)\.ts)$/ },
             // Reading public holidays already loads the opening-hours parser. Keep those downloads together.
             { name: 'opening-hours', test: /[/\\]core[/\\]hours[/\\](?:spans|holidays)\.ts$/ },
-            // Position, water and progress sharing are forms opened from the already visible En route controls.
+            // Load the editors only after a rider opens a form, including Share progress.
             { name: 'ride-forms', test: /[/\\](?:ui[/\\]ahead[/\\](?:manual-picker|progress-share|water-question)|core[/\\]wording[/\\]en-position-picker)\.tsx?$/ },
             // The route summary and the stop planner both use the overnight search and stage boundaries.
             { name: 'trip-stages', test: /[/\\]core[/\\](?:engines[/\\]day-beds|route[/\\]day-stops)\.ts$/ },
-            // Keep the Route step’s GPX picker, saved routes, A-to-B form and missing-height support together.
-            { name: 'trip-route', test: /[/\\](?:ui[/\\]trip[/\\](?:add-route\.tsx|plan\.tsx|read-gpx\.ts)|store[/\\]saved-routes\.ts|data[/\\]heights\.ts)$/ },
+            // Trip always shows the tour check, climbs and packing with the route summary.
+            { name: 'trip-route', test: /[/\\](?:ui[/\\](?:trip[/\\](?:run|getready|add-route|plan|read-gpx|route-edits|settings|summary|stops|personal-stops|tour-check|climb-check|stage-packing)|ahead[/\\]need-ready)\.tsx?|store[/\\]saved-routes\.ts|data[/\\](?:heights|openmeteo-prep)\.ts)$/ },
           ],
         },
       },
