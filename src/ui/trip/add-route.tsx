@@ -117,7 +117,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
     // A route that cannot be read leaves an open question as it was.
     setPending(null);
     if (old && sameLine(old.route, found.route) && (!found.route.gpxStops?.length || sameStops(old.route.gpxStops, found.route.gpxStops))) {
-      setSaid(found.route.source === 'gpx' ? `${words.appTripSameRoute} ${stopNote(found)}` : words.appTripSameRoute);
+      setSaid(found.skippedStops ? `${words.appTripSameRoute} ${stopNote(found)}` : words.appTripSameRoute);
     } else if (old) setPending(found);
     else await commit(found);
   };

@@ -50,12 +50,12 @@ export default defineConfig({
             { name: 'shell', tags: ['$initial'] },
             // The tools overview and bike picker share the saved bike choice and tyre settings.
             { name: 'tools', test: /[/\\](?:ui[/\\](?:tools[/\\](?:tools|bike-(?:choice|line|link))|trip[/\\]colour-dots|bike[/\\](?:fit-line|hint-seen))|tools[/\\]tyre[/\\](?:storage|choice)|core[/\\]wording[/\\]en-(?:care-link|tools))\.tsx?$/ },
-            // The tab heading and route wording load on their own, without the route editor.
-            { name: 'tab-top', test: /[/\\](?:ui[/\\](?:tab-top\.tsx|page-return\.ts|theme-choice\.ts|moved-card\.tsx|trip[/\\]gpx-words\.ts|section-focus\.ts)|core[/\\]wording[/\\]de-stop-details\.ts)$/ },
+            // Trip, You and En route share the bottle selector and numeric inputs without opening the ride forms.
+            { name: 'tab-top', test: /[/\\](?:ui[/\\](?:tab-top\.tsx|page-return\.ts|theme-choice\.ts|moved-card\.tsx|trip[/\\]gpx-words\.ts|section-focus\.ts|carry-check\.tsx)|core[/\\](?:number|wording[/\\]de-stop-details)\.ts)$/ },
             // Reading public holidays already loads the opening-hours parser. Keep those downloads together.
             { name: 'opening-hours', test: /[/\\]core[/\\]hours[/\\](?:spans|holidays)\.ts$/ },
-            // Share the water and number fields with the trip summary, rider profile and En route forms.
-            { name: 'ride-forms', test: /[/\\](?:ui[/\\](?:carry-check|ahead[/\\](?:manual-picker|progress-share|water-question))|core[/\\](?:number|wording[/\\]en-position-picker))\.tsx?$/ },
+            // Load the editors only after a rider opens a form, including Share progress.
+            { name: 'ride-forms', test: /[/\\](?:ui[/\\]ahead[/\\](?:manual-picker|progress-share|water-question)|core[/\\]wording[/\\]en-position-picker)\.tsx?$/ },
             // The route summary and the stop planner both use the overnight search and stage boundaries.
             { name: 'trip-stages', test: /[/\\]core[/\\](?:engines[/\\]day-beds|route[/\\]day-stops)\.ts$/ },
             // Trip always shows the tour check, climbs and packing with the route summary.
