@@ -1,6 +1,11 @@
 import { formatHm, localIsoDate, roundedLeaveBy } from '../answers/time.ts';
-import { bindingPlace, routeZoneAt, type LeaveBy, type LeaveFacts } from '../engines/leaveby.ts';
+import { bindingPlace, placeWord, routeZoneAt, zoneOfPass, type LeaveBy, type LeaveFacts } from '../engines/leaveby.ts';
 import { pointAtRouteKm } from '../geo/project.ts';
+
+type StopChange = {
+  id: string; name: string | null; word: string; km: number;
+  arrival: string; closes: string | null; gained: boolean; water: boolean; food: boolean;
+};
 
 export type TourCheck = {
   day: number;
@@ -12,7 +17,51 @@ export type TourCheck = {
   beforeDawn?: boolean;
   window?: boolean;
   partial: boolean;
+  later?: {
+    start: string; arrival: string; laterArrival: string;
+    light?: 'margin' | 'sunset'; stops: StopChange[];
+  };
 };
+
+/** Keep this day's pace, breaks and planned detours. Check the actual openings on both
+ * rides: comparing only the latest departure would miss a lunch break or a later opening. */
+function compareStart(f: LeaveFacts, lb: LeaveBy, zone: string, sunset: Date | null): NonNullable<TourCheck['later']> {
+  const { departure, stopKm } = f.ride;
+  const delayed = (at: Date) => new Date(at.getTime() + 45 * 60_000);
+  const later = delayed(departure);
+  const finishZone = routeZoneAt(f, stopKm);
+  const schedule = lb.stops.reduce((s, stop) => s.through(stop), f.schedule);
+  const arrival = schedule.atKm(stopKm);
+  const laterArrival = delayed(arrival);
+  const limit = lb.limits.find((l) => l.id === 'daylight')?.latest;
+  const light = sunset && arrival < sunset && laterArrival >= sunset ? 'sunset'
+    : limit && departure <= limit && later > limit ? 'margin' : undefined;
+  const stops: StopChange[] = [];
+  for (const c of lb.checks) {
+    const gained = c.meets(later);
+    if (gained === c.meets(departure)) continue;
+    // Identify a stop that actually worked, not necessarily the one at the latest departure.
+    c.meets(gained ? later : departure, undefined, (pass, reached, end) => {
+      const { id } = pass.place;
+      const km = pass.match.km;
+      const same = stops.find((s) => s.id === id && s.km === km && s.gained === gained);
+      if (same) {
+        same.food = same.water = true;
+        return;
+      }
+      const tz = zoneOfPass(pass, f);
+      stops.push({
+        id, gained, water: c.id === 'water', food: c.id !== 'water', km, word: placeWord(pass.place),
+        name: pass.place.name?.trim() || null, arrival: formatHm(gained ? reached : delayed(reached), tz),
+        closes: end === null ? null : formatHm(new Date(end), tz),
+      });
+    });
+  }
+  return {
+    start: formatHm(later, zone), stops, light,
+    arrival: formatHm(arrival, finishZone), laterArrival: formatHm(laterArrival, finishZone),
+  };
+}
 
 /** Fold the strip's planned mornings into one finding. Only compare instants within a stage,
  * never clock readings from different days or zones. A tie keeps the earlier stage. */
@@ -20,6 +69,7 @@ export function tourCheck(now: Date) {
   let best: TourCheck | null = null;
   let margin = Infinity;
   let partial = false;
+  let preview: (() => TourCheck['later']) | undefined;
   function consider(day: number, date: string, f: LeaveFacts, lb: LeaveBy | null) {
     const { ride, trip } = f;
     const zone = routeZoneAt(f, ride.startKm);
@@ -39,6 +89,7 @@ export function tourCheck(now: Date) {
       // An unreadable sun or a polar day is not evidence that the route is too long.
       if (sunset && lb.limits.some((l) => l.id === 'daylight' && !l.latest)) {
         if (margin > -Infinity) best = { day, kind: 'shorten', partial };
+        preview = undefined;
         margin = -Infinity;
       } else partial = true;
       return;
@@ -47,13 +98,15 @@ export function tourCheck(now: Date) {
     const left = latest.getTime() - Math.max(now.getTime(), ride.departure.getTime());
     if (left >= margin) return;
     const at = bindingPlace(f, ride, lb);
+    if (lb.binding !== 'daylight' && !at) partial = true;
     const { dawn } = sun(ride.startKm);
     const window = lb.checks.some((c) => !c.meets(shown) || (left >= 0 && !c.meets(ride.departure)));
+    preview = ride.departure < now ? undefined : () => compareStart(f, lb, zone, sunset);
     best = {
       day, kind: lb.binding, time: formatHm(shown, zone), at, passed: latest < now, beforeDawn: !!dawn && shown < dawn, window, partial,
       ...(sunset ? { sunset: formatHm(sunset, routeZoneAt(f, ride.stopKm)) } : {}),
     };
     margin = left;
   }
-  return { consider, result: () => best && { ...best, partial } };
+  return { consider, result: () => best && { ...best, partial, later: preview?.() } };
 }

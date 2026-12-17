@@ -52,3 +52,62 @@ test('[TRIP-TOUR-CHECK] do not suggest a departure before dawn or assume a shop 
   const tomorrow = { ...trip, departureDate: FRI };
   expect(check(inputs({ trip: tomorrow, now: `${SAT} 07:00` }))).toMatchObject({ day: 2 });
 });
+
+test('[TRIP-START-COMPARE] a 45 minute preview keeps the original plan and names only newly affected stops', () => {
+  const i = inputs({ trip: { ...trip, startTime: '09:15' } });
+  const before = structuredClone(i.trip);
+  const result = check(i)!;
+  expect(result.later).toMatchObject({ start: '10:00', stops: [
+    { name: 'Markt am Fluss', km: 30, closes: '12:00', gained: false, water: false },
+  ] });
+  expect(result.later!.light).toBeUndefined();
+  expect(result.later!.stops[0]!.arrival).toMatch(/^11:4\d$/);
+  expect(check(inputs())!.later).toMatchObject({ start: '09:15', stops: [] });
+  expect(check(inputs({ trip: { ...trip, startTime: '10:30' } }))!.later!.stops).toEqual([]);
+  expect(i.trip).toEqual(before);
+  expect(check(i)).toEqual(result);
+});
+
+test('[TRIP-START-COMPARE] stop detours count on both rides and an alternative open shop still covers the food stop', () => {
+  const plan = { ...trip, startTime: '09:15' };
+  const direct = check(inputs({ trip: plan }))!.later!;
+  const detour = check(inputs({ trip: plan, spots: [...TAPS, { ...shop, off: 400 }] }))!.later!;
+  expect(detour.arrival > direct.arrival).toBe(true);
+  expect(detour.laterArrival > direct.laterArrival).toBe(true);
+  const backup = { b: supermarket('Mo-Sa 08:00-17:00'), km: 34, id: 'n77' };
+  expect(check(inputs({ trip: plan, spots: [...TAPS, shop, backup] }))!.later!.stops).toEqual([]);
+});
+
+test('[TRIP-START-COMPARE] an unknown stretch after a known opening is not a confirmed closing time', () => {
+  const i = inputs({ trip: { ...trip, startTime: '09:15' } });
+  const noon = at(`${SAT} 12:00`);
+  const hours = i.hours.map((h) => ({
+    ...h, spans: h.spans.map((s) => s.from >= noon ? { ...s, state: 'unknown' as const } : s),
+  }));
+  const result = check({ ...i, hours })!;
+  expect(result.later!.stops).toMatchObject([{ name: 'Markt am Fluss', closes: null }]);
+  expect(result.partial).toBe(true);
+  expect(result.at).toBeNull();
+});
+
+test('[TRIP-START-COMPARE] a lunch break can cut either way, even before the latest departure', () => {
+  const lunch = { b: supermarket('Mo-Sa 07:00-11:00,12:00-16:00'), km: 30 };
+  const compare = (startTime: string) => check(inputs({ trip: { ...trip, startTime }, spots: [...TAPS, lunch] }))!.later!;
+  expect(compare('08:30').stops).toMatchObject([{ gained: false, closes: '11:00' }]);
+  expect(compare('09:45').stops).toMatchObject([{ gained: true, closes: '16:00' }]);
+  const water = check(inputs({ trip: { ...trip, startTime: '10:15' }, spots: [
+    { b: bakery('Mo-Su 06:00-12:00'), km: 12 }, { b: tap(), km: 50 },
+  ] }))!;
+  expect(water.later!.stops).toMatchObject([{ km: 12, water: true, food: true, gained: false }]);
+});
+
+test('[TRIP-START-COMPARE] distinguish using the daylight reserve from sunset and preserve warnings about gaps', () => {
+  const result = (startTime: string) => check(inputs({ trip: { ...trip, startTime }, hours: [] }))!;
+  expect(result('10:45')).toMatchObject({ partial: true, later: { start: '11:30', light: 'margin', stops: [] } });
+  const late = result('11:30').later!;
+  expect(late.light).toBe('sunset');
+  expect(late.arrival).toMatch(/^16:/);
+  expect(late.laterArrival).toMatch(/^17:/);
+  expect(check(inputs({ now: at(`${SAT} 10:30`) }))?.later).toBeUndefined();
+  expect(check(inputs({ trip: dayTo(240), spots: TAPS }))?.later).toBeUndefined();
+});

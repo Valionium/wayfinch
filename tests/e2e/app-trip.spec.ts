@@ -173,7 +173,7 @@ test('[TRIP-SUMMARY] the phone shortcut above the checklist takes focus to the r
   await expect(page).toHaveURL(before);
 });
 
-test('[TRIP-TOUR-CHECK] a German offline check opens the planned start time and responds to an edit', async ({ page }) => {
+test('[TRIP-TOUR-CHECK] [TRIP-START-COMPARE] a German offline check previews a later start, resets and responds to an edit', async ({ page }) => {
   const now = new Date('2026-06-09T14:00:00Z');
   await page.clock.setFixedTime(now);
   await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
@@ -188,12 +188,32 @@ test('[TRIP-TOUR-CHECK] a German offline check opens the planned start time and 
   const check = page.locator('[data-tour-check]');
   await expect(check).toContainText('Tourcheck · Etappe 1');
   await expect(check).toContainText('Geplanter Start 08:30 Uhr');
+  const comparison = check.locator('[data-start-compare]');
+  const toggle = comparison.locator('summary');
+  const preview = comparison.locator('[data-preview]');
+  await expect(toggle).toBeVisible();
+  await expect(preview).toBeHidden();
+  await toggle.click();
+  await expect(preview).toContainText('09:15 Uhr');
+  await expect(preview).toContainText('Ankunft');
+  await expect(check).toContainText('Geplanter Start 08:30 Uhr');
+  expect(await check.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await toggle.press('Enter');
+  await expect(preview).toBeHidden();
+  await toggle.click();
   await check.getByRole('button', { name: 'Startzeit prüfen' }).click();
   const start = page.locator('#trip-start');
   await expect(start).toBeFocused();
+  await expect(start).toHaveValue('08:30');
   await start.fill('09:00');
   await start.blur();
   await expect(check).toContainText('Geplanter Start 09:00 Uhr');
+  await expect(preview).toBeHidden();
+  await toggle.click();
+  await expect(preview).toContainText('09:45 Uhr');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(check).toContainText('Geplanter Start 09:00 Uhr');
+  await expect(preview).toBeHidden();
   await expect(check).toHaveCount(1);
   expect(await check.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });

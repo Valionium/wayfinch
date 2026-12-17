@@ -445,6 +445,26 @@ test('[TRIP-TOUR-CHECK] a check appears with the route, then highlights a closin
   expect((await svc.load()).trip!.startTime).toBe(before);
 });
 
+test('[TRIP-START-COMPARE] a preview keeps the warning and shows a changed shop and a daylight margin together', async () => {
+  const svc = await withRoute(services({ ...preparing(), stops: async (report) => {
+    report?.({ day: 1, kind: 'daylight', time: '09:00', sunset: '17:00', partial: true,
+      later: { start: '09:15', arrival: '16:00', laterArrival: '16:45', light: 'margin',
+        stops: [{ id: 'm', name: 'Riverside', word: 'shop', km: 30, arrival: '11:45', closes: '12:00', gained: false, water: true, food: true }] },
+    });
+    return [];
+  } }));
+  await click(buttonIn(step('getready'), W.appTripGetReadyButton));
+  const check = () => host.querySelector<HTMLElement>('[data-tour-check]')!;
+  await until(() => !!check()?.querySelector('summary'), 'start preview');
+  const before = (await svc.load()).trip!.startTime;
+  await click(check().querySelector('summary')!);
+  const text = check().querySelector('[data-preview]')!.textContent!;
+  for (const word of ['09:15', '16:00', '16:45', 'Riverside', 'km 30', '11:45', '12:00', 'daylight margin']) expect(text).toContain(word);
+  expect(text.match(/Riverside/g)).toHaveLength(1);
+  expect(check().textContent).toContain('Incomplete data');
+  expect((await svc.load()).trip!.startTime).toBe(before);
+});
+
 describe('The stops on the height profile (guided Trip design §6)', () => {
   const STOPS: RouteStop[] = [
     { kind: 'water', km: 20, opens: 'water', label: 'Brunnen Wiesloch' },

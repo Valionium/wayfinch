@@ -47,6 +47,17 @@
 .trip-check p { margin: 3px 0; }
 .trip-check .muted { font-size: .9375rem; }
 .trip-check button { padding-inline: 0; text-align: start; min-height: 44px; }
+.trip-check details { margin-top: 2px; border-top: 1px solid var(--line); }
+.trip-check summary { padding: 11px 0; min-height: 44px; cursor: pointer; color: var(--blaze); font-weight: 650; }
+.trip-check details[open] summary span:first-child, .trip-check details:not([open]) summary span:last-child { display: none; }
+.trip-check [data-preview] { padding-bottom: 8px; font-variant-numeric: tabular-nums; }
+.trip-check table { width: 100%; margin-bottom: 10px; border-spacing: 0; font-size: .9375rem; }
+.trip-check th, .trip-check td { padding: 5px 3px; text-align: end; }
+.trip-check th[scope="row"] { text-align: start; }
+.trip-check thead th { color: var(--muted); font-weight: 500; }
+.trip-check tbody tr:last-child { background: var(--panel); font-weight: 700; }
+.trip-check tbody tr:last-child > * { border-top: 1px solid var(--line); }
+.trip-check [data-preview] p + p { margin-top: 8px; }
 .trip-resupply ul { padding-inline-start: 22px; margin: 0 0 8px; overflow-wrap: anywhere; }
 .trip-resupply p { margin: 4px 0 8px; }
 .trip-stage-packing { margin: 8px 0; max-width: 34rem; }

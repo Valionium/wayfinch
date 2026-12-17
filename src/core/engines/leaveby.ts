@@ -20,7 +20,11 @@ export type LeaveFacts = WaterFacts & Pick<ScreenInputs, 'holidays'>;
 export type Via = { cover: RouteMatch; dep: Date };
 
 /** A kept food or water limit, as wait or go asks it. */
-export type LimitCheck = { id: LimitId; meets(d: Date, via?: Via): boolean; missLine: string | null };
+export type LimitCheck = {
+  id: LimitId;
+  meets(d: Date, via?: Via, onOpen?: (pass: Pass, arrival: Date, closes: number | null) => void): boolean;
+  missLine: string | null;
+};
 
 export type LeaveBy = {
   unrounded: Date | null; binding: 'daylight' | 'water' | 'food' | null; kept: LimitId[]; setAside: { id: LimitId; why: string }[];
@@ -217,6 +221,12 @@ export function arrivalRidingOn(s: Schedule, stop: Km, flatKph: number, m: Route
 /** The closing of the open stretch holding an arrival, on the place's clock. */
 const closesAt = (src: Source, arrival: number): number | null => src.runs.find(([a, b]) => arrival >= a && arrival < b)?.[1] ?? null;
 
+/** A gap or the end of the downloaded hours does not prove a closing time. */
+function confirmedClose(f: LeaveFacts, src: Source, arrival: number): number | null {
+  const end = closesAt(src, arrival);
+  return end !== null && stateAt(hoursIndex(f)(src.place.id), new Date(end)).state === 'closed' ? end : null;
+}
+
 // ---- the plan of a ride --------------------------------------------------------------------------------------------
 
 function sunOfStop(f: LeaveFacts, ride: DayRide): SunTimes {
@@ -325,7 +335,7 @@ const nothing = (earliest: Date | null, dataNote: string | null): LeaveBy => ({
 function checkOf(p: Plan, id: LimitId, sources: Source[], allOf: boolean, stops: RouteMatch[], isOpenAt: (src: Source, arrival: Date) => boolean, missLine: string | null): LimitCheck {
   return {
     id, missLine,
-    meets(d, via) {
+    meets(d, via, onOpen) {
       if (!validDate(d)) return false;
       const reach = (src: Source): Date => {
         const plain = through(p, stops).withDeparture(d);
@@ -336,7 +346,13 @@ function checkOf(p: Plan, id: LimitId, sources: Source[], allOf: boolean, stops:
         const waited = d.getTime() - arrivedCover;
         return arrivalOn(p, through(p, [...stops, via.cover]).withDeparture(new Date(via.dep.getTime() + waited)), src.match);
       };
-      return allOf ? sources.every((src) => isOpenAt(src, reach(src))) : sources.some((src) => isOpenAt(src, reach(src)));
+      const open = (src: Source) => {
+        const arrival = reach(src);
+        if (!isOpenAt(src, arrival)) return false;
+        onOpen?.(src, arrival, confirmedClose(p.f, src, arrival.getTime()));
+        return true;
+      };
+      return allOf ? sources.every(open) : sources.some(open);
     },
   };
 }
@@ -543,7 +559,7 @@ export function bindingPlace(f: LeaveFacts, ride: DayRide, r: LeaveBy): { word: 
   for (const src of all) {
     const sched = r.binding === 'water' ? s : through(p, [...(r.kept.includes('water') ? p.water.map((w) => w.match) : []), src.match]);
     const arrival = at + offsetOf(p, sched, src.match);
-    const end = closesAt(src, arrival);
+    const end = confirmedClose(f, src, arrival);
     if (end !== null && inSpans(src.arrivals, arrival) && !inSpans(src.arrivals, arrival + 1000)) {
       return { word: placeWord(src.place), name: src.place.name?.trim() || null, km: src.match.km, closes: formatHm(new Date(end), zoneOfPass(src, f)) };
     }

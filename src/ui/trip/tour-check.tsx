@@ -29,7 +29,7 @@ export function TripCheck({ snap, check, ready, onEdit, say, km }: Props) {
       </div>
     );
   }
-  const { kind, day, at, sunset, passed, beforeDawn, time, window } = check;
+  const { kind, day, at, sunset, passed, beforeDawn, time, window, later } = check;
   const shorten = kind === 'shorten';
   const review = shorten || passed || beforeDawn;
   const partial = check.partial || !snap.prepared || snap.prepared.steps.some((s) => !s.ok && ['places', 'hours', 'heights'].includes(s.step));
@@ -51,6 +51,26 @@ export function TripCheck({ snap, check, ready, onEdit, say, km }: Props) {
       {onEdit && <button class="trip-step-change" type="button" onClick={() => onEdit(review ? 'date' : 'start')}>
         {say(review ? 'Review dates and nights' : 'Review start time')}
       </button>}
+      {later && <details data-start-compare key={later.start}>
+        <summary><span>{say('What if I start 45 min later?')}</span><span>{say('Back to plan')}</span></summary>
+        <div data-preview>
+          <table aria-label={say('What if I start 45 min later?')}>
+            <thead><tr><td /><th scope="col">{say('Start')}</th><th scope="col">{say('Est. arrival')}</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">{say('Plan')}</th><td>{say('%1 hrs', trip.startTime)}</td><td>{say('%1 hrs', later.arrival)}</td></tr>
+              <tr><th scope="row">{say('+45 min')}</th><td>{say('%1 hrs', later.start)}</td><td>{say('%1 hrs', later.laterArrival)}</td></tr>
+            </tbody>
+          </table>
+          {later.stops.map((s) => <p key={s.id + ':' + s.km}>
+            <strong>{say(s.food && s.water ? 'Food and water' : s.water ? 'Water stop' : 'Food stop')}</strong>
+            {' · '}{say(!s.closes ? 'Check the opening hours' : s.gained ? 'Now possible' : 'Too little time')}
+            <br />{say('%1 at km %2', s.name || say(s.word), km(s.km))}
+            {s.closes && <><br />{say('There around %1, closes at %2.', s.arrival, s.closes)}</>}
+          </p>)}
+          {later.light && <p>{say(later.light === 'sunset' ? 'Arrival after sunset (%1).' : 'Less than the planned daylight margin. Sunset at %1.', sunset!)}</p>}
+          {!later.light && !later.stops.length && !partial && <p>{say('No change to the checked limits.')}</p>}
+        </div>
+      </details>}
     </section>
   );
 }

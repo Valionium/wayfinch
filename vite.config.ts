@@ -44,22 +44,20 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'shell', tags: ['$initial'] },
-            // The tools overview reads the saved tyre settings on every visit.
-            { name: 'tools', test: /[/\\](?:ui[/\\]tools[/\\]tools\.tsx|tools[/\\]tyre[/\\]storage\.ts)$/ },
-            // The tools share the bike picker and its hints. Bundle their small modules together to avoid separate downloads.
-            { name: 'bike-picker', test: /[/\\](?:ui[/\\](?:tools[/\\]bike-(?:choice|line|link)|trip[/\\]colour-dots|bike[/\\](?:fit-line|hint-seen))|tools[/\\]tyre[/\\]choice|core[/\\]wording[/\\]en-(?:care-link|tools))\.tsx?$/ },
+            // The same number fields are used in Trip, En route and the tyre tool. Keep their parser independent.
+            { name: 'number', test: /[/\\]core[/\\]number\.ts$/ },
+            // The tools overview and bike picker share the saved bike choice and tyre settings.
+            { name: 'tools', test: /[/\\](?:ui[/\\](?:tools[/\\](?:tools|bike-(?:choice|line|link))|trip[/\\]colour-dots|bike[/\\](?:fit-line|hint-seen))|tools[/\\]tyre[/\\](?:storage|choice)|core[/\\]wording[/\\]en-(?:care-link|tools))\.tsx?$/ },
             // The tab heading and route wording load on their own, without the route editor.
             { name: 'tab-top', test: /[/\\](?:ui[/\\](?:tab-top\.tsx|page-return\.ts|theme-choice\.ts|moved-card\.tsx|trip[/\\]gpx-words\.ts|section-focus\.ts)|core[/\\]wording[/\\]de-stop-details\.ts)$/ },
-            // Route summary checks are only used inside the route summary.
-            { name: 'route-summary-tools', test: /[/\\]ui[/\\]trip[/\\](?:climb-check|stage-packing)\.tsx$/ },
             // Reading public holidays already loads the opening-hours parser. Keep those downloads together.
             { name: 'opening-hours', test: /[/\\]core[/\\]hours[/\\](?:spans|holidays)\.ts$/ },
             // Position, water and progress sharing are forms opened from the already visible En route controls.
             { name: 'ride-forms', test: /[/\\](?:ui[/\\]ahead[/\\](?:manual-picker|progress-share|water-question)|core[/\\]wording[/\\]en-position-picker)\.tsx?$/ },
             // The route summary and the stop planner both use the overnight search and stage boundaries.
             { name: 'trip-stages', test: /[/\\]core[/\\](?:engines[/\\]day-beds|route[/\\]day-stops)\.ts$/ },
-            // Trip shows preparation and the route summary together, including the offline tour check.
-            { name: 'trip-route', test: /[/\\](?:ui[/\\](?:trip[/\\](?:run|getready|add-route|plan|read-gpx|route-edits|settings|summary|stops|personal-stops|tour-check)|ahead[/\\]need-ready)\.tsx?|store[/\\]saved-routes\.ts|data[/\\](?:heights|openmeteo-prep)\.ts)$/ },
+            // Trip always shows the tour check, climbs and packing with the route summary.
+            { name: 'trip-route', test: /[/\\](?:ui[/\\](?:trip[/\\](?:run|getready|add-route|plan|read-gpx|route-edits|settings|summary|stops|personal-stops|tour-check|climb-check|stage-packing)|ahead[/\\]need-ready)\.tsx?|store[/\\]saved-routes\.ts|data[/\\](?:heights|openmeteo-prep)\.ts)$/ },
           ],
         },
       },
