@@ -30,8 +30,14 @@ type Props = { services: TripServices; snap: TripSnapshot; reload: () => Promise
  */
 export function GetReady(props: Props | { snap: TripSnapshot; statusOnly?: true; locale?: SavedStatus }) {
   if ('services' in props) return <Body {...props} />;
-  if (props.statusOnly) return <>{savedLine(props.snap, props.locale)}</>;
+  if (props.statusOnly) return <>{savedLine(props.snap, props.locale)}<RouteJump prepared /></>;
   return <PrepBeside snap={props.snap} />;
+}
+
+function RouteJump({ prepared }: { prepared: boolean }) {
+  const german = useGermanTrip();
+  const label = prepared ? 'Tour check and stops' : appTripJump;
+  return <button type="button" class="trip-step-change trip-jump" onClick={() => focusSection('.trip-side h2')}>{german?.tripText(label) ?? label}</button>;
 }
 
 function Body({ services, snap, reload, lead = null, onRun }: Props) {
@@ -101,7 +107,7 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
       {progress ? null : <NotSaved failed={failed} say={say} />}
       {line ? <p class="tool-line">{line}</p> : null}
       {canTestOffline ? flightHint : null}
-      <button type="button" class="trip-step-change trip-jump" onClick={() => focusSection('.trip-side h2')}>{say(appTripJump)}</button>
+      <RouteJump prepared={canTestOffline} />
       <BeforeYouGo snap={snap} />
     </div>
   );

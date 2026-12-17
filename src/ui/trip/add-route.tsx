@@ -89,7 +89,9 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
       } else {
         const previousFocus = document.activeElement;
         const note = found.route.source === 'gpx' ? ` ${stopNote(found)}` : '';
-        onAdded(`${out.kind === 'added' ? words.appTripAdded(out.name) : out.dateNotSaved ? words.appTripReplacedNoDate(out.name) : words.appTripReplaced(out.name)} ${words.appTripNextGetReady}${note}`);
+        const next = words.appTripNextGetReady;
+        onAdded(out.kind === 'added' ? `${words.appTripAdded(out.name)}${note} ${next}`
+          : `${out.dateNotSaved ? words.appTripReplacedNoDate(out.name) : words.appTripReplaced(out.name)} ${next}${note}`);
         requestAnimationFrame(() => {
           // A newer interaction, such as Remove trip, may already have moved the focus.
           if (document.activeElement === previousFocus || document.activeElement === document.body) {

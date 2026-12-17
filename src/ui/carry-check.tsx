@@ -44,7 +44,7 @@ function Bottles({ plan, say, lang, profile }: LocalizedWords & { plan: Carry; p
           <span>{say(places[slot])}</span><strong>{litres(amount)}</strong>
         </label>
       ))}
-      <button type="button" class="btn btn-primary" onClick={() => void save()}>
+      <button type="button" class={total ? 'btn btn-primary' : 'btn'} onClick={() => void save()}>
         {total ? say('Confirm %1', litres(total)) : say('None reachable')}
       </button>
       {!plan.pending && <button class="btn" type="button" onClick={() => {

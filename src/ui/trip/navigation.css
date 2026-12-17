@@ -1,5 +1,4 @@
 [data-nav-export] { scroll-margin-top: 16px; }
-.trip-check button + button { margin-inline-start: 12px; }
 .nav-plan { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .nav-plan > label, .nav-save { display: grid; gap: 8px; }
 .nav-plan select { min-height: 44px; padding: 6px; background: var(--panel); color: var(--ink); font: inherit; border: 1px solid var(--line); border-radius: 8px; }
@@ -16,5 +15,8 @@
 .nav-detour strong, .nav-save strong { font-size: 1.125rem; line-height: 1.2; }
 .nav-detour p { margin: 6px 0; }
 .nav-detour a { display: inline-flex; align-items: center; min-height: 44px; }
-.nav-detour .muted { margin: 0; font-size: .875rem; }
-.nav-save p { margin: 0; }
+.nav-detour .muted { margin: 0; font-size: .875rem; text-wrap: balance; }
+.nav-detour .muted a { vertical-align: middle; }
+.nav-save > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.nav-save .btn { flex: 1 0 auto; padding: 8px 10px; max-width: 100%; }
+.nav-save { margin-bottom: 4px; }

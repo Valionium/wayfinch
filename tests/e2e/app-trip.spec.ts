@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { fixtureGpx, gpxText } from '../fixtures/gpx.ts';
 import { loadFixtureRoute } from '../fixtures/packs/index.ts';
-import { goOffline, loadApp, preparedTrip, removeBuilds, withStore } from './helpers.ts';
+import { goOffline, loadApp, preparedTrip, removeBuilds, servePack, serveRainyWeather, withStore } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
 import type { StoreInPage } from './fixtures/store-page.ts';
 
@@ -500,6 +500,66 @@ test('[TRIP-GPX-BAD] a bad file is refused in words and the route stays; a secon
   await page.locator('input[type=file]').setInputFiles(await gpx('alpine-pass'));
   await page.locator('[data-replace]').getByRole('button', { name: 'Replace route' }).click();
   await expect(page.locator('[data-summary]')).toContainText('Gotthard');
+});
+
+test('[TRIP-FIRST-REVIEW] a first ride from GPX to the offline bike computer export in German', async ({ page }) => {
+  test.setTimeout(180_000);
+  if (test.info().project.name.startsWith('app-phone')) await page.setViewportSize({ width: 320, height: 680 });
+  await page.clock.setFixedTime(new Date('2026-06-09T04:30:00Z'));
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page);
+  await servePack(page, 'heidelberg-strasbourg');
+  await serveRainyWeather(page);
+  const { lat, lon } = (await loadFixtureRoute('heidelberg-strasbourg')).points[5]!;
+  const xml = (await fixtureGpx('heidelberg-strasbourg')).replace('<trk>', `<wpt lat="${lat}" lon="${lon}"><name>Mein Brunnen</name></wpt><trk>`);
+  const add = page.locator('[data-add-route]');
+  await add.locator('input[type=file]').first().setInputFiles({ name: 'reise.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(xml) });
+  await expect(page.locator('[data-added]')).toContainText('1 eigener Stopp');
+  await expect(page.locator('[data-prep]')).not.toContainText('Roadside repairs');
+  await page.locator('[data-added] button.btn-primary').click();
+  await expect(page.locator('[data-prepare-result]')).toBeVisible({ timeout: 120_000 });
+  await page.evaluate((summary) => localStorage.setItem('loadcheck:summary:v1', JSON.stringify(summary)), full);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  // Today's prepared ride opens on En route once the store has loaded.
+  await expect(page.locator('a[href="#/ahead"][aria-current="page"]')).toHaveText('Unterwegs');
+  await page.locator('a[href="#/trip"]').filter({ hasText: /^Tour$/ }).first().click();
+  const check = page.locator('[data-tour-check]');
+  if (test.info().project.name.startsWith('app-phone')) {
+    await expect(page.locator('.trip-jump')).toHaveText('Tourcheck und Stopps');
+    await page.getByRole('button', { name: /Tourcheck und Stopps/ }).click();
+    await expect(check).toBeInViewport();
+  }
+  await expect(check).toContainText('45 Min.');
+  await check.locator('summary').click();
+  await expect(check.locator('table')).toContainText('Ziel');
+  await expect(check.locator('table')).toContainText('+45 Min.');
+  await check.locator('summary').click();
+  const capacity = page.locator('[data-carry-check]');
+  await expect(page.locator('.trip-bike .bike-caption')).toContainText('Reiserad mit deinen Packtaschen');
+  await capacity.getByLabel(/Unterrohr/).check();
+  await capacity.getByRole('button', { name: '0,75 L bestätigen' }).click();
+  await expect(capacity).toContainText('0,75 L erreichbar');
+  const own = page.locator('[data-gpx-stops]');
+  await own.locator('summary').click();
+  await expect(own.getByText('Mein Brunnen')).toBeVisible();
+  await expect(own.locator('.gpx-location')).toBeHidden();
+  await own.getByLabel('Koordinaten anzeigen').check();
+  await expect(own.locator('.gpx-location')).toBeVisible();
+  const nav = page.locator('[data-nav-export]');
+  await nav.locator('summary').click();
+  const stop = nav.locator('li').filter({ hasText: 'Mein Brunnen' });
+  await expect(stop).toContainText('Auf der Strecke');
+  await expect(stop.getByRole('button', { name: /Umweg prüfen/ })).toHaveCount(0);
+  await stop.getByRole('checkbox').check();
+  const file = page.waitForEvent('download');
+  await nav.getByRole('button', { name: 'GPX speichern' }).click();
+  const gpx = readFileSync(await (await file).path(), 'utf8');
+  expect(gpx.match(/<wpt /g)).toHaveLength(1);
+  expect(gpx).toContain('<name>Mein Brunnen</name>');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('[TRIP-NAV] [TRIP-DETOUR] check one stop on request and download only the chosen locations offline', async ({ page }) => {

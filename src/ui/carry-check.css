@@ -6,3 +6,7 @@
 [data-carry-check] input { margin: 0; width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--blaze); }
 [data-carry-check] strong { margin-inline-start: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
 [data-carry-check] .btn { margin: 6px 6px 0 0; min-height: 44px; }
+[data-carry-check] fieldset button:first-of-type { width: 100%; margin-inline: 0; }
+[data-carry-check] > button.btn { margin: 0; text-align: start; }
+[data-carry-check] fieldset p + p { color: var(--muted); }
+[data-carry-check] label:has(:checked) strong { color: var(--blaze); }

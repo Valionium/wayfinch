@@ -74,6 +74,14 @@ export function Navigation({ route, stops, check, say, km, review }: Props) {
         {route.stages.map((_, i) => <option key={i} value={i + 1}>{say('Day %1', i + 1)}</option>)}
       </select>
     </label>}
+    <div class="nav-save">
+      <strong>{say(chosen.length ? 'Track with selected stops (%1)' : 'Track without stops', chosen.length)}</strong>
+      <div>
+        <button type="button" class="btn btn-primary" onClick={() => save(true)}>{say('Save GPX')}</button>
+        {!!chosen.length && <button type="button" class="btn" onClick={() => save(false)}>{say('Save stop list')}</button>}
+      </div>
+      <small>{say('Open the GPX in your GPS app. Some devices hide waypoints.')}</small>
+    </div>
     {rows.length > 0 && <>
       <div class="nav-count">
         <strong>{say('%1 of %2 stops', chosen.length, list.length)}</strong>
@@ -84,18 +92,18 @@ export function Navigation({ route, stops, check, say, km, review }: Props) {
       <ul>{rows.slice(0, limit).map((s) => {
         const isOpen = open === null ? s === critical : open === s.key;
         const d = results[s.key];
-        const away = known(s) ? haversineKm(s, pointAtRouteKm(route, s.km)) * 1000 : null;
+        const away = known(s) ? Math.round(haversineKm(s, pointAtRouteKm(route, s.km)) * 1000) : null;
         return <li key={s.key}>
           <label><input type="checkbox" checked={selected.includes(s.key)} onChange={(e) =>
             select(e.currentTarget.checked ? [...selected, s.key] : selected.filter((key) => s.key !== key))} />
-            <span><bdi>{s.name}</bdi><small>{position(s)} · {s.source}</small></span>
+            <span><bdi>{s.name}</bdi><small>{position(s)} · {s.source}{away === 0 && ' · ' + say('On the route')}</small></span>
           </label>
           {s.other?.length ? <small>{say('Also at km %1', s.other.map((n) => km(n - (stage?.startKm ?? 0))).join(' / '))}</small> : null}
-          {away !== null && <button type="button" class="btn linky nav-more" aria-expanded={isOpen}
+          {!!away && <button type="button" class="btn linky nav-more" aria-expanded={isOpen}
             aria-label={say(isOpen ? 'Hide detour' : 'Check detour') + ' · ' + s.name} onClick={() => setOpen(isOpen ? '' : s.key)}>
             {say(isOpen ? 'Hide detour' : 'Check detour')}
           </button>}
-          {away !== null && isOpen && <div class="nav-detour">
+          {!!away && isOpen && <div class="nav-detour">
             <div role="status">
               {d && <><strong>{summary(d)}</strong><small>{say('%1 out · %2 back', distance(d.outM), distance(d.backM))}</small></>}
               <small>{say('%1 straight line from route', distance(away))}</small>
@@ -112,12 +120,5 @@ export function Navigation({ route, stops, check, say, km, review }: Props) {
       })}</ul>
       {rows.length > limit && <button type="button" class="btn" onClick={() => setLimit(limit + PAGE)}>{say('Show more stops')}</button>}
     </>}
-    <div class="nav-save">
-      <strong>{say('For your bike computer')}</strong>
-      <p>{say(chosen.length ? 'Selected stops as waypoints (%1). The track stays unchanged.' : 'Track only, without stops.', chosen.length)}</p>
-      <button type="button" class="btn btn-primary" onClick={() => save(true)}>{say('Save GPX')}</button>
-      {!!chosen.length && <button type="button" class="btn" onClick={() => save(false)}>{say('Save stop list')}</button>}
-      <small>{say('Open the GPX in your GPS app. Some devices hide waypoints.')}</small>
-    </div>
   </div>;
 }

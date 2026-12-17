@@ -465,6 +465,8 @@ test('[TRIP-START-COMPARE] a preview keeps the warning and shows a changed shop 
   await click(check().querySelector('summary')!);
   const text = check().querySelector('[data-preview]')!.textContent!;
   for (const word of ['09:15', '16:00', '16:45', 'Riverside', 'km 30', '11:45', '12:00', 'daylight margin']) expect(text).toContain(word);
+  expect(text).toContain('30 min');
+  expect(text).toContain('Finish');
   expect(text.match(/Riverside/g)).toHaveLength(1);
   expect(check().textContent).toContain('Incomplete data');
   expect((await svc.load()).trip!.startTime).toBe(before);

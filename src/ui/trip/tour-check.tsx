@@ -57,7 +57,7 @@ export function TripCheck({ snap, check, ready, onEdit, onDetour, say, km }: Pro
         <summary><span>{say('What if I start 45 min later?')}</span><span>{say('Back to plan')}</span></summary>
         <div data-preview>
           <table aria-label={say('What if I start 45 min later?')}>
-            <thead><tr><td /><th scope="col">{say('Start')}</th><th scope="col">{say('Est. arrival')}</th></tr></thead>
+            <thead><tr><td /><th scope="col">{say('Start')}</th><th scope="col">{say('Finish (est.)')}</th></tr></thead>
             <tbody>
               <tr><th scope="row">{say('Plan')}</th><td>{say('%1 hrs', trip.startTime)}</td><td>{say('%1 hrs', later.arrival)}</td></tr>
               <tr><th scope="row">{say('+45 min')}</th><td>{say('%1 hrs', later.start)}</td><td>{say('%1 hrs', later.laterArrival)}</td></tr>
@@ -68,6 +68,7 @@ export function TripCheck({ snap, check, ready, onEdit, onDetour, say, km }: Pro
             {' · '}{say(!s.closes ? 'Check the opening hours' : s.gained ? 'Now possible' : 'Too little time')}
             <br />{say('%1 at km %2', s.name || say(s.word), km(s.km))}
             {s.closes && <><br />{say('There around %1, closes at %2.', s.arrival, s.closes)}</>}
+            {s.closes && !s.gained && <small>{say(s.water ? 'Water must be open 30 min before and after arrival.' : 'Allow 30 min before closing.')}</small>}
           </p>)}
           {later.light && <p>{say(later.light === 'sunset' ? 'Arrival after sunset (%1).' : 'Less than the planned daylight margin. Sunset at %1.', sunset!)}</p>}
           {!later.light && !later.stops.length && !partial && <p>{say('No change to the checked limits.')}</p>}

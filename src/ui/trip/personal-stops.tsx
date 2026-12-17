@@ -16,6 +16,7 @@ function List({ route, fromKm, say, german }: Props) {
   return (
     <>
       <p class="muted">{say('From your GPX file. Distances to the route are straight lines.')}</p>
+      <label><input type="checkbox" />{say('Show coordinates')}</label>
       <ul>
         {stops.slice(0, limit).map(({ stop, pass, passes, behind }, i) => (
           <li key={i}>
