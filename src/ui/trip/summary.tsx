@@ -2,6 +2,8 @@
 // heights and places is only what was done: looked-up heights are credited, a route without them says so.
 import { useEffect, useState } from 'preact/hooks';
 import type { RouteStop } from '../../core/screen/route-stops.ts';
+import type { TourCheck } from '../../core/screen/tour-check.ts';
+import { TripCheck, type EditPlan } from './tour-check.tsx';
 import { windowKm } from '../../core/engines/day-beds.ts';
 import type { BedChoice, DayBed } from '../../core/engines/day-beds.ts';
 import { websiteLink } from '../../core/places/contact.ts';
@@ -220,7 +222,8 @@ async function findZones(): Promise<void> {
   }
 }
 
-export function RouteSummary({ snap, stops, beds, settle = settleStops, choices = stopChoices }: {
+export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, choices = stopChoices }: {
+  onEdit?: EditPlan;
   snap: TripSnapshot; stops: TripServices['stops']; beds?: TripServices['dayBeds'];
   settle?: (change?: StopChange) => Promise<TripStops | null>; choices?: (day: number) => Promise<BedChoice[]>;
 }) {
@@ -233,7 +236,9 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
   // The stops come once Get ready offline has saved places: read again when the route, its days, its date, what was saved or the
   // forecast (Update weather moves the cover icons: review of PR 73, M2) change.
   const ready = trip !== null && (snap.prepared !== null || snap.places > 0);
-  const key = ready ? [trip.route.id, trip.route.stages.map((s) => s.endKm).join(','), trip.departureDate, trip.startTime, trip.stay, snap.places, snap.prepared?.at?.getTime?.(), snap.forecastFetchedAt?.getTime()].join('|') : '';
+  const key = ready ? [trip.route.id, trip.route.stages.map((s) => s.endKm).join(','), trip.departureDate, trip.startTime,
+    trip.stay, trip.flatKph, trip.pace, snap.zone, snap.places, snap.prepared?.at?.getTime?.(), snap.forecastFetchedAt?.getTime(),
+    Math.floor(snap.now.getTime() / 60_000)].join('|') : '';
   // The days end where you can sleep once places are saved: settled again whenever the route, its plan or what was saved change. Nights
   // set apart from the days (a change whose code could not load: review of PR 175, m-2) are planned the same way, now and when the
   // phone is back online.
@@ -272,12 +277,18 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
     setSaid('');
     settle({ restore: before }).then(() => focusChange(day), () => undefined);
   };
-  const [found, setFound] = useState<RouteStop[] | null>(null);
+  const [plan, setPlan] = useState<{ key: string; stops: RouteStop[]; check: TourCheck | null } | null>(null);
+  const current = plan?.key === key ? plan : null;
+  const found = current?.stops;
   useEffect(() => {
-    setFound(null);
+    setPlan(null);
     if (!key) return undefined;
     let alive = true;
-    stops().then((s) => { if (alive) setFound(s); }, () => { if (alive) setFound([]); });
+    let check: TourCheck | null = null;
+    stops((c) => { check = c; }).then(
+      (s) => { if (alive) setPlan({ key, stops: s, check }); },
+      () => { if (alive) setPlan({ key, stops: [], check: null }); },
+    );
     return () => { alive = false; };
   }, [key, stops]);
   const [bedsFound, setBeds] = useState<TripBeds | null>(null);
@@ -296,6 +307,7 @@ export function RouteSummary({ snap, stops, beds, settle = settleStops, choices 
       <div data-summary>
         <p class="tool-line"><strong>{s.name}</strong></p>
         <p class="tool-line">{s.distance} · {s.climbing}</p>
+        <TripCheck snap={snap} ready={ready} check={current?.check} onEdit={onEdit} say={say} km={km} />
         {trip.route.gpxStops?.length ? <PersonalStops route={trip.route} say={say} german={!!german} /> : null}
         {s.profile ? (
           <div class={ready ? 'trip-profile-box trip-profile-room' : 'trip-profile-box'}>

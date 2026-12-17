@@ -173,6 +173,31 @@ test('[TRIP-SUMMARY] the phone shortcut above the checklist takes focus to the r
   await expect(page).toHaveURL(before);
 });
 
+test('[TRIP-TOUR-CHECK] a German offline check opens the planned start time and responds to an edit', async ({ page }) => {
+  const now = new Date('2026-06-09T14:00:00Z');
+  await page.clock.setFixedTime(now);
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page);
+  await preparedTrip(page, 'loop', { departureDate: '2026-06-10', places: true, atMs: now.getTime() });
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.goto(`${app.origin}/#/trip`);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const check = page.locator('[data-tour-check]');
+  await expect(check).toContainText('Tourcheck · Etappe 1');
+  await expect(check).toContainText('Geplanter Start 08:30 Uhr');
+  await check.getByRole('button', { name: 'Startzeit prüfen' }).click();
+  const start = page.locator('#trip-start');
+  await expect(start).toBeFocused();
+  await start.fill('09:00');
+  await start.blur();
+  await expect(check).toContainText('Geplanter Start 09:00 Uhr');
+  await expect(check).toHaveCount(1);
+  expect(await check.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
 test('[TRIP-GPX] a real GPX file becomes the route: figures, profile and days show, and they are still there after a reload', async ({ page }) => {
   const problems = watch(page);
   app = await loadApp(page);

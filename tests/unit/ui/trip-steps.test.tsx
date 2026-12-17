@@ -425,6 +425,26 @@ describe('The message after a route is added (owner\'s item 2)', () => {
   });
 });
 
+test('[TRIP-TOUR-CHECK] a check appears with the route, then highlights a closing shop and opens the start time without changing it', async () => {
+  const svc = await withRoute(services({ ...preparing(), stops: async (report) => {
+    report?.({ day: 1, kind: 'food', time: '09:45', at: { word: 'supermarket', name: 'Markt', km: 30, closes: '12:00' }, partial: false });
+    return [];
+  } }));
+  const check = () => host.querySelector<HTMLElement>('[data-tour-check]')!;
+  expect(check().textContent).toContain('Prepare');
+  await click(buttonIn(check(), 'Review preparation'));
+  expect(document.activeElement).toBe(step('getready').querySelector('h2'));
+  await click(buttonIn(step('getready'), W.appTripGetReadyButton));
+  await until(() => !!check()?.textContent?.includes('09:45'), 'automatic check');
+  expect(check().textContent).toContain('Markt');
+  expect(check().textContent).toContain('km 30');
+  expect(check().textContent).toContain('12:00');
+  const before = (await svc.load()).trip!.startTime;
+  await click(buttonIn(check(), 'Review start time'));
+  await until(() => document.activeElement?.id === 'trip-start', 'start field');
+  expect((await svc.load()).trip!.startTime).toBe(before);
+});
+
 describe('The stops on the height profile (guided Trip design §6)', () => {
   const STOPS: RouteStop[] = [
     { kind: 'water', km: 20, opens: 'water', label: 'Brunnen Wiesloch' },

@@ -130,12 +130,12 @@ export function Choice({ name, legend, value, options, onPick }: { name: string;
 
 type Props = {
   services: TripServices; snap: TripSnapshot; reload: () => Promise<void>; part: 'when' | 'details' | 'remove';
-  /** The trip line's last Change date tap, numbered: each new one puts the focus on the date (sweep of 14 Nov 2026, #3). */
-  focusDate?: number;
+  /** A request to focus this part's date or start time field. Each tap is answered once. */
+  focusField?: number;
   settle?: Settle;
 };
 
-// The last Change date tap the date field answered: a part that mounts again (a new route, Trip details opened by its own button, a
+// The last focus request answered: a part that mounts again (a new route, Trip details opened by its own button, a
 // trip added in another window) does not take the focus for a tap already answered (review of PR 177, m-3).
 let answered = 0;
 
@@ -151,7 +151,7 @@ export function TripSettings(props: Props) {
   return props.part === 'remove' ? <RemoveTrip snap={snap} reload={reload} /> : <Part key={snap.trip ? lineKey(snap.trip.route) : ''} {...props} />;
 }
 
-function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow }: Props) {
+function Part({ services, snap, reload, part, focusField = 0, settle = settleNow }: Props) {
   const german = useGermanTrip();
   const say = german?.tripText ?? fillText;
   const lang = german ? 'de' : 'en';
@@ -161,7 +161,7 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
   const [dateDraft, setDateDraft] = useFollowing(trip?.departureDate ?? '');
   const dateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [fresh, setFresh] = useFollowing(settings.keepFresh);
-  const dateField = useRef<HTMLInputElement>(null);
+  const focusInput = useRef<HTMLInputElement>(null);
   const [stopsSaid, setStopsSaid] = useState('');
   const [pending, setPending] = useState<{ trip: Trip; nights: number; days: string; field: keyof Settings; value: unknown }>();
   const days = JSON.stringify(trip?.route.stages);
@@ -179,7 +179,7 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
     setPending(undefined);
     void stopsLine(pending.trip, pending.nights, async () => trip.stops ?? null, german?.tripText).then(setStopsSaid);
   }, [days, pending, settings, trip, german]);
-  useEffect(() => { if (focusDate > answered) { answered = focusDate; dateField.current?.focus(); } }, [focusDate]);
+  useEffect(() => { if (focusField > answered) { answered = focusField; focusInput.current?.focus(); } }, [focusField]);
   // The stops' code a change of nights plans its days with comes as Trip details opens, so the taps after a change do not wait for it
   // on a slow link (review of PR 175, m-1).
   useEffect(() => { if (part === 'when') void stopsCode().catch(() => undefined); }, []);
@@ -234,7 +234,7 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
           <div class="field">
             <label for="trip-date">{say(TF.appTripDeparture)}</label>
             <input
-              id="trip-date" type="date" value={dateDraft} ref={dateField}
+              id="trip-date" type="date" value={dateDraft} ref={focusInput}
               onChange={(e) => {
                 // A date typed digit by digit passes through other dates: it is saved once it has settled, or when the field is left.
                 const v = e.currentTarget.value;
@@ -287,7 +287,7 @@ function Part({ services, snap, reload, part, focusDate = 0, settle = settleNow 
       <div class="field">
         <label for="trip-start">{say(TF.appTripStartTime)}</label>
         <input
-          id="trip-start" type="time" min="04:00" max="14:00" value={startDraft} onInput={(e) => setStartDraft(e.currentTarget.value)}
+          id="trip-start" ref={focusInput} type="time" min="04:00" max="14:00" value={startDraft} onInput={(e) => setStartDraft(e.currentTarget.value)}
           onChange={async (e) => { if (!(await save('startTime', e.currentTarget.value))) setStartDraft(settings.startTime); }}
         />
         {problem('startTime') ? <p class="field-problem" role="alert">{problem('startTime')}</p> : null}

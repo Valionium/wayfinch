@@ -534,7 +534,7 @@ export function limitFor(id: LimitId, f: LeaveFacts): { meets(d: Date): boolean;
 export const stopStamp = (ride: DayRide): string => W.leavebyStamp(showKm(ride.stopKm), showKm(ride.stopKm - ride.startKm + rejoinKm(ride.startOffRouteM)));
 
 /** The closing of the place a kept limit binds at, for the title. */
-export function bindingPlace(f: LeaveFacts, ride: DayRide, r: LeaveBy): { word: string; km: Km; closes: string } | null {
+export function bindingPlace(f: LeaveFacts, ride: DayRide, r: LeaveBy): { word: string; name: string | null; km: Km; closes: string } | null {
   if (r.unrounded === null || (r.binding !== 'water' && r.binding !== 'food')) return null;
   const p = planOf(f, ride);
   const all = r.binding === 'water' ? p.water : p.food;
@@ -545,7 +545,7 @@ export function bindingPlace(f: LeaveFacts, ride: DayRide, r: LeaveBy): { word: 
     const arrival = at + offsetOf(p, sched, src.match);
     const end = closesAt(src, arrival);
     if (end !== null && inSpans(src.arrivals, arrival) && !inSpans(src.arrivals, arrival + 1000)) {
-      return { word: placeWord(src.place), km: src.match.km, closes: formatHm(new Date(end), zoneOfPass(src, f)) };
+      return { word: placeWord(src.place), name: src.place.name?.trim() || null, km: src.match.km, closes: formatHm(new Date(end), zoneOfPass(src, f)) };
     }
   }
   return null;

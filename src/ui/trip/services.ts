@@ -17,6 +17,7 @@ import type { WeatherMode } from '../../data/weather-mode.ts';
 import { NewerDataError, RefusedError } from '../../store/changed.ts';
 import { inExistingTx, inTx, openExisting } from '../../store/db.ts';
 import type { HandoffOutcome } from './handoff.ts';
+import type { TourCheck } from '../../core/screen/tour-check.ts';
 import type { RouteStop } from '../../core/screen/route-stops.ts';
 import type { TripBeds } from './stops.ts';
 import type { Place } from '../../core/places/types.ts';
@@ -87,7 +88,7 @@ export type TripServices = {
   setDeparture: (date: string | null) => Promise<string | null>;
   prepare: (onProgress: (step: StepName, done: number, total: number) => void, onNotice: (text: string) => void) => Promise<StepReport[]>;
   /** The stops on the height profile (TRIP-STOPS): Ahead's strip rule for each day, from what is stored; a chunk of its own. */
-  stops: () => Promise<RouteStop[]>;
+  stops: (report?: (check: TourCheck | null) => void) => Promise<RouteStop[]>;
   /** A place to sleep near each day's end (TRIP-DAY-BEDS), from the same chunk. */
   dayBeds?: () => Promise<TripBeds | null>;
   /** Contract 2: the trip to the bag planner, which then opens. Absent where there is no bag planner to open. */
@@ -252,7 +253,7 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
       return handOffTrip(trip, settings, deps);
     }),
 
-    stops: () => stopsRead().then((m) => m.readStops(now())),
+    stops: (report) => stopsRead().then((m) => m.readStops(now(), report)),
     dayBeds: () => stopsRead().then((m) => m.readDayBeds(now())),
 
     prepare(onProgress, onNotice) {
