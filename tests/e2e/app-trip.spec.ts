@@ -502,6 +502,58 @@ test('[TRIP-GPX-BAD] a bad file is refused in words and the route stays; a secon
   await expect(page.locator('[data-summary]')).toContainText('Gotthard');
 });
 
+test('[TRIP-NAV] [TRIP-DETOUR] check one stop on request and download only the chosen locations offline', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  if (test.info().project.name.startsWith('app-phone')) await page.setViewportSize({ width: 320, height: 680 });
+  app = await loadApp(page);
+  let requests = 0;
+  await page.context().route('https://routing.openstreetmap.de/**', async (r) => {
+    requests++;
+    const path = new URL(r.request().url()).pathname;
+    const waypoints = path.split('/').at(-1)!.split(';').map((p) => ({ location: p.split(',').map(Number) }));
+    await r.fulfill({ json: { code: 'Ok', waypoints, routes: [{ legs: [
+      { distance: 620, duration: 180 }, { distance: 1070, duration: 240 },
+    ] }] } });
+  });
+  const xml = '<gpx><wpt lat="49.05" lon="8.002"><name>Café &amp; Markt</name></wpt>'
+    + '<wpt lat="49.01" lon="8"><name>Brunnen</name></wpt><wpt lat="50" lon="9"><name>Privat</name></wpt>'
+    + '<trk><trkseg><trkpt lat="49" lon="8"/><trkpt lat="49.1" lon="8"/></trkseg></trk></gpx>';
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'tour.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(xml) });
+  const nav = page.locator('[data-nav-export]');
+  await nav.locator('summary').click();
+  await nav.getByRole('button', { name: /Umweg prüfen.*Café/ }).click();
+  await expect(nav).toContainText('Luftlinie');
+  await expect(nav).toContainText('FOSSGIS');
+  await expect(nav).toContainText('protokolliert die Anfrage');
+  expect(requests).toBe(0);
+  await nav.getByRole('button', { name: 'Radweg prüfen' }).click();
+  await expect(nav).toContainText('1,7 km hin und zurück · ca. 7 Min.');
+  expect(requests).toBe(1);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await nav.locator('summary').click();
+  await nav.getByRole('checkbox', { name: /Café/ }).check();
+  await nav.getByRole('checkbox', { name: /Brunnen/ }).check();
+  await expect(nav).toContainText('2 von 3 Stopps');
+  expect(await nav.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const download = async (label: string) => {
+    const pending = page.waitForEvent('download');
+    await nav.getByRole('button', { name: label }).click();
+    return readFileSync(await (await pending).path(), 'utf8');
+  };
+  const gpx = await download('GPX speichern');
+  expect(gpx).toContain('<wpt lat="49.05" lon="8.002"><name>Café &amp; Markt</name>');
+  expect(gpx.indexOf('Brunnen')).toBeLessThan(gpx.indexOf('Café'));
+  expect(gpx.match(/<wpt /g)).toHaveLength(2);
+  expect(gpx.match(/<trkpt /g)).toHaveLength(2);
+  const sheet = await download('Stoppliste speichern');
+  expect(sheet).toContain('Café & Markt');
+  expect(sheet).toContain('Brunnen');
+  expect(gpx + sheet).not.toContain('Privat');
+  expect(requests).toBe(1);
+});
+
 test('[TRIP-GPX-STOPS] personal stops reopen offline in Trip and En route, separate from map suggestions', async ({ page }) => {
   app = await loadApp(page);
   const file = page.locator('input[type=file]').first();

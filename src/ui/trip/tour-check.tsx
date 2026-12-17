@@ -7,10 +7,11 @@ export type EditPlan = (field: 'date' | 'start' | 'prepare') => void;
 
 type Props = {
   snap: TripSnapshot; check?: TourCheck | null; ready: boolean;
+  onDetour?: () => void;
   onEdit?: EditPlan; say: Translate; km: (n: number) => string;
 };
 
-export function TripCheck({ snap, check, ready, onEdit, say, km }: Props) {
+export function TripCheck({ snap, check, ready, onEdit, onDetour, say, km }: Props) {
   const trip = snap.trip!;
   const date = trip.departureDate;
   const past = date && addDaysIso(date, trip.route.stages.length || 1) <= localIsoDate(snap.now, snap.zone);
@@ -51,6 +52,7 @@ export function TripCheck({ snap, check, ready, onEdit, say, km }: Props) {
       {onEdit && <button class="trip-step-change" type="button" onClick={() => onEdit(review ? 'date' : 'start')}>
         {say(review ? 'Review dates and nights' : 'Review start time')}
       </button>}
+      {at && onDetour && <button type="button" class="trip-step-change" onClick={onDetour}>{say('Check detour')}</button>}
       {later && <details data-start-compare key={later.start}>
         <summary><span>{say('What if I start 45 min later?')}</span><span>{say('Back to plan')}</span></summary>
         <div data-preview>

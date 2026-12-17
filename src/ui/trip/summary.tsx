@@ -1,6 +1,6 @@
 // The route summary (spec section 3.3): distance, climbing, the elevation profile and the stage model's days. What it says about
 // heights and places is only what was done: looked-up heights are credited, a route without them says so.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { RouteStop } from '../../core/screen/route-stops.ts';
 import type { TourCheck } from '../../core/screen/tour-check.ts';
 import { TripCheck, type EditPlan } from './tour-check.tsx';
@@ -41,6 +41,7 @@ import type { TripServices, TripSnapshot } from './services.ts';
 // Climb check's list is a chunk of its own, loaded when the rider opens it (CC-TRIP).
 const ClimbList = lazy(() => import('./climb-check.tsx').then((m) => m.ClimbList));
 const StagePackingPlan = lazy(() => import('./stage-packing.tsx').then((m) => m.StagePackingPlan));
+const Navigation = lazy(() => import('./navigation.tsx').then((m) => m.Navigation));
 
 /**
  * Climb check (CC-TRIP): one button under the days, folded until the rider opens it. An e-bike gets no walk judgement (CC-EBIKE).
@@ -232,6 +233,16 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
   const say = german?.tripText ?? fillText;
   const km = german ? localizedKm : showKm;
   const { trip } = snap;
+  const nav = useRef<HTMLDetailsElement>(null);
+  const [navOpen, setNavOpen] = useState(0);
+  const showStop = () => {
+    if (nav.current) {
+      setNavOpen((n) => n + 1);
+      nav.current.open = true;
+      nav.current.querySelector('summary')?.focus();
+      nav.current.scrollIntoView?.({ block: 'start' });
+    }
+  };
   // A route added, or one Trip opens with: its zones, if none are stored yet.
   useEffect(() => { if (trip) findZones().catch(() => undefined); }, [trip?.route.id]);
   // The stops come once Get ready offline has saved places: read again when the route, its days, its date, what was saved or the
@@ -308,9 +319,13 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
       <div data-summary>
         <p class="tool-line"><strong>{s.name}</strong></p>
         <p class="tool-line">{s.distance} · {s.climbing}</p>
-        <TripCheck snap={snap} ready={ready} check={current?.check} onEdit={onEdit} say={say} km={km} />
+        <TripCheck snap={snap} ready={ready} check={current?.check} onEdit={onEdit} onDetour={showStop} say={say} km={km} />
         <CarryCheck say={say} lang={german ? 'de' : 'en'} />
         {trip.route.gpxStops?.length ? <PersonalStops route={trip.route} say={say} german={!!german} /> : null}
+        <details ref={nav} data-nav-export onToggle={(e) => { if (e.currentTarget.open) setNavOpen((n) => n || 1); }}>
+          <summary class="btn linky">{say('Detours and GPS export')}</summary>
+          {navOpen > 0 && <Navigation key={trip.route.id} review={navOpen} route={trip.route} stops={found} check={current?.check} say={say} km={km} />}
+        </details>
         {s.profile ? (
           <div class={ready ? 'trip-profile-box trip-profile-room' : 'trip-profile-box'}>
             <svg class="trip-profile" viewBox={`0 0 ${PROFILE_BOX.w} ${PROFILE_BOX.h}`} role="img" aria-label={say(TF.appTripProfileLabel('%1', '%2'), s.profile.minM, s.profile.maxM)} preserveAspectRatio="none">

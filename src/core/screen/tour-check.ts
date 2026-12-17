@@ -3,7 +3,7 @@ import { bindingPlace, placeWord, routeZoneAt, zoneOfPass, type LeaveBy, type Le
 import { pointAtRouteKm } from '../geo/project.ts';
 
 type StopChange = {
-  id: string; name: string | null; word: string; km: number;
+  id: string; name: string | null; word: string; km: number; lat: number; lon: number;
   arrival: string; closes: string | null; gained: boolean; water: boolean; food: boolean;
 };
 
@@ -51,6 +51,7 @@ function compareStart(f: LeaveFacts, lb: LeaveBy, zone: string, sunset: Date | n
       }
       const tz = zoneOfPass(pass, f);
       stops.push({
+        lat: pass.place.lat, lon: pass.place.lon,
         id, gained, water: c.id === 'water', food: c.id !== 'water', km, word: placeWord(pass.place),
         name: pass.place.name?.trim() || null, arrival: formatHm(gained ? reached : delayed(reached), tz),
         closes: end === null ? null : formatHm(new Date(end), tz),

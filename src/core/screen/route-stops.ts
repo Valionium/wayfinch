@@ -9,7 +9,7 @@ import type { StripIcon } from './screen.ts';
 import { tourCheck, type TourCheck } from './tour-check.ts';
 
 /** A strip icon with the name of the place it stands for, when that place has one. */
-export type RouteStop = StripIcon & { label: string | null };
+export type RouteStop = StripIcon & { label: string | null; spot?: { lat: number; lon: number; name: string | null } };
 
 const HOUR_MS = 3_600_000;
 
@@ -19,6 +19,7 @@ export function routeStops(i: ScreenInputs, report?: (check: TourCheck | null) =
   const first = trip.departureDate ?? localIsoDate(i.now, zone(0).timeZone);
   const stages = trip.route.stages.length > 0 ? trip.route.stages : [{ startKm: 0 }];
   const out: RouteStop[] = [];
+  const byId = new Map(i.places.map((p) => [p.id, p]));
   const check = report && trip.departureDate ? tourCheck(i.now) : null;
   // The name of the place the icon stands for: matched at its very kilometre, and named by the card the icon opens at that
   // kilometre. Two places at one kilometre (both clamped to a bend's corner) each keep their own name (review of PR 73, I5).
@@ -43,7 +44,14 @@ export function routeStops(i: ScreenInputs, report?: (check: TourCheck | null) =
       const card = screen.cards[icon.opens as keyof typeof screen.cards];
       const at = (stamp: { km?: number } | null): boolean => typeof stamp?.km === 'number' && Math.abs(stamp.km - icon.km) < 1e-6;
       const said = card ? [...(at(card.stamp) ? [card.title, card.detail] : []), ...card.items.filter((x) => at(x.stamp)).flatMap((x) => [x.label, x.detail ?? ''])].join(' | ') : '';
-      out.push({ ...icon, label: nameAt(icon.km, said) });
+      // Only offer the exact place behind a recommendation. Two nearby places can share a kilometre.
+      const target = icon.kind === 'water' ? [parts.targets?.s1, parts.targets?.s2]
+        .find((t) => t?.kind === 'place' && t.km === icon.km) : null;
+      const idea = icon.kind === 'food' && parts.ideas ? [parts.ideas.title, ...parts.ideas.timeline, parts.ideas.nearestOpen]
+        .find((s) => s?.km === icon.km && s.placeId) : null;
+      const site = target?.kind === 'place' ? target.place : idea?.placeId ? byId.get(idea.placeId) : null;
+      const spot = site ? { lat: site.lat, lon: site.lon, name: site.name?.trim() || null } : undefined;
+      out.push({ ...icon, label: nameAt(icon.km, said), spot });
     }
   });
   report?.(check?.result() ?? null);

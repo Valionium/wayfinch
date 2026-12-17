@@ -427,7 +427,7 @@ describe('The message after a route is added (owner\'s item 2)', () => {
 
 test('[TRIP-TOUR-CHECK] a check appears with the route, then highlights a closing shop and opens the start time without changing it', async () => {
   const svc = await withRoute(services({ ...preparing(), stops: async (report) => {
-    report?.({ day: 1, kind: 'food', time: '09:45', at: { word: 'supermarket', name: 'Markt', km: 30, closes: '12:00' }, partial: false });
+    report?.({ day: 1, kind: 'food', time: '09:45', at: { word: 'supermarket', name: 'Markt', km: 30, lat: 49, lon: 8, closes: '12:00' }, partial: false });
     return [];
   } }));
   const check = () => host.querySelector<HTMLElement>('[data-tour-check]')!;
@@ -439,6 +439,11 @@ test('[TRIP-TOUR-CHECK] a check appears with the route, then highlights a closin
   expect(check().textContent).toContain('Markt');
   expect(check().textContent).toContain('km 30');
   expect(check().textContent).toContain('12:00');
+  await click(buttonIn(check(), 'Check detour'));
+  await until(() => !!host.querySelector('.nav-detour'), 'detour details');
+  expect(host.querySelector<HTMLDetailsElement>('[data-nav-export]')!.open).toBe(true);
+  expect(host.querySelector('.nav-plan bdi')?.textContent).toBe('Markt');
+  expect(host.querySelector('.nav-detour')?.textContent).toContain('straight line');
   const before = (await svc.load()).trip!.startTime;
   await click(buttonIn(check(), 'Review start time'));
   await until(() => document.activeElement?.id === 'trip-start', 'start field');
@@ -449,7 +454,7 @@ test('[TRIP-START-COMPARE] a preview keeps the warning and shows a changed shop 
   const svc = await withRoute(services({ ...preparing(), stops: async (report) => {
     report?.({ day: 1, kind: 'daylight', time: '09:00', sunset: '17:00', partial: true,
       later: { start: '09:15', arrival: '16:00', laterArrival: '16:45', light: 'margin',
-        stops: [{ id: 'm', name: 'Riverside', word: 'shop', km: 30, arrival: '11:45', closes: '12:00', gained: false, water: true, food: true }] },
+        stops: [{ id: 'm', name: 'Riverside', word: 'shop', km: 30, lat: 49, lon: 8, arrival: '11:45', closes: '12:00', gained: false, water: true, food: true }] },
     });
     return [];
   } }));

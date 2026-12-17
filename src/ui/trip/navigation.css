@@ -1,0 +1,20 @@
+[data-nav-export] { scroll-margin-top: 16px; }
+.trip-check button + button { margin-inline-start: 12px; }
+.nav-plan { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.nav-plan > label, .nav-save { display: grid; gap: 8px; }
+.nav-plan select { min-height: 44px; padding: 6px; background: var(--panel); color: var(--ink); font: inherit; border: 1px solid var(--line); border-radius: 8px; }
+.nav-count { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; margin: 4px 0; }
+.nav-plan ul { padding: 0; margin: 0; list-style: none; }
+.nav-plan li { border-top: 1px solid var(--line); padding: 10px 0 4px; }
+.nav-plan li label { min-height: 44px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.nav-plan input[type=checkbox] { width: 21px; height: 21px; margin: 0; flex: none; accent-color: var(--blaze); }
+.nav-plan bdi { font-weight: 650; }
+.nav-plan small { display: block; color: var(--muted); line-height: 1.4; font-size: .9375rem; }
+.nav-plan .nav-more { margin-inline-start: 31px; min-height: 44px; color: var(--blaze); padding-inline: 0; border: 0; font-weight: 600; }
+.nav-detour, .nav-save { border-radius: 10px; padding: 12px; margin: 4px 0 12px; background: var(--ground); border: 1px solid var(--line); }
+.nav-detour { border-inline-start: 4px solid var(--blaze); font-size: .9375rem; }
+.nav-detour strong, .nav-save strong { font-size: 1.125rem; line-height: 1.2; }
+.nav-detour p { margin: 6px 0; }
+.nav-detour a { display: inline-flex; align-items: center; min-height: 44px; }
+.nav-detour .muted { margin: 0; font-size: .875rem; }
+.nav-save p { margin: 0; }
