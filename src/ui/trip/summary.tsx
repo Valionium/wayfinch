@@ -51,6 +51,7 @@ const Library = lazy(() => import('./library.tsx').then((m) => m.Library));
 const RouteMap = lazy(() => import('./route-map.tsx').then((m) => m.RouteMap));
 const Alternatives = lazy(() => import('./alternatives.tsx').then((m) => m.Alternatives));
 const TripBudget = lazy(() => import('./trip-budget.tsx').then((m) => m.TripBudget));
+const Journal = lazy(() => import('./journal.tsx').then((m) => m.Journal));
 
 export function MyTrips({ snap, opened }: { snap: TripSnapshot; opened: () => void }) {
   const german = useGermanTrip();
@@ -267,6 +268,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
   const [navOpen, setNavOpen] = useState(0);
   const [comparing, setComparing] = useState(false);
   const [budgeting, setBudgeting] = useState(false);
+  const [journaling, setJournaling] = useState(false);
   const [mapping, setMapping] = useState(false);
   const [alternatives, explore] = useState(false);
   const map = useRef<HTMLDetailsElement>(null);
@@ -432,7 +434,12 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
           {budgeting && <TripBudget key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate + '/' + trip.route.stages.length}
             trip={trip} today={localIsoDate(snap.now, snap.zone)} say={say} lang={german ? 'de' : 'en'} />}
         </details>
-        {trip.route.stages.length > 0 && <details ref={dayPlan} data-day-plan onToggle={(e) => setSharing(e.currentTarget.open)}>
+          <details data-journal onToggle={(e) => { if (e.currentTarget.open) setJournaling(true); }}>
+            <summary class="btn linky">{say('Travel journal')}</summary>
+            {journaling && <Journal key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate}
+              trip={trip} today={localIsoDate(snap.now, snap.zone)} say={say} lang={german ? 'de' : 'en'} />}
+          </details>
+          {trip.route.stages.length > 0 && <details ref={dayPlan} data-day-plan onToggle={(e) => setSharing(e.currentTarget.open)}>
           <summary class="btn linky">{say('Share day plan')}</summary>
           {sharing && <DayPlan key={trip.route.id} snap={snap} tick={key} stops={stops} say={say} km={km} german={!!german} />}
         </details>}

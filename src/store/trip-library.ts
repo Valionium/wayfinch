@@ -11,6 +11,7 @@ import { inTurn } from './turn.ts';
 import { exportPacking, importPacking, type PackingBackup } from './stage-packing.ts';
 import type { Budget } from '../core/route/trip-budget.ts';
 import { exportBudget, importBudget } from './trip-budget.ts';
+import { forgetJournal, keepJournal, restoreJournal } from './journal.ts';
 
 // A saved GPX is a route line. A library entry is one journey on that line,
 // with its own start, stages and stops. Reading the list never loads tracks.
@@ -76,6 +77,7 @@ async function keep(tx: Tx, trip: Trip, nights: number | null, title?: string) {
     ...(packing ? { packing } : {}), ...(budget ? { budget } : {}),
   };
   if (!valid(tour) || tripProblem(trip)) throw new RefusedError();
+  await keepJournal(tx, old?.id ?? tour.id, trip);
   const meta = tx.objectStore('meta');
   const key = TRACK + plan.route.hash;
   if (!await meta.getKey(key)) {
@@ -120,6 +122,7 @@ export const forgetTour = (seen: Tour) => tracked(inTx(['meta'], 'readwrite', as
   const t = await selected(tx, seen);
   const meta = tx.objectStore('meta');
   await meta.delete(ENTRY + t.id);
+  await forgetJournal(tx, t.id);
   if (!(await entries(tx)).some((v) => v.plan.route.hash === t.plan.route.hash)) await meta.delete(TRACK + t.plan.route.hash);
 }, { existing: true }));
 
@@ -143,6 +146,7 @@ export const openTour = (seen: Tour, expected: Trip | null, nights: number | nul
         async restoreDetails() {
           await importPacking(tx, copy.route, packing);
           await importBudget(tx, budget, date !== t.plan.departureDate);
+          if (date === t.plan.departureDate) await restoreJournal(tx, t.id, copy);
         },
       };
     },

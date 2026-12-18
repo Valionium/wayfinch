@@ -21,6 +21,7 @@ import type { PackingBackup } from './stage-packing.ts';
 import type { Budget } from '../core/route/trip-budget.ts';
 import { exportBudget, importBudget } from './trip-budget.ts';
 import { exportLogs, importLogs, logs, type Log } from './service-log.ts';
+import { exportJournal, importJournal, journal, type JournalDay } from './journal.ts';
 import { clearRouteData, forgetPlanTomorrow, forgetRouteChoices, readStamp, ROUTE_TX, sameLine, stampKey } from './trip.ts';
 
 export const TYRES_META = 'tyres';
@@ -34,7 +35,7 @@ export type ExportFile = {
   service?: Log[];
   app: 'copilot'; kind: 'export'; v: 1;
   profile: Stamped & Profile;
-  trip: (Stamped & Trip & { packing?: PackingBackup; budget?: Budget }) | null;
+  trip: (Stamped & Trip & { packing?: PackingBackup; budget?: Budget; journal?: JournalDay[] }) | null;
   settings: Stamped & Settings;
   calibration: Stamped & { rides: JsonRide[] };
   tyres: Stamped & { byBike: Record<string, unknown> };
@@ -73,11 +74,13 @@ export function exportAll(): Promise<ExportFile> {
     const packing = trip ? await exportPacking(tx, trip.route) : undefined;
     const budget = trip ? await exportBudget(tx) : undefined;
     const service = await exportLogs(tx);
+    const days = trip ? await exportJournal(tx) : [];
     return {
       ...(service.length ? { service } : {}),
       app: 'copilot' as const, kind: 'export' as const, v: 1 as const,
       profile: { updatedAt: await stamp(PROFILE_META), ...profileOf(usableProfile(await tx.objectStore('meta').get(PROFILE_META))) },
-      trip: trip && { updatedAt: await stamp('trip'), ...tripOf(trip), ...(packing ? { packing } : {}), ...(budget ? { budget } : {}) },
+      trip: trip && { updatedAt: await stamp('trip'), ...tripOf(trip), ...(packing ? { packing } : {}), ...(budget ? { budget } : {}),
+        ...(days.length ? { journal: days } : {}) },
       settings: { updatedAt: cleanStamp(local.stamp), ...settingsOf(local.settings) },
       calibration: { updatedAt: await stamp('calibration'), rides: rides.flatMap(jsonRide) },
       // The tyre tool keeps its details in its own key; they travel here. Older data in the database still goes when the tool has none.
@@ -123,6 +126,7 @@ function fileProblem(file: unknown): string | null {
   if (typeof file.v === 'number' && file.v > 1) return IR.appStoreImportNewer;
   if (file.v !== 1) return IR.appStoreImportNotOurs;
   if (!tripReads(file.trip)) return IM.appStoreImportTrip;
+  if (isObject(file.trip) && file.trip.journal !== undefined && !journal(file.trip.journal)) return IM.appStoreImportTrip;
   if (!profileReads(file.profile)) return IR.appStoreImportProfile;
   if (!settingsRead(file.settings)) return IM.appStoreImportSettings;
   if (!calibrationReads(file.calibration)) return IM.appStoreImportCalibration;
@@ -182,6 +186,7 @@ async function importing(file: unknown): Promise<ImportResult> {
         await tx.objectStore('trip').put(trip, CURRENT);
         await importPacking(tx, trip.route, f.trip?.packing);
         await importBudget(tx, f.trip?.budget);
+        if (f.trip?.journal !== undefined) await importJournal(tx, trip, f.trip.journal);
         await putStamp(tx, 'trip', tripStamp as string | null);
       }
       if (bringProfile) {
