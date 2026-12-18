@@ -45,6 +45,27 @@ const plans = () => import('./plans.ts');
 const Navigation = lazy(() => plans().then((m) => m.Navigation));
 const Variants = lazy(() => plans().then((m) => m.Variants));
 const DayPlan = lazy(() => plans().then((m) => m.DayPlan));
+const Library = lazy(() => import('./library.tsx').then((m) => m.Library));
+
+export function MyTrips({ snap, opened }: { snap: TripSnapshot; opened: () => void }) {
+  const german = useGermanTrip();
+  const say = german?.tripText ?? fillText;
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const button = useRef<HTMLButtonElement>(null);
+  return <section class="trip-library" data-library>
+    <button ref={button} class="btn trip-ab-toggle" type="button" aria-expanded={open}
+      onClick={() => { setOpen(!open); setNote(''); }}>{say('My trips')}</button>
+    {note && <p role="status">{note}</p>}
+    {open && <Library snap={snap} say={say} german={!!german} km={german ? localizedKm : showKm} opened={() => {
+      setOpen(false);
+      setNote(say('Trip opened. Prepare it for offline use.'));
+      opened();
+      announceHere('all');
+      button.current?.focus();
+    }} />}
+  </section>;
+}
 
 /**
  * Climb check (CC-TRIP): one button under the days, folded until the rider opens it. An e-bike gets no walk judgement (CC-EBIKE).

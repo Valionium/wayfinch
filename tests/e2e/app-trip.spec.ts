@@ -903,6 +903,97 @@ test('[TRIP-GPX-STOPS] personal stops reopen offline in Trip and En route, separ
   await expect(list.locator('li')).toHaveCount(3);
 });
 
+test('[TRIP-LIBRARY] reopen a past trip offline on a new date without losing the next trip or the original', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-06-10T09:00:00Z'));
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  if (test.info().project.name !== 'app-laptop') await page.setViewportSize({ width: 320, height: 680 });
+  app = await loadApp(page);
+  const lib = page.locator('[data-library]');
+  const toggle = lib.getByRole('button', { name: 'Meine Touren', exact: true });
+  const summary = page.locator('[data-summary]');
+  const save = async (name: string) => {
+    await toggle.click();
+    await lib.getByRole('button', { name: 'Aktuelle Tour speichern' }).click();
+    await lib.getByLabel('Name der Tour').fill(name);
+    await lib.getByRole('button', { name: 'Speichern', exact: true }).click();
+    await expect(lib.getByRole('status')).toContainText('gespeichert');
+  };
+  await toggle.click();
+  await expect(lib).toContainText('Füge zuerst eine Strecke hinzu');
+  await toggle.click();
+  await page.locator('input[type=file]').setInputFiles(await gpx('loop'));
+  await expect(summary).toContainText('Heilbronn loop');
+  const changeDate = async (value: string) => {
+    const step = page.locator('[data-step="route"]');
+    await step.getByRole('button', { name: 'Ändern: Strecke' }).click();
+    await step.getByRole('button', { name: 'Datum, Nächte und Einstellungen' }).click();
+    const date = step.getByLabel('Abreisedatum');
+    await date.fill(value);
+    await date.blur();
+    await expect(page.locator('[data-trip-line]').first()).toContainText(value === '2026-05-01' ? 'Mai' : 'Sep');
+  };
+  await changeDate('2026-05-01');
+  await save('Mai am Neckar');
+  await expect(lib.locator('[data-period="past"]')).toContainText('Mai am Neckar');
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await changeDate('2026-09-10');
+  await save('Spätsommer');
+  await expect(lib.locator('[data-period="upcoming"]')).toContainText('Spätsommer');
+  await lib.getByRole('button', { name: /Mai am Neckar/ }).click();
+  await expect(lib.getByLabel('Abreisedatum')).toHaveValue('2026-05-01');
+  await lib.getByLabel('Abreisedatum').fill('2026-10-12');
+  await expect(lib).toContainText('Fahrtfortschritt und Offline-Daten');
+  expect(await lib.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const scan = await new AxeBuilder({ page }).include('[data-library]').analyze();
+  expect(scan.violations.map((v) => v.id)).toEqual([]);
+  await lib.getByRole('button', { name: 'Tour öffnen' }).click();
+  await expect(lib).toContainText('Tour geöffnet');
+  await expect(page.locator('[data-trip-line]').first()).toContainText('Okt');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await toggle.click();
+  await expect(lib.locator('[data-period="upcoming"]')).toContainText('Spätsommer');
+  await expect(lib.locator('[data-period="past"]')).toContainText('Mai am Neckar');
+  await expect(lib.locator('li')).toHaveCount(2);
+  await lib.getByRole('button', { name: /Mai am Neckar/ }).click();
+  await expect(lib.getByLabel('Abreisedatum')).toHaveValue('2026-05-01');
+  await lib.getByRole('button', { name: /Aus .* entfernen/ }).click();
+  await lib.getByRole('button', { name: 'Abbrechen' }).click();
+  await lib.getByRole('button', { name: /Aus .* entfernen/ }).click();
+  await lib.getByRole('button', { name: 'Kopie löschen' }).click();
+  await expect(lib.locator('li')).toHaveCount(1);
+  await expect(summary).toContainText('Heilbronn loop');
+  await expect(page.locator('[data-trip-line]').first()).toContainText('Okt');
+});
+
+test('[TRIP-LIBRARY] rename and recover a stored plan after removing the active trip', async ({ page }) => {
+  app = await loadApp(page);
+  await page.locator('input[type=file]').setInputFiles(await gpx('alpine-pass'));
+  const lib = page.locator('[data-library]');
+  const toggle = lib.getByRole('button', { name: 'My trips', exact: true });
+  await expect(page.locator('[data-summary]')).toContainText('Gotthard');
+  await toggle.click();
+  await lib.getByRole('button', { name: 'Save current trip' }).click();
+  await lib.getByRole('button', { name: 'Save', exact: true }).click();
+  await lib.getByRole('button', { name: /Gotthard/ }).click();
+  await lib.getByRole('button', { name: 'Rename saved trip' }).click();
+  await lib.getByLabel('Trip name').fill('Alpine weekend');
+  await lib.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(lib.getByRole('listitem')).toHaveCount(1);
+  await expect(lib.getByRole('listitem')).toContainText('Alpine weekend');
+  await toggle.click();
+  await page.getByRole('button', { name: 'Remove this trip' }).click();
+  await page.getByRole('button', { name: 'Remove trip', exact: true }).click();
+  await expect(page.locator('[data-summary]')).toHaveCount(0);
+  await toggle.click();
+  await lib.getByRole('button', { name: /Alpine weekend/ }).click();
+  await lib.getByRole('button', { name: 'Open trip' }).click();
+  await expect(page.locator('[data-summary]')).toContainText('Gotthard');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('[TRIP-SAVED-ROUTES] accepted GPX routes reopen after a reload and removing the active trip', async ({ page }) => {
   app = await loadApp(page);
   const file = page.locator('input[type=file]');

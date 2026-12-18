@@ -32,6 +32,7 @@ const GetReady = lazy(() => preparation().then((m) => m.GetReady));
 const PlanBags = lazy(() => preparation().then((m) => m.PlanBags), () => null);
 // The route's summary, with its profile and the stops on it, is its own chunk as well.
 const RouteSummary = lazy(() => import('./summary.tsx').then((m) => m.RouteSummary));
+const MyTrips = lazy(() => import('./summary.tsx').then((m) => m.MyTrips), () => null);
 
 
 type StepName = 'route' | 'getready' | 'bags' | 'go';
@@ -166,6 +167,7 @@ export function TripScreen({ services }: { services: TripServices }) {
           <button type="button" class="trip-step-change" onClick={() => setDetails({ date: ++asks })}>{say(W.appTripChangeDate)}</button></p> : null}
         {/* The shell says it already when the browser refuses storage outright; once is enough. */}
         {snap && !snap.available && !degradedSignal.value.includes('storageBlocked') ? <p class="notice" role="status">{W.appStorageBlocked}</p> : null}
+        {snap?.available && <MyTrips snap={snap} opened={() => { setAdded(null); setDetails(null); setChosen('getready'); }} />}
         {snap ? <ol class="trip-steps-list" aria-label={say(W.appTripStepsLabel)} ref={list}>
           <Step
             name="route" say={say} n={1} title={W.appTripStepRoute} state={stateOf('route', hasTrip)} open={openStep === 'route'} canOpen onOpen={choose('route')}

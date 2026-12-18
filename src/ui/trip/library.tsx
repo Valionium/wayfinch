@@ -1,0 +1,142 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { addDaysIso, localIsoDate } from '../../core/answers/time.ts';
+import { currentTour, forgetTour, listTours, openTour, renameTour, saveTour, tourPeriod, type Tour } from '../../store/trip-library.ts';
+import type { Translate } from '../language.ts';
+import { runningSignal } from './run-state.ts';
+import type { TripSnapshot } from './services.ts';
+
+type Props = { snap: TripSnapshot; opened: () => void; german: boolean; say: Translate; km: (n: number) => string };
+type Selection = { tour: Tour; snap: TripSnapshot; date: string; deleting?: boolean; renaming?: boolean };
+const periods = { current: 'Includes today', upcoming: 'Upcoming', undated: 'No date yet', past: 'Past dates' } as const;
+
+function NameForm({ initial, save, cancel, say }: {
+  initial: string; save: (name: string) => void; cancel: () => void; say: Translate;
+}) {
+  const [name, setName] = useState(initial);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { input.current?.focus(); input.current?.select(); }, []);
+  return <form onSubmit={(e) => {
+    e.preventDefault();
+    if (name.trim()) save(name.trim());
+  }}>
+    <div class="field"><label for="library-name">{say('Trip name')}</label>
+      <input id="library-name" ref={input} type="text" required maxLength={100} value={name} onInput={(e) => setName(e.currentTarget.value)} />
+    </div>
+    <div class="row">
+      <button class="btn btn-primary" type="submit" disabled={!name.trim()}>{say('Save')}</button>
+      <button class="btn" type="button" onClick={cancel}>{say('Cancel')}</button>
+    </div>
+  </form>;
+}
+
+export function Library({ snap, opened, say, german, km }: Props) {
+  const { trip, settings } = snap;
+  const [tours, setTours] = useState<Tour[]>();
+  const [query, setQuery] = useState('');
+  const [editing, setEditing] = useState<TripSnapshot>();
+  const [selected, select] = useState<Selection>();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState(false);
+  const status = useRef<HTMLParagraphElement>(null);
+  const today = localIsoDate(snap.now, snap.zone);
+  const active = useMemo(() => tours && trip && currentTour(tours, trip, settings.nights), [tours, trip, settings.nights]);
+  const date = new Intl.DateTimeFormat(german ? 'de-DE' : 'en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
+  const calendar = (t: Tour) => {
+    const start = t.plan.departureDate;
+    if (!start) return '';
+    const end = addDaysIso(start, Math.max(0, t.plan.route.stages.length - 1));
+    return date.formatRange(new Date(start), new Date(end));
+  };
+  const failed = () => { setMessage(say('Could not update your trips. Reopen My trips and try again.')); setError(true); };
+  useEffect(() => { void listTours().then(setTours, failed); }, []);
+  const clear = () => { setEditing(undefined); select(undefined); setMessage(''); setError(false); };
+  const change = async (work: () => Promise<unknown>, note?: string) => {
+    setBusy(true);
+    try {
+      await work();
+      if (!note) { opened(); return; }
+      setTours(await listTours());
+      clear();
+      setQuery('');
+      setMessage(note);
+    } catch { failed(); } finally {
+      setBusy(false);
+      requestAnimationFrame(() => status.current?.focus());
+    }
+  };
+  const show = (t: Tour) => {
+    const { route, startTime } = t.plan;
+    const days = route.stages.length;
+    const p = selected?.tour.id === t.id ? selected : undefined;
+    const same = active === t;
+    return <li key={t.id}>
+      <button type="button" class="tour-entry" aria-expanded={!!p} onClick={() => {
+        clear();
+        if (!p) select({ tour: t, snap, date: t.plan.departureDate ?? '' });
+      }}>
+        <span>
+          {t.plan.departureDate && <time dateTime={t.plan.departureDate}>{calendar(t)}</time>}
+          <strong>{t.name}</strong>
+          <span>{km(route.lengthKm)} km · {say(days === 1 ? '%1 day' : '%1 days', days)} · {say('%1 hrs', startTime)}</span>
+          {same && <small>{say('Current plan')}</small>}
+        </span>
+      </button>
+      {p && <div class="tour-actions">
+        {p.renaming ? <NameForm initial={t.name} say={say} cancel={() => select({ ...p, renaming: false })}
+          save={(name) => void change(() => renameTour(t, name), say('Saved in My trips.'))} /> : p.deleting ? <>
+          <p>{say('Remove “%1” from My trips? Your active trip stays as it is.', t.name)}</p>
+          <div class="row">
+            <button type="button" class="btn" onClick={() => select({ ...p, deleting: false })}>{say('Cancel')}</button>
+            <button type="button" class="btn" onClick={() => void change(() => forgetTour(t), say('Trip removed from My trips.'))}>{say('Remove saved copy')}</button>
+          </div>
+        </> : <>
+          <p>{route.name !== t.name && <>{route.name} · </>}{km(t.plan.flatKph)} km/h{route.ascentM !== null && <> · {say('%1 m up', Math.round(route.ascentM))}</>}</p>
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            if (runningSignal.peek() || (same && p.date === (t.plan.departureDate ?? ''))) return;
+            void change(() => openTour(p.tour, p.snap.trip, p.snap.settings.nights, p.date || null));
+          }}>
+            <div class="field"><label for="library-date">{say('Departure date')}</label>
+              <input id="library-date" type="date" value={p.date} onInput={(e) => select({ ...p, date: e.currentTarget.value })} />
+            </div>
+            <p class="muted">{say('A new date leaves the saved trip unchanged.')}</p>
+            {runningSignal.value ? <p>{say('Wait for offline preparation to finish.')}</p>
+              : same && p.date === (t.plan.departureDate ?? '') ? null : <>
+                {p.snap.trip && <p class="notice">{say('Opening saves the plan for “%1” and clears its ride progress and offline data.', p.snap.trip.route.name)}</p>}
+                <button class="btn btn-primary" type="submit">{say('Open trip')}</button>
+              </>}
+          </form>
+          <div class="row">
+            <button type="button" class="btn linky" onClick={() => select({ ...p, renaming: true })}>{say('Rename saved trip')}</button>
+            <button type="button" class="btn linky" onClick={() => select({ ...p, deleting: true })}>{say('Remove from My trips')}</button>
+          </div>
+        </>}
+      </div>}
+    </li>;
+  };
+  const matches = (tours ?? []).filter((t) => [t.name, t.plan.route.name].some((s) => s.toLowerCase().includes(query.trim().toLowerCase())));
+  return <fieldset aria-label={say('My trips')} disabled={busy}>
+    <p ref={status} role={error ? 'alert' : 'status'} tabIndex={-1}>{message}</p>
+    {trip && tours && !active && (editing ? <NameForm initial={editing.trip!.route.name} say={say} cancel={clear}
+      save={(name) => void change(() => saveTour(editing.trip!, name, editing.settings.nights), say('Saved in My trips.'))} />
+      : <button class="btn" type="button" onClick={() => { clear(); setEditing(snap); }}>{say('Save current trip')}</button>)}
+    {tours && tours.length > 3 && <div class="field">
+      <label for="library-search">{say('Find a trip or route')}</label>
+      <input id="library-search" type="search" value={query} onInput={(e) => { clear(); setQuery(e.currentTarget.value); }} />
+    </div>}
+    {tours && matches.length === 0 && <p>{say(tours.length ? 'No matching trips.' : trip
+      ? 'Save the route, dates and stages together to ride again later.' : 'Add a route first. You can then save your trip here.')}</p>}
+    {(Object.keys(periods) as (keyof typeof periods)[]).map((period) => {
+      const group = matches.filter((v) => tourPeriod(v, today) === period).sort((a, b) => {
+        const dates = (a.plan.departureDate ?? '').localeCompare(b.plan.departureDate ?? '');
+        return (period === 'past' ? -dates : dates) || b.saved - a.saved;
+      });
+      return group.length > 0 && <section key={period} data-period={period}>
+        <h2>{say(periods[period])}</h2>
+        <ul>{group.map(show)}</ul>
+      </section>;
+    })}
+    <p class="muted">{say('Saved on this device only. Trips are not included in backups.')}</p>
+  </fieldset>;
+}

@@ -93,9 +93,22 @@ export function packCalendar(code: string): string {
   return code.slice(0, entries[0]!.start) + data + '\n' + packSpellings(code.slice(end));
 }
 
+// The app never asks the parser for diagnostics in other languages. This
+// table is only for output, separate from the worldwide input vocabulary.
+export function appDiagnostics(code: string): string {
+  const start = code.indexOf('var data =');
+  const end = code.indexOf('function interpolate(', start);
+  if (start < 0 || end <= start) throw new Error('Missing opening_hours messages');
+  const statement = parseAst(code.slice(start, end)).body[0];
+  if (statement?.type !== 'VariableDeclaration') throw new Error('Unexpected opening_hours messages');
+  const { en, de } = literal(statement.declarations[0]!.init) as Record<string, unknown>;
+  if (!en || !de) throw new Error('Missing app languages');
+  return code.slice(0, start) + 'var data = ' + JSON.stringify({ en, de }) + ';\n' + code.slice(start + statement.end);
+}
+
 export const holidayAsset: Plugin = {
   name: 'wf-holiday-data', apply: 'build', enforce: 'pre',
   transform(code, id) {
-    if (id.replaceAll('\\', '/').endsWith('/opening_hours/build/opening_hours.esm.mjs')) return packCalendar(code);
+    if (id.replaceAll('\\', '/').endsWith('/opening_hours/build/opening_hours.esm.mjs')) return packCalendar(appDiagnostics(code));
   },
 };
