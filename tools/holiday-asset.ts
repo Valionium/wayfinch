@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { parseAst, type ESTree, type Plugin } from 'vite';
 
 // The pinned opening_hours module embeds all its calendars as literal data. Store each
@@ -18,7 +19,8 @@ function literal(node: ESTree.Node | null): unknown {
 // The same parser embeds thousands of spellings of the 19 weekdays and months.
 // Group spellings with identical ordered readings. Only the pinned data is packed,
 // never a rider's input. Each token gets its own objects, just as in the source.
-function packSpellings(code: string): string {
+type Dictionary = (rows: string) => string;
+function packSpellings(code: string, dictionary?: Dictionary): string {
   const start = code.indexOf('var crossLocale =');
   const end = code.indexOf('var regionLangs =');
   if (start < 0 || end <= start) throw new Error('Missing opening_hours spellings');
@@ -39,17 +41,22 @@ function packSpellings(code: string): string {
   }
   if (meanings.length > 36) throw new Error('Too many calendar meanings');
   const rows = [...groups].map(([key, words]) => [key, ...words].join('|')).sort().join('~');
-  const data = `var crossLocale = Object.fromEntries(${JSON.stringify(rows)}.split('~').flatMap(row => {
+  const unpack = `Object.fromEntries(${dictionary ? 'rows' : JSON.stringify(rows)}.split('~').flatMap(row => {
     const [key,...words]=row.split('|');
     return words.map(word => [word,key.split(',').map(code => {
       const [meaning,type]=${JSON.stringify(meanings)}[parseInt(code.slice(-1),36)];
       return { lang:code.slice(0,-1), meaning, type };
     })]);
-  }));`;
+  }))`;
+  // The parser keeps a reference to this table. Fill it in place once the
+  // data loader has the dictionary. No network work during module evaluation.
+  const data = dictionary
+    ? `var crossLocale = {}; index.spellings = {url:${JSON.stringify(dictionary(rows))},fill:rows=>Object.assign(crossLocale,${unpack})};`
+    : `var crossLocale = ${unpack};`;
   return code.slice(0, start) + data + '\n' + code.slice(end);
 }
 
-export function packCalendar(code: string): string {
+export function packCalendar(code: string, dictionary?: Dictionary): string {
   const end = code.indexOf('var holiday_definitions =');
   if (end < 0) throw new Error('Missing opening_hours calendar');
   const entries = parseAst(code.slice(0, end)).body.filter((s) => s.type !== 'ImportDeclaration');
@@ -90,12 +97,33 @@ export function packCalendar(code: string): string {
       }
       return Array.isArray(v) && v[0]<0 ? Object.fromEntries(columns[~v[0]].map((k,i)=>[k,k==='name'?names[v[i+1]]:v[i+1]])) : v;
     });`;
-  return code.slice(0, entries[0]!.start) + data + '\n' + packSpellings(code.slice(end));
+  return code.slice(0, entries[0]!.start) + data + '\n' + packSpellings(code.slice(end), dictionary);
+}
+
+// The app never asks the parser for diagnostics in other languages. This
+// table is only for output, separate from the worldwide input vocabulary.
+export function appDiagnostics(code: string): string {
+  const start = code.indexOf('var data =');
+  const end = code.indexOf('function interpolate(', start);
+  if (start < 0 || end <= start) throw new Error('Missing opening_hours messages');
+  const statement = parseAst(code.slice(start, end)).body[0];
+  if (statement?.type !== 'VariableDeclaration') throw new Error('Unexpected opening_hours messages');
+  const { en, de } = literal(statement.declarations[0]!.init) as Record<string, unknown>;
+  if (!en || !de) throw new Error('Missing app languages');
+  return code.slice(0, start) + 'var data = ' + JSON.stringify({ en, de }) + ';\n' + code.slice(start + statement.end);
 }
 
 export const holidayAsset: Plugin = {
   name: 'wf-holiday-data', apply: 'build', enforce: 'pre',
   transform(code, id) {
-    if (id.replaceAll('\\', '/').endsWith('/opening_hours/build/opening_hours.esm.mjs')) return packCalendar(code);
+    if (!id.replaceAll('\\', '/').endsWith('/opening_hours/build/opening_hours.esm.mjs')) return;
+    // Like the guide's vocabulary, this is data. Precache it under its own
+    // content hash so changes to the parser do not invalidate the dictionary.
+    return packCalendar(appDiagnostics(code), (rows) => {
+      const hash = createHash('sha256').update(rows).digest('hex').slice(0, 12);
+      const fileName = `assets/hours-spellings-${hash}.txt`;
+      this.emitFile({ type: 'asset', fileName, source: rows });
+      return '/' + fileName;
+    });
   },
 };

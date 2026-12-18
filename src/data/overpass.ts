@@ -226,7 +226,7 @@ async function workOutHours(places: Place[], state: StretchState, now: Date, tz:
   const window = hoursWindow(state, now, tz);
   const zones = [...new Set(places.map((p) => p.holidayZone ?? p.hoursRegionKey ?? p.country))];
   // Both reach the opening-hours library: imported here, it stays a lazy chunk.
-  const [{ holidaysFor }, { placeSpans }] = await Promise.all([import('../core/hours/holidays.ts'), import('../core/hours/spans.ts')]);
+  const { holidaysFor, placeSpans } = await import('./hours-code.ts').then((m) => m.hoursCode());
   const holidays = holidaysFor(zones, window.from, window.to);
   const cache = new Map<string, ReturnType<typeof placeSpans>>();
   const hours: PlaceHours[] = [];

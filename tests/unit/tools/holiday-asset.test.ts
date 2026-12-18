@@ -1,7 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { expect, test } from 'vitest';
-import { packCalendar } from '../../../tools/holiday-asset.ts';
+import { packCalendar, appDiagnostics } from '../../../tools/holiday-asset.ts';
+
+test('[PERF-JS-LAZY] only trim unused parser message translations, leaving both app languages and every input spelling intact', () => {
+  const source = readFileSync(new URL('../../../node_modules/opening_hours/build/opening_hours.esm.mjs', import.meta.url), 'utf8');
+  const messages = (s: string) => JSON.parse(runInNewContext(
+    s.slice(s.indexOf('var data ='), s.indexOf('function interpolate(')) + '\nJSON.stringify(data)') as string) as Record<string, unknown>;
+  const result = appDiagnostics(source);
+  const { en, de } = messages(source);
+  expect(messages(result)).toEqual({ en, de });
+  expect(result.slice(0, result.indexOf('var data ='))).toBe(source.slice(0, source.indexOf('var data =')));
+  expect(result.slice(result.indexOf('function interpolate('))).toBe(source.slice(source.indexOf('function interpolate(')));
+});
 
 test('[PERF-JS-LAZY] the smaller calendar restores all holiday definitions byte for byte', () => {
   const source = readFileSync(new URL('../../../node_modules/opening_hours/build/opening_hours.esm.mjs', import.meta.url), 'utf8');
@@ -38,4 +49,17 @@ test('[PERF-JS-LAZY] compact weekday and month spellings preserve every token an
   const after = tokens(packCalendar(source));
   expect(after.table).toEqual(before.table);
   expect(after.data.length).toBeLessThan(before.data.length);
+});
+
+test('[PERF-JS-LAZY] the offline dictionary restores every spelling and reading from its own data file', () => {
+  const source = readFileSync(new URL('../../../node_modules/opening_hours/build/opening_hours.esm.mjs', import.meta.url), 'utf8');
+  let dictionary = '';
+  const split = packCalendar(source, (rows) => { dictionary = rows; return '/dictionary'; });
+  const read = (s: string) => JSON.parse(runInNewContext(
+    s.slice(s.indexOf('var crossLocale ='), s.indexOf('var regionLangs =')) +
+    '\nindex.spellings?.fill(dictionary); JSON.stringify(crossLocale)', { dictionary, index: {} }) as string) as unknown;
+  expect(dictionary).not.toBe('');
+  expect(split).toContain('/dictionary');
+  expect(split).not.toContain(dictionary);
+  expect(read(split)).toEqual(read(source));
 });

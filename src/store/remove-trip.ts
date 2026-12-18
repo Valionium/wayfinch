@@ -7,12 +7,13 @@
 // One step for the rider, all or nothing (as importAll puts the settings back): this browser's few trip keys are set aside and
 // removed and the nights cleared first, then the database's part goes in one transaction; if that fails the keys and the settings
 // are put back, so Trip and En route still read the whole trip. A chunk of its own, loaded with the confirm step.
-import type { Route } from '../core/types.ts';
+import type { Route, Trip } from '../core/types.ts';
 import { W } from '../core/wording/en.ts';
-import { flushWrites, holdsCopy, markChanged, noteCopy, RefusedError, tracked } from './changed.ts';
-import { CURRENT, inExistingTx } from './db.ts';
+import { flushWrites, holdsCopy, markChanged, nextStamp, noteCopy, RefusedError, tracked } from './changed.ts';
+import { CURRENT, inExistingTx, type Tx } from './db.ts';
 import { readLocalSettings, SETTINGS_KEY, writeLocalSettings } from './settings-local.ts';
-import { clearRouteData, PLAN_TOMORROW_KEY, ROUTE_TX, sameLine, stampKey } from './trip.ts';
+import { clearRouteData, PLAN_TOMORROW_KEY, readStamp, ROUTE_TX, sameLine, stampKey } from './trip.ts';
+import { fingerprint, HEIGHTS_FLAG } from './trip-heights.ts';
 import { inTurn } from './turn.ts';
 
 /**
@@ -45,10 +46,13 @@ export class NotPutBackError extends Error {
 }
 
 /** False when the browser refused one of them back. */
-function putBack(kept: [string, string][]): boolean {
+function putBack(kept: [string, string | null][]): boolean {
   let all = true;
   for (const [key, value] of kept) {
-    try { localStorage.setItem(key, value); } catch { all = false; }
+    try {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    } catch { all = false; }
   }
   return all;
 }
@@ -60,37 +64,58 @@ function putBack(kept: [string, string][]): boolean {
  * by the store, which writes only over the route it was meant for. The other windows are told, and read again.
  */
 export function removeTrip(expected: Route | null): Promise<void> {
+  return resetTrip(expected);
+}
+
+// Starting a saved journey also needs a clean ride, even on the same line.
+// The library checks both plans and saves the outgoing one within this transaction.
+type Replacement = {
+  load: (tx: Tx, before: Trip | undefined, nights: number | null) => Promise<{ trip: Trip; nights: number | null; heights: boolean }>;
+};
+
+export function resetTrip(expected: Route | null, replacement?: Replacement): Promise<void> {
   // In the window's turn (review of PR 175, m-3): a settle or a pick under way writes first, so its write can't bring the trip back.
   return inTurn(async () => {
     await flushWrites();
-    return tracked(removing(expected));
+    return tracked(removing(expected, replacement));
   });
 }
 
-async function removing(expected: Route | null): Promise<void> {
-  const kept: [string, string][] = [];
-  for (const key of TRIP_KEYS) {
-    const value = read(key);
-    if (value !== null) kept.push([key, value]);
-  }
-  // The nights were chosen for this route: a fresh start leaves them to the stage model. Already so, the settings are not written.
+async function removing(expected: Route | null, replacement?: Replacement): Promise<void> {
+  const kept: [string, string | null][] = [];
   const { settings, stamp } = readLocalSettings();
-  const settingsBefore = settings.nights === null ? null : read(SETTINGS_KEY);
   let settingsStamp: string | null = null;
+  let tripStamp: string | null = null;
   try {
-    for (const [key] of kept) localStorage.removeItem(key);
-    // As a replaced route (trip.ts's forgetRouteChoices), with a new stamp; the other windows are told once all of it is done.
-    if (settingsBefore !== null) {
-      settingsStamp = writeLocalSettings({ nights: null });
-      if (settingsStamp === null) throw new Error(W.appStoreNotKept);
-      kept.push([SETTINGS_KEY, settingsBefore]);
-    }
     await inExistingTx([...ROUTE_TX, HANDOFFS], async (tx) => {
-      const before = (await tx.objectStore('trip').get(CURRENT)) as { route?: Route } | undefined;
+      const before = (await tx.objectStore('trip').get(CURRENT)) as Trip | undefined;
       if (before?.route && (!expected || !sameLine(before.route, expected))) throw new RefusedError(W.appStoreChangedElsewhere);
+      const next = await replacement?.load(tx, before, settings.nights);
+      if (readLocalSettings().stamp !== stamp) throw new RefusedError(W.appStoreChangedElsewhere);
+      for (const key of TRIP_KEYS) {
+        const value = read(key);
+        if (value !== null || (next?.heights && key === HEIGHTS_FLAG)) {
+          kept.push([key, value]);
+          localStorage.removeItem(key);
+        }
+      }
+      const nights = next?.nights ?? null;
+      if (nights !== settings.nights) {
+        const settingsBefore = read(SETTINGS_KEY);
+        settingsStamp = writeLocalSettings({ nights });
+        if (settingsStamp === null) throw new Error(W.appStoreNotKept);
+        kept.push([SETTINGS_KEY, settingsBefore]);
+      }
+      if (next?.heights) localStorage.setItem(HEIGHTS_FLAG, JSON.stringify(fingerprint(next.trip.route)));
       await clearRouteData(tx);
-      await tx.objectStore('trip').delete(CURRENT);
-      await tx.objectStore('meta').delete(stampKey('trip'));
+      if (next) {
+        tripStamp = nextStamp(await readStamp(tx, 'trip'));
+        await tx.objectStore('trip').put(next.trip, CURRENT);
+        await tx.objectStore('meta').put(tripStamp, stampKey('trip'));
+      } else {
+        await tx.objectStore('trip').delete(CURRENT);
+        await tx.objectStore('meta').delete(stampKey('trip'));
+      }
       await tx.objectStore(HANDOFFS).clear();
     });
   } catch (e) {
@@ -101,9 +126,8 @@ async function removing(expected: Route | null): Promise<void> {
     if (!putBack(kept)) throw new NotPutBackError(e);
     throw e;
   }
-  // This window now holds the version that is stored: none.
-  noteCopy('trip', null);
-  noteCopy('trip-settings', null);
+  noteCopy('trip', tripStamp);
+  noteCopy('trip-settings', tripStamp);
   // This window's own write counts as read only if it had read the settings before.
   if (settingsStamp !== null && holdsCopy('settings', stamp)) noteCopy('settings', settingsStamp);
   markChanged('all');

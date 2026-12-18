@@ -15,12 +15,11 @@ import { fetchBaseline, fetchElevation, fetchForecast, fetchModelRuns } from '..
 import { WEATHER_MODE } from '../../data/weather-mode.ts';
 import type { WeatherMode } from '../../data/weather-mode.ts';
 import { NewerDataError, RefusedError } from '../../store/changed.ts';
-import { inExistingTx, inTx, openExisting } from '../../store/db.ts';
+import { openExisting } from '../../store/db.ts';
 import type { HandoffOutcome } from './handoff.ts';
 import type { TourCheck } from '../../core/screen/tour-check.ts';
 import type { RouteStop } from '../../core/screen/route-stops.ts';
 import type { TripBeds } from './stops.ts';
-import type { Place } from '../../core/places/types.ts';
 import { readInputs, SAVED_KM_META } from '../../store/inputs.ts';
 import { readPrepared, readStoredZones } from '../../store/prepared.ts';
 import type { PreparedRecord } from '../../store/prepared.ts';
@@ -28,6 +27,7 @@ import { DEFAULT_SETTINGS, usableSavedKm, zonesOrDevice } from '../../store/rule
 import type { Settings } from '../../store/rules.ts';
 import { readSettings } from '../../store/settings.ts';
 import { readTrip, RouteGoneError, sameLine } from '../../store/trip.ts';
+import { heightsLookedUp } from '../../store/trip-heights.ts';
 import { preparedStore } from '../../store/prepared.ts';
 import { inTurn } from '../../store/turn.ts';
 import type { PreparedStore } from '../../store/prepared.ts';
@@ -96,25 +96,7 @@ export type TripServices = {
   /** Starts loading Prepare's chunk, which a change of nights, pace or flat speed plans its days through (review of PR 175, m-1). */
 };
 
-export const HEIGHTS_FLAG = 'copilot:heights-lookup';
-type Fingerprint = { n: number; a: [number, number]; b: [number, number] };
-
-export const fingerprint = (route: Route): Fingerprint => {
-  const first = route.points[0]!;
-  const last = route.points[route.points.length - 1]!;
-  return { n: route.points.length, a: [first.lat, first.lon], b: [last.lat, last.lon] };
-};
-
-function heightsLookedUp(route: Route): boolean {
-  try {
-    const raw = JSON.parse(localStorage.getItem(HEIGHTS_FLAG) ?? 'null') as Fingerprint | null;
-    if (!raw || route.points.some((p) => p.ele === null)) return false;
-    const now = fingerprint(route);
-    return raw.n === now.n && raw.a[0] === now.a[0] && raw.a[1] === now.a[1] && raw.b[0] === now.b[0] && raw.b[1] === now.b[1];
-  } catch {
-    return false;
-  }
-}
+export { HEIGHTS_FLAG, fingerprint } from '../../store/trip-heights.ts';
 
 const weekdayOf = (date: string): number => new Date(`${date}T00:00:00Z`).getUTCDay();
 
@@ -237,20 +219,12 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
       // can't be loaded (a tab open across two releases) asks for a reload.
       const m = await import('./handoff.ts').catch(() => undefined);
       if (!m) return { ok: false as const, reason: W.appLazyFailed };
-      const { cleanupHandoff, HANDOFF_STORE, handOffTrip } = m;
       const trip = await readTrip();
       if (!trip) return { ok: false as const, reason: W.appHandoffNoRoute };
       const settings = await readSettings();
-      const deps = {
-        now, storage: localStorage, go: (href: string) => window.location.assign(href),
-        randomId: () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''),
-        places: async (): Promise<Place[]> => { const db = await openExisting(); return db ? ((await db.getAll('places')) as Place[]) : []; },
-        putRecord: (record: { id: string; gpx: string; createdAt: string }) => inTx([HANDOFF_STORE], 'readwrite', async (tx) => { await tx.objectStore(HANDOFF_STORE).put(record, record.id); }),
-        deleteRecord: (id: string) => inExistingTx([HANDOFF_STORE], async (tx) => { await tx.objectStore(HANDOFF_STORE).delete(id); }),
-        listRecords: () => inExistingTx([HANDOFF_STORE], async (tx) => (await tx.objectStore(HANDOFF_STORE).getAll()) as { id: string; createdAt: string }[]),
-      };
-      await cleanupHandoff(deps);
-      return handOffTrip(trip, settings, deps);
+      const deps = m.browserHandoff(now);
+      await m.cleanupHandoff(deps);
+      return m.handOffTrip(trip, settings, deps);
     }),
 
     stops: (report, stage) => stopsRead().then((m) => m.readStops(now(), report, stage)),

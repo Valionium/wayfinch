@@ -150,6 +150,20 @@ test('[PERF-JS-LAZY] all lazy chunks together sit under 260 KB gzipped (260,000 
   expect(figures.lazyJsGzip).toBeLessThanOrEqual(260_000);
 });
 
+test('[PERF-JS-LAZY] only the lazy hours loader requests the hashed dictionary and it is saved offline', () => {
+  const dictionaries = files(on).filter((f) => /^assets\/hours-spellings-[a-f0-9]{12}\.txt$/.test(f));
+  expect(dictionaries).toHaveLength(1);
+  const file = dictionaries[0]!;
+  const hash = sha256(readFileSync(join(on, file)));
+  expect(file).toContain(hash.slice(0, 12));
+  expect(buildJson(on).files['/' + file]).toBe(hash);
+  expect(text(on, 'offline-worker.js')).toContain(file);
+  const first = measure(on).firstFiles;
+  const references = files(on).filter((f) => f.startsWith('assets/') && f.endsWith('.js') && text(on, f).includes(file));
+  expect(references).toHaveLength(1);
+  expect(first).not.toContain(references[0]);
+});
+
 test('[AH-FORMS-LAZY] En route forms share one offline script outside the initial screen', () => {
   const bundle = files(on).filter((f) => /^assets\/ride-forms-[\w-]+\.js$/.test(f));
   expect(bundle).toHaveLength(1);

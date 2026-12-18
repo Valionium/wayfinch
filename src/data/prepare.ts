@@ -35,7 +35,7 @@ import { WEATHER_MODE } from './weather-mode.ts';
 
 /** Prepare's own chunk (heights.ts), one loader for each step that needs it. */
 const heightsCode = () => import('./heights.ts');
-const holidaysCode = () => import('../core/hours/holidays.ts');
+const loadHours = () => import('./hours-code.ts').then((m) => m.hoursCode());
 
 export type StepName = 'heights' | 'places' | 'hours' | 'weather' | 'baseline' | 'save';
 export type StepReport = { step: StepName; ok: boolean; note: string | null };
@@ -260,7 +260,7 @@ function nearStations(places: Place[]): (p: Place) => boolean {
 /** Hour spans for the matched places, batch by batch, through the lazy chunk that alone reaches the library. */
 /** Resolves to how many places were worked out. */
 async function workOutHours(store: Pick<PreparedStore, 'saveHours'>, routeId: string, places: Place[], matched: ReadonlySet<string>, from: string, toExclusive: string, onProgress: (done: number, total: number) => void = () => undefined): Promise<number> {
-  const { placeSpans, wallToInstant } = await import('../core/hours/spans.ts');
+  const { placeSpans, wallToInstant } = await loadHours();
   const cache = new Map<string, PlaceHours['spans']>();
   const near = nearStations(places);
   const midnight = (iso: string, zone: string): Date => {
@@ -308,7 +308,7 @@ async function hoursStep(store: PreparedStore, trip: Trip, zones: ZoneSpan[], no
     const today = localIsoDate(now, startZoneOf(zones));
     const { from, toExclusive } = windowDates(trip, today);
     const worked = await workOutHours(store, trip.route.id, places, matched, from, toExclusive, onProgress);
-    const { holidaysFor } = await holidaysCode();
+    const { holidaysFor } = await loadHours();
     await store.saveHolidays(trip.route.id, holidaysFor(zonesNamed(zones, places), from, addDaysIso(toExclusive, -1)));
     return worked === 0 ? { step: 'hours', ok: false, note: W.appPrepNoHours } : { step: 'hours', ok: true, note: null };
   } catch (e) {
@@ -512,7 +512,7 @@ export async function catchUpHours(now: Date, o: { requestIdle?: IdleRequest; st
   const matched = new Set(await readMatchedIds());
   const store = o.store ?? preparedStore;
   await workOutHours(store, trip.route.id, places, matched, from, toExclusive);
-  const { holidaysFor } = await holidaysCode();
+  const { holidaysFor } = await loadHours();
   const named = zonesNamed(zones, places);
   const held = await readHeldHolidays();
   const fresh = holidaysFor(named, from, addDaysIso(toExclusive, -1));

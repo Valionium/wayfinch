@@ -1,0 +1,129 @@
+import { beforeEach, expect, test, vi } from 'vitest';
+import { deleteCopilotData, exportAll } from '../../../src/store/export.ts';
+import { openDb } from '../../../src/store/db.ts';
+import { removeTrip } from '../../../src/store/remove-trip.ts';
+import { readSettings, writeSettings } from '../../../src/store/settings.ts';
+import { readTrip, saveTrip } from '../../../src/store/trip.ts';
+import { forgetTour, listTours, openTour, renameTour, saveTour, tourPeriod } from '../../../src/store/trip-library.ts';
+import { testTrip, flatRoute } from '../../fixtures/build.ts';
+import { freshStore } from './helpers.ts';
+
+const may = testTrip({ departureDate: '2026-05-30', pace: 'steady', stops: {
+  routeId: 'test-route', basis: [78, 150, 222],
+  days: [78, 150, 222].map((km) => ({ by: 'rider', name: 'Inn', placeId: String(km), town: null, km })),
+} });
+may.route.gpxStops = [{ lat: 49, lon: 8.4, name: 'Meet us here' }];
+const autumn = { ...may, departureDate: '2026-09-10', startTime: '07:00' };
+const other = testTrip({ route: { ...flatRoute(56), id: 'other', source: 'gpx' }, departureDate: null });
+
+beforeEach(async () => {
+  freshStore();
+  await saveTrip(may);
+  await readSettings();
+  await writeSettings({ nights: 3 });
+});
+
+test('[TRIP-LIBRARY] repeat journeys on one track stay distinct and are grouped by their last planned day', async () => {
+  const spring = await saveTour(may, '  Spring  ', 3);
+  expect(spring.name).toBe('Spring');
+  expect(tourPeriod(spring, '2026-05-29')).toBe('upcoming');
+  expect(tourPeriod(spring, '2026-06-02')).toBe('current');
+  expect(tourPeriod(spring, '2026-06-03')).toBe('past');
+  expect(await saveTour(may, 'Spring', 3)).toEqual(spring);
+  await saveTrip(autumn);
+  const fall = await saveTour(autumn, 'Autumn', 3);
+  expect(fall.id).not.toBe(spring.id);
+  const db = await openDb();
+  const tracks = async () => (await db.getAllKeys('meta')).filter((k) => String(k).startsWith('tour-track:'));
+  expect(await tracks()).toHaveLength(1);
+  expect(await listTours()).toHaveLength(2);
+  await forgetTour(spring);
+  expect(await tracks()).toHaveLength(1);
+  await forgetTour(fall);
+  expect(await tracks()).toHaveLength(0);
+  expect(await readTrip()).toEqual(autumn);
+});
+
+test('[TRIP-LIBRARY] reopen with a new date offline, keep both original plans, reset progress and restore each set of nights', async () => {
+  const spring = await saveTour(may, 'Spring', 3);
+  await saveTrip(other);
+  const db = await openDb();
+  await db.put('waterLeft', { litres: 1 }, 'current');
+  await db.put('meta', [42], 'route:savedKm');
+  localStorage.setItem('copilot:tripPrep:v1', 'old');
+  await openTour(spring, other, null, '2027-05-30');
+  expect(await readTrip()).toEqual({ ...may, departureDate: '2027-05-30' });
+  expect((await readSettings()).nights).toBe(3);
+  expect(await db.get('meta', 'route:savedKm')).toBeUndefined();
+  expect(await db.count('waterLeft')).toBe(0);
+  expect(localStorage.getItem('copilot:tripPrep:v1')).toBeNull();
+  const all = await listTours();
+  expect(all).toContainEqual(spring);
+  const back = all.find((v) => v.id !== spring.id)!;
+  expect(tourPeriod(back, '2026-06-02')).toBe('undated');
+  await openTour(back, await readTrip(), 3, null);
+  expect(await readTrip()).toEqual(other);
+  expect((await readSettings()).nights).toBeNull();
+  expect(await listTours()).toHaveLength(3);
+});
+
+test('[TRIP-LIBRARY] removed active trips can be reopened, while deleted library entries and stale tabs cannot replace the trip', async () => {
+  const spring = await saveTour(may, 'Spring', 3);
+  await saveTrip(autumn);
+  await expect(openTour(spring, may, 3, null)).rejects.toThrow();
+  await expect(saveTour(may, 'Old view', 3)).rejects.toThrow();
+  await expect(openTour(spring, autumn, null, null)).rejects.toThrow();
+  expect(await readTrip()).toEqual(autumn);
+  await removeTrip(autumn.route);
+  await openTour(spring, null, null, may.departureDate);
+  expect(await readTrip()).toEqual(may);
+  await forgetTour(spring);
+  await expect(openTour(spring, may, 3, '2027-02-01')).rejects.toThrow();
+  expect(await listTours()).toEqual([]);
+  expect(await readTrip()).toEqual(may);
+});
+
+test('[TRIP-LIBRARY] a storage refusal leaves the active ride, its preparation and the saved list intact', async () => {
+  const spring = await saveTour(may, 'Spring', 3);
+  await saveTrip(other);
+  const db = await openDb();
+  await db.put('meta', [42], 'route:savedKm');
+  const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('full'); });
+  try { await expect(openTour(spring, other, null, null)).rejects.toThrow(); } finally { write.mockRestore(); }
+  expect(await readTrip()).toEqual(other);
+  expect(await db.get('meta', 'route:savedKm')).toEqual([42]);
+  expect(await listTours()).toEqual([spring]);
+  expect((await readSettings()).nights).toBeNull();
+});
+
+test('[TRIP-LIBRARY] rename a previous journey without opening it and refuse an outdated delete confirmation', async () => {
+  const spring = await saveTour(may, 'Spring', 3);
+  await saveTrip(other);
+  await renameTour(spring, '  First journey  ');
+  expect(await listTours()).toEqual([{ ...spring, name: 'First journey' }]);
+  await expect(forgetTour(spring)).rejects.toThrow();
+  await expect(openTour(spring, other, null, null)).rejects.toThrow();
+  expect(await readTrip()).toEqual(other);
+});
+
+test('[TRIP-LIBRARY] choosing another date keeps the inn without claiming it is closed on the new night', async () => {
+  const dated = structuredClone(may);
+  dated.stops!.days[0]!.closed = true;
+  await saveTrip(dated);
+  const saved = await saveTour(dated, 'Spring', 3);
+  await openTour(saved, dated, 3, '2027-05-30');
+  expect((await readTrip())!.stops).toEqual(may.stops);
+  expect((await listTours())[0]!.plan.stops!.days[0]!.closed).toBe(true);
+});
+
+test('[TRIP-LIBRARY] the list stays local, survives a missing track and disappears with all app data', async () => {
+  const spring = await saveTour(may, 'Private journey', 3);
+  expect(JSON.stringify(await exportAll())).not.toContain('Private journey');
+  const db = await openDb();
+  await db.delete('meta', 'tour-track:' + may.route.hash);
+  await expect(openTour(spring, may, 3, null)).rejects.toThrow();
+  expect(await readTrip()).toEqual(may);
+  await deleteCopilotData();
+  await expect(saveTour(may, 'Stale', 3)).rejects.toThrow();
+  expect(await listTours()).toEqual([]);
+});

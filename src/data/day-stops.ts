@@ -32,12 +32,12 @@ const usableEnds = (ends: unknown, nights: number, lengthKm: number): ends is nu
  *   the rule the line beside the nights says too).
  * The pace and the speed set the suggested nights and the hours; the ends depend on the nights, the effort and the picked places alone.
  */
-function planOf(inputs: ScreenInputs, own: TripStops | undefined, pick = false): { plan: Stage[]; around: Around | null } {
+function planOf(inputs: ScreenInputs, own: TripStops | undefined, pick = false, requested?: number): { plan: Stage[]; around: Around | null } {
   const { trip } = inputs;
   const { route } = trip;
   const local = readLocalSettings().settings;
   const pace = trip.pace ?? local.pace;
-  const nights = local.nights ?? planStages(route, { flatKph: trip.flatKph, pace, nights: 0 }).suggestedNights;
+  const nights = requested ?? local.nights ?? planStages(route, { flatKph: trip.flatKph, pace, nights: 0 }).suggestedNights;
   const even = [...planStages(route, { flatKph: trip.flatKph, pace, nights })];
   const n = plannedEnds(even).length;
   // the stage model's own stages when the ends are its own, so a plan that did not change is the very same
@@ -109,9 +109,8 @@ export const settleInTurn = (now: Date, change?: StopChange, o: { announce?: boo
     throw e;
   });
 
-async function settling(now: Date, change: StopChange | undefined, o: { announce?: boolean }): Promise<TripStops | null> {
-  const inputs = await readInputs(now);
-  if (!inputs) return null;
+/** A variant previews exactly the same day ends as a real change, without writing the active trip or settings. */
+export function plannedDays(inputs: ScreenInputs, change?: StopChange, nights?: number) {
   const { trip } = inputs;
   const { route } = trip;
   // The rider's own picks with this change: the stops held for this route with the day changed, or the stops brought back (Undo).
@@ -126,11 +125,20 @@ async function settling(now: Date, change: StopChange | undefined, o: { announce
   }
   // The nights are planned around the places the rider picked (the owner's rulings of 14 Nov 2026): those and the rider's No stop keep
   // their nights, judged as held ones; the other nights are chosen afresh. The line beside the nights names them (the same rule).
-  const { plan, around } = planOf(inputs, own, !!change && 'day' in change);
+  const { plan, around } = planOf(inputs, own, !!change && 'day' in change, nights);
   const fresh = plan.length > 1 && inputs.matches.length > 0 ? chooseStops(route, plan, inputs.places, inputs.matches, trip.stay, nightsOf(inputs)) : null;
   const base = own && stopsHold(own, route, plan) ? own : fresh && { ...fresh, days: fresh.days.map((d, i) => around?.days[i] ?? d) };
   const next = change && 'restore' in change && !change.restore ? null : base && fresh ? judged(base, fresh, inputs) : fresh;
   const stages = withStops(route, plan, next, trip.flatKph);
+  return { stages, next };
+}
+
+async function settling(now: Date, change: StopChange | undefined, o: { announce?: boolean }): Promise<TripStops | null> {
+  const inputs = await readInputs(now);
+  if (!inputs) return null;
+  const { trip } = inputs;
+  const { route } = trip;
+  const { stages, next } = plannedDays(inputs, change);
   const grid = sampleGrid(route, route.climbs, stages);
   const same = JSON.stringify(stages) === JSON.stringify(route.stages) && JSON.stringify(grid) === JSON.stringify(route.sampleGrid)
     && JSON.stringify(next ?? null) === JSON.stringify(trip.stops ?? null);

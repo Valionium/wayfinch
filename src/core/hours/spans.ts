@@ -20,6 +20,8 @@ import { W } from '../wording/en';
 import { applyRules, holidayEdits, mentionsPh, saysWhen, selectsHoliday, zoneParts, type RuleClass, type Seg } from './rules';
 
 export type { RuleClass };
+// In the app build only, the parser's worldwide spelling table is a precached data file.
+export const spellings = (OpeningHours as { spellings?: { url: string; fill: (rows: string) => void } }).spellings;
 export type WallTime = WallClock;
 export type HolidayOverrides = Record<string, string[]>;
 export type HoursPlace = { timeZone: string; hoursRegionKey: string | null; holidayZone: string | null; country: string };
