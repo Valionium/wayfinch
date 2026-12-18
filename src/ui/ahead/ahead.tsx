@@ -130,6 +130,10 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
     setChip(c);
     if (c) focusLater(`chip-${c}`);
   };
+  useLayoutEffect(() => {
+    const target = CHIP_ORDER.find((k) => globalThis.location?.hash === '#/ahead?' + k);
+    if (target && (!v.beforeReady || target === 'emergency')) openChip(target);
+  }, []);
   const topic = (name: CardName) => (
     <TopicCard key={name} name={name} copy={copy} open={open.has(name)} onToggle={() => toggle(name)} waterReady={waterReady}
       headline={german?.headline(name, v)} localized={german?.card(name, v)}

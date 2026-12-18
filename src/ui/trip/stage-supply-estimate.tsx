@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { parseDecimal } from '../../core/number.ts';
+import { announceHere } from '../../store/changed.ts';
 import { readSupplyRates, saveSupplyRate } from '../../store/stage-packing.ts';
 import type { SupplyRates } from '../../store/stage-packing.ts';
 import { ActionNotice } from '../card.tsx';
@@ -56,6 +57,7 @@ function SupplyRateFields({ routeId, hours, lang, say }: Props) {
     void saveSupplyRate(routeId, field, rate).then(() => {
       if (!active.current) return;
       setValues((prior) => prior && { ...prior, [field]: rate });
+      announceHere('trip');
       setDraft((prior) => prior[field] === text ? { ...prior, [field]: undefined } : prior);
     }, () => { if (active.current) setFailedSave((prior) => ({ ...prior, [field]: true })); });
   }

@@ -2,6 +2,7 @@
 // here calls the trip ready, safe or complete (Decision 2). One fixed line asks the rider to test it in flight mode.
 import { useRef, useState } from 'preact/hooks';
 import { ActionNotice } from '../card.tsx';
+import { lazy } from '../lazy.tsx';
 import { W } from '../../core/wording/en.ts';
 import { HO } from '../../core/wording/en-handoff.ts';
 import { english, TR } from '../../core/wording/en-trip.ts';
@@ -113,12 +114,22 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
   );
 }
 
-/** Contract 2: open the planner with this trip. */
-export function PlanBags({ handOff, say }: { handOff: NonNullable<TripServices['handOff']>; say: Translate }) {
+const PackingList = lazy(() => import('./packing-list.tsx').then((m) => m.PackingList));
+
+/** The trip's own checklist works independently of the Contract 2 planner handoff. */
+export function PlanBags({ handOff, say, snap }: { handOff: TripServices['handOff']; say: Translate; snap: TripSnapshot }) {
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState<string | null>(null);
-  return (
-    <div data-handoff>
+  const [opened, open] = useState(false);
+  const german = useGermanTrip();
+  const trip = snap.trip;
+  return <>
+    {trip && <details data-packlist onToggle={(e) => open(e.currentTarget.open)}>
+      <summary class="btn linky">{say('Automatic packing list')}</summary>
+      {opened && <PackingList key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate}
+        trip={trip} now={snap.now} say={say} lang={german ? 'de' : 'en'} />}
+    </details>}
+    {handOff && <div data-handoff>
       <div class="with-info">
         <button type="button" class="btn btn-primary" disabled={busy} onClick={async () => {
           setBusy(true);
@@ -130,6 +141,6 @@ export function PlanBags({ handOff, say }: { handOff: NonNullable<TripServices['
         <InfoHelp title={say(HO.appHandoffHelp)} closeLabel={say(W.appAheadClose)}><p>{say(HO.appHandoffNote)}</p></InfoHelp>
       </div>
       {reason ? <p class="notice" role="alert">{say(reason)}<ActionNotice text={say(reason)} error /></p> : null}
-    </div>
-  );
+    </div>}
+  </>;
 }

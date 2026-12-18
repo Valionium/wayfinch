@@ -59,7 +59,7 @@ function loadLeaflet() {
 }
 
 const xy = (p: LatLng): XY => [p.lat, p.lon];
-const colours = { gpx: '#7549ab', water: '#0968cc', food: '#b04a12', night: '#384353' };
+const colours = { gpx: '#7549ab', water: '#0968cc', food: '#b04a12', night: '#384353', alternative: '#bd4c19' };
 const fit = { paddingTopLeft: [28, 36], paddingBottomRight: [62, 36], maxZoom: 16, animate: false };
 
 export async function makeView(el: HTMLElement, route: Route, choose: (km: number, stop?: MapStop) => void,

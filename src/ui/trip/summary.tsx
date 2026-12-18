@@ -1,7 +1,9 @@
 // The route summary (spec section 3.3): distance, climbing, the elevation profile and the stage model's days. What it says about
 // heights and places is only what was done: looked-up heights are credited, a route without them says so.
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { localIsoDate } from '../../core/answers/time.ts';
 import type { RouteStop } from '../../core/screen/route-stops.ts';
+import type { MapStop } from '../../core/route/trip-map.ts';
 import type { TourCheck } from '../../core/screen/tour-check.ts';
 import { TripCheck, type EditPlan } from './tour-check.tsx';
 import { CarryCheck } from '../carry-check.tsx';
@@ -47,6 +49,8 @@ const Variants = lazy(() => plans().then((m) => m.Variants));
 const DayPlan = lazy(() => plans().then((m) => m.DayPlan));
 const Library = lazy(() => import('./library.tsx').then((m) => m.Library));
 const RouteMap = lazy(() => import('./route-map.tsx').then((m) => m.RouteMap));
+const Alternatives = lazy(() => import('./alternatives.tsx').then((m) => m.Alternatives));
+const TripBudget = lazy(() => import('./trip-budget.tsx').then((m) => m.TripBudget));
 
 export function MyTrips({ snap, opened }: { snap: TripSnapshot; opened: () => void }) {
   const german = useGermanTrip();
@@ -262,7 +266,11 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
   const dayPlan = useRef<HTMLDetailsElement>(null);
   const [navOpen, setNavOpen] = useState(0);
   const [comparing, setComparing] = useState(false);
+  const [budgeting, setBudgeting] = useState(false);
   const [mapping, setMapping] = useState(false);
+  const [alternatives, explore] = useState(false);
+  const map = useRef<HTMLDetailsElement>(null);
+  const [pin, mark] = useState<{ day: number; stop: MapStop; tick: string; id: number }>();
   const [sharing, setSharing] = useState(false);
   const show = (panel: HTMLDetailsElement | null) => {
     if (panel) {
@@ -352,9 +360,21 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
         <p class="tool-line"><strong>{s.name}</strong></p>
         <p class="tool-line">{s.distance} · {s.climbing}</p>
         <TripCheck snap={snap} ready={ready} check={current?.check} onEdit={onEdit} onDetour={showStop} say={say} km={km} />
-        <details data-route-map onToggle={(e) => setMapping(e.currentTarget.open)}>
+        <details data-alternatives onToggle={(e) => explore(e.currentTarget.open)}>
+          <summary class="btn linky">{say('Plan B · Weather and help')}</summary>
+          {alternatives && <Alternatives key={trip.route.id} trip={trip} now={snap.now} tick={key} say={say} km={km}
+            today={localIsoDate(snap.now, snap.zone)} onEdit={onEdit} onMap={(day, stop) => {
+              mark((old) => ({ day, stop, tick: key, id: (old?.id ?? 0) + 1 }));
+              show(map.current);
+            }} />}
+        </details>
+        <details ref={map} data-route-map onToggle={(e) => {
+          setMapping(e.currentTarget.open);
+          if (!e.currentTarget.open) mark(undefined);
+        }}>
           <summary class="btn linky">{say('Route map')}</summary>
-          {mapping && <RouteMap key={trip.route.id} trip={trip} tick={key} now={snap.now} say={say} km={km} onEdit={onEdit} />}
+          {mapping && <RouteMap key={trip.route.id + '/' + (pin?.tick === key ? pin.id : 0)} pin={pin?.tick === key ? pin : undefined}
+            trip={trip} tick={key} now={snap.now} say={say} km={km} onEdit={onEdit} />}
         </details>
         <CarryCheck say={say} lang={german ? 'de' : 'en'} />
         {trip.route.gpxStops?.length ? <PersonalStops route={trip.route} say={say} german={!!german} /> : null}
@@ -406,6 +426,11 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
         <details data-variants onToggle={(e) => setComparing(e.currentTarget.open)}>
           <summary class="btn linky">{say('Compare trip variants')}</summary>
           {comparing && <Variants key={trip.route.id} snap={snap} tick={key} say={say} km={km} german={!!german} openDayPlan={() => show(dayPlan.current)} />}
+        </details>
+        <details data-trip-budget onToggle={(e) => { if (e.currentTarget.open) setBudgeting(true); }}>
+          <summary class="btn linky">{say('Daily budget and trip costs')}</summary>
+          {budgeting && <TripBudget key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate + '/' + trip.route.stages.length}
+            trip={trip} today={localIsoDate(snap.now, snap.zone)} say={say} lang={german ? 'de' : 'en'} />}
         </details>
         {trip.route.stages.length > 0 && <details ref={dayPlan} data-day-plan onToggle={(e) => setSharing(e.currentTarget.open)}>
           <summary class="btn linky">{say('Share day plan')}</summary>

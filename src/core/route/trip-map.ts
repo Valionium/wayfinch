@@ -8,7 +8,7 @@ import { stopsInOrder } from './stop-order.ts';
 
 export type Supplies = 'food' | 'water';
 export type MapStop = LatLng & {
-  km: number; kind: Supplies | 'gpx' | 'night'; name: string | null; offM: number; closed?: true;
+  km: number; kind: Supplies | 'gpx' | 'night' | 'alternative'; name: string | null; offM: number; closed?: true;
 };
 export type Town = LatLng & { name: string };
 export type SavedMap = Pick<ScreenInputs, 'matches' | 'places' | 'savedKm'>;
@@ -116,11 +116,17 @@ export function sectionStops(trip: Pick<Trip, 'route' | 'stops'>, from: number, 
     stops.push({ kind: 'night', km: stage.endKm, offM: match?.offRouteM ?? 0, lat, lon, name: bed.name ?? bed.town, closed: bed.closed });
   });
   stops.sort((a, b) => a.km - b.km);
+  return { stops, ...supplyGaps(route, stops, from, to, saved), towns: [...towns.values()] };
+}
+
+/** Reuse the same sorted visits for a whole-trip map and each day's packing estimates. */
+export function supplyGaps(route: Route, stops: MapStop[], from: number, to: number, saved?: SavedMap) {
   const longest = (kind: Supplies) => {
     let gap = { from, to: from };
     let last = from;
     for (const stop of stops) {
-      if (stop.kind !== kind) continue;
+      if (stop.km > to) break;
+      if (stop.km < from || stop.kind !== kind) continue;
       if (stop.km - last > gap.to - gap.from) gap = { from: last, to: stop.km };
       last = stop.km;
     }
@@ -128,5 +134,5 @@ export function sectionStops(trip: Pick<Trip, 'route' | 'stops'>, from: number, 
   };
   const split = route.points.some((p, i, pts) => i > 0 && p.km > from && p.km < to && isBreak(pts[i - 1]!, p));
   const gaps = !split && saved && savedCovers(saved, from, to) ? { water: longest('water'), food: longest('food') } : null;
-  return { stops, gaps, split, towns: [...towns.values()] };
+  return { gaps, split };
 }

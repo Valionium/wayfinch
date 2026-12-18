@@ -4,6 +4,7 @@ import { tracked } from './changed.ts';
 import { CURRENT, inExistingTx, inTx, ROUTE_META_PREFIX } from './db.ts';
 import type { Tx } from './db.ts';
 import { RouteGoneError } from './trip.ts';
+import { CHECKLIST_KEY, validChecklist, type Checklist } from './packing-list.ts';
 
 export const PACKING_TEXT_LIMIT = 120;
 export const EMPTY_PACKING = { food: '', water: '', gear: '' };
@@ -48,7 +49,7 @@ export function saveStagePackingField(routeId: string, stage: string, field: Pac
 
 // Rider-entered rates apply to this route's stages. They share the route's existing cleanup.
 export type SupplyRates = { food: number | null; water: number | null };
-export type PackingBackup = { notes: { stage: string; fields: StagePacking }[]; rates: SupplyRates };
+export type PackingBackup = { notes: { stage: string; fields: StagePacking }[]; rates: SupplyRates; checklist?: Checklist };
 const SUPPLY_RATES_KEY = ROUTE_META_PREFIX + 'packing:rates';
 const validRate = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 
@@ -83,6 +84,8 @@ export async function exportPacking(tx: Tx, route: Route): Promise<PackingBackup
     if (Object.values(fields).some(Boolean)) notes.push({ stage, fields });
   }
   const rates = await ratesIn(tx);
+  const checklist = validChecklist(await meta.get(CHECKLIST_KEY));
+  if (checklist) return { notes, rates, checklist };
   return notes.length || rates.food !== null || rates.water !== null ? { notes, rates } : undefined;
 }
 
@@ -102,7 +105,8 @@ function readPackingBackup(raw: unknown, route: Route): PackingBackup | null {
     if (typeof food !== 'string' || typeof water !== 'string' || typeof gear !== 'string') return null;
     notes.push({ stage: entry.stage, fields: notesOf({ food, water, gear }) });
   }
-  return { notes, rates: { food, water } };
+  const checklist = validChecklist(raw.checklist);
+  return { notes, rates: { food, water }, ...(checklist ? { checklist } : {}) };
 }
 
 export async function importPacking(tx: Tx, route: Route, raw: unknown): Promise<void> {
@@ -114,4 +118,5 @@ export async function importPacking(tx: Tx, route: Route, raw: unknown): Promise
     if (Object.values(fields).some(Boolean)) await meta.put(fields, keyOf(stage));
   }
   if (packing.rates.food !== null || packing.rates.water !== null) await meta.put(packing.rates, SUPPLY_RATES_KEY);
+  if (packing.checklist) await meta.put(packing.checklist, CHECKLIST_KEY);
 }
