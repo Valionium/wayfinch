@@ -4,6 +4,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { fixtureGpx, gpxText } from '../fixtures/gpx.ts';
+import { placeAt } from '../fixtures/places.ts';
+import { pointAtRouteKm } from '../../src/core/geo/project.ts';
 import { loadFixtureRoute } from '../fixtures/packs/index.ts';
 import { goOffline, loadApp, preparedTrip, removeBuilds, servePack, serveRainyWeather, withStore } from './helpers.ts';
 import type { LoadedApp } from './helpers.ts';
@@ -310,6 +312,79 @@ test('[TRIP-BUDGET] a day ride skips lodging, supports a different currency and 
   await panel.getByRole('button', { name: 'Save expense' }).click();
   await expect(panel.locator('[data-cost-spent]')).toContainText('£5.00 over budget');
   expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test('[TRIP-ALTERNATIVES] stage-specific Plan B, weather and map pins work offline without changing the route', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.clock.setFixedTime(new Date('2026-06-10T05:30:00Z'));
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  const trip = await preparedTrip(page, 'heidelberg-strasbourg', { departureDate: '2026-06-10', nights: 1 });
+  const km = trip.route.stages[1]!.startKm + 10;
+  const station = pointAtRouteKm(trip.route, km);
+  const start = pointAtRouteKm(trip.route, 0);
+  const roof = pointAtRouteKm(trip.route, 5);
+  const rail = placeAt('station', station.lat + 0.001, station.lon, { id: 'n161', name: 'Südbahnhof' });
+  const shelter = placeAt('shelter', roof.lat, roof.lon, { id: 'n162', name: 'Offene Hütte', tags: { shelter_type: 'lean_to' } });
+  await page.evaluate(async ({ rail, shelter, start, km, length }) => {
+    const db = await __store.openDb();
+    await db.put('places', rail);
+    await db.put('places', shelter);
+    await db.put('matches', { placeId: rail.id, km, offRouteM: 110 });
+    await db.put('matches', { placeId: shelter.id, km: 5, offRouteM: 0 });
+    await db.put('meta', [{ fromKm: 0, toKm: length }], 'route:savedKm');
+    await db.put('meta', [{ fromKm: 0, toKm: length, timeZone: 'Europe/Berlin', country: 'DE', holidayZone: null }], 'route:zones');
+    const hours = Array.from({ length: 10 }, (_, i) => ({
+      at: new Date(Date.parse('2026-06-10T06:00:00Z') + i * 3600000), t: 17, pp: 80, mm: 1, code: 95,
+      windMs: 1, gustMs: 3, windFrom: 0, rh: 80, ghi: 0,
+    }));
+    await db.put('forecast', { grid: [{ ...start, km: 0, hours }], fetchedAt: new Date(), has15: false, runs: [] }, 'current');
+  }, { rail, shelter, start, km, length: trip.route.lengthKm });
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { value: false }));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const panel = page.locator('[data-alternatives]');
+  await panel.locator(':scope > summary').click();
+  await expect(panel).toContainText('Gewitter möglich');
+  await expect(panel).toContainText('keinen Blitzschutz');
+  await expect(panel).not.toContainText('Offene Hütte');
+  await panel.locator('#alt-kind').selectOption('train');
+  await expect(panel).not.toContainText('Südbahnhof');
+  await panel.getByLabel('Etappe für Plan B').selectOption('1');
+  await panel.locator('#alt-kind').selectOption('train');
+  await expect(panel).toContainText('Südbahnhof');
+  await expect(panel).toContainText('Fahrradmitnahme prüfen');
+  await expect(panel).toContainText('110 m abseits');
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const scan = await new AxeBuilder({ page }).include('[data-alternatives]').analyze();
+  expect(scan.violations.map((v) => v.id)).toEqual([]);
+  await panel.getByRole('button', { name: 'Auf Karte zeigen' }).click();
+  const map = page.locator('[data-route-map]');
+  await expect(map.locator('.wf-map-stop')).toContainText('Südbahnhof');
+  await expect(map.locator('select').first()).toHaveValue('2');
+  await expect(map.locator('.leaflet-container canvas')).toBeVisible();
+  await withStore(page);
+  expect((await page.evaluate(() => __store.readTrip()))?.route.hash).toBe(trip.route.hash);
+  await panel.getByRole('link', { name: 'Unterwegs prüfen' }).click();
+  await expect(page.locator('#chip-train')).toBeVisible();
+});
+
+test('[TRIP-ALTERNATIVES] no preparation or date still allows explicit emergency access without calling', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  await preparedTrip(page, 'loop', { departureDate: null });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const panel = page.locator('[data-alternatives]');
+  await panel.locator('summary').click();
+  await expect(panel).toContainText('Set a start date');
+  await expect(panel).toContainText('Prepare offline');
+  await expect(panel.locator('li, a[href^="tel:"]')).toHaveCount(0);
+  await panel.getByRole('link', { name: 'Open emergency panel' }).click();
+  await expect(page.locator('#chip-emergency')).toBeVisible();
+  await expect(page.locator('#chip-emergency a[href^="tel:"]')).toHaveCount(0);
 });
 
 const openPackingList = async (page: Page) => {

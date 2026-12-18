@@ -8,7 +8,7 @@ import { stopsInOrder } from './stop-order.ts';
 
 export type Supplies = 'food' | 'water';
 export type MapStop = LatLng & {
-  km: number; kind: Supplies | 'gpx' | 'night'; name: string | null; offM: number; closed?: true;
+  km: number; kind: Supplies | 'gpx' | 'night' | 'alternative'; name: string | null; offM: number; closed?: true;
 };
 export type Town = LatLng & { name: string };
 export type SavedMap = Pick<ScreenInputs, 'matches' | 'places' | 'savedKm'>;

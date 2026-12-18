@@ -11,6 +11,7 @@ import './route-map.css';
 
 type Props = {
   trip: Trip; tick: string; now: Date; say: Translate; km: (n: number) => string; onEdit?: EditPlan;
+  pin?: { day: number; stop: MapStop };
 };
 type Kind = MapStop['kind'];
 const kinds: Kind[] = ['water', 'food', 'gpx', 'night'];
@@ -19,7 +20,7 @@ const supplies: Supplies[] = ['water', 'food'];
 export function RouteMap(props: Props) {
   const { trip, tick, now, say, km } = props;
   const { route } = trip;
-  const [day, selectDay] = useState(0);
+  const [day, selectDay] = useState(props.pin?.day ?? 0);
   const stage = route.stages[day - 1];
   const from = stage?.startKm ?? 0;
   const to = stage?.endKm ?? route.lengthKm;
@@ -42,12 +43,13 @@ export function RouteMap(props: Props) {
       <option value="0">{say('Whole trip')} · {km(route.lengthKm)} km</option>
       {route.stages.map((s, i) => <option key={i} value={i + 1}>{say('Day %1', s.day)} · {km(s.endKm - s.startKm)} km</option>)}
     </select>}
-    <MapSection key={from + '-' + to} {...props} from={from} to={to} saved={data?.tick === tick ? data.saved : undefined}
+    <MapSection key={from + '-' + to} {...props} pin={props.pin?.day === day ? props.pin : undefined}
+      from={from} to={to} saved={data?.tick === tick ? data.saved : undefined}
       pending={!!tick && data?.tick !== tick} />
   </div>;
 }
 
-function MapSection({ trip, say, km, from, to, saved, pending, onEdit }: Props & {
+function MapSection({ trip, say, km, from, to, saved, pending, onEdit, pin }: Props & {
   from: number; to: number; saved?: SavedMap; pending: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -59,18 +61,19 @@ function MapSection({ trip, say, km, from, to, saved, pending, onEdit }: Props &
   const [online, setOnline] = useState(navigator.onLine);
   const [filter, setFilter] = useState<Kind>();
   const [highlight, setHighlight] = useState<Supplies>();
-  const [cursor, setCursor] = useState<{ distance: number; selected?: MapStop }>({ distance: 0 });
+  const [cursor, setCursor] = useState<{ distance: number; selected?: MapStop }>(
+    pin ? { distance: pin.stop.km - from, selected: pin.stop } : { distance: 0 });
   const route = useMemo(() => mapSection(trip.route, from, to), [trip.route.id, from, to]);
   const profile = useMemo(() => profileOf(route), [route]);
   const { stops, gaps, split, towns } = useMemo(() => sectionStops(trip, from, to, saved), [trip.route, trip.stops, from, to, saved]);
   const kind = filter && stops.some((s) => s.kind === filter) ? filter : undefined;
   const visible = useMemo(() => kind ? stops.filter((s) => s.kind === kind) : stops, [kind, stops]);
   const gap = highlight ? gaps?.[highlight] : undefined;
-  const selected = visible.find((s) => s.kind === cursor.selected?.kind && s.km === cursor.selected.km
+  const selected = cursor.selected?.kind === 'alternative' ? cursor.selected : visible.find((s) => s.kind === cursor.selected?.kind && s.km === cursor.selected.km
     && s.lat === cursor.selected.lat && s.lon === cursor.selected.lon && s.name === cursor.selected.name);
   const { distance } = cursor;
   const point = atKm(route, distance);
-  const label = { water: say('Water'), food: say('Food'), gpx: say('GPX stops'), night: say('Overnight stay') };
+  const label = { water: say('Water'), food: say('Food'), gpx: say('GPX stops'), night: say('Overnight stay'), alternative: say('Plan B') };
   const gapLabel = { water: say('Drinking water'), food: say('Food') };
   const seek = (d: number, stop?: MapStop) => setCursor({ distance: Math.max(0, Math.min(d, route.lengthKm)), selected: stop });
   const options = useMemo(() => visible.map((s, i) =>
@@ -132,6 +135,7 @@ function MapSection({ trip, say, km, from, to, saved, pending, onEdit }: Props &
       <a class="wf-map-credit" href={OSM_COPYRIGHT} target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
     </div>
     {selected && <div class="wf-map-stop" role="status"><strong>{selected.name || label[selected.kind]}</strong>
+      {selected.kind === 'alternative' && <span>{selected.lat.toFixed(5)}, {selected.lon.toFixed(5)}</span>}
       <span>{selected.closed ? say('Closed that night') : selected.kind === 'gpx' ? say('GPX stop') : label[selected.kind]} · {selected.offM > 0 ? say('%1 m off route', Math.ceil(selected.offM)) : say('On the route')}</span>
     </div>}
     {gap && highlight && <strong class="wf-map-gap" role="status">{gapLabel[highlight]} · km {km(gap.from)} – {km(gap.to)}</strong>}
