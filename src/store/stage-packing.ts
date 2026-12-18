@@ -93,7 +93,7 @@ const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const rateReads = (value: unknown): value is number | null => value === null || validRate(value) !== null;
 
-function readPackingBackup(raw: unknown, route: Route): PackingBackup | null {
+export function readPackingBackup(raw: unknown, route: Route): PackingBackup | null {
   if (!object(raw) || !Array.isArray(raw.notes) || !object(raw.rates)) return null;
   const { food, water } = raw.rates;
   if (!rateReads(food) || !rateReads(water)) return null;

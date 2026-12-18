@@ -269,6 +269,12 @@ describe('the legal pages on a phone: only markup and style changed', () => {
         ['de', 'Dein Reisetagebuch bleibt in diesem Browser. Es speichert deine Notizen, Fahrdaten und kleinere Kopien der ausgewählten Fotos. Deine Datensicherung enthält das aktive Tagebuch. Geteilte Tagespläne enthalten es nicht.'],
       ] : []);
       journal.forEach((p) => p.remove());
+      const transfer = [...doc.querySelectorAll('p[data-transfer-disclosure]')];
+      expect(transfer.map((p) => [p.closest('section')?.lang, p.textContent])).toEqual(name === 'privacy' ? [
+        ['en', 'If you include your library in a backup, the file also contains saved trips, GPX routes, variants, packing lists, expenses and journals with photos. The file is unencrypted. Wayfinch does not upload it. You decide how to transfer it to your other device.'],
+        ['de', 'Wenn du die Bibliothek mitsicherst, enthält die Datei auch gespeicherte Touren, GPX-Strecken, Varianten, Packlisten, Ausgaben und Tagebücher mit Fotos. Die Datei ist unverschlüsselt. Wayfinch lädt sie nicht hoch. Du entscheidest, wie du sie auf dein anderes Gerät überträgst.'],
+      ] : []);
+      transfer.forEach((p) => p.remove());
       const map = [...doc.querySelectorAll('[data-route-map-disclosure]')];
       if (name === 'privacy') {
         expect(map.map((row) => row.closest('section')?.lang)).toEqual(['en', 'de']);

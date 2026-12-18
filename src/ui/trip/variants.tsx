@@ -274,6 +274,6 @@ export function Variants(props: Props) {
         </div>
       </div>}
     </>)}
-    <p class="muted">{say('Only on this device. Variants are not included in backups.')}</p>
+    <p class="muted">{say('Saved on this device. To move variants, include the library under You → Data.')}</p>
   </fieldset>;
 }

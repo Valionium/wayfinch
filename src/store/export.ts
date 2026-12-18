@@ -7,6 +7,7 @@ import { tripOf } from './trip-record.ts';
 import type { Ride } from '../core/engines/water-learning.ts';
 import { W } from '../core/wording/en.ts';
 import { IM } from '../core/wording/en-import.ts';
+import { Y } from '../core/wording/en-you.ts';
 import { IR } from '../core/wording/en-import-refuse.ts';
 import { exportTyres, importTyres } from '../tools/tyre/storage.ts';
 import { clearCopies, flushWrites, markChanged, noteCopy, tracked } from './changed.ts';
@@ -21,7 +22,9 @@ import type { PackingBackup } from './stage-packing.ts';
 import type { Budget } from '../core/route/trip-budget.ts';
 import { exportBudget, importBudget } from './trip-budget.ts';
 import { exportLogs, importLogs, logs, type Log } from './service-log.ts';
-import { exportJournal, importJournal, journal, type JournalDay } from './journal.ts';
+import { exportJournal, importJournal, journal, restoreJournal, savedJournal, type JournalDay } from './journal.ts';
+import { checkedLibrary, exportLibrary, mergeLibrary, type Library } from './library-backup.ts';
+import { currentTour, storedTours } from './trip-library.ts';
 import { clearRouteData, forgetPlanTomorrow, forgetRouteChoices, readStamp, ROUTE_TX, sameLine, stampKey } from './trip.ts';
 
 export const TYRES_META = 'tyres';
@@ -32,6 +35,7 @@ const DELETE_REQUEST_KEY = 'copilot:delete-request:v1';
 type Stamped = { updatedAt: string | null };
 export type JsonRide = Omit<Ride, 'at'> & { at: string };
 export type ExportFile = {
+  library?: Library;
   service?: Log[];
   app: 'copilot'; kind: 'export'; v: 1;
   profile: Stamped & Profile;
@@ -41,7 +45,7 @@ export type ExportFile = {
   tyres: Stamped & { byBike: Record<string, unknown> };
 };
 /** `ridesLeftOut`: rides of the file that couldn't be read, when others could. */
-export type ImportResult = { ok: boolean; reason: string | null; routeChanged: boolean; ridesLeftOut: number };
+export type ImportResult = { ok: boolean; reason: string | null; routeChanged: boolean; ridesLeftOut: number; library?: { added: number; kept: number } };
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
@@ -63,10 +67,10 @@ const rideOf = <T extends Ride | JsonRide>(r: T): Omit<T, never> => ({
   ...(r.toiletStops === undefined ? {} : { toiletStops: r.toiletStops }),
 }) as T;
 
-export function exportAll(): Promise<ExportFile> {
+export async function exportAll(includeLibrary = false): Promise<ExportFile> {
   const local = readLocalSettings();
   const mine = exportTyres(localStorage);
-  return inTx(['trip', 'calibration', 'meta'], 'readonly', async (tx) => {
+  const file = await inTx(['trip', 'calibration', 'meta'], 'readonly', async (tx) => {
     const trip = usableTrip(await tx.objectStore('trip').get(CURRENT), local.settings);
     const rides = (await tx.objectStore('calibration').getAll()) as unknown[];
     const tyres: unknown = await tx.objectStore('meta').get(TYRES_META);
@@ -76,6 +80,7 @@ export function exportAll(): Promise<ExportFile> {
     const service = await exportLogs(tx);
     const days = trip ? await exportJournal(tx) : [];
     return {
+      ...(includeLibrary ? { library: await exportLibrary(tx) } : {}),
       ...(service.length ? { service } : {}),
       app: 'copilot' as const, kind: 'export' as const, v: 1 as const,
       profile: { updatedAt: await stamp(PROFILE_META), ...profileOf(usableProfile(await tx.objectStore('meta').get(PROFILE_META))) },
@@ -87,6 +92,8 @@ export function exportAll(): Promise<ExportFile> {
       tyres: { updatedAt: mine?.updatedAt || (await stamp(TYRES_META)), byBike: mine ? mine.entries : isObject(tyres) && isObject(tyres.byBike) ? tyres.byBike : {} },
     };
   });
+  if (file.library) file.library = await checkedLibrary(file.library);
+  return file;
 }
 
 // ---- Reading a file: everything is checked before anything is written -----------------------------------------------
@@ -121,7 +128,7 @@ const jsonRide = (r: unknown): JsonRide[] => {
 const calibrationReads = (c: unknown): boolean => isObject(c) && goodStamp(c.updatedAt) && Array.isArray(c.rides) && (c.rides.length === 0 || c.rides.some(rideReads));
 const tyresRead = (t: unknown): boolean => isObject(t) && goodStamp(t.updatedAt) && isObject(t.byBike);
 
-function fileProblem(file: unknown): string | null {
+export function fileProblem(file: unknown): string | null {
   if (!isObject(file) || file.app !== 'copilot' || file.kind !== 'export') return IR.appStoreImportNotOurs;
   if (typeof file.v === 'number' && file.v > 1) return IR.appStoreImportNewer;
   if (file.v !== 1) return IR.appStoreImportNotOurs;
@@ -140,8 +147,8 @@ function fileProblem(file: unknown): string | null {
  * what a section holds decides, not its stamp, so data that never got a stamp still comes back. Another route brings the same as replacing it: nothing of the old route stays. Reading a file is the
  * rider's own step, so it may be older than what's here, and other windows must then read again before they write.
  */
-export function importAll(file: unknown): Promise<ImportResult> {
-  return tracked(importing(file));
+export function importAll(file: unknown, libraryOnly = false): Promise<ImportResult> {
+  return tracked(importing(file, libraryOnly));
 }
 
 const putStamp = async (tx: Tx, section: string, stamp: string | null): Promise<void> => {
@@ -149,10 +156,23 @@ const putStamp = async (tx: Tx, section: string, stamp: string | null): Promise<
   await (stamp === null ? meta.delete(stampKey(section)) : meta.put(stamp, stampKey(section)));
 };
 
-async function importing(file: unknown): Promise<ImportResult> {
+async function importing(file: unknown, libraryOnly: boolean): Promise<ImportResult> {
   const problem = fileProblem(file);
   if (problem) return { ok: false, reason: problem, routeChanged: false, ridesLeftOut: 0 };
   const f = file as ExportFile;
+  const unchanged = { routeChanged: false, ridesLeftOut: 0 };
+  let library: Library | undefined;
+  if (f.library !== undefined || libraryOnly) {
+    try { library = await checkedLibrary(f.library); }
+    catch { return { ok: false, reason: Y.youImportLibraryInvalid, ...unchanged }; }
+  }
+  if (libraryOnly && library) {
+    try {
+      const result = await inTx(['meta'], 'readwrite', (tx) => mergeLibrary(tx, library, true));
+      return { ok: true, reason: null, ...unchanged, library: result };
+    } catch { return { ok: false, reason: W.appStoreNotKept, ...unchanged }; }
+  }
+  let merged: ImportResult['library'];
   const { updatedAt: tripStamp = null, ...tripFields } = f.trip ?? {};
   const trip = f.trip ? tripOf(tripFields as Trip) : null;
 
@@ -177,16 +197,26 @@ async function importing(file: unknown): Promise<ImportResult> {
   try {
     await inTx([...ROUTE_TX, 'calibration'], 'readwrite', async (tx) => {
       const meta = tx.objectStore('meta');
+      if (library) merged = await mergeLibrary(tx, library, true);
       if (f.service?.length) await importLogs(tx, f.service);
       if (trip) {
         const before = (await tx.objectStore('trip').get(CURRENT)) as Trip | undefined;
         hadTrip = Boolean(before);
-        routeChanged = !sameLine(before?.route, trip.route);
+        // A transfer starts with fresh ride data, even on a previously used line.
+        routeChanged = !!library || !sameLine(before?.route, trip.route);
         if (routeChanged) await clearRouteData(tx);
         await tx.objectStore('trip').put(trip, CURRENT);
         await importPacking(tx, trip.route, f.trip?.packing);
         await importBudget(tx, f.trip?.budget);
-        if (f.trip?.journal !== undefined) await importJournal(tx, trip, f.trip.journal);
+        const days = f.trip?.journal === undefined ? [] : await importJournal(tx, trip, f.trip.journal);
+        if (library) {
+          // The device may have kept a different journey with an incoming id.
+          // Link edits only to a real local match, with the same journal.
+          const match = currentTour(await storedTours(tx), trip, f.settings.nights);
+          if (match && JSON.stringify(await savedJournal(tx, match.id)) === JSON.stringify(days)) {
+            await restoreJournal(tx, match.id, trip);
+          }
+        }
         await putStamp(tx, 'trip', tripStamp as string | null);
       }
       if (bringProfile) {
@@ -251,7 +281,7 @@ async function importing(file: unknown): Promise<ImportResult> {
     else forgetRouteChoices();
   }
   markChanged('all');
-  return { ok: true, reason: null, routeChanged, ridesLeftOut: f.calibration.rides.length - rides.length };
+  return { ok: true, reason: null, routeChanged, ridesLeftOut: f.calibration.rides.length - rides.length, ...(merged ? { library: merged } : {}) };
 }
 
 // ---- Delete --------------------------------------------------------------------------------------------------------

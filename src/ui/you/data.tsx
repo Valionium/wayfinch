@@ -12,7 +12,7 @@ import type { ImportCopy, ImportPreview, PendingBagDelete, YouServices } from '.
 
 const DELETE_WAIT_MS = 15_000;
 
-type Done = { text: string; newRoute: boolean; ridesLeftOut: number };
+type Done = { text: string; newRoute: boolean; ridesLeftOut: number; library?: { added: number; kept: number } };
 type DataCopy = { say: Translate; lang: AppLanguage; importCopy?: ImportCopy };
 type Props = { services: YouServices; reload: () => Promise<void> };
 const ENGLISH: DataCopy = { say: fillText, lang: 'en' };
@@ -25,6 +25,9 @@ function ExportImport({ services, reload, copy: { say, lang, importCopy } }: Pro
   const [done, setDone] = useState<Done | null>(null);
   const [sure, setSure] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [includeLibrary, setIncludeLibrary] = useState(false);
+  const [onlyLibrary, setOnlyLibrary] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const picked = useRef(0);
 
@@ -41,21 +44,26 @@ function ExportImport({ services, reload, copy: { say, lang, importCopy } }: Pro
   }, [file, services, importCopy, say]);
 
   const doExport = async (): Promise<void> => {
+    if (exporting || importing) return;
+    setExporting(true);
+    setSaid(null);
     setDone(null);
     setProblem(null);
     try {
-      const file = await services.exportFile();
+      const file = await services.exportFile(includeLibrary);
       services.save(file.name, file.text);
       setSaid(file.name);
     } catch {
       setSaid(null);
       setProblem(Y.youExportFailed);
-    }
+    } finally { setExporting(false); }
   };
   const pick = async (file: File | undefined): Promise<void> => {
     setDone(null);
     setProblem(null);
-    if (!file) return;
+    if (!file || importing) return;
+    setOnlyLibrary(false);
+    setSaid(null);
     const id = ++picked.current;
     setFile(null);
     setPreview(null);
@@ -68,32 +76,50 @@ function ExportImport({ services, reload, copy: { say, lang, importCopy } }: Pro
     setFile(null);
     setPreview(null);
     setSure(false);
+    setOnlyLibrary(false);
     setProblem(null);
     if (picker.current) picker.current.value = '';
   };
   const apply = async (): Promise<void> => {
     if (file === null || importing) return;
     setImporting(true);
-    const result = await services.applyImport(file.text);
+    const result = await services.applyImport(file.text, onlyLibrary).catch(() => null);
     setImporting(false);
+    if (!result) { setProblem(W.appStoreNotKept); return; }
     if (!result.ok) {
       setProblem(result.reason);
       return;
     }
     cancel();
     setSaid(null);
-    setDone({ text: result.bagsIncomplete ? Y.youImportBagsIncomplete : Y.youImportDone, newRoute: result.routeChanged, ridesLeftOut: result.ridesLeftOut });
+    setDone({ text: result.bagsIncomplete ? Y.youImportBagsIncomplete : Y.youImportDone, newRoute: result.routeChanged,
+      ridesLeftOut: result.ridesLeftOut, library: result.library });
     await reload();
   };
 
   const leftOut = done?.ridesLeftOut ?? 0;
+  const warnings = preview?.ok && !onlyLibrary ? preview.warnings : [];
   const issue = problem ? say(problem) : leftOut === 1 ? say(Y.youImportLeftOut(1))
     : leftOut > 1 ? say('%1 rides in the file could not be read and were left out.', leftOut) : null;
   return (
     <div data-export-import lang={lang}>
+      <h3 class="you-import-title">{say(Y.youTransfer)}</h3>
+      <label class="you-transfer-choice">
+        <input type="checkbox" checked={includeLibrary} disabled={exporting || importing} onChange={(e) => {
+          setIncludeLibrary(e.currentTarget.checked);
+          setSaid(null);
+        }} />
+        {say(Y.youIncludeLibrary)}
+      </label>
+      {includeLibrary && <ol class="you-transfer-steps">
+        <li>{say(Y.youMoveFile)}</li>
+        <li>{say(Y.youMoveImport)}</li>
+        <li>{say(Y.youMoveCheck)}</li>
+      </ol>}
+      <p class="muted">{say(Y.youPrivate)}</p>
       <div class="with-info">
-        <button type="button" class="btn" onClick={() => void doExport()}>{say(Y.youExport)}</button>
-        <InfoHelp title={say(Y.youExportHelp)} closeLabel={say(W.appAheadClose)}>{say(Y.youExportNote)}</InfoHelp>
+        <button type="button" class="btn" disabled={exporting || importing} onClick={() => void doExport()}>{say(exporting ? Y.youExporting : Y.youExport)}</button>
+        <InfoHelp title={say(Y.youExportHelp)} closeLabel={say(W.appAheadClose)}>{say(Y.youExportNote)} {say(Y.youMoreData)}</InfoHelp>
       </div>
       {said ? <p role="status" data-exported>{say(Y.youExported('%1'), said)}</p> : null}
       <h3 class="you-import-title">{say(Y.youImport)}</h3>
@@ -101,23 +127,39 @@ function ExportImport({ services, reload, copy: { say, lang, importCopy } }: Pro
         <label for="you-import">{say(Y.youImportFileLabel)}</label>
         <input id="you-import" ref={picker} type="file" accept="application/json,.json" disabled={importing} onChange={(e) => void pick(e.currentTarget.files?.[0])} />
       </div>
+      {file && !preview && <p role="status">{say(Y.youChecking)}</p>}
       {preview ? (
         <div data-import-preview>
           {preview.ok ? (
             <>
-              <p>{say(Y.youImportArrives)}</p>
-              <ul>{preview.lines.length ? preview.lines.map((line) => <li key={line}>{line}</li>) : <li>{say(Y.youImportNothing)}</li>}</ul>
-              <p class="muted">{say(Y.youImportReplaces)}</p>
-              {preview.warnings.length > 0 ? (
+              {preview.library && <div class="you-transfer-preview">
+                {preview.library.date && <strong>{preview.library.date}</strong>}
+                <ul>{preview.library.summary.map((line) => <li key={line}>{line}</li>)}</ul>
+                <p>{preview.library.changes}</p>
+                {preview.library.total > 0 && <label class="you-transfer-choice">
+                  <input type="checkbox" checked={onlyLibrary} disabled={importing} onChange={(e) => {
+                    setOnlyLibrary(e.currentTarget.checked);
+                    setProblem(null);
+                    setSure(false);
+                  }} />
+                  {say(Y.youOnlyLibrary)}
+                </label>}
+              </div>}
+              {onlyLibrary ? <p>{say(Y.youOnlyLibraryHelp)}</p> : <>
+                <p>{say(Y.youImportArrives)}</p>
+                <ul>{preview.lines.length ? preview.lines.map((line) => <li key={line}>{line}</li>) : <li>{say(Y.youImportNothing)}</li>}</ul>
+                <p class="muted">{say(Y.youImportReplaces)}</p>
+              </>}
+              {warnings.length > 0 ? (
                 <div class="notice" role="alert" data-import-warnings>
                   <p><strong>{say(Y.youImportWarnings)}</strong></p>
-                  <ul>{preview.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+                  <ul>{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
                   {sure ? <p>{say(Y.youImportSure)}</p> : null}
                 </div>
               ) : null}
               <div class="row">
-                <button type="button" class="btn btn-primary" disabled={importing} onClick={() => { if (preview.warnings.length > 0 && !sure) setSure(true); else void apply(); }}>
-                  {say(preview.warnings.length > 0 && sure ? Y.youImportReplaceAnyway : Y.youImportGo)}
+                <button type="button" class="btn btn-primary" disabled={importing || exporting} onClick={() => { if (warnings.length > 0 && !sure) setSure(true); else void apply(); }}>
+                  {say(importing ? Y.youImporting : warnings.length > 0 && sure ? Y.youImportReplaceAnyway : Y.youImportGo)}
                 </button>
                 <button type="button" class="btn" disabled={importing} onClick={cancel}>{say(Y.youImportCancel)}</button>
               </div>
@@ -134,6 +176,7 @@ function ExportImport({ services, reload, copy: { say, lang, importCopy } }: Pro
       {done ? (
         <div role="status" data-imported>
           <p>{say(done.text)}{!issue && <ActionNotice text={say(done.text)} />}</p>
+          {done.library && <p>{say(Y.youLibraryDone, done.library.added, done.library.kept)}</p>}
           {done.newRoute ? <p>{say(Y.youImportNewRoute)} <a href="#/trip">{say(Y.youImportOpenTrip)}</a></p> : null}
         </div>
       ) : null}
