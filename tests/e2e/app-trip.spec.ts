@@ -1321,6 +1321,82 @@ test('[TRIP-GPX-STOPS] personal stops reopen offline in Trip and En route, separ
   await expect(list.locator('li')).toHaveCount(3);
 });
 
+test('[YOU-TRANSFER] a private backup moves a saved GPX trip between offline browsers without duplicating it', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  const companion = await browser.newContext({ viewport: { width: 320, height: 680 } });
+  try {
+    const other = await companion.newPage();
+    await other.goto(app.origin + '/#/you');
+    await page.locator('input[type=file]').setInputFiles(await gpx('loop'));
+    await expect(page.locator('[data-summary]')).toContainText('Heilbronn loop');
+    for (const p of [page, other]) {
+      await p.evaluate(async () => { await navigator.serviceWorker.ready; });
+      await expect.poll(() => p.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+      await goOffline(p);
+    }
+    const lib = page.locator('[data-library]');
+    await lib.locator('.trip-ab-toggle').click();
+    await lib.getByRole('button', { name: 'Aktuelle Tour speichern' }).click();
+    await lib.getByLabel('Name der Tour').fill('Neckar am Morgen');
+    await lib.getByRole('button', { name: 'Speichern', exact: true }).click();
+    await expect(lib.getByRole('status')).toContainText('gespeichert');
+    const variants = page.locator('[data-variants]');
+    await variants.locator('summary').click();
+    await variants.getByLabel('Name der Variante').fill('Später los');
+    await variants.getByLabel('Tägliche Startzeit').fill('09:15');
+    await variants.getByRole('button', { name: 'Variante speichern' }).click();
+    await expect(variants.getByRole('table')).toContainText('09:15');
+    await page.goto(app.origin + '/#/you');
+    const data = page.locator('[data-export-import]');
+    await data.getByLabel('Gespeicherte Touren, GPX-Strecken und Varianten mitsichern').check();
+    await expect(data).toContainText('unverschlüsselt');
+    await expect(data).toContainText('Du → Daten');
+    const download = page.waitForEvent('download');
+    await data.getByRole('button', { name: 'Daten exportieren' }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/^wayfinch-transfer-.*\.json$/);
+    const path = await file.path();
+    const picker = other.locator('#you-import');
+    const preview = other.locator('[data-import-preview]');
+    const imported = other.locator('[data-imported]');
+    const damaged = JSON.parse(readFileSync(path, 'utf8')) as { library: { tracks: unknown[] } };
+    damaged.library.tracks = [];
+    await picker.setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(damaged)) });
+    await expect(preview.getByRole('alert')).toContainText('could not be verified');
+    await expect(preview.getByRole('button', { name: 'Import this file' })).toHaveCount(0);
+    await picker.setInputFiles(path);
+    await expect(preview).toContainText('Backup from');
+    await expect(preview).toContainText('Saved trips · 1');
+    await expect(preview).toContainText('GPX routes · 1');
+    await expect(preview).toContainText('Variants · 1');
+    await expect(preview).toContainText('3 new');
+    await other.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await expect.poll(() => other.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await other.evaluate(() => { document.documentElement.style.fontSize = ''; });
+    const audit = await new AxeBuilder({ page: other }).include('[data-export-import]').analyze();
+    expect(audit.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
+    await preview.getByRole('button', { name: 'Import this file' }).click();
+    await expect(imported).toContainText('Added 3');
+    await expect(imported).toContainText('Prepare this route');
+    await picker.setInputFiles(path);
+    await expect(preview).toContainText('3 already here');
+    await expect(preview.locator('[data-import-warnings]')).toBeVisible();
+    await preview.getByLabel('Add only the library').check();
+    await expect(preview.locator('[data-import-warnings]')).toHaveCount(0);
+    await preview.getByRole('button', { name: 'Import this file' }).click();
+    await expect(imported).toContainText('Added 0');
+    await other.goto(app.origin + '/#/trip');
+    await expect(other.locator('[data-summary]')).toContainText('Heilbronn loop');
+    await other.locator('[data-library] .trip-ab-toggle').click();
+    await expect(other.locator('.tour-entry')).toHaveCount(1);
+    await expect(other.locator('.tour-entry')).toContainText('Neckar am Morgen');
+    await other.locator('[data-variants] summary').click();
+    await expect(other.locator('[data-variants] table')).toContainText('09:15');
+  } finally { await companion.close(); }
+});
+
 test('[TRIP-PROPOSAL] two separate browsers exchange a proposal and a revised start offline without replacing the active trip', async ({ page, browser }) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));

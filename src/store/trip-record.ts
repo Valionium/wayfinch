@@ -5,7 +5,8 @@ import { stopsOf } from './trip-stops.ts';
 const pointOf = ({ lat, lon, ele, km }: RoutePoint): RoutePoint => ({ lat, lon, ele, km });
 const stageOf = ({ day, startKm, endKm, ridingHours, ascentM }: Stage): Stage => ({ day, startKm, endKm, ridingHours, ascentM });
 const climbOf = ({ startKm, topKm, gainM, avgGradePct, steepest500mPct }: Climb): Climb => ({ startKm, topKm, gainM, avgGradePct, steepest500mPct });
-const routeOf = (r: Route): Route => ({
+export const trackOf = ({ points, climbs }: Pick<Route, 'points' | 'climbs'>) => ({ points: points.map(pointOf), climbs: climbs.map(climbOf) });
+export const routeOf = (r: Route): Route => ({
   ...(r.gpxStops?.length ? { gpxStops: r.gpxStops.map(({ name, lat, lon }) => ({ name, lat, lon })) } : {}),
   id: r.id, name: r.name, points: r.points.map(pointOf), lengthKm: r.lengthKm, ascentM: r.ascentM,
   stages: r.stages.map(stageOf), climbs: r.climbs.map(climbOf), source: r.source, sampleGrid: r.sampleGrid, hash: r.hash,

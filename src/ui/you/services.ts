@@ -10,7 +10,9 @@ import { WEATHER_MODE } from '../../data/weather-mode.ts';
 import type { WeatherMode } from '../../data/weather-mode.ts';
 import { RefusedError } from '../../store/changed.ts';
 import { readLoadSummary } from '../../store/loadcheck-read.ts';
-import { deleteCopilotData, exportAll, importAll } from '../../store/export.ts';
+import { deleteCopilotData, exportAll, fileProblem, importAll } from '../../store/export.ts';
+import { checkedLibrary, mergeLibrary } from '../../store/library-backup.ts';
+import { inTx } from '../../store/db.ts';
 import type { ExportFile, ImportResult } from '../../store/export.ts';
 import { DEFAULT_PROFILE, readProfile } from '../../store/profile.ts';
 import { DEFAULT_SETTINGS } from '../../store/rules.ts';
@@ -47,7 +49,8 @@ export type YouSnapshot = {
 export type PendingBagDelete = { id: string };
 
 /** What an export file would bring, worked out without writing anything. */
-export type ImportPreview = { ok: true; lines: string[]; warnings: string[] } | { ok: false; reason: string };
+export type ImportPreview = { ok: true; lines: string[]; warnings: string[]; library?: { date?: string; summary: string[]; changes: string; total: number } }
+  | { ok: false; reason: string };
 
 export type ImportCopy = { say: Translate; date: typeof shortMapDate };
 
@@ -58,10 +61,10 @@ export type YouServices = {
   writeProfile: (partial: Partial<Record<ProfileField, unknown>>) => Promise<ProfileWrite>;
   writeSettings: (partial: Partial<Record<keyof Settings, unknown>>) => Promise<SettingsOutcome>;
   report: (report: RideReport, profile: Profile, flatKph: number) => Promise<{ outcome: RideOutcome; refused: string | null }>;
-  exportFile: () => Promise<{ name: string; text: string }>;
+  exportFile: (includeLibrary?: boolean) => Promise<{ name: string; text: string }>;
   save: (name: string, text: string) => void;
   preview: (text: string, copy?: ImportCopy) => Promise<ImportPreview>;
-  applyImport: (text: string) => Promise<ImportResult & { bagsIncomplete?: boolean }>;
+  applyImport: (text: string, libraryOnly?: boolean) => Promise<ImportResult & { bagsIncomplete?: boolean }>;
   deleteAll: (alsoBags: boolean) => Promise<{ ok: boolean }>;
   /** A request to delete the bag planner's data that the bag planner has not applied yet. */
   pendingBagDelete: () => PendingBagDelete | null;
@@ -116,10 +119,9 @@ const sameFields = (a: unknown, b: Record<string, unknown>): boolean => isObject
 
 /**
  * What a file would bring, in the words of the screen, set against what this phone holds (`here`, its own export). `lines` is what
- * arrives; `warnings` is what would be lost or is newer here, which needs a second, explicit confirm. The shape only: the store
- * checks the rest before it writes anything. Sections without a date are listed too, when their values differ from the defaults.
+ * arrives; `warnings` is what would be lost or is newer here, which needs a second, explicit confirm.
  */
-export function describeImport(text: string, here: ExportFile | null = null, hasPlan = false, copy?: ImportCopy): ImportPreview {
+export async function describeImport(text: string, here: ExportFile | null = null, hasPlan = false, copy?: ImportCopy): Promise<ImportPreview> {
   const say = copy?.say ?? fillText;
   let file: unknown;
   try {
@@ -131,6 +133,21 @@ export function describeImport(text: string, here: ExportFile | null = null, has
   if (typeof file.v === 'number' && file.v > 1) return { ok: false, reason: say(IR.appStoreImportNewer) };
   const lines: string[] = [];
   const warnings: string[] = [];
+  let library;
+  if (Object.hasOwn(file, 'library')) {
+    const problem = fileProblem(file);
+    if (problem) return { ok: false, reason: say(problem) };
+    try {
+      const data = await checkedLibrary(file.library);
+      const { added, kept } = await inTx(['meta'], 'readonly', (tx) => mergeLibrary(tx, data, false));
+      library = {
+        date: isStamp(file.exportedAt) ? say(Y.youBackupDate, new Date(file.exportedAt).toLocaleDateString(copy ? 'de-DE' : 'en-GB', { dateStyle: 'medium' })) : undefined,
+        summary: [say(Y.youLibraryTrips, data.tours.length), say(Y.youLibraryRoutes, data.routes.length), say(Y.youLibraryVariants, data.variants.length)],
+        changes: say(Y.youLibraryChanges, added, kept),
+        total: added + kept,
+      };
+    } catch { return { ok: false, reason: say(Y.youImportLibraryInvalid) }; }
+  }
   if (Object.hasOwn(file, 'bagPlanner')) {
     if (!isBagBackup(file.bagPlanner)) return { ok: false, reason: say(Y.youImportBagsInvalid) };
     lines.push(say(Y.youImportBags));
@@ -149,11 +166,13 @@ export function describeImport(text: string, here: ExportFile | null = null, has
     const km = String(Math.round(trip.route.lengthKm * 10) / 10);
     lines.push(say(Y.youImportTrip('%1', '%2'), trip.route.name.slice(0, 80), copy ? km.replace('.', ',') : km));
     const mine = here?.trip?.route;
-    if (Array.isArray(trip.journal) && trip.journal.length) lines.push(say('Travel journal · %1 entries', trip.journal.length));
-    if (here?.trip?.journal?.length && (Array.isArray(trip.journal) || trip.route.hash !== mine?.hash)) {
+    if (Array.isArray(trip.journal) && trip.journal.length) {
+      lines.push(trip.journal.length === 1 ? say('Travel journal · 1 entry') : say('Travel journal · %1 entries', trip.journal.length));
+    }
+    if (here?.trip?.journal?.length && (library || Array.isArray(trip.journal) || trip.route.hash !== mine?.hash)) {
       warnings.push(say('The current journal and its photos will be replaced.'));
     }
-    if (mine && trip.route.hash !== mine.hash) warnings.push(say(Y.youImportRouteClears('%1'), mine.name.slice(0, 80)));
+    if (mine && (library || trip.route.hash !== mine.hash)) warnings.push(say(Y.youImportRouteClears('%1'), mine.name.slice(0, 80)));
   }
   const dated = (part: string, mineStamp: string | null | undefined, theirs: unknown): void => {
     if (!isStamp(mineStamp)) return;
@@ -186,7 +205,7 @@ export function describeImport(text: string, here: ExportFile | null = null, has
   if (isObject(file.tyres) && (tyres > 0 || file.tyres.updatedAt != null) && mineTyres > tyres) {
     warnings.push(copy ? say('The device has tyre details for %1, and the file has details for %2. All other tyre details would be removed.', mineTyres, tyres) : Y.youImportTyresLose(mineTyres, tyres));
   }
-  return { ok: true, lines, warnings };
+  return { ok: true, lines, warnings, library };
 }
 
 function bottleL(): number | null {
@@ -240,14 +259,17 @@ export function browserYouServices(now: () => Date = () => new Date(), usePlanne
         return { outcome, refused: refusal(e) };
       }
     },
-    exportFile: async () => {
+    exportFile: async (includeLibrary = false) => {
       // The one theme both apps show, which may be the bag planner's newer choice (theme-choice.ts)
-      const stored = await exportAll();
+      const stored = await exportAll(includeLibrary);
       // and the bike every tool starts with: the newer choice of either app, else what an import brought
       const bike = newerChoice((k) => { try { return localStorage.getItem(k); } catch { return null; } });
       const bagPlanner: unknown = JSON.parse(await usePlanner((planner) => planner.exportData()));
-      const file = { ...stored, settings: { ...stored.settings, theme: themeNow(), toolBike: bike ? bike.bikeId : stored.settings.toolBike }, bagPlanner };
-      return { name: `wayfinch-data-${now().toISOString().slice(0, 10)}.json`, text: `${JSON.stringify(file, null, 2)}\n` };
+      const exportedAt = now().toISOString();
+      const file = { ...stored, ...(includeLibrary ? { exportedAt } : {}),
+        settings: { ...stored.settings, theme: themeNow(), toolBike: bike ? bike.bikeId : stored.settings.toolBike }, bagPlanner };
+      const date = exportedAt.slice(0, 10);
+      return { name: `wayfinch-${includeLibrary ? 'transfer' : 'data'}-${date}.json`, text: `${JSON.stringify(file, null, includeLibrary ? 0 : 2)}\n` };
     },
     save: (name, text) => {
       const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -261,7 +283,7 @@ export function browserYouServices(now: () => Date = () => new Date(), usePlanne
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     },
     preview: async (text, copy) => describeImport(text, await exportAll().catch(() => null), isObject(readJson('loadcheck:draft')), copy),
-    applyImport: async (text) => {
+    applyImport: async (text, libraryOnly = false) => {
       let file: unknown;
       try {
         file = JSON.parse(text);
@@ -270,6 +292,7 @@ export function browserYouServices(now: () => Date = () => new Date(), usePlanne
       }
       const bags = isObject(file) && Object.hasOwn(file, 'bagPlanner') ? file.bagPlanner : undefined;
       if (bags !== undefined && !isBagBackup(bags)) return { ok: false, reason: Y.youImportBagsInvalid, routeChanged: false, ridesLeftOut: 0 };
+      if (libraryOnly) return importAll(file, true);
       // Read what is here first, so this window may write over it (the store's rule).
       await Promise.all([readProfile(), readSettings(), readRides(), readTrip()]).catch(() => undefined);
       const before = localStorage.getItem(SETTINGS_KEY);

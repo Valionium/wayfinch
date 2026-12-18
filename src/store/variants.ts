@@ -75,6 +75,7 @@ async function saved(tx: Tx): Promise<Variant[]> {
 }
 
 export const listVariants = () => inTx(['meta'], 'readonly', saved);
+export { valid as validVariant, prefix as VARIANT };
 
 const variant = (trip: Trip, name: string): Variant => ({ ...planOf(trip), id: crypto.randomUUID(), name: name.trim() });
 

@@ -146,6 +146,6 @@ export function Library({ snap, opened, say, german, km }: Props) {
         <ul>{group.map(show)}</ul>
       </section>;
     })}
-    <p class="muted">{say('Saved on this device only. Trips are not included in backups.')}</p>
+    <p class="muted">{say('Saved on this device. To move trips, include the library under You → Data.')}</p>
   </fieldset>;
 }

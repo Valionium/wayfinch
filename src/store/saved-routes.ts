@@ -8,8 +8,8 @@ import { routeProblem } from './rules.ts';
 
 // Keep the list separate so reading it doesn't load all the route points.
 // Neither prefix belongs to the active trip's route data in meta.
-const SUMMARY = 'saved-route-summary:';
-const ROUTE = 'saved-route:';
+export const SUMMARY = 'saved-route-summary:';
+export const ROUTE = 'saved-route:';
 
 export type SavedRouteSummary = { id: string; name: string; lengthKm: number; savedAt: number };
 export type SavedRouteWrite = { apply: (tx: Tx) => Promise<void>; existing?: boolean };

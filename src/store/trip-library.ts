@@ -15,9 +15,9 @@ import { forgetJournal, keepJournal, restoreJournal } from './journal.ts';
 
 // A saved GPX is a route line. A library entry is one journey on that line,
 // with its own start, stages and stops. Reading the list never loads tracks.
-const ENTRY = 'tour-entry:';
-const TRACK = 'tour-track:';
-type Track = Pick<Route, 'points' | 'climbs'>;
+export const ENTRY = 'tour-entry:';
+export const TRACK = 'tour-track:';
+export type Track = Pick<Route, 'points' | 'climbs'>;
 type Plan = Omit<Trip, 'route'> & { route: Omit<Route, keyof Track> };
 export type Tour = {
   id: string; name: string; plan: Plan; nights: number | null; heights: boolean; saved: number;
@@ -45,6 +45,7 @@ async function entries(tx: Tx) {
 }
 
 export const listTours = () => inTx(['meta'], 'readonly', entries);
+export { valid as validTour, snapshot as tourPlan, entries as storedTours };
 
 // Receiving a proposal must never run keep(): that copies personal data from
 // the active trip. Only this new entry and its verified track are written.

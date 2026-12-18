@@ -53,6 +53,8 @@ async function entries(tx: Tx, key: string) {
 }
 
 export const exportJournal = (tx: Tx) => entries(tx, KEY);
+export const savedJournal = (tx: Tx, id: string) => entries(tx, saved(id));
+export const addSavedJournal = (tx: Tx, id: string, days: JournalDay[]) => tx.objectStore('meta').add(days, saved(id));
 type Link = { id: string; hash: string; date: string | null };
 async function store(tx: Tx, key: string, days: JournalDay[]) {
   const meta = tx.objectStore('meta');
