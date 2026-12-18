@@ -2,7 +2,7 @@
 // `tyreEstimate` give and computes no pressure itself. It reads Load Check's records and never writes them.
 import { effect } from '@preact/signals';
 import { parseDecimal as parseNumber } from '../../core/number.ts';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { T } from '../../core/wording/en-tyre.ts';
 import { W } from '../../core/wording/en.ts';
@@ -121,12 +121,13 @@ function NumberInput({ id, label, value, onCommit, onPending, unit, assumed, sig
   const { say } = tyreWords();
   const [text, setText] = useState(value === undefined ? '' : String(value));
   const [bad, setBad] = useState(false);
-  useEffect(() => {
+  // Block the previous figures before paint. A delayed value sync could also overwrite the next keystroke.
+  useLayoutEffect(() => {
     if (!bad) return;
     onPending(id, say(label));
     return () => onPending(id, null);
   }, [bad]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     // The value changed from outside (another bike chosen, or reset): follow it, unless it is what was just typed.
     setText((t) => (parseNumber(t, signed) === (value ?? null) ? t : value === undefined ? '' : String(value)));
     setBad(false);
@@ -406,7 +407,8 @@ export function TyreScreen({ services }: { services: TyreServices }) {
   const showFigures = Boolean(front && rear && !result?.incompatible && blockedBy === null && result?.refused.length === 0);
   const pumped = (w: Wheel): number => (w.heat?.advise ? Math.min(w.bar, w.heat.pumpToBar) : w.bar);
   const shown = showFigures && front && rear ? { f: pumped(front), r: pumped(rear) } : null;
-  useEffect(() => {
+  // Keep the Tools summary in sync even if the rider leaves as soon as the figures disappear.
+  useLayoutEffect(() => {
     const read = readStore(services.storage);
     if (!read.ok) return;
     const entry = entryOf(read.store, key);

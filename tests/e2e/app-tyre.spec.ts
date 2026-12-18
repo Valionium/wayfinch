@@ -233,6 +233,33 @@ test('[TY-UI-REQUIRED] no old figure while a width is not a number, including af
   await expect(page.locator('#tyre-rear')).toHaveAttribute('placeholder', '40');
 });
 
+test('[TY-UI-REQUIRED] a rapid invalid edit keeps the typed width and clears both displayed and saved pressures', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/#/tools/tyre' });
+  const width = page.locator('#tyre-front');
+  const last = () => page.evaluate(() => JSON.parse(localStorage.getItem('copilot:tyre:v1') ?? '{}').entries?.default?.last);
+  await page.locator('#tyre-max').fill('5');
+  await width.fill('42');
+  await expect(page.locator('.tyre-big')).toHaveCount(2);
+  await expect.poll(last).toMatchObject({ frontBar: expect.any(Number), rearBar: expect.any(Number) });
+
+  // Let the valid edit render, then type again before the browser paints the next frame.
+  await width.evaluate(async (input: HTMLInputElement) => {
+    input.value = '40';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await Promise.resolve();
+    input.value = '40x';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(width).toHaveValue('40x');
+  await expect(page.locator('#tyre-front-err')).toBeVisible();
+  await expect(page.locator('.tyre-big')).toHaveCount(0);
+  await expect.poll(last).toBeNull();
+  await width.fill('40');
+  await expect(page.locator('#tyre-front-err')).toHaveCount(0);
+  await expect(page.locator('.tyre-big')).toHaveCount(2);
+  await expect.poll(last).toMatchObject({ frontBar: expect.any(Number), rearBar: expect.any(Number) });
+});
+
 test('[TY-UI-REQUIRED] the result links back to a mistake even in a closed group', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/#/tools/tyre' });
   await page.locator('#tyre-max').fill('5');
