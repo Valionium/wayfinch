@@ -1,0 +1,30 @@
+[data-packlist] { margin: 0 0 8px; }
+.pack-list { margin: 6px 0 18px; overflow-wrap: anywhere; }
+.pack-list .pack-head { padding: 12px; border-radius: 12px; background: var(--ground); border: 1px solid var(--line); }
+.pack-head > strong { color: var(--sage); font-size: 1.18rem; }
+.pack-track { height: 7px; border-radius: 6px; background: var(--line); margin: 8px 0 10px; overflow: hidden; }
+.pack-track > div { background: var(--sage); height: 100%; }
+.pack-list small { display: block; color: var(--muted); line-height: 1.35; font-size: .9rem; }
+.pack-head small { margin-top: 3px; }
+.pack-list summary { min-height: 46px; cursor: pointer; color: var(--blaze); font-weight: 650; padding: 11px 0; }
+.pack-list [data-pack-supply] strong { display: block; }
+.pack-list [data-pack-supply] select { margin: 0 0 8px; max-width: 100%; }
+.pack-controls, .pack-row, .pack-list label, .pack-list form > div { display: flex; align-items: center; gap: 8px; }
+.pack-controls { flex-wrap: wrap; justify-content: space-between; gap: 0 6px; }
+.pack-list label { min-height: 44px; cursor: pointer; }
+.pack-list input[type='checkbox'] { margin: 0; flex: none; width: 20px; height: 20px; accent-color: var(--sage); }
+.pack-options { padding-bottom: 12px; }
+.pack-list [data-kit] { border-top: 1px solid var(--line); }
+.pack-list [data-kit] summary { display: flex; align-items: center; gap: 9px; color: var(--ink); min-height: 50px; }
+.pack-list [data-kit] summary::-webkit-details-marker { display: none; }
+.pack-list [data-kit] summary::before { content: ''; width: 7px; height: 7px; flex: none; border: solid var(--blaze); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.pack-list [data-kit][open] summary::before { transform: rotate(45deg); }
+.pack-list summary b { margin-left: auto; font-size: .9rem; color: var(--sage); font-variant-numeric: tabular-nums; }
+.pack-row { padding-block: 2px; }
+.pack-row label { flex: 1; min-width: 0; gap: 10px; }
+.pack-row label span { padding-block: 4px; }
+.pack-row input:checked + span, .pack-row input:disabled + span { color: var(--muted); }
+.pack-row input:checked + span { text-decoration: line-through; }
+.pack-row button.btn, .pack-list form .btn { flex: 0 0 44px; font-size: 1.4rem; padding: 0; min-height: 44px; }
+.pack-list form.field { padding-top: 8px; border-top: 1px solid var(--line); }
+.pack-list form input[type='text'] { min-width: 0; max-width: none; flex: 1; }

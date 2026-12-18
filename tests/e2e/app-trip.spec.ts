@@ -218,6 +218,108 @@ test('[TRIP-TOUR-CHECK] [TRIP-START-COMPARE] a German offline check previews a l
   expect(await check.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
+const openPackingList = async (page: Page) => {
+  const bags = page.locator('[data-step=bags]');
+  await bags.waitFor();
+  if (!await bags.getAttribute('data-open')) await bags.locator('button').first().click();
+  const panel = bags.locator('[data-packlist]');
+  await panel.locator(':scope > summary').click();
+  await expect(panel.locator('[data-item=helmet]')).toBeVisible();
+  return panel;
+};
+
+test('[TRIP-PACKLIST] customise a camping list, calculate stage amounts and check items offline at 320px', async ({ page }) => {
+  test.setTimeout(120_000);
+  const now = new Date('2026-06-09T14:00:00Z');
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.clock.setFixedTime(now);
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page);
+  const trip = await preparedTrip(page, 'heidelberg-strasbourg', { departureDate: '2026-06-10', places: true, nights: 1, atMs: now.getTime() });
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.goto(`${app.origin}/#/trip`);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { value: false }));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const panel = await openPackingList(page);
+  const count = panel.getByRole('status');
+  const helmet = panel.getByLabel('Helm', { exact: true });
+  const kit = panel.locator('[data-kit=night]');
+  await expect(panel).toContainText('Keine Vorhersage');
+  await helmet.check();
+  await expect(count).toContainText('1 von');
+  await panel.getByRole('button', { name: 'Anpassen' }).click();
+  await panel.getByLabel('Ich koche selbst').check();
+  await kit.locator('summary').click();
+  await expect(kit.locator('[data-item=stove]')).toBeVisible();
+  await expect(kit.locator('[data-item=tent]')).toBeVisible();
+  await panel.getByRole('button', { name: 'Proviant ausblenden' }).click();
+  await expect(panel.getByRole('button', { name: 'Proviant wieder anzeigen' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Fertig' }).click();
+  await expect(panel.locator('[data-item=food]')).toHaveCount(0);
+  await panel.locator('#pack-extra').fill('<b>Brille</b>');
+  await panel.getByRole('button', { name: 'Hinzufügen' }).click();
+  const glasses = panel.getByLabel('<b>Brille</b>', { exact: true });
+  await glasses.check();
+  await expect(count).toContainText('2 von');
+  const supplies = panel.locator('[data-pack-supply]');
+  await supplies.locator('summary').click();
+  await supplies.locator('button').click();
+  const notes = page.locator('[data-stage-packing]');
+  await notes.locator('[data-stage-supply] summary').click();
+  const rate = notes.getByLabel('Wasser pro Stunde (Liter)');
+  await rate.fill('0,6');
+  await rate.blur();
+  const total = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(0.6 * trip.route.stages[1]!.ridingHours);
+  await supplies.locator('select').selectOption({ index: 1 });
+  await expect(supplies).toContainText(total + ' L');
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const scan = await new AxeBuilder({ page }).include('[data-packlist]').analyze();
+  expect(scan.violations.map((v) => v.id)).toEqual([]);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await openPackingList(page);
+  await expect(helmet).toBeChecked();
+  await expect(glasses).toBeChecked();
+  await expect(kit.locator('[data-item=stove]')).toHaveCount(1);
+  await expect(panel.locator('[data-item=food]')).toHaveCount(0);
+  await panel.locator('.pack-controls input').check();
+  await expect(helmet).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Anpassen' }).click();
+  await panel.getByRole('button', { name: 'Häkchen entfernen' }).click();
+  await expect(helmet).toBeChecked();
+  await panel.getByRole('button', { name: 'Häkchen entfernen' }).click();
+  await expect(helmet).not.toBeChecked();
+  await expect(glasses).not.toBeChecked();
+  await panel.getByRole('button', { name: 'Proviant wieder anzeigen' }).click();
+  await expect(panel.locator('[data-item=food] input')).toBeEnabled();
+  await panel.getByRole('button', { name: '<b>Brille</b> entfernen' }).click();
+  await panel.getByRole('button', { name: 'Behalten' }).click();
+  await expect(glasses).toBeVisible();
+  await panel.getByRole('button', { name: '<b>Brille</b> entfernen' }).click();
+  await panel.getByRole('button', { name: 'Eintrag löschen' }).click();
+  await expect(panel.locator('[data-kit=personal]')).toHaveCount(0);
+});
+
+test('[TRIP-PACKLIST] English day ride before preparation uses the matching bag plan without changing it', async ({ page }) => {
+  const plan = JSON.stringify({ ...full, bikeId: sample[0]!.id, departureDate: null, nights: 0, kit: { waterFilter: true } });
+  await page.addInitScript((seed) => {
+    for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, v);
+  }, { ...SEED, 'loadcheck:summary:v1': plan });
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  await preparedTrip(page, 'loop');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const panel = await openPackingList(page);
+  await expect(panel).toContainText('Set a date');
+  await expect(panel).toContainText('3 bags');
+  await expect(panel.locator('[data-kit=night]')).toHaveCount(0);
+  await panel.locator('[data-item=filter] input').check();
+  await expect(panel.getByRole('status')).toContainText('1 of');
+  expect(await page.evaluate(() => localStorage.getItem('loadcheck:summary:v1'))).toBe(plan);
+  await expect(page.locator('[data-handoff] button').first()).toBeVisible();
+});
+
 test('[TRIP-MAP] explore a saved stage offline, link the map, profile, stops and gaps even at 320px', async ({ page }) => {
   test.setTimeout(120_000);
   const now = new Date('2026-06-09T14:00:00Z');

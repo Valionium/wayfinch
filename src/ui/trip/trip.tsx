@@ -204,7 +204,7 @@ export function TripScreen({ services }: { services: TripServices }) {
           <Step name="bags" say={say} n={3} title={W.appTripStepBags} state={stateOf('bags', plan !== null)} open={openStep === 'bags'} canOpen={hasTrip} onOpen={choose('bags')}
             line={plan ? W.tyreBagCardLine(plan.bags.count, plan.weight.carriedKg) : W.appTripBagsLater}
           >
-            {services.handOff ? <PlanBags handOff={services.handOff} say={say} /> : null}
+            <PlanBags handOff={services.handOff} say={say} snap={snap} />
             <p><a class="btn" href="/tools/bags/">{say(W.appTripOpenBagPlanner)}</a></p>
           </Step>
           {/* Open En route shows as soon as Get ready offline is done, whichever step is open (owner's finding J, 8 Nov 2026). */}
