@@ -14,7 +14,7 @@ type Props = {
   route: Route; stops?: RouteStop[]; check?: TourCheck | null; say: Translate; km: (n: number) => string; review: number;
 };
 
-function download(name: string, text: string, type: string) {
+export function download(name: string, text: string, type: string) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type }));
   a.download = name;

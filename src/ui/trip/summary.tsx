@@ -42,6 +42,8 @@ import type { TripServices, TripSnapshot } from './services.ts';
 const ClimbList = lazy(() => import('./climb-check.tsx').then((m) => m.ClimbList));
 const StagePackingPlan = lazy(() => import('./stage-packing.tsx').then((m) => m.StagePackingPlan));
 const Navigation = lazy(() => import('./navigation.tsx').then((m) => m.Navigation));
+const Variants = lazy(() => import('./variants.tsx').then((m) => m.Variants));
+const DayPlan = lazy(() => import('./day-plan.tsx').then((m) => m.DayPlan));
 
 /**
  * Climb check (CC-TRIP): one button under the days, folded until the rider opens it. An e-bike gets no walk judgement (CC-EBIKE).
@@ -235,6 +237,8 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
   const { trip } = snap;
   const nav = useRef<HTMLDetailsElement>(null);
   const [navOpen, setNavOpen] = useState(0);
+  const [comparing, setComparing] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const showStop = () => {
     if (nav.current) {
       setNavOpen((n) => n + 1);
@@ -320,6 +324,14 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
         <p class="tool-line"><strong>{s.name}</strong></p>
         <p class="tool-line">{s.distance} · {s.climbing}</p>
         <TripCheck snap={snap} ready={ready} check={current?.check} onEdit={onEdit} onDetour={showStop} say={say} km={km} />
+        <details data-variants onToggle={(e) => setComparing(e.currentTarget.open)}>
+          <summary class="btn linky">{say('Compare trip variants')}</summary>
+          {comparing && <Variants key={trip.route.id} snap={snap} tick={key} say={say} km={km} german={!!german} />}
+        </details>
+        {trip.route.stages.length > 0 && <details data-day-plan onToggle={(e) => setSharing(e.currentTarget.open)}>
+          <summary class="btn linky">{say('Share day plan')}</summary>
+          {sharing && <DayPlan key={trip.route.id} snap={snap} tick={key} stops={stops} say={say} km={km} german={!!german} />}
+        </details>}
         <CarryCheck say={say} lang={german ? 'de' : 'en'} />
         {trip.route.gpxStops?.length ? <PersonalStops route={trip.route} say={say} german={!!german} /> : null}
         <details ref={nav} data-nav-export onToggle={(e) => { if (e.currentTarget.open) setNavOpen((n) => n || 1); }}>

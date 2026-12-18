@@ -15,6 +15,40 @@ function literal(node: ESTree.Node | null): unknown {
   throw new Error('Unsupported calendar entry');
 }
 
+// The same parser embeds thousands of spellings of the 19 weekdays and months.
+// Group spellings with identical ordered readings. Only the pinned data is packed,
+// never a rider's input. Each token gets its own objects, just as in the source.
+function packSpellings(code: string): string {
+  const start = code.indexOf('var crossLocale =');
+  const end = code.indexOf('var regionLangs =');
+  if (start < 0 || end <= start) throw new Error('Missing opening_hours spellings');
+  const statement = parseAst(code.slice(start, end)).body[0];
+  if (statement?.type !== 'VariableDeclaration') throw new Error('Unexpected opening_hours spellings');
+  const table = literal(statement.declarations[0]!.init) as Record<string, { lang: string; meaning: string; type: string }[]>;
+  const meanings: [string, string][] = [];
+  const groups = new Map<string, string[]>();
+  for (const [word, readings] of Object.entries(table)) {
+    if (/[~|]/.test(word)) throw new Error('Reserved spelling separator');
+    const key = readings.map(({ lang, meaning, type }) => {
+      if (!/^[a-z]+$/i.test(lang)) throw new Error('Unexpected opening_hours language');
+      const index = meanings.findIndex(([m, t]) => m === meaning && type === t);
+      return lang + (index < 0 ? meanings.push([meaning, type]) - 1 : index).toString(36);
+    }).join(',');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(word);
+  }
+  if (meanings.length > 36) throw new Error('Too many calendar meanings');
+  const rows = [...groups].map(([key, words]) => [key, ...words].join('|')).sort().join('~');
+  const data = `var crossLocale = Object.fromEntries(${JSON.stringify(rows)}.split('~').flatMap(row => {
+    const [key,...words]=row.split('|');
+    return words.map(word => [word,key.split(',').map(code => {
+      const [meaning,type]=${JSON.stringify(meanings)}[parseInt(code.slice(-1),36)];
+      return { lang:code.slice(0,-1), meaning, type };
+    })]);
+  }));`;
+  return code.slice(0, start) + data + '\n' + code.slice(end);
+}
+
 export function packCalendar(code: string): string {
   const end = code.indexOf('var holiday_definitions =');
   if (end < 0) throw new Error('Missing opening_hours calendar');
@@ -29,7 +63,17 @@ export function packCalendar(code: string): string {
   const shapes = new Map<string, number>();
   const names = new Map<string, number>();
   const rows = JSON.stringify(calendars, (_, value: unknown) => {
+    // A break [month, day, month, day] needs just two 9-bit positions.
+    // Store the start and a three-digit offset so equal lengths compress
+    // together. The offset wraps at 512, also for breaks across New Year.
+    if (typeof value === 'number' && value <= -32000) throw new Error('Reserved calendar range');
     if (Array.isArray(value) && value[0] < 0) throw new Error('Reserved calendar row');
+    if (Array.isArray(value) && value.length === 4 &&
+      value.every((n, i) => Number.isInteger(n) && n >= 1 && n <= (i % 2 ? 31 : 12))) {
+      const start = value[0] * 32 + value[1];
+      const end = value[2] * 32 + value[3];
+      return -(start * 1000 + (end + 512 - start) % 512);
+    }
     if (!value || typeof value !== 'object' || Array.isArray(value) || !('name' in value)) return value;
     if (typeof value.name !== 'string') throw new Error('Unexpected holiday name');
     if (!names.has(value.name)) names.set(value.name, names.size);
@@ -39,9 +83,14 @@ export function packCalendar(code: string): string {
     return [~shapes.get(shape)!, ...Object.values({ ...value, name: names.get(value.name) })];
   });
   const data = `const columns=${JSON.stringify(columns)},names=${JSON.stringify([...names.keys()])};
-    const {${Object.keys(calendars).join(',')}}=JSON.parse(${JSON.stringify(rows)},(_,v)=>
-      Array.isArray(v) && v[0]<0 ? Object.fromEntries(columns[~v[0]].map((k,i)=>[k,k==='name'?names[v[i+1]]:v[i+1]])) : v);`;
-  return code.slice(0, entries[0]!.start) + data + '\n' + code.slice(end);
+    const {${Object.keys(calendars).join(',')}}=JSON.parse(${JSON.stringify(rows)},(_,v)=>{
+      if (typeof v==='number' && v<=-32000) {
+        const start=Math.floor(-v/1000),end=(start+(-v%1000))%512;
+        return [start>>5,start%32,end>>5,end%32];
+      }
+      return Array.isArray(v) && v[0]<0 ? Object.fromEntries(columns[~v[0]].map((k,i)=>[k,k==='name'?names[v[i+1]]:v[i+1]])) : v;
+    });`;
+  return code.slice(0, entries[0]!.start) + data + '\n' + packSpellings(code.slice(end));
 }
 
 export const holidayAsset: Plugin = {

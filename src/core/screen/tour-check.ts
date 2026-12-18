@@ -18,7 +18,7 @@ export type TourCheck = {
   window?: boolean;
   partial: boolean;
   later?: {
-    start: string; arrival: string; laterArrival: string;
+    start: string; arrival: string; laterArrival: string; marginMinutes?: number;
     light?: 'margin' | 'sunset'; stops: StopChange[];
   };
 };
@@ -102,9 +102,15 @@ export function tourCheck(now: Date) {
     if (lb.binding !== 'daylight' && !at) partial = true;
     const { dawn } = sun(ride.startKm);
     const window = lb.checks.some((c) => !c.meets(shown) || (left >= 0 && !c.meets(ride.departure)));
-    preview = ride.departure < now ? undefined : () => compareStart(f, lb, zone, sunset);
+    // Measure against the exact instant behind the displayed limit, including
+    // offset changes. No apparent spare time when a shop's break intervenes.
+    const beforeDawn = !!dawn && shown < dawn;
+    preview = ride.departure < now ? undefined : () => ({
+      ...compareStart(f, lb, zone, sunset),
+      marginMinutes: window || beforeDawn ? undefined : Math.floor((shown.getTime() - ride.departure.getTime()) / 60_000),
+    });
     best = {
-      day, kind: lb.binding, time: formatHm(shown, zone), at, passed: latest < now, beforeDawn: !!dawn && shown < dawn, window, partial,
+      day, kind: lb.binding, time: formatHm(shown, zone), at, passed: latest < now, beforeDawn, window, partial,
       ...(sunset ? { sunset: formatHm(sunset, routeZoneAt(f, ride.stopKm)) } : {}),
     };
     margin = left;

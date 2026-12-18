@@ -27,6 +27,32 @@ test('[TRIP-TOUR-CHECK] a shop closing at noon moves the limit from daylight to 
   expect(check(inputs({ spots: TAPS }))).toMatchObject({ day: 1, kind: 'daylight', time: '11:15', sunset: '17:00', partial: true });
 });
 
+test('[TRIP-DAY-PLAN] the selected stage has its own check, even when another stage limits the trip', () => {
+  const i = inputs({ trip: { ...trip, departureDate: FRI, route: flatRoute(165, { stageEnds: [55, 165] }) },
+    now: '2026-10-15 18:00', spots: TAPS });
+  const original = structuredClone(i.trip);
+  const result = (day: number) => {
+    let report: TourCheck | null = null;
+    routeStops(i, (c) => { report = c; }, day);
+    return report as TourCheck | null;
+  };
+  expect(check(i)?.day).toBe(2);
+  expect(result(1)).toMatchObject({ day: 1, kind: 'daylight' });
+  expect(result(1)?.later?.arrival).not.toBe(result(2)?.later?.arrival);
+  expect(result(2)).toEqual(check(i));
+  expect(result(3)).toBeNull();
+  expect(i.trip).toEqual(original);
+});
+
+test('[TRIP-VARIANTS] compare against the shown limit using instants and withhold the margin during breaks and for past starts', () => {
+  const plan = (startTime: string) => check(inputs({ trip: { ...trip, startTime } }));
+  expect(plan('09:15')?.later).toMatchObject({ marginMinutes: 30 });
+  expect(plan('10:15')?.later).toMatchObject({ marginMinutes: -30 });
+  const lunch = { b: supermarket('Mo-Sa 07:00-10:00,11:00-13:00'), km: 30 };
+  expect(check(inputs({ spots: [...TAPS, lunch] }))?.later?.marginMinutes).toBeUndefined();
+  expect(check(inputs({ now: at(`${SAT} 10:30`) }))?.later?.marginMinutes).toBeUndefined();
+});
+
 test('[TRIP-TOUR-CHECK] water windows, a later tighter day, and a day too long for daylight', () => {
   expect(check(inputs({ spots: [{ b: bakery('Mo-Su 06:00-12:00'), km: 12 }, { b: tap(), km: 50 }] })))
     .toMatchObject({ kind: 'water', time: '10:45', at: { km: 12, closes: '12:00' } });

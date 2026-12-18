@@ -13,7 +13,8 @@ export type RouteStop = StripIcon & { label: string | null; spot?: { lat: number
 
 const HOUR_MS = 3_600_000;
 
-export function routeStops(i: ScreenInputs, report?: (check: TourCheck | null) => void): RouteStop[] {
+/** For a day plan, keep the full itinerary and its dates, but check only that day's morning. */
+export function routeStops(i: ScreenInputs, report?: (check: TourCheck | null) => void, onlyDay?: number): RouteStop[] {
   const { trip } = i;
   const zone = zoneLookupOf(i.routeZones);
   const first = trip.departureDate ?? localIsoDate(i.now, zone(0).timeZone);
@@ -32,6 +33,7 @@ export function routeStops(i: ScreenInputs, report?: (check: TourCheck | null) =
     return null;
   };
   stages.forEach((stage, k) => {
+    if (onlyDay !== undefined && k + 1 !== onlyDay) return;
     const date = addDaysIso(first, k);
     // The morning of that day, an hour before the daily start, with no position: the day the stage plan gives, from its start.
     const now = new Date(instantAt(date, trip.startTime, zone(stage.startKm).timeZone).getTime() - HOUR_MS);
