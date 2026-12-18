@@ -16,6 +16,18 @@ test('[PERF-JS-LAZY] the smaller calendar restores all holiday definitions byte 
   expect(actual).toBe(expected);
 });
 
+test('[PERF-JS-LAZY] compact date ranges also round-trip across New Year without confusing offsets or longer lists', () => {
+  const rows = [[12, 24, 1, 5], [2, 29, 2, 29], [8, 1, 12, 31], [12, 31, 1, 1, 4, 1, 4, 7], -2];
+  const source = `const de = ${JSON.stringify(rows)};
+    var holiday_definitions = {de};
+    var crossLocale = { day: [{lang:'en', meaning:'Mo', type:'weekday'}] };
+    var regionLangs = {};`;
+  const packed = packCalendar(source);
+  expect(runInNewContext(packed + '\nJSON.stringify(de)')).toBe(JSON.stringify(rows));
+  expect(packed).not.toContain('[12,24,1,5]');
+  expect(() => packCalendar(source.replace(',-2]', ',-32000]'))).toThrow(/Reserved/);
+});
+
 test('[PERF-JS-LAZY] compact weekday and month spellings preserve every token and its ordered interpretations', () => {
   const source = readFileSync(new URL('../../../node_modules/opening_hours/build/opening_hours.esm.mjs', import.meta.url), 'utf8');
   const tokens = (s: string) => {

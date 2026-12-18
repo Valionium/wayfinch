@@ -63,7 +63,17 @@ export function packCalendar(code: string): string {
   const shapes = new Map<string, number>();
   const names = new Map<string, number>();
   const rows = JSON.stringify(calendars, (_, value: unknown) => {
+    // A break [month, day, month, day] needs just two 9-bit positions.
+    // Store the start and a three-digit offset so equal lengths compress
+    // together. The offset wraps at 512, also for breaks across New Year.
+    if (typeof value === 'number' && value <= -32000) throw new Error('Reserved calendar range');
     if (Array.isArray(value) && value[0] < 0) throw new Error('Reserved calendar row');
+    if (Array.isArray(value) && value.length === 4 &&
+      value.every((n, i) => Number.isInteger(n) && n >= 1 && n <= (i % 2 ? 31 : 12))) {
+      const start = value[0] * 32 + value[1];
+      const end = value[2] * 32 + value[3];
+      return -(start * 1000 + (end + 512 - start) % 512);
+    }
     if (!value || typeof value !== 'object' || Array.isArray(value) || !('name' in value)) return value;
     if (typeof value.name !== 'string') throw new Error('Unexpected holiday name');
     if (!names.has(value.name)) names.set(value.name, names.size);
@@ -73,8 +83,13 @@ export function packCalendar(code: string): string {
     return [~shapes.get(shape)!, ...Object.values({ ...value, name: names.get(value.name) })];
   });
   const data = `const columns=${JSON.stringify(columns)},names=${JSON.stringify([...names.keys()])};
-    const {${Object.keys(calendars).join(',')}}=JSON.parse(${JSON.stringify(rows)},(_,v)=>
-      Array.isArray(v) && v[0]<0 ? Object.fromEntries(columns[~v[0]].map((k,i)=>[k,k==='name'?names[v[i+1]]:v[i+1]])) : v);`;
+    const {${Object.keys(calendars).join(',')}}=JSON.parse(${JSON.stringify(rows)},(_,v)=>{
+      if (typeof v==='number' && v<=-32000) {
+        const start=Math.floor(-v/1000),end=(start+(-v%1000))%512;
+        return [start>>5,start%32,end>>5,end%32];
+      }
+      return Array.isArray(v) && v[0]<0 ? Object.fromEntries(columns[~v[0]].map((k,i)=>[k,k==='name'?names[v[i+1]]:v[i+1]])) : v;
+    });`;
   return code.slice(0, entries[0]!.start) + data + '\n' + packSpellings(code.slice(end));
 }
 

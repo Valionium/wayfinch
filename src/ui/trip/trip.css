@@ -55,6 +55,31 @@
 [data-summary] > details { margin: 8px 0; }
 [data-summary] > details > summary { cursor: pointer; font-weight: 600; }
 [data-summary] > details[open] > summary { color: var(--blaze); }
+.day-plan { padding: 6px 0 16px; }
+.day-plan [data-day-preview] {
+  margin: 10px 0; padding: 0 14px; user-select: text; line-height: 1.35;
+  background: var(--ground); border: 1px solid var(--line); border-radius: 12px;
+}
+.day-plan [data-day-preview] > div { padding: 10px 0; }
+.day-plan [data-day-preview] > div + div { border-top: 1px solid var(--line); }
+.day-plan [data-day-preview] span { display: block; }
+.day-plan .day-title span:first-child { color: var(--blaze); font-weight: 650; }
+.day-plan .day-title span:nth-child(2) { font-size: 1.3rem; font-weight: 700; }
+.day-plan .day-title span:last-child, .day-plan .day-credit { color: var(--muted); font-size: .9375rem; }
+.day-plan .day-ride { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.day-plan .day-times, .day-plan .day-check span:first-child, .day-plan .day-stops span:first-child { font-weight: 650; }
+.day-plan .day-warning span:first-child { color: var(--red); font-weight: 700; }
+.day-plan .day-stops span + span { padding: 4px 0 0 13px; position: relative; }
+.day-plan .day-stops span + span::before {
+  content: ""; position: absolute; left: 0; top: .8em; width: 6px; height: 6px; background: var(--blaze); border-radius: 50%;
+}
+.day-plan .day-note { font-style: italic; }
+.day-plan fieldset { border: 0; padding: 0; min-width: 0; }
+.day-plan .field input[type="text"] { max-width: none; }
+.day-plan .row .btn { flex: 1 1 auto; }
+.day-plan [role="status"]:empty { display: none; }
+.day-plan .choice-option { display: flex; padding-block: 8px; }
+.day-plan small { margin-top: 8px; }
 .variant-plans {
   margin: 4px 0 16px; padding: 12px; min-width: 0; overflow-wrap: anywhere;
   border: 1px solid var(--line); border-radius: 12px; background: var(--ground);

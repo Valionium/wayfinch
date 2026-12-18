@@ -88,7 +88,7 @@ export type TripServices = {
   setDeparture: (date: string | null) => Promise<string | null>;
   prepare: (onProgress: (step: StepName, done: number, total: number) => void, onNotice: (text: string) => void) => Promise<StepReport[]>;
   /** The stops on the height profile (TRIP-STOPS): Ahead's strip rule for each day, from what is stored; a chunk of its own. */
-  stops: (report?: (check: TourCheck | null) => void) => Promise<RouteStop[]>;
+  stops: (report?: (check: TourCheck | null) => void, stage?: { day: number; trip: Trip }) => Promise<RouteStop[]>;
   /** A place to sleep near each day's end (TRIP-DAY-BEDS), from the same chunk. */
   dayBeds?: () => Promise<TripBeds | null>;
   /** Contract 2: the trip to the bag planner, which then opens. Absent where there is no bag planner to open. */
@@ -253,7 +253,7 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
       return handOffTrip(trip, settings, deps);
     }),
 
-    stops: (report) => stopsRead().then((m) => m.readStops(now(), report)),
+    stops: (report, stage) => stopsRead().then((m) => m.readStops(now(), report, stage)),
     dayBeds: () => stopsRead().then((m) => m.readDayBeds(now())),
 
     prepare(onProgress, onNotice) {

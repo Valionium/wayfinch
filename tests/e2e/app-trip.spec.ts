@@ -218,6 +218,87 @@ test('[TRIP-TOUR-CHECK] [TRIP-START-COMPARE] a German offline check previews a l
   expect(await check.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
+test('[TRIP-DAY-PLAN] share only the previewed stage offline, with personal stops by choice and a copy fallback', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 320, height: 680 });
+  const now = new Date('2026-06-09T14:00:00Z');
+  await page.clock.setFixedTime(now);
+  await page.addInitScript(() => {
+    localStorage.setItem('copilot:language:v1', 'de');
+    Object.defineProperty(navigator, 'share', { value: async (data: ShareData) => {
+      localStorage.setItem('test-share', JSON.stringify(data));
+    } });
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text: string) => {
+      if (localStorage.getItem('deny')) throw new Error('denied');
+      localStorage.setItem('test-copy', text);
+    } } });
+  });
+  app = await loadApp(page);
+  const trip = await preparedTrip(page, 'heidelberg-strasbourg', { departureDate: '2026-06-10', places: true, nights: 1, atMs: now.getTime() });
+  const { points } = trip.route;
+  trip.route.gpxStops = [points[3]!, points[points.length - 4]!].map(({ lat, lon }, i) =>
+    ({ lat, lon, name: i ? 'Privater Treffpunkt' : 'Nur am ersten Tag' }));
+  await page.evaluate(async (t) => { await __store.readTrip(); await __store.saveTrip(t); }, trip);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.goto(`${app.origin}/#/trip`);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const panel = page.locator('[data-day-plan]');
+  await panel.getByText('Tagesplan teilen').click();
+  const preview = panel.locator('[data-day-preview]');
+  await expect(preview).toContainText('10. Juni 2026');
+  await expect(preview).toContainText('08:30 Uhr');
+  await expect(preview).not.toContainText('Nur am ersten Tag');
+  await panel.getByRole('checkbox').check();
+  await expect(preview).toContainText('Nur am ersten Tag');
+  await panel.getByRole('combobox').selectOption('2');
+  await expect(preview).toContainText('11. Juni 2026');
+  await expect(preview).toContainText('Etappe 2');
+  await expect(preview).toContainText('Ankunft');
+  await expect(panel.getByRole('checkbox')).not.toBeChecked();
+  await expect(preview).not.toContainText('Privater Treffpunkt');
+  await panel.getByRole('checkbox').check();
+  await expect(preview).toContainText('Privater Treffpunkt');
+  await expect(preview).not.toContainText('Nur am ersten Tag');
+  await panel.getByLabel('Nachricht ergänzen').fill('Treffen am Tor');
+  await expect(preview).toContainText('Treffen am Tor');
+  const text = await preview.textContent();
+  expect(text).not.toContain(String(points[3]!.lat));
+  expect(await page.evaluate(() => localStorage.getItem('test-share'))).toBeNull();
+  await panel.getByRole('button', { name: 'Teilen …' }).click();
+  expect(await page.evaluate(() => localStorage.getItem('test-share'))).toBe(JSON.stringify({ text }));
+  const copy = panel.getByRole('button', { name: 'Kopieren' });
+  await copy.click();
+  await expect(panel.getByRole('status')).toHaveText('Kopiert.');
+  expect(await page.evaluate(() => localStorage.getItem('test-copy'))).toBe(text);
+  const file = page.waitForEvent('download');
+  await panel.getByRole('button', { name: 'Als Text speichern' }).click();
+  expect(readFileSync(await (await file).path(), 'utf8')).toBe(text);
+  await page.evaluate(() => localStorage.setItem('deny', '1'));
+  await copy.click();
+  await expect(panel.getByRole('status')).toContainText('Markiere');
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const scan = await new AxeBuilder({ page }).include('[data-day-plan]').analyze();
+  expect(scan.violations.map((v) => v.id)).toEqual([]);
+});
+
+test('[TRIP-DAY-PLAN] on a browser without sharing, an unprepared day still has a useful plan and no invented arrival', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined }));
+  app = await loadApp(page);
+  await preparedTrip(page, 'loop', { departureDate: null });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const panel = page.locator('[data-day-plan]');
+  await panel.getByText('Share day plan').click();
+  const preview = panel.locator('[data-day-preview]');
+  await expect(preview).toContainText('No date yet');
+  await expect(preview).toContainText('Riding time');
+  await expect(preview).not.toContainText('Est. finish');
+  await expect(panel.getByRole('button', { name: 'Share…' })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Save as text' })).toBeVisible();
+});
+
 test('[TRIP-VARIANTS] save, compare, switch and undo a start offline without replacing the active route', async ({ page }) => {
   const now = new Date('2026-06-09T14:00:00Z');
   await page.clock.setFixedTime(now);

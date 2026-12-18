@@ -3,6 +3,7 @@
 import { routeStops } from '../../core/screen/route-stops.ts';
 import type { TourCheck } from '../../core/screen/tour-check.ts';
 import type { RouteStop } from '../../core/screen/route-stops.ts';
+import type { Trip } from '../../core/types.ts';
 import { readInputs } from '../../store/inputs.ts';
 import { dayBeds } from '../../core/engines/day-beds.ts';
 import type { DayBed } from '../../core/engines/day-beds.ts';
@@ -18,10 +19,16 @@ function inputsAt(at: Date, fresh = false): ReturnType<typeof readInputs> {
   return shared.inputs;
 }
 
-export async function readStops(at: Date, report?: (check: TourCheck | null) => void): Promise<RouteStop[]> {
+export async function readStops(at: Date, report?: (check: TourCheck | null) => void, stage?: { day: number; trip: Trip }): Promise<RouteStop[]> {
   // A settings edit can come well within the shared read window. Start a new read for this plan.
   const inputs = await inputsAt(at, !!report);
-  return inputs ? routeStops(inputs, report) : [];
+  if (!inputs) return [];
+  if (stage) {
+    // A changed route must never lend its opening hours to a previous plan.
+    if (inputs.trip.route.id !== stage.trip.route.id) return [];
+    return routeStops({ ...inputs, trip: stage.trip }, report, stage.day);
+  }
+  return routeStops(inputs, report);
 }
 
 /** A place to sleep near each day's end (TRIP-DAY-BEDS), from the places Prepare this route saved, judged for each day's night. */

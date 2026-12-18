@@ -5,6 +5,11 @@ import type { TripSnapshot } from './services.ts';
 
 export type EditPlan = (field: 'date' | 'start' | 'prepare') => void;
 
+export function duration(minutes: number, say: Translate) {
+  const hours = Math.floor(minutes / 60);
+  return [hours ? say('%1 h', hours) : '', minutes % 60 || !hours ? say('%1 min', minutes % 60) : ''].filter(Boolean).join(' ');
+}
+
 type Props = {
   snap: TripSnapshot; check?: TourCheck | null; ready: boolean;
   onDetour?: () => void;

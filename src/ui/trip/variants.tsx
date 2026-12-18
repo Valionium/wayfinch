@@ -8,7 +8,7 @@ import { applyStart, forgetVariant, listVariants, planOf, samePlan, sameStart, s
 import type { Translate } from '../language.ts';
 import { planned } from './model.ts';
 import type { TripSnapshot } from './services.ts';
-import { checkHeadline } from './tour-check.tsx';
+import { checkHeadline, duration } from './tour-check.tsx';
 
 type Props = { snap: TripSnapshot; tick: string; say: Translate; km: (n: number) => string; german: boolean };
 
@@ -62,14 +62,10 @@ function Comparison({ snap, tick, say, km, german, left, right }: Props & { left
   const matching = samePlan(left, right);
   const count = Math.max(left.stages.length, right.stages.length);
   const [allDays, setAllDays] = useState(false);
-  const duration = (minutes: number) => {
-    const hours = Math.floor(minutes / 60);
-    return [hours ? say('%1 h', hours) : '', minutes % 60 || !hours ? say('%1 min', minutes % 60) : ''].filter(Boolean).join(' ');
-  };
   const finding = (c: TourCheck) => {
     const minutes = c.later?.marginMinutes;
     if (minutes === undefined) return checkHeadline(snap, c, say).heading;
-    return say(minutes < 0 ? '%1 too late' : '%1 to spare', duration(Math.abs(minutes)));
+    return say(minutes < 0 ? '%1 too late' : '%1 to spare', duration(Math.abs(minutes), say));
   };
   const row = (title: string, value: (p: Plan, c?: TourCheck | null) => string | number | undefined | null, markLate = false) => {
     const cells = plans.map((p, i) => value(p, checks[i]) ?? '–');
@@ -105,7 +101,7 @@ function Comparison({ snap, tick, say, km, german, left, right }: Props & { left
             {row(say('Elevation gain'), (p) => p.ascentM === null ? null : Math.round(p.ascentM) + ' m')}
           </>}
           {row(say('Flat speed'), (p) => km(p.flatKph) + ' km/h')}
-          {row(say('Riding time'), (p) => p.stages.length ? duration(Math.round(p.stages.reduce((h, s) => h + s.ridingHours, 0) * 60)) : null)}
+          {row(say('Riding time'), (p) => p.stages.length ? duration(Math.round(p.stages.reduce((h, s) => h + s.ridingHours, 0) * 60), say) : null)}
           {row(say('Stages'), (p) => p.stages.length || null)}
           {count > 3 && row(say('Longest stage'), (p) => p.stages.length
             ? km(Math.max(...p.stages.map((s) => s.endKm - s.startKm))) + ' km' : null)}

@@ -29,6 +29,9 @@ import { routeFromGpx } from '../../../src/ui/trip/read-gpx.ts';
 import { browserTripServices } from '../../../src/ui/trip/services.ts';
 import type { TripServices } from '../../../src/ui/trip/services.ts';
 import { TripScreen } from '../../../src/ui/trip/trip.tsx';
+import { DayPlan } from '../../../src/ui/trip/day-plan.tsx';
+import { fillText } from '../../../src/ui/language.ts';
+import { testTrip } from '../../fixtures/build.ts';
 import { fixtureGpx } from '../../fixtures/gpx.ts';
 
 const host = document.createElement('div');
@@ -85,6 +88,43 @@ function preparing(seen: string[] = []): Partial<TripServices> {
 }
 
 const services = (over: Partial<TripServices> = {}): TripServices => ({ ...browserTripServices(() => NOW), ...over });
+
+test('[TRIP-DAY-PLAN] a private night needs its own opt-in and a late first-day read cannot reach day two', async () => {
+  const trip = testTrip({ departureDate: '2026-12-31', startTime: '10:15' });
+  const basis = trip.route.stages.slice(0, -1).map((s) => s.endKm);
+  trip.stops = { routeId: trip.route.id, basis,
+    days: basis.map((km, i) => ({ km, placeId: String(i), name: 'Private hotel ' + i, town: null, by: 'rider', closed: true })) };
+  const snap = { ...await services().load(), trip };
+  let finish!: () => void;
+  const stops: TripServices['stops'] = async (report, stage) => {
+    if (stage?.day === 1) {
+      await new Promise<void>((resolve) => { finish = resolve; });
+      return [{ km: 89, kind: 'food', opens: 'food', label: null, spot: { lat: 49, lon: 8, name: 'Old day' } }];
+    }
+    report?.({ day: 2, kind: 'food', partial: true, time: '09:45',
+      later: { start: '11:00', arrival: '14:00', laterArrival: '14:45', stops: [], marginMinutes: -30 },
+      at: { lat: 49, lon: 8, km: basis[0]! + 5, name: 'Market', closes: '12:00', word: 'shop' } });
+    return [];
+  };
+  await act(async () => render(<DayPlan snap={snap} stops={stops} tick="a" say={fillText} km={showKm} german={false} />, host));
+  const input = () => host.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+  await click(input());
+  const day = host.querySelector('select')!;
+  await act(async () => { day.value = '2'; day.dispatchEvent(new Event('change', { bubbles: true })); });
+  await act(async () => finish());
+  const preview = () => host.querySelector('[data-day-preview]')!.textContent!;
+  expect(preview()).toContain('1 January 2027');
+  expect(preview()).toContain('30 min too late');
+  expect(preview()).toContain('Market at km 5 closes at 12:00');
+  expect(preview()).toContain('Incomplete data');
+  expect(preview()).not.toContain('Old day');
+  expect(preview()).not.toContain('Private hotel');
+  expect(input().checked).toBe(false);
+  await click(input());
+  expect(preview()).toContain('Overnight stop closed · Private hotel 1');
+  await click(input());
+  expect(preview()).not.toContain('Private hotel');
+});
 
 test('[TRIP-FIRST] waits for the saved route before showing the Trip steps', async () => {
   const svc = services();
