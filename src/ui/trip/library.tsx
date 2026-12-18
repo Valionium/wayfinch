@@ -3,11 +3,13 @@ import { addDaysIso, localIsoDate } from '../../core/answers/time.ts';
 import { currentTour, forgetTour, listTours, openTour, renameTour, saveTour, tourPeriod, type Tour } from '../../store/trip-library.ts';
 import type { Translate } from '../language.ts';
 import { runningSignal } from './run-state.ts';
+import { lazy } from '../lazy.tsx';
 import type { TripSnapshot } from './services.ts';
 
 type Props = { snap: TripSnapshot; opened: () => void; german: boolean; say: Translate; km: (n: number) => string };
 type Selection = { tour: Tour; snap: TripSnapshot; date: string; deleting?: boolean; renaming?: boolean };
 const periods = { current: 'Includes today', upcoming: 'Upcoming', undated: 'No date yet', past: 'Past dates' } as const;
+const Proposals = lazy(() => import('./proposals.tsx').then((m) => m.Proposals));
 
 function NameForm({ initial, save, cancel, say }: {
   initial: string; save: (name: string) => void; cancel: () => void; say: Translate;
@@ -33,6 +35,7 @@ export function Library({ snap, opened, say, german, km }: Props) {
   const { trip, settings } = snap;
   const [tours, setTours] = useState<Tour[]>();
   const [query, setQuery] = useState('');
+  const [planning, setPlanning] = useState(false);
   const [editing, setEditing] = useState<TripSnapshot>();
   const [selected, select] = useState<Selection>();
   const [busy, setBusy] = useState(false);
@@ -83,6 +86,7 @@ export function Library({ snap, opened, say, german, km }: Props) {
         </span>
       </button>
       {p && <div class="tour-actions">
+        {t.proposalNote && <p>{t.proposalNote}</p>}
         {p.renaming ? <NameForm initial={t.name} say={say} cancel={() => select({ ...p, renaming: false })}
           save={(name) => void change(() => renameTour(t, name), say('Saved in My trips.'))} /> : p.deleting ? <>
           <p>{say('Remove “%1” from My trips? Your active trip stays as it is.', t.name)}</p>
@@ -118,6 +122,11 @@ export function Library({ snap, opened, say, german, km }: Props) {
   const matches = (tours ?? []).filter((t) => [t.name, t.plan.route.name].some((s) => s.toLowerCase().includes(query.trim().toLowerCase())));
   return <fieldset aria-label={say('My trips')} disabled={busy}>
     <p ref={status} role={error ? 'alert' : 'status'} tabIndex={-1}>{message}</p>
+    <details class="proposals" onToggle={(e) => setPlanning(e.currentTarget.open)}>
+      <summary>{say('Plan together')}</summary>
+      {planning && <Proposals key={trip?.route.hash} trip={trip} settings={settings} say={say} km={km}
+        saved={() => { clear(); setQuery(''); void listTours().then(setTours, failed); }} />}
+    </details>
     {trip && tours && !active && (editing ? <NameForm initial={editing.trip!.route.name} say={say} cancel={clear}
       save={(name) => void change(() => saveTour(editing.trip!, name, editing.settings.nights), say('Saved in My trips.'))} />
       : <button class="btn" type="button" onClick={() => { clear(); setEditing(snap); }}>{say('Save current trip')}</button>)}

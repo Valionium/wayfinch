@@ -220,6 +220,56 @@ test('[TRIP-TOUR-CHECK] [TRIP-START-COMPARE] a German offline check previews a l
   expect(await check.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
+test('[TRIP-JOURNAL] offline photos, entered distances, correction and removal at 320px', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.clock.setFixedTime(new Date('2026-06-11T11:00:00Z'));
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  await preparedTrip(page, 'heidelberg-strasbourg', { departureDate: '2026-06-10', nights: 2 });
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await goOffline(page);
+  const panel = page.locator('[data-journal]');
+  const button = (name: string) => panel.getByRole('button', { name, exact: true });
+  await panel.locator('summary').click();
+  await button('Tag eintragen').click();
+  await panel.getByLabel('Höhepunkt des Tages').fill('Flussufer');
+  await panel.getByLabel('Gefahren (km)').fill('43,2');
+  await panel.getByLabel('Anstieg (m)').fill('480');
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1800;
+    canvas.height = 1200;
+    return canvas.toDataURL().split(',')[1]!;
+  });
+  await panel.locator('[type=file]').setInputFiles({ name: 'private.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await expect(panel.locator('img')).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await button('Eintrag speichern').click();
+  await expect(panel.locator('dl')).toContainText('43,2 km');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await panel.locator('summary').click();
+  const day = panel.locator('article');
+  await expect(day).toContainText('Flussufer');
+  await day.locator('img').scrollIntoViewIfNeeded();
+  await expect.poll(() => day.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1120);
+  await expect(panel.locator('dl')).toContainText('480 m');
+  const scan = await new AxeBuilder({ page }).include('[data-journal]').analyze();
+  expect(scan.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
+  await button('Eintrag bearbeiten').click();
+  await button('Foto 1 entfernen').click();
+  await panel.getByLabel('Gefahren (km)').fill('44');
+  await button('Eintrag speichern').click();
+  await expect(panel.locator('dl')).toContainText('44 km');
+  await expect(day.locator('img')).toHaveCount(0);
+  await button('Eintrag entfernen').click();
+  await button('Entfernen bestätigen').click();
+  await expect(day).toHaveCount(0);
+});
+
 test('[TRIP-BUDGET] estimate, record and correct expenses offline on a 320px German phone', async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 320, height: 680 });
@@ -1269,6 +1319,63 @@ test('[TRIP-GPX-STOPS] personal stops reopen offline in Trip and En route, separ
   await expect(list.locator('li').first()).toContainText('Tap');
   await expect(list.locator('li').first()).toContainText('km ahead');
   await expect(list.locator('li')).toHaveCount(3);
+});
+
+test('[TRIP-PROPOSAL] two separate browsers exchange a proposal and a revised start offline without replacing the active trip', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  const companion = await browser.newContext({ viewport: { width: 320, height: 680 } });
+  try {
+    const other = await companion.newPage();
+    await other.goto(app.origin + '/#/trip');
+    await page.locator('input[type=file]').setInputFiles(await gpx('loop'));
+    await expect(page.locator('[data-summary]')).toContainText('Heilbronn loop');
+    for (const p of [page, other]) {
+      await expect.poll(() => p.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+      await goOffline(p);
+      await p.locator('[data-library] .trip-ab-toggle').click();
+      await p.locator('.proposals summary').click();
+    }
+    const sender = page.locator('.proposals');
+    const receiver = other.locator('.proposals');
+    await sender.getByRole('button', { name: 'Diese Reise vorschlagen' }).click();
+    await sender.getByLabel('Name des Vorschlags').fill('Neckar');
+    await sender.getByLabel('Nachricht an die Gruppe').fill('Coffee?');
+    await sender.getByLabel('Vorgeschlagene Startzeit').fill('08:00');
+    await expect(sender).toContainText('GPS-Strecke');
+    const audit = await new AxeBuilder({ page }).include('.proposals').analyze();
+    expect(audit.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
+    const file = page.waitForEvent('download');
+    await sender.getByRole('button', { name: 'Vorschlagsdatei speichern' }).click();
+    const proposal = await (await file).path();
+    const upload = receiver.locator('input[type=file]');
+    await upload.setInputFiles({ name: 'test.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+    await expect(receiver.getByRole('alert')).toBeVisible();
+    await upload.setInputFiles(proposal);
+    await expect(receiver).toContainText('Coffee?');
+    await expect(receiver).toContainText('08:00');
+    await expect(other.locator('.tour-entry')).toHaveCount(0);
+    await receiver.getByRole('button', { name: 'Suggest a change' }).click();
+    await receiver.getByLabel('Proposed start').fill('09:30');
+    await receiver.getByLabel('Riding days').selectOption('2');
+    await receiver.getByLabel('Message to the group').fill('See you later');
+    await other.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await expect.poll(() => other.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const reply = other.waitForEvent('download');
+    await receiver.getByRole('button', { name: 'Save proposal file' }).click();
+    await sender.getByRole('button', { name: 'Abbrechen' }).click();
+    await sender.locator('input[type=file]').setInputFiles(await (await reply).path());
+    await expect(sender).toContainText('09:30');
+    await expect(sender).toContainText('See you later');
+    await sender.getByRole('button', { name: 'Als Variante speichern' }).click();
+    await expect(sender.getByRole('status')).toContainText('Zum Vergleich gespeichert');
+    await expect(page.locator('[data-summary]')).toContainText('Heilbronn loop');
+    await receiver.getByRole('button', { name: 'Cancel' }).click();
+    await receiver.getByRole('button', { name: 'Save in My trips' }).click();
+    await expect(other.locator('.tour-entry')).toContainText('Neckar');
+    await expect(other.locator('[data-summary]')).toHaveCount(0);
+  } finally { await companion.close(); }
 });
 
 test('[TRIP-LIBRARY] reopen a past trip offline on a new date without losing the next trip or the original', async ({ page }) => {

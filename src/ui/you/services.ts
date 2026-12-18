@@ -139,10 +139,20 @@ export function describeImport(text: string, here: ExportFile | null = null, has
     lines.push(say(Y.youImportNoBags));
   }
   const trip = file.trip;
+  if (Array.isArray(file.service) && file.service.length) {
+    lines.push(say('Mileage and maintenance reminders'));
+    if (here?.service?.some((l) => Array.isArray(file.service) && file.service.some((v) => isObject(v) && v.bike === l.bike))) {
+      warnings.push(say('The file replaces maintenance records for matching bikes.'));
+    }
+  }
   if (isObject(trip) && isObject(trip.route) && typeof trip.route.name === 'string' && typeof trip.route.lengthKm === 'number') {
     const km = String(Math.round(trip.route.lengthKm * 10) / 10);
     lines.push(say(Y.youImportTrip('%1', '%2'), trip.route.name.slice(0, 80), copy ? km.replace('.', ',') : km));
     const mine = here?.trip?.route;
+    if (Array.isArray(trip.journal) && trip.journal.length) lines.push(say('Travel journal · %1 entries', trip.journal.length));
+    if (here?.trip?.journal?.length && (Array.isArray(trip.journal) || trip.route.hash !== mine?.hash)) {
+      warnings.push(say('The current journal and its photos will be replaced.'));
+    }
     if (mine && trip.route.hash !== mine.hash) warnings.push(say(Y.youImportRouteClears('%1'), mine.name.slice(0, 80)));
   }
   const dated = (part: string, mineStamp: string | null | undefined, theirs: unknown): void => {

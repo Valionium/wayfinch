@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { parseAst, type ESTree, type Plugin } from 'vite';
 
 // The pinned opening_hours module embeds all its calendars as literal data. Store each
-// set of field names and each holiday name only once, in the same lazy, offline script.
+// set of field names and each holiday name only once, in the offline dictionary.
 // A negative first number marks a packed row. Reject unknown data instead of guessing.
 function literal(node: ESTree.Node | null): unknown {
   if (node?.type === 'Literal') return node.value;
@@ -20,7 +20,7 @@ function literal(node: ESTree.Node | null): unknown {
 // Group spellings with identical ordered readings. Only the pinned data is packed,
 // never a rider's input. Each token gets its own objects, just as in the source.
 type Dictionary = (rows: string) => string;
-function packSpellings(code: string, dictionary?: Dictionary): string {
+function packSpellings(code: string, dictionary?: Dictionary, hydrate = ''): string {
   const start = code.indexOf('var crossLocale =');
   const end = code.indexOf('var regionLangs =');
   if (start < 0 || end <= start) throw new Error('Missing opening_hours spellings');
@@ -51,7 +51,12 @@ function packSpellings(code: string, dictionary?: Dictionary): string {
   // The parser keeps a reference to this table. Fill it in place once the
   // data loader has the dictionary. No network work during module evaluation.
   const data = dictionary
-    ? `var crossLocale = {}; index.spellings = {url:${JSON.stringify(dictionary(rows))},fill:rows=>Object.assign(crossLocale,${unpack})};`
+    ? `var crossLocale = {}; index.spellings = {url:${JSON.stringify(dictionary(rows))},fill:text=>{
+        const [rows,dates,columns,names]=JSON.parse(text);
+        const tokens=${unpack};
+        ${hydrate}
+        Object.assign(crossLocale,tokens);
+      }};`
     : `var crossLocale = ${unpack};`;
   return code.slice(0, start) + data + '\n' + code.slice(end);
 }
@@ -89,14 +94,24 @@ export function packCalendar(code: string, dictionary?: Dictionary): string {
     if (!shapes.has(shape)) shapes.set(shape, columns.push(keys) - 1);
     return [~shapes.get(shape)!, ...Object.values({ ...value, name: names.get(value.name) })];
   });
-  const data = `const columns=${JSON.stringify(columns)},names=${JSON.stringify([...names.keys()])};
-    const {${Object.keys(calendars).join(',')}}=JSON.parse(${JSON.stringify(rows)},(_,v)=>{
+  const revive = `(_,v)=>{
       if (typeof v==='number' && v<=-32000) {
         const start=Math.floor(-v/1000),end=(start+(-v%1000))%512;
         return [start>>5,start%32,end>>5,end%32];
       }
       return Array.isArray(v) && v[0]<0 ? Object.fromEntries(columns[~v[0]].map((k,i)=>[k,k==='name'?names[v[i+1]]:v[i+1]])) : v;
-    });`;
+    }`;
+  if (dictionary) {
+    // Keep the country references held by the frozen table. Both datasets are
+    // ready before hoursCode() exposes the parser, including on an offline retry.
+    const countries = Object.keys(calendars).map((id) => id + '={}').join(',');
+    const hydrate = `const calendar=JSON.parse(dates,${revive});
+      for (const id of Object.keys(holiday_definitions)) Object.assign(holiday_definitions[id],calendar[id]);`;
+    return code.slice(0, entries[0]!.start) + 'const ' + countries + ';\n' +
+      packSpellings(code.slice(end), (tokens) => dictionary(JSON.stringify([tokens, rows, columns, [...names.keys()]])), hydrate);
+  }
+  const data = `const columns=${JSON.stringify(columns)},names=${JSON.stringify([...names.keys()])};
+    const {${Object.keys(calendars).join(',')}}=JSON.parse(${JSON.stringify(rows)},${revive});`;
   return code.slice(0, entries[0]!.start) + data + '\n' + packSpellings(code.slice(end), dictionary);
 }
 

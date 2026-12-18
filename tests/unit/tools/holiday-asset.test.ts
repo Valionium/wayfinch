@@ -56,10 +56,12 @@ test('[PERF-JS-LAZY] the offline dictionary restores every spelling and reading 
   let dictionary = '';
   const split = packCalendar(source, (rows) => { dictionary = rows; return '/dictionary'; });
   const read = (s: string) => JSON.parse(runInNewContext(
+    s.slice(s.indexOf('const '), s.indexOf('var data$1 =')) +
     s.slice(s.indexOf('var crossLocale ='), s.indexOf('var regionLangs =')) +
-    '\nindex.spellings?.fill(dictionary); JSON.stringify(crossLocale)', { dictionary, index: {} }) as string) as unknown;
+    '\nindex.spellings?.fill(dictionary); JSON.stringify([crossLocale, holiday_definitions])', { dictionary, index: {} }) as string) as unknown;
   expect(dictionary).not.toBe('');
   expect(split).toContain('/dictionary');
   expect(split).not.toContain(dictionary);
+  expect(dictionary).toContain('Weihnachten');
   expect(read(split)).toEqual(read(source));
 });

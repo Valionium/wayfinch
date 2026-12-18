@@ -1,6 +1,7 @@
 // The Tools tab pairs packing, maintenance and learning tools. It reads the planner and tyre results for this visit.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { CL } from '../../core/wording/en-care-link.ts';
+import { useService } from './service-status.ts';
 import { GA } from '../../core/wording/en-advisor.ts';
 import { HN } from '../../core/wording/en-hint.ts';
 import { W } from '../../core/wording/en.ts';
@@ -120,6 +121,7 @@ function ToolsCards({ services }: { services: TyreServices }) {
   // so. A plan-only bike changes nothing there (TB-PAGE-FOLLOWS), so the card keeps the plan's bike.
   const saved = savedBikeIds(services.storage);
   const choice = toolBike(services.storage, host, saved);
+  const { count } = useService(choice.id, services.now);
   const planOnly = source.bike !== null && !saved.includes(source.bike.id);
   const chosen = choice.picked && !planOnly ? (choice.id === null ? null : source.bikes.find((b) => b.id === choice.id)) : undefined;
   // Kept for this tab, so the first screen draws it too when the rider comes back (re-check of PR 65, R3).
@@ -158,7 +160,8 @@ function ToolsCards({ services }: { services: TyreServices }) {
             : TK.tyreCardLast(pressure(last.frontBar), pressure(last.rearBar))) : say(TK.tyreCardNone),
           bike: last?.bike ? (german ? say('For %1', last.bike) : TK.tyreCardBike(last.bike)) : undefined,
         },
-        { title: CL.careCardTitle, href: '#/tools/care', icon: 'care', line: say(TL.toolsCare) },
+        { title: CL.careCardTitle, href: '#/tools/care', icon: 'care',
+          line: count ? (german?.care ?? say)('Maintenance due · %1', count) : say(TL.toolsCare) },
         { title: FL.finderCardTitle, href: FINDER_HREF, icon: 'finder', line: say(FL.finderCardBody) },
         { title: LL.learnCardTitle, href: LEARN_HREF, icon: 'learn', line: say(TL.toolsLearn) },
       ].map(({ title, href, icon, line, bike, onClick }) => {

@@ -8,4 +8,5 @@ export const IM = {
   appStoreImportSettings: "The settings in this file can't be read. Nothing was changed.",
   appStoreImportCalibration: "The water learning in this file can't be read. Nothing was changed.",
   appStoreImportTyres: "The tyre details in this file can't be read. Nothing was changed.",
+  appStoreImportService: "The maintenance reminders in this file can't be read. Nothing was changed.",
 };

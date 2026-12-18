@@ -1,0 +1,12 @@
+.proposals { margin-block: 10px; border-block: 1px solid var(--line); }
+.proposals summary { padding: 11px 0; min-height: 44px; cursor: pointer; color: var(--blaze); font-weight: 650; }
+.proposals fieldset, .proposals label { display: grid; min-width: 0; gap: 6px; margin-bottom: 6px; }
+.proposals p, .proposals blockquote { margin: 4px 0; }
+.proposals blockquote { border-inline-start: 3px solid var(--sage); padding-inline: 8px; white-space: pre-wrap; }
+.proposal-preview { padding: 12px; background: var(--ground); border: 1px solid var(--line); border-radius: 12px; }
+.proposal-legs { font-variant-numeric: tabular-nums; color: var(--sage); }
+.proposal-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap: 6px; }
+.proposals :is(input,textarea,select) { width: 100%; min-width: 0; min-height: 44px; padding: 6px; background: var(--ground); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); font: inherit; }
+.proposal-upload { position: relative; overflow: hidden; min-height: 44px; white-space: normal; }
+.proposal-upload:focus-within { outline: 2px solid var(--sage); outline-offset: 3px; }
+.proposal-upload input[type=file] { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }

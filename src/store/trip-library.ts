@@ -11,6 +11,7 @@ import { inTurn } from './turn.ts';
 import { exportPacking, importPacking, type PackingBackup } from './stage-packing.ts';
 import type { Budget } from '../core/route/trip-budget.ts';
 import { exportBudget, importBudget } from './trip-budget.ts';
+import { forgetJournal, keepJournal, restoreJournal } from './journal.ts';
 
 // A saved GPX is a route line. A library entry is one journey on that line,
 // with its own start, stages and stops. Reading the list never loads tracks.
@@ -20,7 +21,7 @@ type Track = Pick<Route, 'points' | 'climbs'>;
 type Plan = Omit<Trip, 'route'> & { route: Omit<Route, keyof Track> };
 export type Tour = {
   id: string; name: string; plan: Plan; nights: number | null; heights: boolean; saved: number;
-  packing?: PackingBackup; budget?: Budget;
+  packing?: PackingBackup; budget?: Budget; proposalNote?: string;
 };
 
 export function tourPeriod({ plan }: Tour, today: string) {
@@ -44,6 +45,23 @@ async function entries(tx: Tx) {
 }
 
 export const listTours = () => inTx(['meta'], 'readonly', entries);
+
+// Receiving a proposal must never run keep(): that copies personal data from
+// the active trip. Only this new entry and its verified track are written.
+export const saveProposedTour = (trip: Trip, note: string) => tracked(inTx(['meta'], 'readwrite', async (tx) => {
+  const plan = snapshot(trip);
+  const tour: Tour = { id: crypto.randomUUID(), name: trip.route.name, plan, nights: plan.route.stages.length - 1,
+    heights: false, saved: Date.now(), ...(note ? { proposalNote: note } : {}) };
+  if (!valid(tour) || tripProblem(trip) || note.length > 500) throw new RefusedError();
+  if ((await entries(tx)).some((t) => equal(t.plan, plan))) throw new NewerDataError('trip');
+  const meta = tx.objectStore('meta');
+  const key = TRACK + trip.route.hash;
+  const existing = await meta.get(key) as Track | undefined;
+  const { points, climbs } = tripOf(trip).route;
+  if (existing && !equal(existing.points, points)) throw new RefusedError();
+  if (!existing) await meta.add({ points, climbs }, key);
+  await meta.add(tour, ENTRY + tour.id);
+}));
 
 const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 function snapshot(t: Trip): Plan {
@@ -76,6 +94,7 @@ async function keep(tx: Tx, trip: Trip, nights: number | null, title?: string) {
     ...(packing ? { packing } : {}), ...(budget ? { budget } : {}),
   };
   if (!valid(tour) || tripProblem(trip)) throw new RefusedError();
+  await keepJournal(tx, old?.id ?? tour.id, trip);
   const meta = tx.objectStore('meta');
   const key = TRACK + plan.route.hash;
   if (!await meta.getKey(key)) {
@@ -120,6 +139,7 @@ export const forgetTour = (seen: Tour) => tracked(inTx(['meta'], 'readwrite', as
   const t = await selected(tx, seen);
   const meta = tx.objectStore('meta');
   await meta.delete(ENTRY + t.id);
+  await forgetJournal(tx, t.id);
   if (!(await entries(tx)).some((v) => v.plan.route.hash === t.plan.route.hash)) await meta.delete(TRACK + t.plan.route.hash);
 }, { existing: true }));
 
@@ -143,6 +163,7 @@ export const openTour = (seen: Tour, expected: Trip | null, nights: number | nul
         async restoreDetails() {
           await importPacking(tx, copy.route, packing);
           await importBudget(tx, budget, date !== t.plan.departureDate);
+          if (date === t.plan.departureDate) await restoreJournal(tx, t.id, copy);
         },
       };
     },

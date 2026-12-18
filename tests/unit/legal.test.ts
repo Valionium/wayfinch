@@ -257,6 +257,18 @@ describe('the legal pages on a phone: only markup and style changed', () => {
       disclosure.forEach((row) => row.remove());
       // Check every added map notice before comparing the entire pre-map wording
       // with its unchanged fingerprint. No existing text belongs in these entries.
+      const maintenance = [...doc.querySelectorAll('p[data-maintenance-disclosure]')];
+      expect(maintenance.map((p) => [p.closest('section')?.lang, p.textContent])).toEqual(name === 'privacy' ? [
+        ['en', 'Wayfinch stores the mileage and maintenance reminders you enter for each bike in this browser. They travel with your Wayfinch backup. The app uses your readings and the date to show reminders inside the app.'],
+        ['de', 'Wayfinch speichert deine Kilometerstände und Wartungserinnerungen pro Fahrrad in diesem Browser. Sie sind in deiner Wayfinch-Datensicherung enthalten. Die App zeigt Erinnerungen anhand deiner Angaben und des Datums an.'],
+      ] : []);
+      maintenance.forEach((p) => p.remove());
+      const journal = [...doc.querySelectorAll('p[data-journal-disclosure]')];
+      expect(journal.map((p) => [p.closest('section')?.lang, p.textContent])).toEqual(name === 'privacy' ? [
+        ['en', 'Your travel journal stays in this browser. It saves your notes, ride details and smaller copies of the photos you choose. Your backup includes the active journal. Shared day plans leave it out.'],
+        ['de', 'Dein Reisetagebuch bleibt in diesem Browser. Es speichert deine Notizen, Fahrdaten und kleinere Kopien der ausgewählten Fotos. Deine Datensicherung enthält das aktive Tagebuch. Geteilte Tagespläne enthalten es nicht.'],
+      ] : []);
+      journal.forEach((p) => p.remove());
       const map = [...doc.querySelectorAll('[data-route-map-disclosure]')];
       if (name === 'privacy') {
         expect(map.map((row) => row.closest('section')?.lang)).toEqual(['en', 'de']);
