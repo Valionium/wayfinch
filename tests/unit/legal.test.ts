@@ -257,6 +257,12 @@ describe('the legal pages on a phone: only markup and style changed', () => {
       disclosure.forEach((row) => row.remove());
       // Check every added map notice before comparing the entire pre-map wording
       // with its unchanged fingerprint. No existing text belongs in these entries.
+      const maintenance = [...doc.querySelectorAll('p[data-maintenance-disclosure]')];
+      expect(maintenance.map((p) => [p.closest('section')?.lang, p.textContent])).toEqual(name === 'privacy' ? [
+        ['en', 'Wayfinch stores the mileage and maintenance reminders you enter for each bike in this browser. They travel with your Wayfinch backup. The app uses your readings and the date to show reminders inside the app.'],
+        ['de', 'Wayfinch speichert deine Kilometerstände und Wartungserinnerungen pro Fahrrad in diesem Browser. Sie sind in deiner Wayfinch-Datensicherung enthalten. Die App zeigt Erinnerungen anhand deiner Angaben und des Datums an.'],
+      ] : []);
+      maintenance.forEach((p) => p.remove());
       const map = [...doc.querySelectorAll('[data-route-map-disclosure]')];
       if (name === 'privacy') {
         expect(map.map((row) => row.closest('section')?.lang)).toEqual(['en', 'de']);

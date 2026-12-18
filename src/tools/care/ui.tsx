@@ -1,6 +1,6 @@
 // Bike care (sub-project 12; design 3.1): a fixed, offline reference of what to do to the bike, how often and when, fitted to the chosen
-// bike. Its own chunk at #/tools/care. It reads the bag planner's bikes and the one chosen bike (sub-project 11) and writes nothing; only
-// the bike line, when the rider switches bikes, writes Wayfinch's own choice record.
+// bike. Browsing never changes the bike. Explicit reminders belong to Wayfinch's own database.
+import { Service } from './service.tsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { InfoHelp } from '../../ui/info-help.tsx';
 import { fillText, useGermanTripText } from '../../ui/language.ts';
@@ -272,6 +272,8 @@ export function CareScreen({ services }: { services: TyreServices }) {
         ))}
       </div>
       <div role="tabpanel" id="care-panel-care" aria-labelledby="care-tab-care" hidden={tab !== 'care'}>
+        {bike && <Service key={bike.id} bike={bike.id} now={services.now} {...words}
+          suggestions={fit.map((t) => say(taskName(t, details)))} />}
         <div class="care-bar">
           <label class="visually-hidden" for="care-search">{say(C.careSearchLabel)}</label>
           <input ref={searchBox} id="care-search" class="care-search" type="search" autocomplete="off" placeholder={say(C.careSearchHint)} value={query}

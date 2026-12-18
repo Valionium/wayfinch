@@ -26,9 +26,9 @@ test('[HON-BANNED] no word of the tyre tool, its Tools card or Prepare this rout
   }
 });
 
-test('[HON-BANNED] no string of the four import refusals moved out of en.ts uses a banned word, and none is also in en.ts', () => {
+test('[HON-BANNED] import refusals use no banned words and do not duplicate en.ts', () => {
   const strings = Object.entries(IM);
-  expect(strings.length).toBe(4);
+  expect(strings.length).toBe(5);
   for (const [key, text] of strings) {
     expect(key in W, key).toBe(false);
     expect(text.trim()).not.toBe('');

@@ -31,6 +31,47 @@ async function seed(page: Page, bikes: unknown[], chosen: string | null): Promis
 }
 // Since the review of PR 72 (I4) a task or card in the list is one button that opens its full-screen step view at once.
 const task = (page: Page, id: string) => page.locator(`.care-task[data-id="${id}"]`);
+test('[BC-LOG] offline service reminders follow the chosen bike, its mileage and the Tools card', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/#/tools/care' });
+  await seed(page, [A, B], A.id);
+  const log = page.locator('.service-log');
+  const button = (name: string) => log.getByRole('button', { name, exact: true });
+  await log.locator('summary').click();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await goOffline(page);
+  const km = log.getByLabel('Aktueller Kilometerstand');
+  await km.fill('1100');
+  await button('Kilometerstand speichern').click();
+  await button('Erinnerung hinzufügen').click();
+  await log.getByLabel('Wartungsaufgabe').fill('Reifen prüfen');
+  await button('Erinnerung speichern').click();
+  await expect(log.getByRole('alert')).toBeVisible();
+  await log.getByLabel('Alle (km)').fill('100');
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await button('Erinnerung speichern').click();
+  await expect(log).toContainText('Nächster Termin · 1200 km');
+  await km.fill('1200');
+  await button('Kilometerstand speichern').click();
+  await expect(log.locator('summary')).toContainText('Jetzt fällig');
+  await page.goto(app.origin + '/#/tools');
+  await expect(page.locator('[data-tool-icon="care"]')).toContainText('Wartung fällig · 1');
+  await page.locator('[data-tool-icon="care"] a').click();
+  await log.locator('summary').click();
+  await button('Heute erledigt').click();
+  await expect(log).toContainText('Nächster Termin · 1300 km');
+  await seed(page, [A, B], B.id);
+  await log.locator('summary').click();
+  await expect(km).toHaveValue('');
+  await expect(log).not.toContainText('Reifen prüfen');
+  await seed(page, [A, B], A.id);
+  await log.locator('summary').click();
+  await expect(log).toContainText('1300 km');
+  await button('Entfernen').click();
+  await button('Entfernen bestätigen').click();
+  await expect(log).not.toContainText('Reifen prüfen');
+});
 const expandSchedule = (page: Page) => page.getByRole('button', { name: 'Expand all', exact: true }).click();
 
 test('[BC-SCREEN] [BC-FILTER] browse by interval, search all intervals and return to the same group', async ({ page }) => {

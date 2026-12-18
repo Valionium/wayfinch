@@ -20,6 +20,7 @@ import { exportPacking, importPacking } from './stage-packing.ts';
 import type { PackingBackup } from './stage-packing.ts';
 import type { Budget } from '../core/route/trip-budget.ts';
 import { exportBudget, importBudget } from './trip-budget.ts';
+import { exportLogs, importLogs, logs, type Log } from './service-log.ts';
 import { clearRouteData, forgetPlanTomorrow, forgetRouteChoices, readStamp, ROUTE_TX, sameLine, stampKey } from './trip.ts';
 
 export const TYRES_META = 'tyres';
@@ -30,6 +31,7 @@ const DELETE_REQUEST_KEY = 'copilot:delete-request:v1';
 type Stamped = { updatedAt: string | null };
 export type JsonRide = Omit<Ride, 'at'> & { at: string };
 export type ExportFile = {
+  service?: Log[];
   app: 'copilot'; kind: 'export'; v: 1;
   profile: Stamped & Profile;
   trip: (Stamped & Trip & { packing?: PackingBackup; budget?: Budget }) | null;
@@ -70,7 +72,9 @@ export function exportAll(): Promise<ExportFile> {
     const stamp = async (section: string): Promise<string | null> => cleanStamp(await readStamp(tx, section));
     const packing = trip ? await exportPacking(tx, trip.route) : undefined;
     const budget = trip ? await exportBudget(tx) : undefined;
+    const service = await exportLogs(tx);
     return {
+      ...(service.length ? { service } : {}),
       app: 'copilot' as const, kind: 'export' as const, v: 1 as const,
       profile: { updatedAt: await stamp(PROFILE_META), ...profileOf(usableProfile(await tx.objectStore('meta').get(PROFILE_META))) },
       trip: trip && { updatedAt: await stamp('trip'), ...tripOf(trip), ...(packing ? { packing } : {}), ...(budget ? { budget } : {}) },
@@ -123,6 +127,7 @@ function fileProblem(file: unknown): string | null {
   if (!settingsRead(file.settings)) return IM.appStoreImportSettings;
   if (!calibrationReads(file.calibration)) return IM.appStoreImportCalibration;
   if (!tyresRead(file.tyres)) return IM.appStoreImportTyres;
+  if (file.service !== undefined && !logs(file.service)) return IM.appStoreImportService;
   return null;
 }
 
@@ -168,6 +173,7 @@ async function importing(file: unknown): Promise<ImportResult> {
   try {
     await inTx([...ROUTE_TX, 'calibration'], 'readwrite', async (tx) => {
       const meta = tx.objectStore('meta');
+      if (f.service?.length) await importLogs(tx, f.service);
       if (trip) {
         const before = (await tx.objectStore('trip').get(CURRENT)) as Trip | undefined;
         hadTrip = Boolean(before);
