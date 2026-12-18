@@ -255,6 +255,29 @@ describe('the legal pages on a phone: only markup and style changed', () => {
       const disclosure = doc.querySelectorAll('tr[data-feedback-disclosure]');
       expect(disclosure.length).toBe(name === 'privacy' ? 2 : 0);
       disclosure.forEach((row) => row.remove());
+      // Check every added map notice before comparing the entire pre-map wording
+      // with its unchanged fingerprint. No existing text belongs in these entries.
+      const map = [...doc.querySelectorAll('[data-route-map-disclosure]')];
+      if (name === 'privacy') {
+        expect(map.map((row) => row.closest('section')?.lang)).toEqual(['en', 'de']);
+        expect(map.map((row) => [...row.children].map((cell) => cell.textContent))).toEqual([
+          ['Route map: street tiles from tile.openstreetmap.org (OpenStreetMap Foundation, United Kingdom)',
+            'Tiles for the visible area, IP address and site origin', 'Only while you choose to show streets online', 'See the OSMF privacy policy'],
+          ['Streckenkarte: Straßenkarte von tile.openstreetmap.org (OpenStreetMap Foundation, Vereinigtes Königreich)',
+            'Kacheln für den sichtbaren Ausschnitt, IP-Adresse und Herkunftsseite', 'Nur solange du Straßen online einblendest', 'Siehe Datenschutzerklärung der OSMF'],
+        ]);
+        for (const row of map) {
+          expect(row.matches('tbody > tr')).toBe(true);
+          expect(row.querySelector('td > a')?.getAttribute('href')).toBe('https://osmfoundation.org/wiki/Privacy_Policy');
+          expect(row.textContent).toBe([...row.children].map((cell) => cell.textContent).join(''));
+        }
+      } else if (name === 'licences') {
+        expect(map.map((item) => item.textContent)).toEqual([
+          'The route map also uses Leaflet 1.9.4. It loads tiles from tile.openstreetmap.org (© OpenStreetMap contributors) only when you choose to show streets online.',
+        ]);
+        expect(map[0]!.matches('ul > li')).toBe(true);
+      } else expect(map).toHaveLength(0);
+      map.forEach((entry) => entry.remove());
       const text = (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim();
       expect(text.startsWith(`${TL.toolsBack} `)).toBe(true);
       // The line that said an AI drafted the text came off all three pages (the owner's ruling of 14 Nov 2026, sweep 59; LEGAL-NO-AI-LINE):
