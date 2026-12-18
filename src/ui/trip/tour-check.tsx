@@ -11,6 +11,16 @@ type Props = {
   onEdit?: EditPlan; say: Translate; km: (n: number) => string;
 };
 
+export function checkHeadline(snap: TripSnapshot, check: TourCheck, say: Translate) {
+  const { kind, passed, beforeDawn, time, window } = check;
+  const partial = check.partial || !snap.prepared || snap.prepared.steps.some((s) => !s.ok && ['places', 'hours', 'heights'].includes(s.step));
+  const heading = kind === 'shorten' ? say('Shorten this stage') : passed ? say('The start window has passed')
+    : beforeDawn ? say('This would mean starting before dawn')
+    : window ? say('Check the opening hours')
+    : say(partial && kind === 'daylight' ? 'For daylight, start by about %1' : 'Start by about %1', time!);
+  return { partial, heading };
+}
+
 export function TripCheck({ snap, check, ready, onEdit, onDetour, say, km }: Props) {
   const trip = snap.trip!;
   const date = trip.departureDate;
@@ -33,11 +43,7 @@ export function TripCheck({ snap, check, ready, onEdit, onDetour, say, km }: Pro
   const { kind, day, at, sunset, passed, beforeDawn, time, window, later } = check;
   const shorten = kind === 'shorten';
   const review = shorten || passed || beforeDawn;
-  const partial = check.partial || !snap.prepared || snap.prepared.steps.some((s) => !s.ok && ['places', 'hours', 'heights'].includes(s.step));
-  const heading = shorten ? say('Shorten this stage') : passed ? say('The start window has passed')
-    : beforeDawn ? say('This would mean starting before dawn')
-    : window ? say('Check the opening hours')
-    : say(partial && kind === 'daylight' ? 'For daylight, start by about %1' : 'Start by about %1', time!);
+  const { partial, heading } = checkHeadline(snap, check, say);
   const reason = shorten ? say('The stage needs more daylight at your pace.')
     : at ? say('%1 at km %2 closes at %3.', at.name || say(at.word), km(at.km), at.closes)
     : kind === 'daylight' && sunset ? say('Sunset at the finish is at %1. A daylight margin is included.', sunset)

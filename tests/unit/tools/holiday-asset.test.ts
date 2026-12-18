@@ -15,3 +15,15 @@ test('[PERF-JS-LAZY] the smaller calendar restores all holiday definitions byte 
   expect(Object.keys(JSON.parse(expected))).toContain('de');
   expect(actual).toBe(expected);
 });
+
+test('[PERF-JS-LAZY] compact weekday and month spellings preserve every token and its ordered interpretations', () => {
+  const source = readFileSync(new URL('../../../node_modules/opening_hours/build/opening_hours.esm.mjs', import.meta.url), 'utf8');
+  const tokens = (s: string) => {
+    const data = s.slice(s.indexOf('var crossLocale ='), s.indexOf('var regionLangs ='));
+    return { data, table: JSON.parse(runInNewContext(data + '\nJSON.stringify(crossLocale)') as string) };
+  };
+  const before = tokens(source);
+  const after = tokens(packCalendar(source));
+  expect(after.table).toEqual(before.table);
+  expect(after.data.length).toBeLessThan(before.data.length);
+});

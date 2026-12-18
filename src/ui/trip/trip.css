@@ -55,6 +55,40 @@
 [data-summary] > details { margin: 8px 0; }
 [data-summary] > details > summary { cursor: pointer; font-weight: 600; }
 [data-summary] > details[open] > summary { color: var(--blaze); }
+.variant-plans {
+  margin: 4px 0 16px; padding: 12px; min-width: 0; overflow-wrap: anywhere;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--ground);
+}
+.variant-plans p { margin: 6px 0 12px; }
+.variant-plans p:empty { display: none; }
+.variant-plans p:last-child { margin: 12px 0 0; font-size: .9375rem; }
+.variant-plans > label {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
+  gap: 10px; margin-bottom: 8px; font-weight: 600;
+}
+.variant-plans select {
+  width: 100%; padding: 6px 8px; min-height: 44px; font: inherit; color: var(--ink);
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+}
+.variant-when { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.variant-when .field { flex: 1 1 10rem; }
+.variant-plans summary { min-height: 44px; padding-block: 10px; cursor: pointer; color: var(--blaze); font-weight: 600; }
+.variant-plans .field input { min-width: 0; max-width: 100%; }
+.variant-plans table {
+  width: 100%; table-layout: fixed; border-spacing: 0; margin: 12px 0;
+  font-variant-numeric: tabular-nums; font-size: .9375rem; hyphens: auto;
+}
+.variant-plans th, .variant-plans td { padding: 8px 3px; border-bottom: 1px solid var(--line); text-align: center; }
+.variant-plans th[scope="row"] { text-align: left; color: var(--muted); font-weight: 500; }
+.variant-plans th[scope="rowgroup"] { text-align: left; padding-top: 12px; }
+.variant-plans tr[data-different] th { color: var(--ink); }
+.variant-plans tr[data-different] td { font-weight: 700; }
+.variant-plans td { text-wrap: balance; }
+.variant-plans .variant-note { text-align: left; text-wrap: pretty; }
+.variant-plans tr[data-different] { background: var(--panel); font-weight: 600; }
+.variant-plans th[scope="col"] { color: var(--blaze); }
+.variant-plans .row .btn { flex: 1 1 auto; }
+.variant-plans .btn:disabled { opacity: .65; }
 .trip-check details { margin-top: 2px; border-top: 1px solid var(--line); }
 .trip-check summary { padding: 11px 0; min-height: 44px; cursor: pointer; color: var(--blaze); font-weight: 650; }
 .trip-check details[open] summary span:first-child, .trip-check details:not([open]) summary span:last-child { display: none; }
