@@ -1,0 +1,32 @@
+.trip-budget { margin: 8px 0 16px; overflow-wrap: anywhere; scroll-margin-block: 4rem; }
+.trip-budget fieldset { border: 0; padding: 0; min-width: 0; margin: 0; }
+.trip-budget h3 { margin: 12px 0 6px; font-size: 1.1rem; }
+.trip-budget p { margin: 4px 0 12px; }
+.trip-budget .cost-length { color: var(--sage); font-weight: 650; margin-bottom: 4px; }
+.cost-amounts, .cost-grid { display: grid; gap: 0 10px; align-items: end; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+.cost-amounts { grid-template-columns: minmax(0, 1fr) min(44%, 8rem); }
+.trip-budget .field input[type='text'], .trip-budget select { max-width: 100%; width: 100%; min-width: 0; }
+.trip-budget select { font: inherit; padding: 6px 8px; }
+.trip-budget summary { min-height: 44px; cursor: pointer; color: var(--blaze); padding: 10px 0; font-weight: 650; }
+.trip-budget details { border-top: 1px solid var(--line); }
+.trip-budget .row { margin-bottom: 10px; }
+.trip-budget .row .btn { flex: 1 1 auto; }
+.trip-budget .btn:disabled { opacity: .65; }
+.cost-card { background: var(--ground); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-variant-numeric: tabular-nums; }
+.cost-card > * + * { display: block; padding-top: 8px; margin-top: 8px; border-top: 1px solid var(--line); }
+.cost-pair { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; }
+.cost-card strong { font-size: 1.25rem; }
+.cost-card .muted, .expense-list .muted { display: block; font-size: .9rem; }
+.cost-over, .cost-left { display: block; font-weight: 650; color: var(--sage); }
+.cost-over { color: var(--red); }
+.cost-track { background: var(--line); height: 7px; border-radius: 6px; overflow: hidden; margin: 7px 0; }
+.cost-track > div { height: 100%; }
+.trip-budget table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .94rem; font-variant-numeric: tabular-nums; }
+.trip-budget :is(td, th) { padding: 8px 3px; border-top: 1px solid var(--line); text-align: end; }
+.trip-budget th:first-child { text-align: start; padding-left: 0; }
+.trip-budget th span { display: block; font-weight: normal; }
+.trip-budget summary span { color: var(--muted); font-weight: normal; }
+.trip-budget .expense-list { list-style: none; padding: 0; margin: 0; }
+.expense-list li { padding-block: 8px; border-top: 1px solid var(--line); display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+.expense-list li > div { flex: 1 1 11rem; min-width: 0; }
+.expense-list .cost-pair { align-items: center; }

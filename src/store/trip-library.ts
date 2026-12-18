@@ -9,6 +9,8 @@ import { heightsLookedUp } from './trip-heights.ts';
 import { tripOf } from './trip-record.ts';
 import { inTurn } from './turn.ts';
 import { exportPacking, importPacking, type PackingBackup } from './stage-packing.ts';
+import type { Budget } from '../core/route/trip-budget.ts';
+import { exportBudget, importBudget } from './trip-budget.ts';
 
 // A saved GPX is a route line. A library entry is one journey on that line,
 // with its own start, stages and stops. Reading the list never loads tracks.
@@ -16,7 +18,10 @@ const ENTRY = 'tour-entry:';
 const TRACK = 'tour-track:';
 type Track = Pick<Route, 'points' | 'climbs'>;
 type Plan = Omit<Trip, 'route'> & { route: Omit<Route, keyof Track> };
-export type Tour = { id: string; name: string; plan: Plan; nights: number | null; heights: boolean; saved: number; packing?: PackingBackup };
+export type Tour = {
+  id: string; name: string; plan: Plan; nights: number | null; heights: boolean; saved: number;
+  packing?: PackingBackup; budget?: Budget;
+};
 
 export function tourPeriod({ plan }: Tour, today: string) {
   const date = plan.departureDate;
@@ -65,7 +70,11 @@ async function keep(tx: Tx, trip: Trip, nights: number | null, title?: string) {
   const old = (await entries(tx)).find((v) => v.nights === nights && equal(v.plan, plan));
   const name = (title ?? trip.route.name).trim();
   const packing = await exportPacking(tx, trip.route);
-  const tour: Tour = { id: crypto.randomUUID(), name, plan, nights, heights: heightsLookedUp(trip.route), saved: Date.now(), ...(packing ? { packing } : {}) };
+  const budget = await exportBudget(tx);
+  const tour: Tour = {
+    id: crypto.randomUUID(), name, plan, nights, heights: heightsLookedUp(trip.route), saved: Date.now(),
+    ...(packing ? { packing } : {}), ...(budget ? { budget } : {}),
+  };
   if (!valid(tour) || tripProblem(trip)) throw new RefusedError();
   const meta = tx.objectStore('meta');
   const key = TRACK + plan.route.hash;
@@ -75,9 +84,11 @@ async function keep(tx: Tx, trip: Trip, nights: number | null, title?: string) {
   }
   if (old) {
     if (title !== undefined && name !== old.name) throw new NewerDataError('trip');
-    if (!equal(old.packing, packing)) {
+    if (!equal(old.packing, packing) || !equal(old.budget, budget)) {
       if (packing) old.packing = packing;
       else delete old.packing;
+      if (budget) old.budget = budget;
+      else delete old.budget;
       await meta.put(old, ENTRY + old.id);
     }
     return old;
@@ -123,12 +134,16 @@ export const openTour = (seen: Tour, expected: Trip | null, nights: number | nul
       const trip = { ...t.plan, departureDate: date, route: { ...t.plan.route, points: track.points, climbs: track.climbs } };
       if (tripProblem(trip)) throw new RefusedError();
       const outgoing = before ? await keep(tx, before, previousNights) : null;
-      const packing = outgoing?.id === t.id ? outgoing.packing : t.packing;
+      const { packing, budget } = outgoing?.id === t.id ? outgoing : t;
       const copy = tripOf(trip);
       // Closure is for one specific night. Preparation will check the new date.
       if (date !== t.plan.departureDate) for (const stop of copy.stops?.days ?? []) delete stop.closed;
       if (date !== t.plan.departureDate && packing?.checklist) packing.checklist.checked = [];
       return { trip: copy, nights: t.nights, heights: t.heights,
-        restorePacking: () => importPacking(tx, copy.route, packing) };
+        async restoreDetails() {
+          await importPacking(tx, copy.route, packing);
+          await importBudget(tx, budget, date !== t.plan.departureDate);
+        },
+      };
     },
   });

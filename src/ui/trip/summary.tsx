@@ -1,6 +1,7 @@
 // The route summary (spec section 3.3): distance, climbing, the elevation profile and the stage model's days. What it says about
 // heights and places is only what was done: looked-up heights are credited, a route without them says so.
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { localIsoDate } from '../../core/answers/time.ts';
 import type { RouteStop } from '../../core/screen/route-stops.ts';
 import type { TourCheck } from '../../core/screen/tour-check.ts';
 import { TripCheck, type EditPlan } from './tour-check.tsx';
@@ -47,6 +48,7 @@ const Variants = lazy(() => plans().then((m) => m.Variants));
 const DayPlan = lazy(() => plans().then((m) => m.DayPlan));
 const Library = lazy(() => import('./library.tsx').then((m) => m.Library));
 const RouteMap = lazy(() => import('./route-map.tsx').then((m) => m.RouteMap));
+const TripBudget = lazy(() => import('./trip-budget.tsx').then((m) => m.TripBudget));
 
 export function MyTrips({ snap, opened }: { snap: TripSnapshot; opened: () => void }) {
   const german = useGermanTrip();
@@ -262,6 +264,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
   const dayPlan = useRef<HTMLDetailsElement>(null);
   const [navOpen, setNavOpen] = useState(0);
   const [comparing, setComparing] = useState(false);
+  const [budgeting, setBudgeting] = useState(false);
   const [mapping, setMapping] = useState(false);
   const [sharing, setSharing] = useState(false);
   const show = (panel: HTMLDetailsElement | null) => {
@@ -406,6 +409,11 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
         <details data-variants onToggle={(e) => setComparing(e.currentTarget.open)}>
           <summary class="btn linky">{say('Compare trip variants')}</summary>
           {comparing && <Variants key={trip.route.id} snap={snap} tick={key} say={say} km={km} german={!!german} openDayPlan={() => show(dayPlan.current)} />}
+        </details>
+        <details data-trip-budget onToggle={(e) => { if (e.currentTarget.open) setBudgeting(true); }}>
+          <summary class="btn linky">{say('Daily budget and trip costs')}</summary>
+          {budgeting && <TripBudget key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate + '/' + trip.route.stages.length}
+            trip={trip} today={localIsoDate(snap.now, snap.zone)} say={say} lang={german ? 'de' : 'en'} />}
         </details>
         {trip.route.stages.length > 0 && <details ref={dayPlan} data-day-plan onToggle={(e) => setSharing(e.currentTarget.open)}>
           <summary class="btn linky">{say('Share day plan')}</summary>

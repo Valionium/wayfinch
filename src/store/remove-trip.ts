@@ -71,7 +71,7 @@ export function removeTrip(expected: Route | null): Promise<void> {
 // The library checks both plans and saves the outgoing one within this transaction.
 type Replacement = {
   load: (tx: Tx, before: Trip | undefined, nights: number | null) => Promise<{
-    trip: Trip; nights: number | null; heights: boolean; restorePacking?: () => Promise<void>;
+    trip: Trip; nights: number | null; heights: boolean; restoreDetails?: () => Promise<void>;
   }>;
 };
 
@@ -113,7 +113,7 @@ async function removing(expected: Route | null, replacement?: Replacement): Prom
       if (next) {
         tripStamp = nextStamp(await readStamp(tx, 'trip'));
         await tx.objectStore('trip').put(next.trip, CURRENT);
-        await next.restorePacking?.();
+        await next.restoreDetails?.();
         await tx.objectStore('meta').put(tripStamp, stampKey('trip'));
       } else {
         await tx.objectStore('trip').delete(CURRENT);
