@@ -47,7 +47,7 @@ test('[BC-LOG] offline service reminders follow the chosen bike, its mileage and
   await log.getByLabel('Wartungsaufgabe').fill('Reifen prüfen');
   await button('Erinnerung speichern').click();
   await expect(log.getByRole('alert')).toBeVisible();
-  await log.getByLabel('Alle (km)').fill('100');
+  await log.getByLabel('Intervall in km').fill('100');
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await button('Erinnerung speichern').click();
@@ -55,6 +55,8 @@ test('[BC-LOG] offline service reminders follow the chosen bike, its mileage and
   await km.fill('1200');
   await button('Kilometerstand speichern').click();
   await expect(log.locator('summary')).toContainText('Jetzt fällig');
+  const audit = await new AxeBuilder({ page }).include('.service-log').analyze();
+  expect(audit.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
   await page.goto(app.origin + '/#/tools');
   await expect(page.locator('[data-tool-icon="care"]')).toContainText('Wartung fällig · 1');
   await page.locator('[data-tool-icon="care"] a').click();

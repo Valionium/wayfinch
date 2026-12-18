@@ -84,13 +84,13 @@ export function Service({ bike, now, suggestions, say, lang }: Props) {
                 <button class="btn" disabled={busy} onClick={() => void save(log, log.km, log.tasks.filter((t) => t !== item), say('Reminder removed.'))}>{say('Confirm removal')}</button>
                 <button class="btn" onClick={reset}>{say('Cancel')}</button>
               </div> : <div class="service-actions">
-                <button class="btn" disabled={busy} onClick={() => {
+                <button class={ready ? 'btn btn-primary' : 'btn'} disabled={busy} onClick={() => {
                   const tasks = log.tasks.slice();
                   tasks[index] = { ...item, date: today, km: log.km };
                   void save(log, log.km, tasks, say('Service recorded at %1 km.', log.km));
                 }}>{say('Done today')}</button>
                 <button class="btn" onClick={() => edit(log, index)}>{say('Edit')}</button>
-                <button class="btn" onClick={() => setConfirm(item)}>{say('Remove')}</button>
+                <button class="btn linky" onClick={() => setConfirm(item)}>{say('Remove')}</button>
               </div>}
             </div>;
           })}

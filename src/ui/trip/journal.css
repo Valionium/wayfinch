@@ -1,5 +1,7 @@
 .journal { overflow-wrap: anywhere; padding-block: 4px 12px; }
 .journal fieldset, .journal label, .journal dl, .journal-length { display: grid; min-width: 0; gap: 8px; }
+.journal fieldset { border: 0; margin: 0; padding: 6px 0; }
+.journal fieldset > .muted { font-size: .9375rem; }
 .journal :is(input,textarea) { width: 100%; min-width: 0; min-height: 44px; font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--line); padding: 8px; border-radius: 10px; }
 .journal-upload { position: relative; overflow: hidden; min-height: 44px; }
 .journal-upload:focus-within { outline: 2px solid var(--sage); outline-offset: 3px; }
@@ -12,6 +14,7 @@
 .journal h3, .journal p { margin: 6px 0; }
 .journal-memory { white-space: pre-wrap; }
 .journal .row { flex-wrap: wrap; margin-top: 8px; gap: 6px; }
+.journal article .row .btn { flex: 1 1 8rem; }
 .journal .btn { max-width: 100%; white-space: normal; }
 .journal-photos { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap: 8px; margin-block: 10px; }
 .journal-photos img { display: block; width: 100%; max-height: 50vh; object-fit: contain; border-radius: 10px; background: var(--ground); }

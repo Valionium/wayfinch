@@ -21,7 +21,7 @@ type Track = Pick<Route, 'points' | 'climbs'>;
 type Plan = Omit<Trip, 'route'> & { route: Omit<Route, keyof Track> };
 export type Tour = {
   id: string; name: string; plan: Plan; nights: number | null; heights: boolean; saved: number;
-  packing?: PackingBackup; budget?: Budget;
+  packing?: PackingBackup; budget?: Budget; proposalNote?: string;
 };
 
 export function tourPeriod({ plan }: Tour, today: string) {
@@ -45,6 +45,23 @@ async function entries(tx: Tx) {
 }
 
 export const listTours = () => inTx(['meta'], 'readonly', entries);
+
+// Receiving a proposal must never run keep(): that copies personal data from
+// the active trip. Only this new entry and its verified track are written.
+export const saveProposedTour = (trip: Trip, note: string) => tracked(inTx(['meta'], 'readwrite', async (tx) => {
+  const plan = snapshot(trip);
+  const tour: Tour = { id: crypto.randomUUID(), name: trip.route.name, plan, nights: plan.route.stages.length - 1,
+    heights: false, saved: Date.now(), ...(note ? { proposalNote: note } : {}) };
+  if (!valid(tour) || tripProblem(trip) || note.length > 500) throw new RefusedError();
+  if ((await entries(tx)).some((t) => equal(t.plan, plan))) throw new NewerDataError('trip');
+  const meta = tx.objectStore('meta');
+  const key = TRACK + trip.route.hash;
+  const existing = await meta.get(key) as Track | undefined;
+  const { points, climbs } = tripOf(trip).route;
+  if (existing && !equal(existing.points, points)) throw new RefusedError();
+  if (!existing) await meta.add({ points, climbs }, key);
+  await meta.add(tour, ENTRY + tour.id);
+}));
 
 const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 function snapshot(t: Trip): Plan {

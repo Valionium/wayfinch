@@ -1321,6 +1321,63 @@ test('[TRIP-GPX-STOPS] personal stops reopen offline in Trip and En route, separ
   await expect(list.locator('li')).toHaveCount(3);
 });
 
+test('[TRIP-PROPOSAL] two separate browsers exchange a proposal and a revised start offline without replacing the active trip', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  const companion = await browser.newContext({ viewport: { width: 320, height: 680 } });
+  try {
+    const other = await companion.newPage();
+    await other.goto(app.origin + '/#/trip');
+    await page.locator('input[type=file]').setInputFiles(await gpx('loop'));
+    await expect(page.locator('[data-summary]')).toContainText('Heilbronn loop');
+    for (const p of [page, other]) {
+      await expect.poll(() => p.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+      await goOffline(p);
+      await p.locator('[data-library] .trip-ab-toggle').click();
+      await p.locator('.proposals summary').click();
+    }
+    const sender = page.locator('.proposals');
+    const receiver = other.locator('.proposals');
+    await sender.getByRole('button', { name: 'Diese Reise vorschlagen' }).click();
+    await sender.getByLabel('Name des Vorschlags').fill('Neckar');
+    await sender.getByLabel('Nachricht an die Gruppe').fill('Coffee?');
+    await sender.getByLabel('Vorgeschlagene Startzeit').fill('08:00');
+    await expect(sender).toContainText('GPS-Strecke');
+    const audit = await new AxeBuilder({ page }).include('.proposals').analyze();
+    expect(audit.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
+    const file = page.waitForEvent('download');
+    await sender.getByRole('button', { name: 'Vorschlagsdatei speichern' }).click();
+    const proposal = await (await file).path();
+    const upload = receiver.locator('input[type=file]');
+    await upload.setInputFiles({ name: 'test.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+    await expect(receiver.getByRole('alert')).toBeVisible();
+    await upload.setInputFiles(proposal);
+    await expect(receiver).toContainText('Coffee?');
+    await expect(receiver).toContainText('08:00');
+    await expect(other.locator('.tour-entry')).toHaveCount(0);
+    await receiver.getByRole('button', { name: 'Suggest a change' }).click();
+    await receiver.getByLabel('Proposed start').fill('09:30');
+    await receiver.getByLabel('Riding days').selectOption('2');
+    await receiver.getByLabel('Message to the group').fill('See you later');
+    await other.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await expect.poll(() => other.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const reply = other.waitForEvent('download');
+    await receiver.getByRole('button', { name: 'Save proposal file' }).click();
+    await sender.getByRole('button', { name: 'Abbrechen' }).click();
+    await sender.locator('input[type=file]').setInputFiles(await (await reply).path());
+    await expect(sender).toContainText('09:30');
+    await expect(sender).toContainText('See you later');
+    await sender.getByRole('button', { name: 'Als Variante speichern' }).click();
+    await expect(sender.getByRole('status')).toContainText('Zum Vergleich gespeichert');
+    await expect(page.locator('[data-summary]')).toContainText('Heilbronn loop');
+    await receiver.getByRole('button', { name: 'Cancel' }).click();
+    await receiver.getByRole('button', { name: 'Save in My trips' }).click();
+    await expect(other.locator('.tour-entry')).toContainText('Neckar');
+    await expect(other.locator('[data-summary]')).toHaveCount(0);
+  } finally { await companion.close(); }
+});
+
 test('[TRIP-LIBRARY] reopen a past trip offline on a new date without losing the next trip or the original', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-06-10T09:00:00Z'));
   await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
