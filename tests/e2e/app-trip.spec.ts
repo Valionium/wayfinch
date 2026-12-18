@@ -218,6 +218,103 @@ test('[TRIP-TOUR-CHECK] [TRIP-START-COMPARE] a German offline check previews a l
   expect(await check.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
+test('[TRIP-MAP] explore a saved stage offline, link the map, profile, stops and gaps even at 320px', async ({ page }) => {
+  test.setTimeout(120_000);
+  const now = new Date('2026-06-09T14:00:00Z');
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.clock.setFixedTime(now);
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page);
+  const trip = await preparedTrip(page, 'heidelberg-strasbourg', { departureDate: '2026-06-10', places: true, nights: 1, atMs: now.getTime() });
+  const { points } = trip.route;
+  trip.route.gpxStops = [points[3]!, points[points.length - 4]!].map(({ lat, lon }, i) =>
+    ({ lat, lon, name: i ? '<b>Treffpunkt</b>' : 'Nur am ersten Tag' }));
+  await page.evaluate(async (t) => { await __store.readTrip(); await __store.saveTrip(t); }, trip);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.goto(`${app.origin}/#/trip`);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  // The phone's separate CPU-throttling CDP session can leave onLine true
+  // across a reload even though network requests are blocked.
+  await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { value: false }));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const panel = page.locator('[data-route-map]');
+  await panel.getByText('Streckenkarte', { exact: true }).click();
+  await expect(panel.locator('.leaflet-container canvas')).toBeVisible();
+  await expect(panel.getByRole('checkbox')).toBeDisabled();
+  const scale = panel.locator('.leaflet-control-scale-line');
+  const before = await scale.textContent();
+  const group = panel.locator('.wf-cluster').nth(1);
+  await expect(group).toHaveAttribute('title', /Stopps näher ansehen/);
+  await group.click();
+  await expect(scale).not.toHaveText(before!);
+  await panel.getByLabel('Kartenausschnitt').selectOption('2');
+  await expect(panel.locator('.leaflet-container canvas')).toBeVisible();
+  await panel.locator('[data-kind=gpx]').click();
+  const stop = panel.getByLabel('Stopp auf der Karte zeigen');
+  await expect(stop).not.toContainText('Nur am ersten Tag');
+  await stop.selectOption('0');
+  await expect(panel.locator('.wf-map-stop')).toContainText('<b>Treffpunkt</b>');
+  await expect(panel.locator('.wf-map-stop b')).toHaveCount(0);
+  const slider = panel.getByRole('slider');
+  await slider.press('Home');
+  await expect(slider).toHaveValue('0');
+  await slider.press('ArrowRight');
+  await expect(slider).not.toHaveValue('0');
+  await expect(panel.locator('.wf-map-profile svg')).toBeVisible();
+  await panel.locator('[data-gap=water]').click();
+  await expect(panel.locator('.wf-map-gap[role=status]')).toContainText('Trinkwasser · km');
+  await expect(panel.locator('.wf-map-profile rect')).toBeVisible();
+  await panel.getByRole('button', { name: 'Vergrößern' }).click();
+  await panel.getByRole('button', { name: 'Ganze Strecke zeigen' }).click();
+  await expect(panel.locator('.wf-map-profile rect')).toHaveCount(0);
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const scan = await new AxeBuilder({ page }).include('[data-route-map]').analyze();
+  expect(scan.violations.map((v) => v.id)).toEqual([]);
+});
+
+test('[TRIP-MAP] missing heights and places leave the route usable, streets require an explicit choice each time', async ({ page }) => {
+  test.setTimeout(90_000);
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  let tiles = 0;
+  let outage = true;
+  await page.route('https://tile.openstreetmap.org/**', (route) => {
+    tiles++;
+    if (outage) return route.abort();
+    return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>' });
+  });
+  await page.locator('input[type=file]').first().setInputFiles(await gpx('loop', false));
+  const panel = page.locator('[data-route-map]');
+  const toggle = panel.getByText('Route map', { exact: true });
+  await toggle.click();
+  await expect(panel.locator('.leaflet-container canvas')).toBeVisible();
+  await expect(panel).toContainText('No elevation profile');
+  await expect(panel).toContainText('Save places');
+  await expect(panel.locator('[data-gap]')).toHaveCount(0);
+  const slider = panel.getByRole('slider');
+  await slider.press('End');
+  const end = await slider.inputValue();
+  await panel.locator('.wf-map-host').click();
+  await expect(slider).not.toHaveValue(end);
+  expect(tiles).toBe(0);
+  const streets = panel.getByRole('checkbox');
+  await streets.click();
+  await expect(panel).toContainText('Streets unavailable');
+  await expect(streets).not.toBeChecked();
+  await expect(panel.locator('.leaflet-container canvas')).toBeVisible();
+  const failed = tiles;
+  outage = false;
+  await streets.check();
+  await expect.poll(() => tiles).toBeGreaterThan(failed);
+  await expect(panel.locator('.leaflet-tile-loaded').first()).toBeVisible();
+  await toggle.click();
+  await expect(panel.locator('.wf-map-host')).toHaveCount(0);
+  await toggle.click();
+  await expect(panel.locator('.leaflet-container canvas')).toBeVisible();
+  await expect(streets).not.toBeChecked();
+});
+
 test('[TRIP-DAY-PLAN] share only the previewed stage offline, with personal stops by choice and a copy fallback', async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 320, height: 680 });

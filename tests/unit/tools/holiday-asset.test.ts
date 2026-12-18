@@ -50,3 +50,16 @@ test('[PERF-JS-LAZY] compact weekday and month spellings preserve every token an
   expect(after.table).toEqual(before.table);
   expect(after.data.length).toBeLessThan(before.data.length);
 });
+
+test('[PERF-JS-LAZY] the offline dictionary restores every spelling and reading from its own data file', () => {
+  const source = readFileSync(new URL('../../../node_modules/opening_hours/build/opening_hours.esm.mjs', import.meta.url), 'utf8');
+  let dictionary = '';
+  const split = packCalendar(source, (rows) => { dictionary = rows; return '/dictionary'; });
+  const read = (s: string) => JSON.parse(runInNewContext(
+    s.slice(s.indexOf('var crossLocale ='), s.indexOf('var regionLangs =')) +
+    '\nindex.spellings?.fill(dictionary); JSON.stringify(crossLocale)', { dictionary, index: {} }) as string) as unknown;
+  expect(dictionary).not.toBe('');
+  expect(split).toContain('/dictionary');
+  expect(split).not.toContain(dictionary);
+  expect(read(split)).toEqual(read(source));
+});

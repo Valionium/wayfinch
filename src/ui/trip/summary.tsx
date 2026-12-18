@@ -46,6 +46,7 @@ const Navigation = lazy(() => plans().then((m) => m.Navigation));
 const Variants = lazy(() => plans().then((m) => m.Variants));
 const DayPlan = lazy(() => plans().then((m) => m.DayPlan));
 const Library = lazy(() => import('./library.tsx').then((m) => m.Library));
+const RouteMap = lazy(() => import('./route-map.tsx').then((m) => m.RouteMap));
 
 export function MyTrips({ snap, opened }: { snap: TripSnapshot; opened: () => void }) {
   const german = useGermanTrip();
@@ -261,6 +262,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
   const dayPlan = useRef<HTMLDetailsElement>(null);
   const [navOpen, setNavOpen] = useState(0);
   const [comparing, setComparing] = useState(false);
+  const [mapping, setMapping] = useState(false);
   const [sharing, setSharing] = useState(false);
   const show = (panel: HTMLDetailsElement | null) => {
     if (panel) {
@@ -350,14 +352,10 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
         <p class="tool-line"><strong>{s.name}</strong></p>
         <p class="tool-line">{s.distance} · {s.climbing}</p>
         <TripCheck snap={snap} ready={ready} check={current?.check} onEdit={onEdit} onDetour={showStop} say={say} km={km} />
-        <details data-variants onToggle={(e) => setComparing(e.currentTarget.open)}>
-          <summary class="btn linky">{say('Compare trip variants')}</summary>
-          {comparing && <Variants key={trip.route.id} snap={snap} tick={key} say={say} km={km} german={!!german} openDayPlan={() => show(dayPlan.current)} />}
+        <details data-route-map onToggle={(e) => setMapping(e.currentTarget.open)}>
+          <summary class="btn linky">{say('Route map')}</summary>
+          {mapping && <RouteMap key={trip.route.id} trip={trip} tick={key} now={snap.now} say={say} km={km} onEdit={onEdit} />}
         </details>
-        {trip.route.stages.length > 0 && <details ref={dayPlan} data-day-plan onToggle={(e) => setSharing(e.currentTarget.open)}>
-          <summary class="btn linky">{say('Share day plan')}</summary>
-          {sharing && <DayPlan key={trip.route.id} snap={snap} tick={key} stops={stops} say={say} km={km} german={!!german} />}
-        </details>}
         <CarryCheck say={say} lang={german ? 'de' : 'en'} />
         {trip.route.gpxStops?.length ? <PersonalStops route={trip.route} say={say} german={!!german} /> : null}
         <details ref={nav} data-nav-export onToggle={(e) => { if (e.currentTarget.open) setNavOpen((n) => n || 1); }}>
@@ -405,6 +403,14 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
           })}
         </ol>
         <p class="visually-hidden" role="status" aria-live="polite" data-stop-said>{said}</p>
+        <details data-variants onToggle={(e) => setComparing(e.currentTarget.open)}>
+          <summary class="btn linky">{say('Compare trip variants')}</summary>
+          {comparing && <Variants key={trip.route.id} snap={snap} tick={key} say={say} km={km} german={!!german} openDayPlan={() => show(dayPlan.current)} />}
+        </details>
+        {trip.route.stages.length > 0 && <details ref={dayPlan} data-day-plan onToggle={(e) => setSharing(e.currentTarget.open)}>
+          <summary class="btn linky">{say('Share day plan')}</summary>
+          {sharing && <DayPlan key={trip.route.id} snap={snap} tick={key} stops={stops} say={say} km={km} german={!!german} />}
+        </details>}
         {found && <ResupplyStops route={trip.route} stops={found} km={km} say={say} />}
         <PackingNotes key={trip.route.id} route={trip.route} km={km} say={say} german={!!german} />
         <ClimbCheck trip={trip} pending={missingHeights} say={say} german={!!german} />
