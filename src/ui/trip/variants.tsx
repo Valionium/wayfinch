@@ -2,28 +2,39 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { routeStops } from '../../core/screen/route-stops.ts';
 import type { TourCheck } from '../../core/screen/tour-check.ts';
 import type { Trip } from '../../core/types.ts';
+import { stopsCode } from '../../data/trip-stops-code.ts';
 import { announceHere } from '../../store/changed.ts';
 import { readInputs } from '../../store/inputs.ts';
-import { applyStart, forgetVariant, listVariants, planOf, samePlan, sameStart, saveVariant, type Plan, type Variant } from '../../store/variants.ts';
+import { applyPlan, applyStart, forgetVariant, listVariants, planOf, samePlan, sameStart, saveVariant, tripFor, type Plan, type Variant } from '../../store/variants.ts';
 import type { Translate } from '../language.ts';
-import { planned } from './model.ts';
 import type { TripSnapshot } from './services.ts';
 import { checkHeadline, duration } from './tour-check.tsx';
 
-type Props = { snap: TripSnapshot; tick: string; say: Translate; km: (n: number) => string; german: boolean };
+type Props = { snap: TripSnapshot; tick: string; say: Translate; km: (n: number) => string; german: boolean; openDayPlan: () => void };
 
-// Extra days or a different speed are trial splits. Keep chosen overnight stops
-// with the original split. Never move them onto different stage boundaries.
-function trial(trip: Trip, days: number, flatKph: number): Trip {
-  if (days === (trip.route.stages.length || 1) && flatKph === trip.flatKph) return trip;
-  const route = planned(trip.route, { nights: days - 1, flatKph, pace: trip.pace ?? 'sporting' });
-  return { ...trip, flatKph, route, stops: undefined };
+// Keep rider choices with their original nights. Re-evaluate the overnight
+// suggestions for the trial date and split without changing the active trip.
+async function trial(snap: TripSnapshot, trip: Trip, days: number): Promise<Trip> {
+  const sameDays = days === trip.route.stages.length;
+  if (sameDays && trip.flatKph === snap.trip!.flatKph && trip.departureDate === snap.trip!.departureDate) return trip;
+  const inputs = await readInputs(snap.now);
+  if (!inputs || inputs.trip.route.id !== trip.route.id) throw new Error();
+  const { stages, next } = (await stopsCode()).plannedDays({
+    ...inputs, trip: { ...trip, stops: sameDays ? trip.stops : undefined },
+  }, undefined, days - 1);
+  return { ...trip, route: { ...trip.route, stages }, stops: next ?? undefined };
 }
 
 function shortDate(p: Plan, german: boolean) {
   return p.departureDate && new Intl.DateTimeFormat(german ? 'de-DE' : 'en-GB',
     { dateStyle: 'short', timeZone: 'UTC' }).format(new Date(p.departureDate));
 }
+
+// Two stops at the same kilometre can still be different rider choices.
+const picked = (v: Variant) => JSON.stringify(v.stops?.days.flatMap((s, i) => s.by === 'rider' ? [[i, s.placeId]] : []) ?? []);
+const sameSplit = (a: Variant, b: Variant) => samePlan(a, b)
+  && (a.autoNights === undefined || b.autoNights === undefined || a.autoNights === b.autoNights)
+  && (a.pace ?? b.pace) === (b.pace ?? a.pace) && picked(a) === picked(b);
 
 // Read both forecasts and opening windows from the same offline data. Never use
 // a check from another track, or keep one after a selection or plan changes.
@@ -32,9 +43,8 @@ async function review(snap: TripSnapshot, plans: Plan[]): Promise<(TourCheck | n
   if (!inputs || !samePlan(planOf(inputs.trip), planOf(snap.trip!))) return [];
   return plans.map((plan) => {
     if (!plan.departureDate || plan.hash !== inputs.trip.route.hash) return null;
-    const split = trial(inputs.trip, plan.stages.length, plan.flatKph);
-    if (!samePlan(planOf(split), plan)) return null;
-    const trip = { ...split, startTime: plan.startTime, departureDate: plan.departureDate };
+    const trip = tripFor(inputs.trip, plan);
+    if (!trip) return null;
     let result: TourCheck | null = null;
     routeStops({ ...inputs, trip }, (check) => { result = check; });
     return result;
@@ -59,7 +69,7 @@ function Comparison({ snap, tick, say, km, german, left, right }: Props & { left
   const reason = (c: TourCheck) => say(c.kind === 'food' ? 'Food supply' : c.kind === 'water' ? 'Water' : 'Daylight');
   const stop = common?.at;
   const sharedStop = stop && stop.lat === b?.at?.lat && stop.lon === b.at.lon && stop.closes === b.at.closes;
-  const matching = samePlan(left, right);
+  const matching = sameSplit(left, right);
   const count = Math.max(left.stages.length, right.stages.length);
   const [allDays, setAllDays] = useState(false);
   const finding = (c: TourCheck) => {
@@ -80,6 +90,12 @@ function Comparison({ snap, tick, say, km, german, left, right }: Props & { left
       <tbody>
         {row(say('Date'), (p) => shortDate(p, german))}
         {row(say('Start'), (p) => say('%1 hrs', p.startTime))}
+        {!matching && <>
+          {row(say('Stages'), (p) => p.stages.length || null)}
+          {count > 3 && row(say('Longest stage'), (p) => p.stages.length
+            ? km(Math.max(...p.stages.map((s) => s.endKm - s.startKm))) + ' km' : null)}
+          {row(say('Flat speed'), (p) => km(p.flatKph) + ' km/h')}
+        </>}
         {common && <tr><th colSpan={3} scope="rowgroup">
           {say('Day %1', common.day)} · {sharedStop
             ? say('%1 at km %2 closes at %3.', stop.name || say(stop.word), km(stop.km), stop.closes)
@@ -100,11 +116,7 @@ function Comparison({ snap, tick, say, km, german, left, right }: Props & { left
             {row(say('Distance'), (p) => km(p.lengthKm) + ' km')}
             {row(say('Elevation gain'), (p) => p.ascentM === null ? null : Math.round(p.ascentM) + ' m')}
           </>}
-          {row(say('Flat speed'), (p) => km(p.flatKph) + ' km/h')}
           {row(say('Riding time'), (p) => p.stages.length ? duration(Math.round(p.stages.reduce((h, s) => h + s.ridingHours, 0) * 60), say) : null)}
-          {row(say('Stages'), (p) => p.stages.length || null)}
-          {count > 3 && row(say('Longest stage'), (p) => p.stages.length
-            ? km(Math.max(...p.stages.map((s) => s.endKm - s.startKm))) + ' km' : null)}
           {(count <= 3 || allDays) && Array.from({ length: count }, (_, i) =>
             row(say('Day %1', i + 1), (p) => {
               const stage = p.stages[i];
@@ -123,7 +135,7 @@ function Comparison({ snap, tick, say, km, german, left, right }: Props & { left
 }
 
 function Editor({ trip, say, save, cancel }: {
-  trip: Trip; say: Translate; save: (trip: Trip, name: string) => void; cancel?: () => void;
+  trip: Trip; say: Translate; save: (trip: Trip, name: string, days: number) => void; cancel?: () => void;
 }) {
   const [name, setName] = useState('');
   const [date, setDate] = useState(trip.departureDate ?? '');
@@ -132,9 +144,9 @@ function Editor({ trip, say, save, cancel }: {
   const [speed, setSpeed] = useState(String(trip.flatKph));
   return <form onSubmit={(e) => {
     e.preventDefault();
-    if (name.trim()) save({ ...trial(trip, Number(days), Number(speed)), startTime, departureDate: date || null }, name.trim());
+    if (name.trim()) save({ ...trip, flatKph: Number(speed), startTime, departureDate: date || null }, name.trim(), Number(days));
   }}>
-    <p>{say('Save this plan or try a different start. Your trip stays as it is.')}</p>
+    <p>{say('Try a different start, speed or number of days. Saving keeps your trip unchanged.')}</p>
     <div class="field"><label for="variant-name">{say('Variant name')}</label>
       <input id="variant-name" type="text" required maxLength={60} placeholder={say('e.g. Early start')}
         value={name} onInput={(e) => setName(e.currentTarget.value)} />
@@ -149,7 +161,7 @@ function Editor({ trip, say, save, cancel }: {
     </div>
     <details>
       <summary>{say('Change days or speed')}</summary>
-      <p class="muted">{say('This estimates new stages without chosen overnight stops. Only for comparison.')}</p>
+      <p class="muted">{say('Changing the number of days keeps your chosen overnight stops with the old plan.')}</p>
       <div class="variant-when">
         <div class="field"><label for="variant-days">{say('Riding days')}</label>
           <input id="variant-days" type="number" required min={1} max={31} value={days} onInput={(e) => setDays(e.currentTarget.value)} />
@@ -176,14 +188,20 @@ export function Variants(props: Props) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const first = useRef<HTMLSelectElement>(null);
-  const current = { ...planOf(trip), id: '', name: say('Current plan') };
+  const current = { ...planOf(trip), id: '', name: say('Current plan'), autoNights: snap.settings.nights === null };
   const failed = () => setMessage(say('Could not update variants. Reopen to check your saved plans.'));
   useEffect(() => { listVariants().then(setList, failed); }, []);
   // An automatic safety copy of the active plan would appear twice after undo.
-  const choices = [current, ...(list ?? []).filter((v) => !v.automatic || !samePlan(current, v) || !sameStart(current, v))
-    .map((v) => v.automatic ? { ...v, name: [shortDate(v, props.german), v.startTime].filter(Boolean).join(' · ') } : v)];
+  const choices: Variant[] = [current, ...(list ?? []).filter((v) => !v.automatic || !sameSplit(current, v) || !sameStart(current, v))
+    .map((v) => v.automatic ? { ...v, name: say('Previous plan') } : v)];
+  const several = choices.filter((v) => v.automatic).length > 1;
+  const label = (v: Variant) => several && v.automatic ? [v.name, shortDate(v, props.german), v.startTime,
+    say(v.stages.length === 1 ? '%1 day' : '%1 days', v.stages.length), props.km(v.flatKph) + ' km/h'].filter(Boolean).join(' · ') : v.name;
   const left = choices.find((v) => v.id === ids[0]) ?? current;
-  const right = choices.find((v) => v.id === ids[1] && v !== left) ?? choices.find((v) => v !== left);
+  const right = choices.find((v) => v.id === ids[1] && v !== left)
+    ?? choices.find((v) => !sameSplit(left, v) || !sameStart(left, v)) ?? choices.find((v) => v !== left);
+  const status = useRef<HTMLParagraphElement>(null);
+  const applied = say('Plan updated. Your previous plan is saved.');
   const update = async (change: () => Promise<Variant | void>, note: string) => {
     setBusy(true);
     try {
@@ -192,7 +210,7 @@ export function Variants(props: Props) {
       setIds(['', selected?.id ?? '']);
       setMessage(note);
       setEditing(false);
-      requestAnimationFrame(() => first.current?.focus());
+      requestAnimationFrame(() => (note === applied ? status : first).current?.focus());
     } catch { failed(); } finally { setBusy(false); setRemoving(false); }
   };
   const pick = (a: Variant, b: Variant, index: number) =>
@@ -203,28 +221,45 @@ export function Variants(props: Props) {
         setIds(index === 0 ? [id, other] : [other, id]);
         setMessage('');
         setRemoving(false);
-      }}>{choices.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
+      }}>{choices.map((v) => <option key={v.id} value={v.id}>{label(v)}</option>)}</select>
     </label>;
   const target = right?.id ? right : left;
-  const canApply = (!left.id || !right?.id) && samePlan(current, target) && !sameStart(current, target);
+  const bothSaved = left.id && right?.id;
+  const action = (v: Variant) => {
+    const split = !sameSplit(current, v);
+    if (!split && sameStart(current, v)) return null;
+    if (v.hash !== current.hash || v.lengthKm !== current.lengthKm) {
+      return <p>{say('Open the route for “%1” first to use this plan.', v.name)}</p>;
+    }
+    const restore = !bothSaved && v.automatic && split;
+    return <>
+      {!bothSaved && !restore && <p>{say(split ? 'Use the stages, speed and start from “%1”? Your current plan stays saved.'
+        : 'Use the date and time from “%1” and keep the previous start as a variant.', v.name)}</p>}
+      <button class="btn btn-primary" type="button" onClick={() => update(async () => {
+        const previous = await (split ? applyPlan(trip, v, snap.settings.nights) : applyStart(trip, v));
+        announceHere('trip');
+        return previous;
+      }, split ? applied : say('Start updated.'))}>
+        {bothSaved ? say('Use plan %1', v === left ? 'A' : 'B') : say(restore ? 'Restore previous plan' : split ? 'Use this plan' : 'Use this start')}
+      </button>
+    </>;
+  };
   return <fieldset class="variant-plans" disabled={busy} aria-label={say('Compare trip variants')}>
-    <p role="status">{message}</p>
+    <p role="status" tabIndex={-1} ref={status}>{message}</p>
+    {message === applied && <button class="btn" type="button" onClick={props.openDayPlan}>{say('Open day plan')}</button>}
     {list && (editing || !right ? <Editor trip={trip} say={say}
       cancel={right ? () => { setEditing(false); setMessage(''); } : undefined}
-      save={(plan, name) => {
+      save={(plan, name, days) => {
         if (choices.some((v) => v.name === name)) setMessage(say('Choose a different name.'));
-        else void update(() => saveVariant(plan, name), say('Variant saved. Your trip is unchanged.'));
+        else void update(async () => saveVariant(await trial(snap, plan, days), name), say('Variant saved. Your trip is unchanged.'));
       }} /> : <>
       {pick(left, right, 0)}
       {pick(right, left, 1)}
       <Comparison {...props} left={left} right={right} />
-      {canApply && <p>{say('Use the date and time from “%1” and keep the previous start as a variant.', target.name)}</p>}
+      {bothSaved && <p>{say('Choose a plan to use. Your current plan stays saved.')}</p>}
       <div class="row">
-        {canApply && <button class="btn btn-primary" type="button" onClick={() => update(async () => {
-          const previous = await applyStart(trip, target);
-          announceHere('trip');
-          return previous;
-        }, say('Start updated.'))}>{say('Use this start')}</button>}
+        {bothSaved && action(left)}
+        {action(target)}
         <button class="btn" type="button" onClick={() => {
           setEditing(true); setRemoving(false); setMessage('');
           requestAnimationFrame(() => document.getElementById('variant-name')?.focus());
@@ -232,7 +267,7 @@ export function Variants(props: Props) {
         {!removing && <button class="btn linky" type="button" onClick={() => setRemoving(true)}>{say('Delete variant')}</button>}
       </div>
       {removing && <div>
-        <p>{say('Delete “%1” from this device?', target.name)}</p>
+        <p>{say('Delete “%1” from this device?', label(target))}</p>
         <div class="row">
           <button type="button" class="btn" onClick={() => setRemoving(false)}>{say('Cancel')}</button>
           <button type="button" class="btn" onClick={() => update(() => forgetVariant(target), say('Variant deleted.'))}>{say('Delete permanently')}</button>

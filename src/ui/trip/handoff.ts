@@ -10,6 +10,7 @@ import { planStages } from '../../core/route/stages.ts';
 import { dayStopOf } from '../../core/route/day-stops.ts';
 import { DEFAULT_SETTINGS } from '../../store/rules.ts';
 import type { Settings } from '../../store/rules.ts';
+import { inExistingTx, inTx, openExisting } from '../../store/db.ts';
 
 export const HANDOFF_KEY = 'copilot:handoff:v1';
 export const HANDOFF_DONE_KEY = 'loadcheck:handoff-done';
@@ -111,6 +112,18 @@ export type HandoffDeps = {
   storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
   go: (href: string) => void;
 };
+
+/** Keep the browser handoff code in the on-demand module with the GPX writer. */
+export function browserHandoff(now: () => Date): HandoffDeps {
+  return {
+    now, storage: localStorage, go: (href) => window.location.assign(href),
+    randomId: () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''),
+    places: async () => { const db = await openExisting(); return db ? ((await db.getAll('places')) as Place[]) : []; },
+    putRecord: (record) => inTx([HANDOFF_STORE], 'readwrite', async (tx) => { await tx.objectStore(HANDOFF_STORE).put(record, record.id); }),
+    deleteRecord: (id) => inExistingTx([HANDOFF_STORE], async (tx) => { await tx.objectStore(HANDOFF_STORE).delete(id); }),
+    listRecords: () => inExistingTx([HANDOFF_STORE], async (tx) => (await tx.objectStore(HANDOFF_STORE).getAll()) as HandoffRecord[]),
+  };
+}
 
 export const handoffHref = (id: string): string => `/tools/bags/#copilot-handoff=${id}`;
 

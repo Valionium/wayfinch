@@ -41,9 +41,10 @@ import type { TripServices, TripSnapshot } from './services.ts';
 // Climb check's list is a chunk of its own, loaded when the rider opens it (CC-TRIP).
 const ClimbList = lazy(() => import('./climb-check.tsx').then((m) => m.ClimbList));
 const StagePackingPlan = lazy(() => import('./stage-packing.tsx').then((m) => m.StagePackingPlan));
-const Navigation = lazy(() => import('./navigation.tsx').then((m) => m.Navigation));
-const Variants = lazy(() => import('./variants.tsx').then((m) => m.Variants));
-const DayPlan = lazy(() => import('./day-plan.tsx').then((m) => m.DayPlan));
+const plans = () => import('./plans.ts');
+const Navigation = lazy(() => plans().then((m) => m.Navigation));
+const Variants = lazy(() => plans().then((m) => m.Variants));
+const DayPlan = lazy(() => plans().then((m) => m.DayPlan));
 
 /**
  * Climb check (CC-TRIP): one button under the days, folded until the rider opens it. An e-bike gets no walk judgement (CC-EBIKE).
@@ -236,16 +237,20 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
   const km = german ? localizedKm : showKm;
   const { trip } = snap;
   const nav = useRef<HTMLDetailsElement>(null);
+  const dayPlan = useRef<HTMLDetailsElement>(null);
   const [navOpen, setNavOpen] = useState(0);
   const [comparing, setComparing] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const showStop = () => {
-    if (nav.current) {
-      setNavOpen((n) => n + 1);
-      nav.current.open = true;
-      nav.current.querySelector('summary')?.focus();
-      nav.current.scrollIntoView?.({ block: 'start' });
+  const show = (panel: HTMLDetailsElement | null) => {
+    if (panel) {
+      panel.open = true;
+      panel.querySelector('summary')?.focus();
+      panel.scrollIntoView?.({ block: 'start' });
     }
+  };
+  const showStop = () => {
+    setNavOpen((n) => n + 1);
+    show(nav.current);
   };
   // A route added, or one Trip opens with: its zones, if none are stored yet.
   useEffect(() => { if (trip) findZones().catch(() => undefined); }, [trip?.route.id]);
@@ -326,9 +331,9 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
         <TripCheck snap={snap} ready={ready} check={current?.check} onEdit={onEdit} onDetour={showStop} say={say} km={km} />
         <details data-variants onToggle={(e) => setComparing(e.currentTarget.open)}>
           <summary class="btn linky">{say('Compare trip variants')}</summary>
-          {comparing && <Variants key={trip.route.id} snap={snap} tick={key} say={say} km={km} german={!!german} />}
+          {comparing && <Variants key={trip.route.id} snap={snap} tick={key} say={say} km={km} german={!!german} openDayPlan={() => show(dayPlan.current)} />}
         </details>
-        {trip.route.stages.length > 0 && <details data-day-plan onToggle={(e) => setSharing(e.currentTarget.open)}>
+        {trip.route.stages.length > 0 && <details ref={dayPlan} data-day-plan onToggle={(e) => setSharing(e.currentTarget.open)}>
           <summary class="btn linky">{say('Share day plan')}</summary>
           {sharing && <DayPlan key={trip.route.id} snap={snap} tick={key} stops={stops} say={say} km={km} german={!!german} />}
         </details>}

@@ -15,12 +15,11 @@ import { fetchBaseline, fetchElevation, fetchForecast, fetchModelRuns } from '..
 import { WEATHER_MODE } from '../../data/weather-mode.ts';
 import type { WeatherMode } from '../../data/weather-mode.ts';
 import { NewerDataError, RefusedError } from '../../store/changed.ts';
-import { inExistingTx, inTx, openExisting } from '../../store/db.ts';
+import { openExisting } from '../../store/db.ts';
 import type { HandoffOutcome } from './handoff.ts';
 import type { TourCheck } from '../../core/screen/tour-check.ts';
 import type { RouteStop } from '../../core/screen/route-stops.ts';
 import type { TripBeds } from './stops.ts';
-import type { Place } from '../../core/places/types.ts';
 import { readInputs, SAVED_KM_META } from '../../store/inputs.ts';
 import { readPrepared, readStoredZones } from '../../store/prepared.ts';
 import type { PreparedRecord } from '../../store/prepared.ts';
@@ -237,20 +236,12 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
       // can't be loaded (a tab open across two releases) asks for a reload.
       const m = await import('./handoff.ts').catch(() => undefined);
       if (!m) return { ok: false as const, reason: W.appLazyFailed };
-      const { cleanupHandoff, HANDOFF_STORE, handOffTrip } = m;
       const trip = await readTrip();
       if (!trip) return { ok: false as const, reason: W.appHandoffNoRoute };
       const settings = await readSettings();
-      const deps = {
-        now, storage: localStorage, go: (href: string) => window.location.assign(href),
-        randomId: () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''),
-        places: async (): Promise<Place[]> => { const db = await openExisting(); return db ? ((await db.getAll('places')) as Place[]) : []; },
-        putRecord: (record: { id: string; gpx: string; createdAt: string }) => inTx([HANDOFF_STORE], 'readwrite', async (tx) => { await tx.objectStore(HANDOFF_STORE).put(record, record.id); }),
-        deleteRecord: (id: string) => inExistingTx([HANDOFF_STORE], async (tx) => { await tx.objectStore(HANDOFF_STORE).delete(id); }),
-        listRecords: () => inExistingTx([HANDOFF_STORE], async (tx) => (await tx.objectStore(HANDOFF_STORE).getAll()) as { id: string; createdAt: string }[]),
-      };
-      await cleanupHandoff(deps);
-      return handOffTrip(trip, settings, deps);
+      const deps = m.browserHandoff(now);
+      await m.cleanupHandoff(deps);
+      return m.handOffTrip(trip, settings, deps);
     }),
 
     stops: (report, stage) => stopsRead().then((m) => m.readStops(now(), report, stage)),

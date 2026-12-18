@@ -111,7 +111,9 @@
 .variant-plans td { text-wrap: balance; }
 .variant-plans .variant-note { text-align: left; text-wrap: pretty; }
 .variant-plans tr[data-different] { background: var(--panel); font-weight: 600; }
-.variant-plans th[scope="col"] { color: var(--blaze); }
+.variant-plans th[scope="col"] { color: var(--blaze); font-size: .875rem; }
+.variant-plans > .btn { margin-bottom: 12px; }
+.variant-plans .row p { margin-bottom: 0; width: 100%; }
 .variant-plans .row .btn { flex: 1 1 auto; }
 .variant-plans .btn:disabled { opacity: .65; }
 .trip-check details { margin-top: 2px; border-top: 1px solid var(--line); }

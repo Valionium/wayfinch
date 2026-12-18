@@ -351,6 +351,89 @@ test('[TRIP-VARIANTS] save, compare, switch and undo a start offline without rep
   await expect(b.locator('option:checked')).toHaveText('Früh starten auf der langen Strecke');
 });
 
+test('[TRIP-VARIANT-PLAN] switch offline, share the checked second day and restore the old plan after reload', async ({ page }) => {
+  const now = new Date('2026-06-09T14:00:00Z');
+  await page.clock.setFixedTime(now);
+  if (test.info().project.name !== 'app-laptop') await page.setViewportSize({ width: 320, height: 680 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page);
+  await preparedTrip(page, 'loop', { departureDate: '2026-06-10', places: true, atMs: now.getTime() });
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.goto(`${app.origin}/#/trip`);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await goOffline(page);
+  const panel = page.locator('[data-variants]');
+  const days = page.locator('.trip-days > li');
+  const check = page.locator('[data-tour-check]');
+  const use = panel.getByRole('button', { name: 'Variante übernehmen' });
+  await panel.locator('summary').click();
+  await panel.getByLabel('Name der Variante').fill('Entspannt');
+  await panel.getByLabel('Tägliche Startzeit').fill('07:15');
+  await panel.getByText('Fahrtage oder Tempo ändern').click();
+  await panel.getByLabel('Fahrtage', { exact: true }).fill('2');
+  await panel.locator('#variant-speed').fill('20');
+  await panel.getByRole('button', { name: 'Variante speichern' }).click();
+  await expect(days).toHaveCount(1);
+  await expect(panel.getByRole('table')).toContainText('20 km/h');
+  await use.click();
+  await expect(days).toHaveCount(2);
+  await expect(check).toContainText('Geplanter Start 07:15 Uhr');
+  await expect(panel.getByRole('status')).toContainText('Variante übernommen');
+  await expect(panel.getByRole('table')).toContainText('Vorheriger Plan');
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await panel.getByRole('button', { name: 'Tagesplan öffnen' }).click();
+  const share = page.locator('[data-day-plan]');
+  await share.getByRole('combobox').selectOption('2');
+  const preview = share.locator('[data-day-preview]');
+  await expect(preview).toContainText('11. Juni 2026');
+  await expect(preview).toContainText('07:15 Uhr');
+  await expect(preview).toContainText('Ankunft');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(days).toHaveCount(2);
+  await panel.locator('summary').click();
+  await expect(panel.getByRole('table')).toContainText('Vorheriger Plan');
+  await panel.getByRole('button', { name: 'Zum vorherigen Plan' }).click();
+  await expect(days).toHaveCount(1);
+  await expect(check).toContainText('Geplanter Start 08:30 Uhr');
+  await expect(panel.getByRole('table')).toContainText('Entspannt');
+});
+
+test('[TRIP-VARIANT-PLAN] choose either saved alternative on an unprepared mountain route without inventing a check', async ({ page }) => {
+  app = await loadApp(page);
+  await page.locator('input[type=file]').setInputFiles(await gpx('alpine-pass'));
+  const panel = page.locator('[data-variants]');
+  const days = page.locator('.trip-days > li');
+  await panel.locator('summary').click();
+  const save = async (label: string, count: string, speed: string) => {
+    await panel.getByLabel('Variant name').fill(label);
+    await panel.getByLabel('Departure date').fill('');
+    await panel.getByText('Change days or speed').click();
+    await panel.getByLabel('Riding days').fill(count);
+    await panel.locator('#variant-speed').fill(speed);
+    await panel.getByRole('button', { name: 'Save variant' }).click();
+    await expect(panel.getByRole('table')).toContainText(label);
+  };
+  await save('Five days', '5', '20');
+  await panel.getByRole('button', { name: 'New variant' }).click();
+  await save('Seven days', '7', '17');
+  await panel.getByRole('combobox').first().selectOption({ label: 'Five days' });
+  await expect(panel.getByRole('button', { name: 'Use plan B' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Use plan A' }).click();
+  await expect(days).toHaveCount(5);
+  await panel.getByRole('button', { name: 'Open day plan' }).click();
+  const share = page.locator('[data-day-plan]');
+  await share.getByRole('combobox').selectOption('5');
+  await expect(share.locator('[data-day-preview]')).toContainText('No date yet');
+  await expect(share.locator('[data-day-preview]')).not.toContainText('Finish around');
+  await panel.getByRole('combobox').last().selectOption({ label: 'Seven days' });
+  await panel.getByRole('button', { name: 'Use this plan' }).click();
+  await expect(days).toHaveCount(7);
+  await expect(share.getByRole('option')).toHaveCount(7);
+  await expect(panel.getByRole('table')).toContainText('Five days');
+  await expect(panel.getByRole('table')).toContainText('17 km/h');
+});
+
 test('[TRIP-VARIANTS] preview a new stage split then compare a different GPX without mixing their checks', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   app = await loadApp(page);
@@ -376,6 +459,8 @@ test('[TRIP-VARIANTS] preview a new stage split then compare a different GPX wit
   await panel.locator('summary').click();
   await expect(table).toContainText('Heilbronn loop');
   await expect(table).toContainText('Gotthard');
+  await expect(panel.getByRole('button', { name: 'Use this plan' })).toHaveCount(0);
+  await expect(panel).toContainText('Open the route for “Two easy days”');
   await expect(table).toContainText('Elevation gain');
   await expect(table).not.toContainText('Est. finish');
   expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
