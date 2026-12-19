@@ -54,6 +54,10 @@ test('[WIDE-UNDER-600] at 360 x 640 no rule of the wide layout applies: the scre
   for (const screen of ['ahead', 'trip', 'tools']) {
     await page.goto(`${app!.origin}/#/${screen}`);
     await page.locator(`main[data-screen="${screen}"]`).waitFor();
+    // The shell alone can stay still for two samples while the trip or the tools are loading.
+    if (screen === 'ahead') await expect(page.locator('.ah-cards')).toBeVisible();
+    if (screen === 'trip') await expect(page.locator('[data-trip-loaded]')).toBeVisible();
+    if (screen === 'tools') await expect(page.locator('main .tool-entry')).toHaveCount(6);
     const withWide = await stable();
     // Delete every rule that sits inside a query of 600 px or more, then look again.
     const removed = await page.evaluate(() => {
