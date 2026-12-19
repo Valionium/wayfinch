@@ -12,6 +12,14 @@ expect.configure({ timeout: 15_000 });
 
 const bodyFocused = (page: import('@playwright/test').Page) => page.evaluate(() => document.activeElement === document.body || document.activeElement === null);
 
+test('[YOU-FOCUS] the address change opens Data directly without starting an import', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/#/you?transfer' });
+  await expect(page.getByRole('heading', { name: 'Your data', exact: true })).toBeFocused();
+  await expect(page.locator('[data-export-import]')).toBeInViewport();
+  await expect(page.locator('#you-import')).toHaveValue('');
+  await expect(page.locator('[data-import-preview]')).toHaveCount(0);
+});
+
 test('[YOU-FOCUS] shortcuts reach rider, water, settings and data on a short phone, even past a bike library', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   app = await loadApp(page, { launch: true, path: '/#/you' });

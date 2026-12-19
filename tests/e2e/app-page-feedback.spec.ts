@@ -8,6 +8,50 @@ let app: LoadedApp | undefined;
 test.afterEach(async () => { await app?.close(); app = undefined; });
 test.afterAll(() => removeBuilds());
 
+test('[FB-PAGE] German feedback offers guidance and sends only the chosen topic and text on request', async ({ page }) => {
+  const requests: unknown[] = [];
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/tools/feedback/?from=/%23/trip' });
+  await page.context().route(endpoint, async (route) => {
+    requests.push(route.request().postDataJSON());
+    await route.fulfill({ headers: cors, json: {} });
+  });
+  await expect(page.getByText('Tour', { exact: true })).toBeVisible();
+  await page.getByLabel('Etwas ist unklar').check();
+  await expect(page.locator('#feedback-prompt')).toContainText('welcher Stelle');
+  await page.getByLabel('Deine Nachricht').fill('Ich finde die Etappen nicht.');
+  expect(requests).toEqual([]);
+  await page.getByRole('button', { name: 'Senden', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Danke');
+  expect(requests).toEqual([{ _subject: 'Wayfinch — feedback', kind: 'feedback', message: '[Etwas ist unklar] Ich finde die Etappen nicht.', pageUrl: app.origin + '/#/trip' }]);
+  await expect(page.getByRole('button', { name: 'Senden', exact: true })).toBeDisabled();
+});
+
+test('[FB-PAGE] keep private URLs out of feedback and retain a failed report on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  app = await loadApp(page, { launch: true, path: '/tools/feedback/?from=' + encodeURIComponent('/#/trip?bike=private') });
+  const requests: unknown[] = [];
+  await page.context().route(endpoint, async (route) => {
+    requests.push(route.request().postDataJSON());
+    await route.abort();
+  });
+  await expect(page.locator('[data-feedback-source]')).toHaveAttribute('href', app.origin + '/');
+  await page.getByLabel('A problem', { exact: true }).check();
+  const text = page.getByLabel('Your message');
+  await text.fill('   ');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  expect(requests).toEqual([]);
+  await text.fill('The map did not open.');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Could not send');
+  await expect(page.getByRole('status')).toBeInViewport();
+  await expect(text).toHaveValue('The map did not open.');
+  await expect(page.getByLabel('A problem', { exact: true })).toBeChecked();
+  expect(requests).toEqual([{ _subject: 'Wayfinch — feedback', kind: 'feedback', message: '[A problem] The map did not open.', pageUrl: app.origin + '/' }]);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test('[FB-PAGE] feedback sends only on Send and keeps the originally opened public screen', async ({ page }) => {
   const requests: unknown[] = [];
   app = await loadApp(page, { launch: true, path: '/#/tools/tyre?bike=personal-bike-id' });

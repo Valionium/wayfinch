@@ -4,6 +4,8 @@
   "name": "load-check",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
+  // Keep the original origin available for existing installs and local backups.
+  "routes": [{ "pattern": "app.wayfinch.app", "custom_domain": true }],
   "preview_urls": true,
   "assets": {
     "directory": "./dist",

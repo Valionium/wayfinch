@@ -63,6 +63,8 @@ export function MyTrips({ snap, opened }: { snap: TripSnapshot; opened: () => vo
     <button ref={button} class="btn trip-ab-toggle" type="button" aria-expanded={open}
       onClick={() => { setOpen(!open); setNote(''); }}>{say('My trips')}</button>
     {note && <p role="status">{note}</p>}
+    {open && typeof location !== 'undefined' && location.hostname === 'app.wayfinch.app' &&
+      <a class="btn" href="#/you?transfer">{german ? 'Touren von der alten Adresse holen' : 'Get trips from the old address'}</a>}
     {open && <Library snap={snap} say={say} german={!!german} km={german ? localizedKm : showKm} opened={() => {
       setOpen(false);
       setNote(say('Trip opened. Prepare it for offline use.'));

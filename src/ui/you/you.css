@@ -65,6 +65,9 @@
 .you-transfer-choice input { flex: none; width: 21px; height: 21px; margin: 0; accent-color: var(--blaze); }
 .you-transfer-steps { padding-left: 1.4rem; margin: 8px 0; }
 .you-transfer-steps li + li { margin-top: 6px; }
+.you-move { margin: 8px 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; }
+.you-move summary { cursor: pointer; min-height: 44px; padding-block: 12px; font-weight: 600; }
+.you-move a { display: flex; align-items: center; min-height: 44px; }
 .you-transfer-preview { padding-block: 4px; border-bottom: 1px solid var(--line); }
 .you-transfer-preview p { margin: 4px 0; }
 /* No bike yet (wish 17): the small grey typical bike beside the line, then Add a bike. */

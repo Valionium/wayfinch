@@ -104,6 +104,17 @@ function ExportImport({ services, reload, copy: { say, lang, importCopy } }: Pro
   return (
     <div data-export-import lang={lang}>
       <h3 class="you-import-title">{say(Y.youTransfer)}</h3>
+      {typeof location !== 'undefined' && location.hostname === 'app.wayfinch.app' &&
+        <details class="you-move">
+          <summary>{lang === 'de' ? 'Fehlen Touren von der alten Adresse?' : 'Missing trips from the old address?'}</summary>
+          <ol class="you-transfer-steps">
+            <li><a href="https://load-check.valentin-hopstein.workers.dev/#/you?transfer" target="_blank" rel="noopener noreferrer">
+              {lang === 'de' ? 'Bisherige App öffnen' : 'Open the previous app'}
+            </a>{lang === 'de' ? 'Nutze den Browser oder die installierte App mit deinen Touren.' : 'Use the browser or installed app that holds your trips.'}</li>
+            <li>{lang === 'de' ? 'Gespeicherte Touren einschließen und Daten exportieren. Bewahre die unverschlüsselte Datei privat auf.' : 'Include saved trips and export your data. Keep the unencrypted file private.'}</li>
+            <li>{lang === 'de' ? 'Hier unten die Datei wählen und die Vorschau prüfen. Falls hier schon Daten liegen, sichere sie vor dem Import.' : 'Choose the file below and review the preview. Back up any data already here before importing.'}</li>
+          </ol>
+        </details>}
       <label class="you-transfer-choice">
         <input type="checkbox" checked={includeLibrary} disabled={exporting || importing} onChange={(e) => {
           setIncludeLibrary(e.currentTarget.checked);

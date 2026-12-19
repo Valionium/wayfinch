@@ -54,7 +54,7 @@ jobs:
       - run: npm run qa
 
   # Run the functional browser tests in parallel and keep the performance jobs alone on their machines.
-  # The two phone projects (processor slowed to a quarter) have five parts of their own with one worker, so no second test shares
+  # The two phone projects (processor slowed to a quarter) have seven parts of their own with one worker, so no second test shares
   # the machine (the owner's choice of 15 November 2026: a slowed page that shared it sometimes stopped answering for a minute);
   # the remaining projects run in three parts with two workers to stay within the job limit.
   # The check a merge needs stays `browser`, which waits for every part in this matrix.
@@ -67,7 +67,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['1/3', '2/3', '3/3', 'phone 1/5', 'phone 2/5', 'phone 3/5', 'phone 4/5', 'phone 5/5', 'budgets']
+        part: ['1/3', '2/3', '3/3', 'phone 1/7', 'phone 2/7', 'phone 3/7', 'phone 4/7', 'phone 5/7', 'phone 6/7', 'phone 7/7', 'budgets']
     env:
       WAYFINCH_SHARDED: '1'
     steps:
