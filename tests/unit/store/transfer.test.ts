@@ -93,6 +93,53 @@ test('[YOU-TRANSFER] a damaged library cannot partially replace other sections o
   expect((await importAll(await exportAll(), true)).ok).toBe(false);
 });
 
+test('[YOU-TRANSFER] restoring another active copy on the same line leaves the saved journal intact', async () => {
+  const t = await source();
+  const file = await exportAll();
+  const other = { ...day, title: 'From another phone', photos: [] };
+  expect((await importAll({ ...file, trip: { ...file.trip, journal: [other] } })).ok).toBe(true);
+  expect(await readJournal(t)).toEqual([other]);
+  expect((await exportAll(true)).library!.tours[0]!.journal).toEqual([day]);
+});
+
+test('[YOU-TRANSFER] a local edit under the same saved id survives full transfer and further edits', async () => {
+  const t = await source();
+  const file = await exportAll(true);
+  const local = { ...day, title: 'Local note' };
+  await writeDay(t, day, local);
+  expect((await importAll(file)).ok).toBe(true);
+  await writeDay(t, day, null);
+  const result = await exportAll(true);
+  expect(result.library!.tours).toHaveLength(1);
+  expect(result.library!.tours[0]!.journal).toEqual([local]);
+});
+
+test('[YOU-TRANSFER] adding a library over an identical active plan cannot overwrite either journey on a later switch or transfer', async () => {
+  const t = await source();
+  const from = await exportAll(true);
+  freshStore();
+  await saveTrip(t);
+  const local = { ...day, title: 'Local note', photos: [] };
+  await writeDay(t, null, local);
+  expect((await importAll(from, true)).ok).toBe(true);
+  const saved = (await listTours())[0]!;
+  expect(await readJournal(t)).toEqual([local]);
+  await openTour(saved, t, null, '2027-07-14');
+  const file = await exportAll(true);
+  const original = file.library!.tours.find((row) => row.id === saved.id)!;
+  expect(original.journal).toEqual([day]);
+  expect(original.packing?.checklist?.extra[0]?.name).toBe('Passports');
+  expect(original.budget?.expenses[0]?.amount).toBe(970);
+  expect(file.library!.tours.find((row) => row.id !== saved.id)?.journal).toEqual([local]);
+  freshStore();
+  expect((await importAll(file)).ok).toBe(true);
+  expect((await importAll(file, true)).ok).toBe(true);
+  expect(await listTours()).toHaveLength(2);
+  const copy = (await listTours()).find((v) => v.id === saved.id)!;
+  await openTour(copy, await readTrip(), null, t.departureDate);
+  expect(await readJournal(t)).toEqual([day]);
+});
+
 test('[YOU-TRANSFER] a missing track fails the requested transfer without blocking the standard export', async () => {
   const t = await source();
   await (await openDb()).delete('meta', 'tour-track:' + t.route.hash);

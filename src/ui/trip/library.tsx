@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { addDaysIso, localIsoDate } from '../../core/answers/time.ts';
-import { currentTour, forgetTour, listTours, openTour, renameTour, saveTour, tourPeriod, type Tour } from '../../store/trip-library.ts';
+import { currentTour, forgetTour, readLibrary, openTour, renameTour, saveTour, tourPeriod, type Tour } from '../../store/trip-library.ts';
 import type { Translate } from '../language.ts';
 import { runningSignal } from './run-state.ts';
 import { lazy } from '../lazy.tsx';
@@ -33,7 +33,8 @@ function NameForm({ initial, save, cancel, say }: {
 
 export function Library({ snap, opened, say, german, km }: Props) {
   const { trip, settings } = snap;
-  const [tours, setTours] = useState<Tour[]>();
+  const [library, setLibrary] = useState<Awaited<ReturnType<typeof readLibrary>>>();
+  const tours = library?.tours;
   const [query, setQuery] = useState('');
   const [planning, setPlanning] = useState(false);
   const [editing, setEditing] = useState<TripSnapshot>();
@@ -43,7 +44,7 @@ export function Library({ snap, opened, say, german, km }: Props) {
   const [error, setError] = useState(false);
   const status = useRef<HTMLParagraphElement>(null);
   const today = localIsoDate(snap.now, snap.zone);
-  const active = useMemo(() => tours && trip && currentTour(tours, trip, settings.nights), [tours, trip, settings.nights]);
+  const active = useMemo(() => library && trip && currentTour(library.tours.filter((t) => t.id === library.linked), trip, settings.nights), [library, trip, settings.nights]);
   const date = new Intl.DateTimeFormat(german ? 'de-DE' : 'en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
   const calendar = (t: Tour) => {
     const start = t.plan.departureDate;
@@ -52,14 +53,14 @@ export function Library({ snap, opened, say, german, km }: Props) {
     return date.formatRange(new Date(start), new Date(end));
   };
   const failed = () => { setMessage(say('Could not update your trips. Reopen My trips and try again.')); setError(true); };
-  useEffect(() => { void listTours().then(setTours, failed); }, []);
+  useEffect(() => { void readLibrary().then(setLibrary, failed); }, []);
   const clear = () => { setEditing(undefined); select(undefined); setMessage(''); setError(false); };
   const change = async (work: () => Promise<unknown>, note?: string) => {
     setBusy(true);
     try {
       await work();
       if (!note) { opened(); return; }
-      setTours(await listTours());
+      setLibrary(await readLibrary());
       clear();
       setQuery('');
       setMessage(note);
@@ -125,7 +126,7 @@ export function Library({ snap, opened, say, german, km }: Props) {
     <details class="proposals" onToggle={(e) => setPlanning(e.currentTarget.open)}>
       <summary>{say('Plan together')}</summary>
       {planning && <Proposals key={trip?.route.hash} trip={trip} settings={settings} say={say} km={km}
-        saved={() => { clear(); setQuery(''); void listTours().then(setTours, failed); }} />}
+        saved={() => { clear(); setQuery(''); void readLibrary().then(setLibrary, failed); }} />}
     </details>
     {trip && tours && !active && (editing ? <NameForm initial={editing.trip!.route.name} say={say} cancel={clear}
       save={(name) => void change(() => saveTour(editing.trip!, name, editing.settings.nights), say('Saved in My trips.'))} />

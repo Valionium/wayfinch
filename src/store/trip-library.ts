@@ -11,7 +11,7 @@ import { inTurn } from './turn.ts';
 import { exportPacking, importPacking, type PackingBackup } from './stage-packing.ts';
 import type { Budget } from '../core/route/trip-budget.ts';
 import { exportBudget, importBudget } from './trip-budget.ts';
-import { forgetJournal, keepJournal, restoreJournal } from './journal.ts';
+import { forgetJournal, keepJournal, linkedTourId, restoreJournal } from './journal.ts';
 
 // A saved GPX is a route line. A library entry is one journey on that line,
 // with its own start, stages and stops. Reading the list never loads tracks.
@@ -45,6 +45,9 @@ async function entries(tx: Tx) {
 }
 
 export const listTours = () => inTx(['meta'], 'readonly', entries);
+export const readLibrary = () => inTx(['meta'], 'readonly', async (tx) => ({
+  tours: await entries(tx), linked: await linkedTourId(tx),
+}));
 export { valid as validTour, snapshot as tourPlan, entries as storedTours };
 
 // Receiving a proposal must never run keep(): that copies personal data from
@@ -86,7 +89,10 @@ function checkActive(before: Trip | undefined, expected: Trip | null, nights: nu
 
 async function keep(tx: Tx, trip: Trip, nights: number | null, title?: string) {
   const plan = snapshot(trip);
-  const old = (await entries(tx)).find((v) => v.nights === nights && equal(v.plan, plan));
+  // A plan can occur on two devices with different journals, packing and costs.
+  // Only an explicit save or open links the active journey to an existing row.
+  const linked = await linkedTourId(tx);
+  const old = linked ? currentTour((await entries(tx)).filter((v) => v.id === linked), trip, nights) : undefined;
   const name = (title ?? trip.route.name).trim();
   const packing = await exportPacking(tx, trip.route);
   const budget = await exportBudget(tx);
