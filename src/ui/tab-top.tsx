@@ -1,13 +1,28 @@
 // What sits at the top of Ahead, Trip and Tools (and nothing on You) beside the heading, in one chunk loaded after the first screen: the colour mode button
 // (theme-button.tsx, the same corner of all three) and, on Trip and Ahead, the line saying what the tab is for (its words, en-subtitles.ts).
+import type { FunctionComponent } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
 import { SKIP, SUB } from '../core/wording/en-subtitles.ts';
 import { chooseLanguage, language } from './language.ts';
+import { movedCardDue } from './moved-due.ts';
 import { feedbackLink, tabOf } from './nav.ts';
 import type { ScreenName } from './nav.ts';
 import { ThemeButton } from './theme-button.tsx';
 
 // En route can show its help as soon as the subtitle arrives, with no second download.
 export { EmptyHelp } from './ahead/empty.tsx';
+
+/** Only riders returning from Load Check need to download the one-time notice. */
+export function MovedCardSlot() {
+  const [Card, setCard] = useState<FunctionComponent | null>(null);
+  useEffect(() => {
+    if (!movedCardDue()) return;
+    let active = true;
+    import('./moved-card.tsx').then((m) => { if (active) setCard(() => m.MovedCard); }, () => undefined);
+    return () => { active = false; };
+  }, []);
+  return Card && <Card />;
+}
 
 export function AheadSubtitle() {
   const lang = language.value;

@@ -1,7 +1,6 @@
 // The app's shell: the update bar, the current screen and the four tabs (spec section 3.1).
 // The screens are placeholders until their groups arrive; the shell already opens on Trip when no trip runs.
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { FunctionComponent } from 'preact';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { W } from '../core/wording/en.ts';
 import { AheadScreen } from './ahead/ahead.tsx';
 import { trackHeight } from './bar-h.ts';
@@ -10,7 +9,6 @@ import { browserServices } from '../tools/tyre/services.ts';
 import { lazy } from './lazy.tsx';
 import { language } from './language.ts';
 import type { AppLanguage } from './language.ts';
-import { movedCardDue } from './moved-due.ts';
 import { riderKg } from './rider-kg.ts';
 import { Degraded } from './card.tsx';
 import { degradedSignal, kindsOnScreen } from './degraded.ts';
@@ -61,17 +59,10 @@ const TABS: Record<TabName, Record<AppLanguage, string>> = {
 const TAB_ORDER = Object.keys(TABS) as TabName[];
 
 // En route puts its subtitle beside Emergency. Trip reserves its own line until the words arrive.
-const TabTop = lazy(() => import('./tab-top.tsx').then((m) => m.TabTop), ({ name }) => name === 'trip' ? <p class="tab-sub" data-tab-sub="trip" /> : null);
+const loadTabTop = () => import('./tab-top.tsx');
+const TabTop = lazy(() => loadTabTop().then((m) => m.TabTop), ({ name }) => name === 'trip' ? <p class="tab-sub" data-tab-sub="trip" /> : null);
 
-/** The moved card, loaded only for a rider it is due to: a chunk of its own, so the first screen stays within its budget. */
-function MovedCardSlot() {
-  const [Card, setCard] = useState<FunctionComponent | null>(null);
-  useEffect(() => {
-    if (!movedCardDue()) return;
-    import('./moved-card.tsx').then((m) => setCard(() => m.MovedCard), () => undefined);
-  }, []);
-  return Card && <Card />;
-}
+const MovedCardSlot = lazy(() => loadTabTop().then((m) => m.MovedCardSlot), () => null);
 
 /** Ahead reads the store only while it is shown; another window's change re-reads it. */
 function AheadHost() {

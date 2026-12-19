@@ -2147,6 +2147,15 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   #rideFields .row2>.field{display:block;min-width:0}
   #s2 .pick{padding:8px}
 }
+@media(min-width:320px) and (max-width:480px){
+  .bd-tiles.bd-one-open{margin:0 0 6px}
+  .bike-quick p.hint{margin:2px 0;line-height:1.35}
+  #fitStyleChoices{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .fit-style{padding:3px 2px;line-height:1.15;overflow-wrap:anywhere}
+  .fit-style svg{height:28px;width:46px}
+  #fitSizeChips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  .fit-size{min-width:0;padding:0 2px}
+}
 @media screen and (max-width:280px){
   #rideFields .row2,#s2 .picks{grid-template-columns:minmax(0,1fr)}
   #rideFields .row2>.field{display:block}
