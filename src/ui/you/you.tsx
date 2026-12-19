@@ -98,6 +98,16 @@ export function YouScreen({ services }: { services: YouServices }) {
   useEffect(() => {
     if (atLegal && loaded) document.querySelector('[data-legal-links]')?.closest('section')?.scrollIntoView?.({ block: 'start' });
   }, [atLegal, loaded]);
+  // An explicit transfer link opens Data, leaving all file choices to the rider.
+  useEffect(() => {
+    if (!loaded || typeof window === 'undefined') return;
+    const showData = () => {
+      if (location.hash === '#/you?transfer') focusSection('.card:has([data-export-import]) > h2');
+    };
+    showData();
+    window.addEventListener('hashchange', showData);
+    return () => window.removeEventListener('hashchange', showData);
+  }, [loaded]);
   // Back from the bag planner's Bike details, opened from the bikes: You opens at the bikes, once.
   useEffect(() => {
     const state = (typeof history === 'undefined' ? null : history.state) as { wfAt?: unknown } | null;
