@@ -74,6 +74,34 @@ async function riderPrepares(page: Page, afterPrepare?: () => Promise<void>): Pr
 }
 
 
+test('[LC-LANGUAGE] German kit, bike details and advisor on a narrow phone with no language setting', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'language', { value: 'de-CH' }));
+  app = await loadApp(page, { launch: true, path: '/tools/bags/' });
+  await expect(page.getByLabel(/^Übernachtungen/)).toBeVisible();
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+  await page.locator('#nights').fill('2');
+  await page.locator('#crumbs').getByRole('button', { name: 'Ausrüstung' }).click();
+  const food = page.locator('[data-k="food"]');
+  const toggle = food.getByRole('checkbox');
+  if (await toggle.getAttribute('aria-checked') === 'false') await toggle.click();
+  await expect(food.locator('.foodsel button')).toHaveText(['1 Tag', '2 Tage', 'Ganze Tour']);
+  await food.getByRole('button', { name: 'Ganze Tour' }).click();
+  await expect(food.locator('.kv')).toHaveText('3,6 L · 2,1 kg');
+  await expect(toggle).toContainText('3 Tage');
+  await page.goto('about:blank');
+  await page.goto(app.origin + '/tools/bags/#bike-details=new&back=you');
+  const dialog = page.getByRole('dialog', { name: 'Fahrraddetails' });
+  await expect(dialog.getByText('Dein Rahmen', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'Zurück zu „Du“' })).toBeVisible();
+  await page.goto('about:blank');
+  await page.goto(app.origin + '/tools/bags/#gear-advisor&back=tools');
+  await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Taschenberatung' })).toBeVisible();
+  await expect(page.locator('#backToWayfinch')).toHaveText('← Werkzeuge');
+});
+
 test('[LC-LANGUAGE] German Bag planner controls and guide remain available offline', async ({ page }) => {
   test.setTimeout(60_000);
   await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));

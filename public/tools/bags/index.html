@@ -1730,13 +1730,15 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,[tabindex]:focus-vis
 #bikeProfilePanel,.bike-more{container-type:inline-size}
 .bd-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
 @container (min-width:560px){.bd-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.bd-tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-width:0;min-height:64px;padding:10px 12px;
+.bd-cell{display:grid;min-width:0}
+.bd-cell:has(.bd-tile[aria-expanded=true]){grid-column:1/-1}
+.bd-tile{grid-area:1/1;display:flex;align-items:center;gap:2px;min-width:0;min-height:64px;padding:8px 12px 26px;
   text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);font:600 15px/1.25 var(--body);cursor:pointer;overflow-wrap:anywhere}
 .bd-tile:hover{border-color:var(--blaze)}
-.bd-state{font-weight:400;font-size:13px;color:var(--muted)}
-.bd-tiles.bd-one-open .bd-tile:not([aria-expanded=true]){display:none}
-.bd-tile[aria-expanded=true]{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:52px;border-color:var(--blaze)}
-.bd-tile[aria-expanded=true]::after{content:'×';content:'×' / '';margin-left:auto;font-size:22px;line-height:1;color:var(--muted)}
+.bd-state{grid-area:1/1;align-self:end;pointer-events:none;margin:0 12px 8px;font:400 13px/1.2 var(--body);color:var(--muted)}
+.bd-tiles.bd-one-open .bd-cell:has(.bd-tile[aria-expanded=false]){display:none}
+.bd-tile[aria-expanded=true]{min-height:58px;border-color:var(--blaze)}
+.bd-tile[aria-expanded=true]::after{transform:translateY(8px);content:'×';content:'×' / '';margin-left:auto;font-size:22px;line-height:1;color:var(--muted)}
 .bike-tool-optional.bd-group{border:0;margin:0;padding:0}
 .bike-tool-optional.bd-group[open]{margin:0 0 12px}
 .bd-group>summary{display:none}
@@ -1784,7 +1786,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
 .advisor-page.hidden{display:none}
 .adv-head,.adv-head-actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
 .adv-head{justify-content:space-between}
-.adv-head h2{font:700 28px/1.2 var(--wf-font);color:var(--ink)}
+.adv-head h1{font:700 28px/1.2 var(--wf-font);color:var(--ink)}
 #advisorTitle:focus{outline:none}
 .adv-head-actions .linky,.adv-body .linky{font:600 15px var(--wf-font);text-transform:none;letter-spacing:normal;color:var(--blaze);min-height:44px}
 #advisorReturnBar button{min-height:44px}
@@ -1796,8 +1798,8 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
 .adv-body .adv-bike{grid-area:1/1}
 .adv-bike-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:15px;color:var(--muted)}
 .adv-bike-line select{min-height:44px;max-width:100%;min-width:0;flex:1 1 160px}
-.adv-body h3{font-size:18px;line-height:1.3;color:var(--ink);margin:0 0 10px}
-.adv-body h4{font-size:17px;color:var(--ink);margin:10px 0}
+.adv-body h2{font-size:18px;line-height:1.3;color:var(--ink);margin:0 0 10px}
+.adv-body h3{font-size:17px;color:var(--ink);margin:10px 0}
 .adv-step{padding:16px 0;border-top:1px solid var(--line)}
 .adv-step:first-child{margin-top:8px}
 .adv-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}
@@ -1822,11 +1824,11 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
 .adv-progress{margin:8px 0;font-size:15px;color:var(--ink)}
 /* Results keep the bike, fit and reason together. Only the item-by-item changes need a second tap. */
 .adv-answer{scroll-margin-top:calc(var(--wf-bar-h, 44px) + 8px)}
-.adv-answer:has(h3){border-top:1px solid var(--line);padding-top:18px}
-.adv-answer h3{font-size:24px;margin-bottom:4px}
+.adv-answer:has(h2){border-top:1px solid var(--line);padding-top:18px}
+.adv-answer h2{font-size:24px;margin-bottom:4px}
 .adv-kind{margin:18px 0 0}
-.adv-kind>h4,.adv-kind>h4+.adv-note{display:inline}
-.adv-kind>h4{margin-right:8px}
+.adv-kind>h3,.adv-kind>h3+.adv-note{display:inline}
+.adv-kind>h3{margin-right:8px}
 .adv-list{list-style:none;display:grid;gap:12px;margin:10px 0 0}
 .adv-card{border:1px solid var(--line);border-radius:14px;background:var(--panel);min-width:0}
 .adv-option{scroll-margin-top:calc(var(--wf-bar-h, 44px) + 8px)}
@@ -1836,8 +1838,8 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
 .adv-option[open]>summary::after{transform:rotate(225deg);margin:4px 4px 0}
 .adv-option>summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .adv-list>.adv-sugg:first-child .adv-card{border-color:var(--sage);box-shadow:inset 0 3px var(--sage)}
-.adv-body .adv-card h5{font-size:17px;line-height:1.25;margin:0}
-.adv-list>.adv-sugg:first-child h5{font-size:19px}
+.adv-body .adv-card h4{font-size:17px;line-height:1.25;margin:0}
+.adv-list>.adv-sugg:first-child h4{font-size:19px}
 .adv-description{padding:0 14px 6px}
 .adv-tags{font-weight:600;font-size:14px;color:var(--amber);margin:0 0 6px}
 .adv-drawing svg{display:block;width:100%;max-width:340px;height:auto;margin:0 auto 8px}
@@ -2063,7 +2065,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   /* The two labels share a row even if the day-ride hint wraps. */
   #rideFields .row2{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;align-items:start}
   #rideFields .row2>.field{display:contents}
-  #rideFields .row2 label{grid-row:1;align-self:end}
+  #rideFields .row2 label{grid-row:1;align-self:end;min-width:0;overflow-wrap:anywhere}
   #rideFields .row2 label .hint{display:block}
   #rideFields #nightsSuggestionHint{grid-column:1 / -1}
   #rideFields :is(#nights,#month){height:46px}
@@ -2141,7 +2143,8 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   #s4 .meter>b{order:1;white-space:nowrap}
 }
 @media screen and (max-width:359px){
-  #rideFields .row2{column-gap:8px}
+  #rideFields .row2{grid-template-columns:minmax(0,1fr);row-gap:8px}
+  #rideFields .row2>.field{display:block;min-width:0}
   #s2 .pick{padding:8px}
 }
 @media screen and (max-width:280px){
@@ -2173,7 +2176,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   </header>
   <!-- The one top bar of every tool (owner, 7 Nov 2026): it slides away while scrolling down and comes back on any scroll up. -->
   <link rel="stylesheet" href="/back-bar.css"><script src="/back-bar.js" defer></script>
-  <div class="guide-launch-row wf-bar">
+  <div class="guide-launch-row wf-bar" role="navigation" aria-label="Wayfinch">
     <a class="back-wayfinch" id="backToWayfinch" href="/#/tools">← Back to Wayfinch</a>
     <a data-page-feedback href="/tools/feedback/?from=%2Ftools%2Fbags%2F%23gear-advisor">Feedback</a>
     <div class="guide-invite hidden" id="walkthroughInvite">
@@ -2495,8 +2498,8 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
 
   </main>
   </div>
-  <section id="advisorBox" class="advisor-page hidden" aria-labelledby="advisorTitle">
-    <div class="adv-head"><h2 id="advisorTitle" tabindex="-1">Gear advisor</h2><div class="adv-head-actions"><button type="button" class="linky hidden" id="advisorToPlan">Back to the Bag planner</button><button type="button" class="linky" id="advisorRestart">Start over</button></div></div>
+  <div id="advisorBox" role="main" class="advisor-page hidden" aria-labelledby="advisorTitle">
+    <div class="adv-head"><h1 id="advisorTitle" tabindex="-1">Gear advisor</h1><div class="adv-head-actions"><button type="button" class="linky hidden" id="advisorToPlan">Back to the Bag planner</button><button type="button" class="linky" id="advisorRestart">Start over</button></div></div>
     <div class="adv-body" id="advisorBody">
       <div class="adv-glide" id="advisorGlide" aria-hidden="true"></div>
       <div class="adv-bike" id="advisorBike"></div>
@@ -2506,7 +2509,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
       <p class="fit-line adv-note" id="advisorFitLine" hidden></p>
       <section class="adv-answer" id="advisorAnswer"></section>
     </div>
-  </section>
+  </div>
   <footer class="sitefoot">
     <span>Bag planner · a free tool, and its figures are estimates</span>
     <button class="linky" id="legalBtn">Imprint and privacy</button>
@@ -2521,16 +2524,16 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
            screen at 320 px; a tap opens only that group (a closed <details>, its summary hidden: the tile is its button), Back to all
            details or Escape closes it. -->
       <div class="bd-tiles" id="bikeTiles" role="group" aria-label="Bike details">
-        <button type="button" class="bd-tile" aria-expanded="false" aria-controls="bikeQuickGroup" aria-labelledby="bdName-bikeQuickGroup" aria-describedby="bdState-bikeQuickGroup"><span class="bd-name" id="bdName-bikeQuickGroup">Quick start</span><span class="bd-state" id="bdState-bikeQuickGroup"></span></button>
-        <button type="button" class="bd-tile" aria-expanded="false" aria-controls="bikeLookGroup" aria-labelledby="bdName-bikeLookGroup" aria-describedby="bdState-bikeLookGroup"><span class="bd-name" id="bdName-bikeLookGroup">Look</span><span class="bd-state" id="bdState-bikeLookGroup"></span></button>
-        <button type="button" class="bd-tile" aria-expanded="false" aria-controls="bikeBrakesSection" aria-labelledby="bdName-bikeBrakesSection" aria-describedby="bdState-bikeBrakesSection"><span class="bd-name" id="bdName-bikeBrakesSection">Brakes and gears</span><span class="bd-state" id="bdState-bikeBrakesSection"></span></button>
-        <button type="button" class="bd-tile" aria-expanded="false" aria-controls="bikeWheelsSection" aria-labelledby="bdName-bikeWheelsSection" aria-describedby="bdState-bikeWheelsSection"><span class="bd-name" id="bdName-bikeWheelsSection">Wheels and tyres</span><span class="bd-state" id="bdState-bikeWheelsSection"></span></button>
-        <button type="button" class="bd-tile" aria-expanded="false" aria-controls="bikeFrameSection" aria-labelledby="bdName-bikeFrameSection" aria-describedby="bdState-bikeFrameSection"><span class="bd-name" id="bdName-bikeFrameSection">Frame and fork</span><span class="bd-state" id="bdState-bikeFrameSection"></span></button>
-        <button type="button" class="bd-tile" aria-expanded="false" aria-controls="bikeBoltsSection" aria-labelledby="bdName-bikeBoltsSection" aria-describedby="bdState-bikeBoltsSection"><span class="bd-name" id="bdName-bikeBoltsSection">Bolts and mounts</span><span class="bd-state" id="bdState-bikeBoltsSection"></span></button>
-        <button type="button" class="bd-tile" aria-expanded="false" aria-controls="fitMeasureBox" aria-labelledby="bdName-fitMeasureBox" aria-describedby="bdState-fitMeasureBox"><span class="bd-name" id="bdName-fitMeasureBox">Measurements</span><span class="bd-state" id="bdState-fitMeasureBox"></span></button>
-        <button type="button" class="bd-tile" aria-expanded="false" aria-controls="bikeMaxWeightSection" aria-labelledby="bdName-bikeMaxWeightSection" aria-describedby="bdState-bikeMaxWeightSection"><span class="bd-name" id="bdName-bikeMaxWeightSection">Weights</span><span class="bd-state" id="bdState-bikeMaxWeightSection"></span></button>
-        <button type="button" class="bd-tile" aria-expanded="false" aria-controls="bikeRepairFields" aria-labelledby="bdName-bikeRepairFields" aria-describedby="bdState-bikeRepairFields"><span class="bd-name" id="bdName-bikeRepairFields">Repair kit</span><span class="bd-state" id="bdState-bikeRepairFields"></span></button>
-        <button type="button" class="bd-tile" aria-expanded="false" aria-controls="bikeLibraryPanel" aria-labelledby="bdName-bikeLibraryPanel" aria-describedby="bdState-bikeLibraryPanel"><span class="bd-name" id="bdName-bikeLibraryPanel">Saved bikes</span><span class="bd-state" id="bdState-bikeLibraryPanel"></span></button>
+        <div class="bd-cell"><button type="button" class="bd-tile" aria-expanded="false" aria-controls="bikeQuickGroup" aria-labelledby="bdName-bikeQuickGroup" aria-describedby="bdState-bikeQuickGroup"><span class="bd-name" id="bdName-bikeQuickGroup">Quick start</span></button><span class="bd-state" id="bdState-bikeQuickGroup"></span></div>
+        <div class="bd-cell"><button type="button" class="bd-tile" aria-expanded="false" aria-controls="bikeLookGroup" aria-labelledby="bdName-bikeLookGroup" aria-describedby="bdState-bikeLookGroup"><span class="bd-name" id="bdName-bikeLookGroup">Look</span></button><span class="bd-state" id="bdState-bikeLookGroup"></span></div>
+        <div class="bd-cell"><button type="button" class="bd-tile" aria-expanded="false" aria-controls="bikeBrakesSection" aria-labelledby="bdName-bikeBrakesSection" aria-describedby="bdState-bikeBrakesSection"><span class="bd-name" id="bdName-bikeBrakesSection">Brakes and gears</span></button><span class="bd-state" id="bdState-bikeBrakesSection"></span></div>
+        <div class="bd-cell"><button type="button" class="bd-tile" aria-expanded="false" aria-controls="bikeWheelsSection" aria-labelledby="bdName-bikeWheelsSection" aria-describedby="bdState-bikeWheelsSection"><span class="bd-name" id="bdName-bikeWheelsSection">Wheels and tyres</span></button><span class="bd-state" id="bdState-bikeWheelsSection"></span></div>
+        <div class="bd-cell"><button type="button" class="bd-tile" aria-expanded="false" aria-controls="bikeFrameSection" aria-labelledby="bdName-bikeFrameSection" aria-describedby="bdState-bikeFrameSection"><span class="bd-name" id="bdName-bikeFrameSection">Frame and fork</span></button><span class="bd-state" id="bdState-bikeFrameSection"></span></div>
+        <div class="bd-cell"><button type="button" class="bd-tile" aria-expanded="false" aria-controls="bikeBoltsSection" aria-labelledby="bdName-bikeBoltsSection" aria-describedby="bdState-bikeBoltsSection"><span class="bd-name" id="bdName-bikeBoltsSection">Bolts and mounts</span></button><span class="bd-state" id="bdState-bikeBoltsSection"></span></div>
+        <div class="bd-cell"><button type="button" class="bd-tile" aria-expanded="false" aria-controls="fitMeasureBox" aria-labelledby="bdName-fitMeasureBox" aria-describedby="bdState-fitMeasureBox"><span class="bd-name" id="bdName-fitMeasureBox">Measurements</span></button><span class="bd-state" id="bdState-fitMeasureBox"></span></div>
+        <div class="bd-cell"><button type="button" class="bd-tile" aria-expanded="false" aria-controls="bikeMaxWeightSection" aria-labelledby="bdName-bikeMaxWeightSection" aria-describedby="bdState-bikeMaxWeightSection"><span class="bd-name" id="bdName-bikeMaxWeightSection">Weights</span></button><span class="bd-state" id="bdState-bikeMaxWeightSection"></span></div>
+        <div class="bd-cell"><button type="button" class="bd-tile" aria-expanded="false" aria-controls="bikeRepairFields" aria-labelledby="bdName-bikeRepairFields" aria-describedby="bdState-bikeRepairFields"><span class="bd-name" id="bdName-bikeRepairFields">Repair kit</span></button><span class="bd-state" id="bdState-bikeRepairFields"></span></div>
+        <div class="bd-cell"><button type="button" class="bd-tile" aria-expanded="false" aria-controls="bikeLibraryPanel" aria-labelledby="bdName-bikeLibraryPanel" aria-describedby="bdState-bikeLibraryPanel"><span class="bd-name" id="bdName-bikeLibraryPanel">Saved bikes</span></button><span class="bd-state" id="bdState-bikeLibraryPanel"></span></div>
       </div>
       <details class="bike-tool-optional bd-group" id="bikeQuickGroup" aria-label="Quick start"><summary>Quick start</summary>
       <section class="bike-quick" id="bikeQuick" aria-labelledby="bikeQuickTitle">
@@ -2738,6 +2741,7 @@ const REGIONS = [
   { id:'nordsee', name:'Nordsee coast',          lat:53.85, lon:8.7, elev:5,   janNight:0,  julNight:13, janDay:4,  julDay:21, nightSpread:4, rainBase:10, water:'good',      note:'Relentless headwind. Almost no shelter.' },
 ];
 
+const bagNumber=value=>window.WayfinchBagText ? String(value).replace('.',',') : value;
 const sayBag = (text,...values) => window.WayfinchBagText?.(text,...values) ?? text.replace(/%([1-9])/g,(token,n) => values[Number(n)-1] ?? token);
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
@@ -3475,8 +3479,8 @@ const BIKE_TILE_FIELDS={
 };
 // the fields shown only for some bikes: they count only while shown
 const BIKE_TILE_HIDE={fitTopTube:'fitTopTubeField',bikeRimBrake:'bikeRimBrakeField',bikeBrakeFluid:'bikeBrakeFluidField',bikeChain:'bikeChainField',bikeHanger:'bikeHangerField'};
-function bikeTileStatus(done,total){return done ? `${done} of ${total} set` : 'Not set';}
-function bikeSavedStatus(count){return count ? `${count} saved` : 'None saved';}
+function bikeTileStatus(done,total){return done ? sayBag('%1 of %2 set',done,total) : sayBag('Not set');}
+function bikeSavedStatus(count){return count ? sayBag('%1 saved',count) : sayBag('None saved');}
 function bikeTileCount(panel){
   // Quick start: the frame's style and its size; Look: its colour, handlebar and e-bike, as the drawing shows them
   if(panel==='bikeQuickGroup')return [(fitFormStyle()!=='unknown' ? 1 : 0)+(fitText('fitSizeLetter')!=='' || fitText('fitSizeNumber')!=='' ? 1 : 0),2];
@@ -3511,7 +3515,7 @@ function renderBikeTiles(){
   for(const tile of tiles){
     const panel=tile.getAttribute('aria-controls');
     tile.setAttribute('aria-expanded',$(panel).open ? 'true' : 'false');
-    tile.querySelector('.bd-state').textContent=panel==='bikeLibraryPanel' ? bikeSavedStatus(BIKE_PROFILES.length) : bikeTileStatus(...bikeTileCount(panel));
+    $('bdState-'+panel).textContent=panel==='bikeLibraryPanel' ? bikeSavedStatus(BIKE_PROFILES.length) : bikeTileStatus(...bikeTileCount(panel));
   }
   $('bikeTiles').classList.toggle('bd-one-open',tiles.some(tile=>tile.getAttribute('aria-expanded')==='true'));
 }
@@ -3625,7 +3629,7 @@ const BIKE_WORDING={
   // The Bike line at the drawing (wish 15): its last choice, the standard bike, in Tools' words.
   chooserWithout:{text:'Without a bike'}
 };
-const bikeWord=(key,values={})=>BIKE_WORDING[key].text.replace(/\{(\w+)\}/g,(m,k)=>values[k]??m);
+const bikeWord=(key,values={})=>sayBag(BIKE_WORDING[key].text).replace(/\{(\w+)\}/g,(m,k)=>values[k]??m);
 const FIT_STYLE_NAMES={unknown:'Not sure','diamond-level':'Diamond, level top tube','diamond-sloping':'Diamond, sloping top tube',compact:'Compact',trapeze:'Trapeze',mixte:'Mixte','step-through':'Step-through','full-suspension':'Full suspension'};
 const FIT_STYLE_PATHS={
   'diamond-level':'M16 10H44M16 10L28 28M44 10L28 28M44 10L48 24M28 28H10M16 10L10 28',
@@ -3639,7 +3643,7 @@ const FIT_STYLE_PATHS={
 function renderFitStyleChoices(){
   $('fitStyleChoices').innerHTML=FIT_STYLES.map(style=>`<label class="fit-style"><input type="radio" name="fitStyle" value="${style}"${style==='unknown'?' checked':''}>${
     FIT_STYLE_PATHS[style] ? `<svg viewBox="0 0 56 34" aria-hidden="true"><path d="${FIT_STYLE_PATHS[style]}"/></svg>` : '<svg viewBox="0 0 56 34" aria-hidden="true"><text x="28" y="24" text-anchor="middle" font-size="22" fill="currentColor" stroke="none">?</text></svg>'
-    }<span>${FIT_STYLE_NAMES[style]}</span></label>`).join('');
+    }<span>${sayBag(FIT_STYLE_NAMES[style])}</span></label>`).join('');
 }
 function fitFormStyle(){const r=document.querySelector?.('input[name="fitStyle"]:checked');return r ? r.value : ($('fitStyleChoices').dataset.value||'unknown');}
 function setFitFormStyle(style){
@@ -3659,17 +3663,17 @@ function fitQuickState(){
 }
 function fitQuickResultText(){
   const st=fitQuickState();
-  if(st.style==='unknown' && !st.size)return 'Pick a frame picture and a size to see what your frame is likely to take.';
+  if(st.style==='unknown' && !st.size)return sayBag('Pick a frame picture and a size to see what your frame is likely to take.');
   const fit=bikeFit({fit:readFitFields().fit}),lines=[];
   if(fit.frameBag.none)lines.push('Frame bag: '+fit.frameBag.none.charAt(0).toLowerCase()+fit.frameBag.none.slice(1));
   else{
     const L=Math.max(...fit.frameBag.shapes.map(e=>e.L));
-    lines.push(`Frame bag: about ${L} L`+(fit.frameBag.shapes[0]?.source==='measured' ? ' (from your measurements)' : ' (estimate)'));
+    lines.push(sayBag('Frame bag: about %1 L',bagNumber(L))+sayBag(fit.frameBag.shapes[0]?.source==='measured' ? ' (from your measurements)' : ' (estimate)'));
   }
   const where={st:'on the seat tube',dt:'on the down tube',un:'under the down tube'},got=['st','dt','un'].filter(k=>fit.cages[k]);
-  lines.push(got.length ? `Bottle cages: ${got.length} likely, ${got.map(k=>where[k]).join(' and ')} (estimate)` : 'Bottle cages: none likely (estimate)');
-  lines.push(fit.topMounts.front || fit.topMounts.rear ? 'Room for a top-tube bag (estimate)' : 'Top-tube bag: probably no room (estimate)');
-  return lines.concat([FIT_QUICK_FOOT]).join(FIT_QUICK_SEP);
+  lines.push(got.length ? sayBag('Bottle cages: %1 likely, %2 (estimate)',got.length,got.map(k=>sayBag(where[k])).join(sayBag(' and '))) : sayBag('Bottle cages: none likely (estimate)'));
+  lines.push(sayBag(fit.topMounts.front || fit.topMounts.rear ? 'Room for a top-tube bag (estimate)' : 'Top-tube bag: probably no room (estimate)'));
+  return lines.concat([sayBag(FIT_QUICK_FOOT)]).join(FIT_QUICK_SEP);
 }
 const FIT_QUICK_SEP = ' | ';
 const FIT_QUICK_FOOT = 'These are estimates from the picture and size; your bike may differ. Under More details you can tell us about bolts and measurements.';
@@ -3836,10 +3840,10 @@ function renderBikeProfiles(force=false){
   renderFitLines();   // the saved bikes changed: the "fits better" lines follow
   const select=$('bikeSavedSelect');if(!select)return;
   const selected=force ? S.bikeProfile?.id || '' : select.value;
-  select.innerHTML='<option value="">Choose a saved bike…</option>'+BIKE_PROFILES.map(p=>`<option value="${htmlEsc(p.id)}">${htmlEsc(p.name)}</option>`).join('');
+  select.innerHTML='<option value="">'+sayBag('Choose a saved bike…')+'</option>'+BIKE_PROFILES.map(p=>`<option value="${htmlEsc(p.id)}">${htmlEsc(p.name)}</option>`).join('');
   select.value=BIKE_PROFILES.some(p=>p.id===selected) ? selected : '';
   if(force || !BIKE_PROFILE_FORM_READY){fillBikeProfileForm(S.bikeProfile);$('bikeRemovePrompt').classList.add('hidden');}
-  $('bikeSave').textContent=BIKE_PROFILES.some(p=>p.id===BIKE_PROFILE_EDITOR_ID) ? 'Update saved bike' : 'Save bike for next time';
+  $('bikeSave').textContent=sayBag(BIKE_PROFILES.some(p=>p.id===BIKE_PROFILE_EDITOR_ID) ? 'Update saved bike' : 'Save bike for next time');
   $('bikeStepSummary').textContent=S.bikeProfile ? bikeProfileSummary(S.bikeProfile) : sayBag('Bike repair details · optional');
   const ready=typeof DRAFT_READY!=='undefined' && DRAFT_READY && !BIKE_PROFILE_BUSY;
   select.disabled=!ready;
@@ -3849,7 +3853,7 @@ function renderBikeProfiles(force=false){
   ['bikeUseSaved','bikeRemove'].forEach(id=>$(id).disabled=!ready || !select.value);
   $('bikeClear').disabled=!ready || !S.bikeProfile;
   ['bikeRemoveConfirm','bikeRemoveCancel'].forEach(id=>$(id).disabled=!ready);
-  $('bikeProfileStatus').textContent=BIKE_PROFILE_MESSAGE;
+  $('bikeProfileStatus').textContent=sayBag(BIKE_PROFILE_MESSAGE);
   const swap=liveBikeSwap(),follow=!!swap && swap.from==='tools';
   $('bikeSwapNote').textContent=follow ? followLine() : swap ? bikeWord('swapNote',{name:swap.prev.name}) : '';
   $('bikeSwapNote').classList.toggle('hidden',!swap);
@@ -3965,7 +3969,7 @@ async function removeSavedBike(){
 }
 function initialiseBikeProfiles(){
   $('bikeProfileForm').onsubmit=saveBikeProfile;
-  $('bikeProfileForm').addEventListener('input',()=>{if(BIKE_PROFILE_BUSY)return;BIKE_PROFILE_MESSAGE='Details edited. Choose Use these bike details to apply them, or save the bike for reuse.';$('bikeProfileStatus').textContent=BIKE_PROFILE_MESSAGE;});
+  $('bikeProfileForm').addEventListener('input',()=>{if(BIKE_PROFILE_BUSY)return;BIKE_PROFILE_MESSAGE='Details edited. Choose Use these bike details to apply them, or save the bike for reuse.';$('bikeProfileStatus').textContent=sayBag(BIKE_PROFILE_MESSAGE);});
   $('bikeSavedSelect').onchange=()=>{const p=BIKE_PROFILES.find(b=>b.id===$('bikeSavedSelect').value);if(p){fillBikeProfileForm(p);BIKE_PROFILE_MESSAGE=`Details shown for ${p.name}. Choose Use saved bike, or update and use it after editing.`;}$('bikeRemovePrompt').classList.add('hidden');renderBikeProfiles();};
   $('bikeUseSaved').onclick=chooseSavedBike;
   $('bikeClear').onclick=clearBikeProfile;
@@ -6840,7 +6844,7 @@ function advisorCardHtml(s, input, i, shown0 = advisorShown(s, input), expanded 
   const art = bikeDrawing(S.bikeProfile, shown0.view, { theme:bikeTheme(), idPrefix:'adv' + i }, true);
   const moves = shown0.moves;
   return `<article class="adv-card" aria-labelledby="advS${i}"><details class="adv-option"${expanded ? ' open' : ''}>`
-    + `<summary aria-labelledby="advS${i}"><h5 id="advS${i}">${htmlEsc(advisorWhat(s, input))}</h5></summary><div class="adv-description">${tags}`
+    + `<summary aria-labelledby="advS${i}"><h4 id="advS${i}">${htmlEsc(advisorWhat(s, input))}</h4></summary><div class="adv-description">${tags}`
     + (advisorSeatDeck(s, input) ? `<p class="adv-note">${htmlEsc(advisorWord('seatDeck'))}</p>` : '')
     + `<div class="adv-why"><strong>${advisorWord('whyTitle')}</strong>${advisorWhy(s, input).map(line => `<p>${htmlEsc(line)}</p>`).join('')}</div>`
     // the drawing is named by its bag; the bike image inside, which names only the bike, is hidden
@@ -6870,10 +6874,10 @@ function advisorTwoKindsHtml(answer, input){
   const n = answer.items.length, same = answer.minimalSame || [], alts = answer.ahead ? (answer.aheadAlts || []) : [];
   const shown = answer.items.map(s => advisorShown(s, input));
   const aheads = answer.ahead ? [answer.ahead, ...alts] : [], aheadShown = aheads.map(s => advisorShown(s, input));
-  return `<section class="adv-kind" aria-labelledby="advMinT"><h4 id="advMinT">${advisorWord('minimal')}</h4><p class="adv-note">${advisorWord('minimalIntro')}</p>`
+  return `<section class="adv-kind" aria-labelledby="advMinT"><h3 id="advMinT">${advisorWord('minimal')}</h3><p class="adv-note">${advisorWord('minimalIntro')}</p>`
     + (same.length >= 2 ? advisorCombosHtml(same.map(i => [answer.items[i], i, shown[i]]), input, 'Min') : '')
     + `<ol class="adv-list">${answer.items.map((s, i) => advisorSuggestionHtml(s, input, i, shown[i])).join('')}</ol></section>`
-    + `<section class="adv-kind" aria-labelledby="advAheadT"><h4 id="advAheadT">${advisorWord('ahead')}</h4>`
+    + `<section class="adv-kind" aria-labelledby="advAheadT"><h3 id="advAheadT">${advisorWord('ahead')}</h3>`
     + (answer.ahead ? `<p class="adv-note">${advisorWord('aheadIntro')}</p>`
       + (alts.length ? advisorCombosHtml(aheads.map((s, k) => [s, n + k, aheadShown[k]]), input, 'Ahead') : '')
       + aheads.map((s, k) => `<div class="adv-sugg adv-ahead">${advisorCardHtml(s, input, n + k, aheadShown[k])}</div>`).join('')
@@ -6890,7 +6894,7 @@ function advisorBiggerHtml(answer, input){
   else if(B.done && !B.s) body = `<p class="adv-plain">${advisorWord(answer.kind === 'nothing-helps' ? 'biggerNoneFit' : 'biggerNone')}</p>`;
   else if(B.done) body = `<p class="adv-note adv-over">${htmlEsc(advisorWord('biggerOver', { choice, what:advisorWord(advisorOverKey(B.s, input)) }))}</p>`
     + `<div class="adv-sugg adv-ahead">${advisorCardHtml(B.s, input, advisorCards(answer).length - 1, advisorShown(B.s, input), true)}</div>`;
-  return `<section class="adv-bigger" aria-labelledby="advBigT"><h4 id="advBigT" tabindex="-1">${advisorWord('bigger')}</h4>${body}</section>`;
+  return `<section class="adv-bigger" aria-labelledby="advBigT"><h3 id="advBigT" tabindex="-1">${advisorWord('bigger')}</h3>${body}</section>`;
 }
 // What a bigger change goes beyond: under Bikepacking bags only its panniers or its rack; under Bags first, panniers though bags do it.
 function advisorOverKey(s, input){
@@ -6923,7 +6927,7 @@ function advisorAnswerHtml(answer, input){
     body = lines.map(l => `<p class="adv-plain">${htmlEsc(l)}</p>`).join('') + advisorBiggerHtml(answer, input);   // F: beyond the setup
   }
   if(input.fromQuestionnaire && answer.kind === 'suggestions') body += `<p class="adv-note">${advisorWord('tryNeedsPlan')}</p>`;
-  return `<h3 id="advisorAnswerTitle">${advisorWord('answerTitle')}</h3>${notes.map(n => `<p class="adv-note">${htmlEsc(n)}</p>`).join('')}${body}`;
+  return `<h2 id="advisorAnswerTitle">${advisorWord('answerTitle')}</h2>${notes.map(n => `<p class="adv-note">${htmlEsc(n)}</p>`).join('')}${body}`;
 }
 
 function advisorChoice(name, value, label, checked, opts = {}){
@@ -6961,11 +6965,11 @@ function advisorStepsHtml(){
       + (q.nights > 0 ? advisorGroup('advSleepT', advisorWord('sleep'), radios('advSleep', [['camp', 'sleepCamp'], ['indoor', 'sleepIndoor']], q.sleep)) : '')
       + advisorGroup('advCarryT', advisorWord('carry'), radios('advCarry', [['light', 'carryLight'], ['average', 'carryAverage'], ['lot', 'carryLot']], q.carry));
   }
-  return `<section class="adv-step" aria-labelledby="advStep1"><h3 id="advStep1">${advisorWord('step1')}</h3>`
+  return `<section class="adv-step" aria-labelledby="advStep1"><h2 id="advStep1">${advisorWord('step1')}</h2>`
     + `<div class="adv-choices adv-styles" role="radiogroup" aria-labelledby="advStep1">${styles}</div>`
     + `<p class="adv-note"${noMounts ? ' id="advNoMounts"' : ''}>${advisorWord(noMounts ? 'noMounts' : 'panniers')}</p></section>`
-    + `<section class="adv-step" aria-labelledby="advStep2"><h3 id="advStep2">${advisorWord('step2')}</h3><div class="adv-choices" role="group" aria-labelledby="advStep2">${goals}</div></section>`
-    + `<section class="adv-step" aria-labelledby="advStep3"><h3 id="advStep3">${advisorWord('step3')}</h3>${carried}</section>`;
+    + `<section class="adv-step" aria-labelledby="advStep2"><h2 id="advStep2">${advisorWord('step2')}</h2><div class="adv-choices" role="group" aria-labelledby="advStep2">${goals}</div></section>`
+    + `<section class="adv-step" aria-labelledby="advStep3"><h2 id="advStep3">${advisorWord('step3')}</h2>${carried}</section>`;
 }
 // The planner's own bike line: its saved bikes; a pick is the planner's chooseSavedBike, so the plan's bike changes as it does there.
 function advisorBikeHtml(){
@@ -7235,7 +7239,7 @@ function closeAdvisor({ keepAddress = false } = {}){
   if(!keepAddress) advisorAddress();   // the planner's address again: a reload or a later visit through the history is the planner
   // leaving for Wayfinch, the page stays the advisor until it goes: nothing of the planner flashes, and the bike glides back from its drawing
   if(back && !keepAddress){ returnToWayfinch(back); return; }
-  if(back){ setWayfinchBack('/#/tools'); $('backToWayfinch').textContent = '← Back to Wayfinch'; }
+  if(back){ setWayfinchBack('/#/tools'); $('backToWayfinch').textContent = sayBag('← Back to Wayfinch'); }
   const was = !root.classList.contains('hidden');
   advisorPageOn(false);
   renderAdvisorReturnBar();
@@ -7313,7 +7317,7 @@ function openAdvisorFromLink(hash = location.hash){
     const [href] = BIKE_BACKS[link.back];
     ADVISOR.back = href; setWayfinchBack(href);   // the one top bar goes there too
     // and says so when that is Tools (the owner's ruling of 14 Nov 2026, sweep #42); closing the advisor leaves for Tools
-    if(link.back === 'tools') $('backToWayfinch').textContent = '← Tools';
+    if(link.back === 'tools') $('backToWayfinch').textContent = sayBag('← Tools');
   }
   openAdvisor($('backToWayfinch'));
   return true;
@@ -11934,7 +11938,7 @@ function renderKit(){
     const sel = all.filter(k => S.kit[k.id]);
     const vol = sel.reduce((s,k)=>s+itemL(k),0).toFixed(1);
     return `<div class="catblock"><div class="cathead">
-        <h3>${htmlEsc(sayBag(CAT_LABEL[cat]))}</h3><em>${sel.length}/${all.length} · ${vol} L</em>
+        <h3>${htmlEsc(sayBag(CAT_LABEL[cat]))}</h3><em>${sel.length}/${all.length} · ${bagNumber(vol)} L</em>
       </div>` +
       items.map(k => {
         const on = S.kit[k.id];
@@ -11951,16 +11955,16 @@ function renderKit(){
           <div class="kititem ${on?'on':'off'}" data-k="${htmlEsc(k.id)}">
             <button type="button" class="kit-toggle" data-toggle-kit="${htmlEsc(k.id)}" role="checkbox" aria-checked="${!!on}">
             <span class="kitbox" aria-hidden="true"></span>
-            <span class="kn">${htmlEsc(kitDisplayName(k))}${k.perDay?` <em class="dim">(${foodDays()} day${foodDays()>1?'s':''}${resupplying()?', then resupply':''})</em>`:''}${kitSizeIsRiders(k)?' <em class="tag">yours</em>':''}${k.added?' <em class="atag">added</em>':k.comfort?' <em class="ctag">comfort</em>':''}</span>
+            <span class="kn">${htmlEsc(kitDisplayName(k))}${k.perDay?` <em class="dim">(${sayBag(foodDays()===1?'1 day':'%1 days',foodDays())}${resupplying()?sayBag(', then resupply'):''})</em>`:''}${kitSizeIsRiders(k)?' <em class="tag">${sayBag("yours")}</em>':''}${k.added?' <em class="atag">${sayBag("added")}</em>':k.comfort?' <em class="ctag">${sayBag("comfort")}</em>':''}</span>
             </button>
             ${on && k.perDay && S.nights>0 ? `<span class="foodsel">${
               foodChoices.map(([v,lab]) =>
-                `<button type="button" data-fd="${v}" aria-pressed="${foodChoice===v}">${lab}</button>`).join('')
+                `<button type="button" data-fd="${v}" aria-pressed="${foodChoice===v}">${sayBag(lab)}</button>`).join('')
             }</span>` : ''}
             ${on && k.qtyable && !k.perDay ? `<span class="qty" data-q="${htmlEsc(k.id)}">
               <button data-qd="-1" aria-label="Fewer ${htmlEsc(kitName(k))}">−</button><b>×${qtyOf(k)}</b><button data-qd="1" aria-label="More ${htmlEsc(kitName(k))}">+</button>
             </span>` : ''}
-            <span class="kv">${itemL(k)} L · ${itemKg(k)} kg${rigidOf(k)?` · ${rigidOf(k)} cm`:''}</span>
+            <span class="kv">${bagNumber(itemL(k))} L · ${bagNumber(itemKg(k))} kg${rigidOf(k)?` · ${bagNumber(rigidOf(k))} cm`:''}</span>
           </div>${on ? adv : ''}</div>`;
       }).join('') + `</div>`;
   }).join('');
@@ -13552,7 +13556,7 @@ function setSmallView(on){
   document.body.classList.toggle('lc-small',SMALL_VIEW);
   $('smallHead').hidden=!SMALL_VIEW; $('smallFoot').hidden=!SMALL_VIEW; $('smallBags').hidden=!SMALL_VIEW;
   // it reads as part of Trip (owner, 9 Nov 2026): the one top bar says where it goes back to
-  $('backToWayfinch').textContent=SMALL_VIEW ? '← Back to Trip' : '← Back to Wayfinch';
+  $('backToWayfinch').textContent=sayBag(SMALL_VIEW ? '← Back to Trip' : '← Back to Wayfinch');
   if(SMALL_VIEW){
     const when=S.departureDate ? `${+S.departureDate.slice(8,10)} ${MONTHS[+S.departureDate.slice(5,7)-1].slice(0,3)}` : MONTHS[S.month];
     const r=routeProfile();

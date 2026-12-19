@@ -15,8 +15,11 @@ const submit = form.querySelector('button');
 const status = form.querySelector('[role=status]');
 
 const de = (() => {
-  try { return localStorage.getItem('copilot:language:v1') === 'de'; }
-  catch { return false; }
+  try {
+    const saved = localStorage.getItem('copilot:language:v1');
+    if (saved === 'en' || saved === 'de') return saved === 'de';
+  } catch { /* Use the browser language. */ }
+  return /^de(-|$)/i.test(navigator.language);
 })();
 if (de) {
   document.documentElement.lang = 'de';

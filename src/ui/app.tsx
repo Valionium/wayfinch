@@ -118,6 +118,7 @@ export function App({ updater = null }: { updater?: Updater | null }) {
   const current = screenSignal.value;
   const lang = language.value;
   const active = tabOf(current);
+  useLayoutEffect(() => { document.documentElement.lang = lang; }, [lang]);
   return (
     <div class="shell">
       <div>

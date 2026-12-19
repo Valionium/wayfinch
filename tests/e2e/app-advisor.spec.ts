@@ -99,7 +99,7 @@ test('[GA-PROGRESS] a search longer than 300 ms shows "Trying N options…", and
   await box.locator('label.adv-choice', { hasText: 'Get the backpack off' }).click();
   await expect(box.locator('input[name="advGoal"][value="backpack"]')).toBeChecked();
   expect(await page.evaluate('ADVISOR.goal')).toBe('both');
-  await expect(page.locator('#advisorAnswer h3')).toHaveText('What to get', { timeout: 30_000 });
+  await expect(page.locator('#advisorAnswer h2')).toHaveText('What to get', { timeout: 30_000 });
   await expect(page.locator('#advisorProgress')).toBeHidden();
   expect(await page.evaluate('ADVISOR.input.goal')).toBe('both');
 });
@@ -125,7 +125,7 @@ test('[GA-PROGRESS] the real R3 search hands the page back after every 20 trials
   await box.locator('label.adv-choice', { hasText: 'Better handling' }).click();
   await expect.poll(() => page.evaluate('window.__adv.trials')).toBeGreaterThan(25);
   await box.locator('label.adv-choice', { hasText: 'Get the backpack off' }).click();
-  await expect(page.locator('#advisorAnswer h3')).toHaveText('What to get', { timeout: 30_000 });
+  await expect(page.locator('#advisorAnswer h2')).toHaveText('What to get', { timeout: 30_000 });
   const r = await page.evaluate('window.__adv') as { trials: number; yields: number[]; longest: number; tap: number | null };
   const gaps = r.yields.map((y, i) => y - (i ? r.yields[i - 1]! : 0)).filter((g) => g > 0);
   const note = `tap ${r.tap?.toFixed(0)} ms, longest task ${r.longest.toFixed(0)} ms, largest gap ${Math.max(...gaps)} trials`;
@@ -164,7 +164,7 @@ test('[GA-PROGRESS] the heavy plan (many bags, five nights, a lot; Panniers are 
   await box.locator('label.adv-choice', { hasText: 'Panniers are fine' }).click();
   await page.evaluate('window.__adv.trials = 0; window.__adv.longest = 0; window.__adv.shown = []; window.__adv.backs = []');
   await box.locator('label.adv-choice', { hasText: 'Better handling' }).click();
-  await expect(page.locator('#advisorAnswer h4').first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('#advisorAnswer h3').first()).toBeVisible({ timeout: 60_000 });
   const r = await page.evaluate('window.__adv') as { trials: number; longest: number; shown: number[]; honest: boolean; backs: number[] };
   const gaps = r.backs.slice(1).map((t, k) => t - r.backs[k]!).sort((a, b) => a - b);
   const median = gaps[Math.floor(gaps.length / 2)] ?? Infinity;
@@ -212,7 +212,7 @@ test('[GA-SCREEN] at this window size and theme, offline: the steps are headings
   await page.evaluate("location.hash = '#gear-advisor'");
   const box = page.locator('#advisorBox');
   await expect(box).toBeVisible();
-  await expect(box.locator('#advisorSteps h3')).toHaveText([/^1\. /, /^2\. /, /^3\. /]);
+  await expect(box.locator('#advisorSteps h2')).toHaveText([/^1\. /, /^2\. /, /^3\. /]);
   // no rack mounts and no rack in the plan: the line says no rack or panniers are offered; every setup stays open (the owner, 7 Nov)
   await expect(box.locator('input[name="advStyle"][value="panniers"]')).toBeEnabled();
   await expect(box.locator('#advNoMounts')).toHaveText('Your bike has no rack mounts, so no rack or panniers are offered.');
@@ -232,7 +232,7 @@ test('[GA-SCREEN] at this window size and theme, offline: the steps are headings
   // the goals are checkboxes, one or both (the owner's D): Space ticks the first
   await page.keyboard.press('Space');
   await expect.poll(() => page.evaluate('ADVISOR.goal')).toBe('handling');
-  await expect(page.locator('#advisorAnswer h3')).toHaveText('What to get', { timeout: 30_000 });
+  await expect(page.locator('#advisorAnswer h2')).toHaveText('What to get', { timeout: 30_000 });
   const cards = await box.locator('.adv-card').count();
   expect(cards).toBeGreaterThan(0);
   // Tab on through the rest of the page: the other goal, the switch, then each suggestion
@@ -277,7 +277,7 @@ test('[GA-STEPS] in the browser: each choice is a labelled radio of at least 44 
   await box.locator('label.adv-choice', { hasText: 'Bikepacking bags only' }).click();
   await expect(box.locator('#advisorAnswer')).toHaveText('Choose a goal in step 2.');
   await box.locator('label.adv-choice', { hasText: 'Better handling' }).click();
-  await expect(page.locator('#advisorAnswer h3')).toHaveText('What to get', { timeout: 30_000 });
+  await expect(page.locator('#advisorAnswer h2')).toHaveText('What to get', { timeout: 30_000 });
 });
 
 test('[GA-SCREEN] combinations side by side at this size and theme: the row of sketches never scrolls the page sideways, the keyboard reaches each sketch, each is named by its bags, and pressing one brings its card (the owner\'s ruling on PR 61)', async ({ page }) => {
@@ -524,7 +524,7 @@ test('[GA-BOTH] in the browser: both goals ticked together, the answer says how 
   expect(await page.evaluate('ADVISOR.input.goal')).toBe('both');
   await box.locator('label.adv-choice', { hasText: 'Better handling' }).click();
   await expect.poll(() => page.evaluate('ADVISOR.goal')).toBe('backpack');
-  await expect(page.locator('#advisorAnswer h3')).toHaveText('What to get', { timeout: 30_000 });
+  await expect(page.locator('#advisorAnswer h2')).toHaveText('What to get', { timeout: 30_000 });
   await expect(page.locator('#advisorAnswer')).not.toContainText('With both goals');
 });
 
@@ -543,7 +543,7 @@ test('[GA-RETURN] in the browser: after Try in Bag planner, Back to the Gear adv
   await box.locator('label.adv-choice', { hasText: 'Better handling' }).click();
   const tryIt = box.getByRole('button', { name: 'Try in Bag planner' }).first();
   await expect(tryIt).toBeVisible({ timeout: 30_000 });
-  const cards = await box.locator('.adv-card h5').allTextContents();
+  const cards = await box.locator('.adv-card h4').allTextContents();
   await tryIt.click();
   await expect(box).toBeHidden();
   await expect(page.locator('#trialBar')).toBeVisible();
@@ -553,7 +553,7 @@ test('[GA-RETURN] in the browser: after Try in Bag planner, Back to the Gear adv
   const run = await page.evaluate('ADVISOR_RUN');
   await back.click();
   await expect(box).toBeVisible();
-  expect(await box.locator('.adv-card h5').allTextContents()).toEqual(cards);
+  expect(await box.locator('.adv-card h4').allTextContents()).toEqual(cards);
   expect(await page.evaluate('ADVISOR_RUN')).toBe(run);
   await expect(box.getByRole('checkbox', { name: 'Better handling' })).toBeChecked();
   await expect(page.locator('#advisorAnswer')).toContainText('Keep or remove the bag you are trying first.');
@@ -566,7 +566,7 @@ test('[GA-RETURN] in the browser: after Try in Bag planner, Back to the Gear adv
   await page.waitForTimeout(500);
   expect(await saved(page)).toEqual(before);
   await back.click();
-  expect(await box.locator('.adv-card h5').allTextContents()).toEqual(cards);
+  expect(await box.locator('.adv-card h4').allTextContents()).toEqual(cards);
   await expect(box.getByRole('button', { name: 'Try in Bag planner' }).first()).toBeVisible();
   // Start over: the answers and the way back go
   await page.getByRole('button', { name: 'Start over' }).click();
@@ -592,7 +592,7 @@ test('[GA-BIGGER] in the browser: nothing helps within Bikepacking bags only; Sh
   await expect(box.locator('.adv-bigger')).toContainText('It goes beyond your setup choice, “Bikepacking bags only”, so it shows only if you ask.');
   await show.click();
   await expect(box.locator('.adv-bigger .adv-over')).toHaveText('Beyond your setup choice, “Bikepacking bags only”: it adds a rack and panniers.', { timeout: 60_000 });
-  await expect(box.locator('.adv-bigger .adv-card h5')).toContainText(/panniers?/i);
+  await expect(box.locator('.adv-bigger .adv-card h4')).toContainText(/panniers?/i);
   await expect(box.locator('.adv-bigger').getByRole('button', { name: 'Try in Bag planner' })).toBeVisible();
   expect(await page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'no sideways scroll').toBe(true);
 });
@@ -626,7 +626,7 @@ test('[GA-BIKE] the advisor\'s Bike select changes the plan\'s bike, and the big
   await expect(sketchFrame(page)).toHaveAttribute('stroke', RED.look.colour);
   await box.locator('label.adv-choice', { hasText: 'Bikepacking bags only' }).click();
   await box.locator('label.adv-choice', { hasText: 'Better handling' }).click();
-  await expect(page.locator('#advisorAnswer h3')).toHaveText('What to get', { timeout: 30_000 });
+  await expect(page.locator('#advisorAnswer h2')).toHaveText('What to get', { timeout: 30_000 });
   const run = await page.evaluate('ADVISOR_RUN') as number;
   await page.locator('#advisorBikeSelect').selectOption({ label: 'My bike' });
   await expect.poll(() => page.evaluate('S.bikeProfile && S.bikeProfile.id')).toBe(GREEN.id);
@@ -634,7 +634,7 @@ test('[GA-BIKE] the advisor\'s Bike select changes the plan\'s bike, and the big
   await expect(sketchFrame(page)).toHaveAttribute('stroke', GREEN.look.colour);
   await expect(page.locator('#advisorBikeSelect')).toHaveValue(GREEN.id);
   // the answer is searched again on the chosen bike, with the rider's choices kept
-  await expect(page.locator('#advisorAnswer h3')).toHaveText('What to get', { timeout: 30_000 });
+  await expect(page.locator('#advisorAnswer h2')).toHaveText('What to get', { timeout: 30_000 });
   expect(await page.evaluate('ADVISOR_RUN') as number).toBeGreaterThan(run);
   await expect(box.locator('input[name="advStyle"][value="bags"]')).toBeChecked();
   await expect(box.getByRole('checkbox', { name: 'Better handling' })).toBeChecked();
@@ -661,8 +661,8 @@ test('[GA-RELOAD] [GA-BIKE] from Tools: a reload on the Gear advisor stays on it
   await box.locator('label.adv-choice', { hasText: 'Better handling' }).click();
   await page.locator('#advisorBikeSelect').selectOption({ label: 'My bike' });
   await expect(glideFrame(page)).toHaveAttribute('stroke', GREEN.look.colour);
-  await expect(page.locator('#advisorAnswer h3')).toHaveText('What to get', { timeout: 30_000 });
-  const cards = await box.locator('.adv-card h5').allTextContents();
+  await expect(page.locator('#advisorAnswer h2')).toHaveText('What to get', { timeout: 30_000 });
+  const cards = await box.locator('.adv-card h4').allTextContents();
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction('typeof DRAFT_READY !== "undefined" && DRAFT_READY');
   await expect(box, 'still the Gear advisor').toBeVisible();
@@ -678,8 +678,8 @@ test('[GA-RELOAD] [GA-BIKE] from Tools: a reload on the Gear advisor stays on it
   // its answers, still valid for the plan, and the same suggestions
   await expect(box.locator('input[name="advStyle"][value="bags"]')).toBeChecked();
   await expect(box.getByRole('checkbox', { name: 'Better handling' })).toBeChecked();
-  await expect(page.locator('#advisorAnswer h3')).toHaveText('What to get', { timeout: 30_000 });
-  expect(await box.locator('.adv-card h5').allTextContents()).toEqual(cards);
+  await expect(page.locator('#advisorAnswer h2')).toHaveText('What to get', { timeout: 30_000 });
+  expect(await box.locator('.adv-card h4').allTextContents()).toEqual(cards);
   // the browser's Back goes to Tools, as before
   await page.goBack({ waitUntil: 'load' });
   await page.waitForURL((u) => u.pathname === '/' && u.hash === '#/tools');
@@ -748,7 +748,7 @@ test('[GA-BIKE] a bike chosen in Tools and followed when the page comes back fro
   const box = page.locator('#advisorBox');
   await box.locator('label.adv-choice', { hasText: 'Bikepacking bags only' }).click();
   await box.locator('label.adv-choice', { hasText: 'Better handling' }).click();
-  await expect(page.locator('#advisorAnswer h3')).toHaveText('What to get', { timeout: 30_000 });
+  await expect(page.locator('#advisorAnswer h2')).toHaveText('What to get', { timeout: 30_000 });
   await expect(glideFrame(page)).toHaveAttribute('stroke', RED.look.colour);
   const run = await page.evaluate('ADVISOR_RUN') as number;
   // the rider picked My bike in Tools, then came Forward to this page from the back/forward cache
@@ -760,7 +760,7 @@ test('[GA-BIKE] a bike chosen in Tools and followed when the page comes back fro
   await expect(glideFrame(page), 'the big drawing').toHaveAttribute('stroke', GREEN.look.colour);
   await expect(sketchFrame(page)).toHaveAttribute('stroke', GREEN.look.colour);
   await expect(page.locator('#advisorBikeSelect')).toHaveValue(GREEN.id);
-  await expect(page.locator('#advisorAnswer h3')).toHaveText('What to get', { timeout: 30_000 });
+  await expect(page.locator('#advisorAnswer h2')).toHaveText('What to get', { timeout: 30_000 });
   expect(await page.evaluate('ADVISOR_RUN') as number, 'searched again on that bike').toBeGreaterThan(run);
   await expect(box.locator('.adv-card svg.bk .bk-paint.bk-frame').first()).toHaveAttribute('stroke', GREEN.look.colour);
   await expect(box.getByRole('checkbox', { name: 'Better handling' })).toBeChecked();
@@ -773,7 +773,7 @@ test('[GA-BIKE] a theme change while the advisor shows (the system\'s, with no t
   await page.evaluate("location.hash = '#gear-advisor'");
   const box = page.locator('#advisorBox');
   await box.locator('label.adv-choice', { hasText: 'Better handling' }).click();
-  await expect(page.locator('#advisorAnswer h3')).toHaveText('What to get', { timeout: 30_000 });
+  await expect(page.locator('#advisorAnswer h2')).toHaveText('What to get', { timeout: 30_000 });
   const drawn = () => page.evaluate(`({ theme: bikeTheme(), glide: document.getElementById('advisorGlide').innerHTML, sketch: document.querySelector('#advisorSteps .adv-pic').innerHTML, run: ADVISOR_RUN })`) as Promise<{ theme: string; glide: string; sketch: string; run: number }>;
   const before = await drawn();
   expect(before.theme).toBe('dark');

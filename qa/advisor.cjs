@@ -176,7 +176,7 @@ test('[GA-STEPS] [GA-BOTH] the three steps in order, as headings; each choice is
   const p=page({setup:R2,bike:GRAVEL});
   p.run('openAdvisor()');
   const html=view(p).steps;
-  const heads=[...html.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>/g)].map(m=>textOf(m[1]));
+  const heads=[...html.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)].map(m=>textOf(m[1]));
   assert.deepEqual(heads.map(h=>h.slice(0,2)),['1.','2.','3.'],'three steps, in order, each a heading');
   // every choice: a radio inside its own label, with words; the goals a checkbox each (both can be chosen together, D)
   const radios=[...html.matchAll(/<label class="adv-choice[^"]*"[^>]*>([\s\S]*?)<\/label>/g)];
@@ -464,9 +464,9 @@ test('[GA-ANSWER] two kinds of answer, each labelled: "Minimal" over the fewest 
   assert.equal(a.kind,'suggestions');
   assert.ok(a.ahead,'R4-like: a set that covers more');
   const html=view(p).answer;
-  const heads=[...html.matchAll(/<h4[^>]*>([\s\S]*?)<\/h4>/g)].map(m=>textOf(m[1]));
+  const heads=[...html.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>/g)].map(m=>textOf(m[1]));
   assert.deepEqual(heads,['Minimal','Looking ahead'],'two labelled parts, in that order');
-  const [minimal,later]=html.split(/<h4[^>]*>Looking ahead<\/h4>/);
+  const [minimal,later]=html.split(/<h3[^>]*>Looking ahead<\/h3>/);
   assert.ok(textOf(minimal).includes('Fewest new bags, best match first.'));
   assert.equal(minimal.split('<li class="adv-sugg"').length-1,a.items.length,'Minimal holds the suggestions');
   const aheadWhat=p.json('advisorWhat(ADVISOR.answer.ahead,ADVISOR.input)');
@@ -683,7 +683,7 @@ test('[GA-SCREEN] combinations that reach about the same result sit side by side
     const why=(/<span class="adv-combo-why" id="([^"]+)">([^<]+)<\/span>/.exec(inner)||[]),how=(/<span class="adv-combo-how" id="([^"]+)">([^<]+)<\/span>/.exec(inner)||[]);
     assert.ok(why[2] && how[2],'a why and a how');
     assert.deepEqual(described.split(' '),[why[1],how[1]],'described by them');
-    assert.ok(html.includes(`<h5 id="advS${i}">`),'its card is there');
+    assert.ok(html.includes(`<h4 id="advS${i}">`),'its card is there');
   });
 });
 
@@ -736,7 +736,7 @@ test('[GA-DECK-SEAT] "Seat pack, 15 L, plus a rack, with … on its top deck" st
   assert.equal(q.json('advisorWhat(ADVISOR.answer.items[0],ADVISOR.input)'),'A rack, with the sleeping quilt or bag (in a dry bag), sleeping mat and tent on its top deck','Minimal: a rack alone');
   assert.equal(q.json('advisorWhat(ADVISOR.answer.ahead,ADVISOR.input)'),'Seat pack, 15 L, plus a rack, with the sleeping quilt or bag (in a dry bag), sleeping mat and tent on its top deck','Looking ahead: the suggestion stays');
   const html=view(q).answer;
-  const card=i=>{const at=html.indexOf(`<h5 id="advS${i}">`);return at<0 ? '' : html.slice(html.lastIndexOf('<article',at),html.indexOf('</article>',at));};
+  const card=i=>{const at=html.indexOf(`<h4 id="advS${i}">`);return at<0 ? '' : html.slice(html.lastIndexOf('<article',at),html.indexOf('</article>',at));};
   assert.equal(timesIn(card(0),SEAT_DECK),0,'a rack alone: no line');
   assert.equal(timesIn(card(n),SEAT_DECK),1,'a seat pack and the rack: the line, once, on its card');
   // every card on screen: the line exactly where its bike has a seat pack and kit on the rack top that the suggestion brings together
@@ -1088,13 +1088,13 @@ test('[GA-PAGE] the Gear advisor is its own page: in the planner\'s column, befo
   const p=page();
   const html=p.html;
   const wrapEnd=html.indexOf('<footer class="sitefoot">');
-  const at=html.indexOf('<section id="advisorBox"');
+  const at=html.indexOf('<div id="advisorBox" role="main"');
   assert.ok(at>html.indexOf('id="plannerCols"') && at<wrapEnd,'inside the page, before its footer');
   const box=html.slice(at,wrapEnd);
   assert.ok(!/role="dialog"|aria-modal|bike-dialog/.test(box),'not a dialog');
   assert.ok(!/id="advisorClose"|id="advisorBack"|×/.test(box),'no × and no second way back at its top: the one top bar is the way back');
   assert.ok(!/Which bag to get next/.test(box),'no box of words under its title');
-  assert.ok(/<h2 id="advisorTitle" tabindex="-1">Gear advisor<\/h2>/.test(box),'a plain heading');
+  assert.ok(/<h1 id="advisorTitle" tabindex="-1">Gear advisor<\/h1>/.test(box),'a plain heading');
   assert.equal((html.match(/class="[^"]*\bwf-bar\b/g)||[]).length,1,'one top bar on the page');
   const css=html.slice(0,html.indexOf('</style>'));
   assert.ok(css.includes('.adv-page .wrap>:not(.wf-bar):not(#advisorBox):not(.sitefoot):not(link):not(script){display:none!important}'),'nothing of the planner shows');

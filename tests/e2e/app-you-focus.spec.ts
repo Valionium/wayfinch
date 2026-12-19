@@ -56,6 +56,23 @@ test('[YOU-RIDER] the two ride inputs fit the first view, route language is touc
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test.describe('First visit', () => {
+  test.use({ locale: 'de-AT' });
+  test('[APP-TAB-LANGUAGE] follows the browser until a rider chooses a language on Trip', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    app = await loadApp(page, { launch: true, path: '/' });
+    await expect(page.getByRole('heading', { name: 'Tour', level: 1 })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+    await page.getByRole('button', { name: 'English', exact: true }).click();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Trip', level: 1 })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await page.getByRole('button', { name: 'Deutsch', exact: true }).click();
+    await page.getByRole('link', { name: 'Du', exact: true }).click();
+    await expect(page.getByLabel('Sprache für Tourplanung')).toHaveValue('de');
+  });
+});
+
 test('[APP-TAB-LANGUAGE] German labels match the active page and persist offline', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   app = await loadApp(page, { launch: true, path: '/#/you' });

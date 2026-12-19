@@ -174,12 +174,12 @@ test('[FIT-LINE] the Bag planner and the Gear advisor with no bike: a line under
   await expect(fit).toBeHidden();
   await advisor.locator('label.adv-choice', { hasText: 'Bikepacking bags only' }).click();
   await advisor.locator('label.adv-choice', { hasText: 'Better handling' }).click();
-  await expect(page.locator('#advisorAnswer h3')).toHaveText('What to get', { timeout: 30_000 });
+  await expect(page.locator('#advisorAnswer h2')).toHaveText('What to get', { timeout: 30_000 });
   await expect(fit).toHaveText('Sizes for a typical frame. Add your bike for bag sizes that fit it.');
   await expect(line).toBeHidden();   // the planner's line is not on the advisor's page: one per screen
   const fitAdd = fit.getByRole('button', { name: 'Add your bike' });
   expect((await fitAdd.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  expect((await fitAdd.boundingBox())!.y).toBeLessThan((await page.locator('#advisorAnswer h3').boundingBox())!.y);
+  expect((await fitAdd.boundingBox())!.y).toBeLessThan((await page.locator('#advisorAnswer h2').boundingBox())!.y);
   expect(await noSideways(page)).toBe(true);
   await fitAdd.click();
   await expect(page.locator('#bikeDetailsBox')).toBeVisible();
@@ -195,7 +195,7 @@ test('[FIT-LINE] the Bag planner and the Gear advisor with no bike: a line under
   await expect(page.locator('#advisorBikeSelect')).toHaveValue(/.+/);
   // the advisor searched again, on the saved bike (a newer run than before the save, an answer that has it), not the old answer kept
   expect(await page.evaluate('ADVISOR_RUN') as number).toBeGreaterThan(runsBefore);
-  await expect(page.locator('#advisorAnswer h3')).toHaveText('What to get', { timeout: 30_000 });
+  await expect(page.locator('#advisorAnswer h2')).toHaveText('What to get', { timeout: 30_000 });
   expect(await page.evaluate('S.bikeProfile && S.bikeProfile.name')).toBe('Mine');
   expect(await page.evaluate('ADVISOR.sig === planSignature()')).toBe(true);
   // the page wrote none of the co-pilot's keys

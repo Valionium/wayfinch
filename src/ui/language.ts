@@ -41,11 +41,19 @@ type GermanTripText = {
 export const germanTripText = signal<GermanTripText | null>(null);
 
 function savedLanguage(): AppLanguage {
-  try { return localStorage.getItem(LANGUAGE_KEY) === 'de' ? 'de' : 'en'; }
-  catch { return 'en'; }
+  try {
+    const saved = localStorage.getItem(LANGUAGE_KEY);
+    if (saved === 'en' || saved === 'de') return saved;
+  } catch { /* Browser preference still works without storage. */ }
+  return typeof navigator !== 'undefined' && /^de(-|$)/i.test(navigator.language) ? 'de' : 'en';
 }
 
 export const language = signal<AppLanguage>(savedLanguage());
+
+export function chooseLanguage(value: AppLanguage) {
+  language.value = value;
+  try { localStorage.setItem(LANGUAGE_KEY, value); } catch { /* use it for this visit */ }
+}
 
 export function useGermanTripText() {
   const de = language.value === 'de';
