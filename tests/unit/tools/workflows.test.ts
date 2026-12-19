@@ -43,11 +43,16 @@ test('[CI-WEBKIT-RUNTIME] WebKit runs in the same versioned Playwright image as 
   expect(webkit).toContain('npx playwright test --project=app-webkit-smoke');
 });
 
-test('[CI-BROWSER-SHARDS] desktop browsers are split into three parts and stay in the required browser check', () => {
+test('[CI-BROWSER-SHARDS] all three desktop parts, seven phone parts and budgets stay in the required browser check', () => {
   const shards = job('pull-request.yml', 'browser-shard');
-  expect(headOf(shards)).toMatch(/part: \['1\/3', '2\/3', '3\/3', 'phone 1\/5'/);
+  const matrix = headOf(shards).match(/^ +part: \[(.*)\]$/m)?.[1];
+  expect(matrix?.split(', ')).toEqual([
+    "'1/3'", "'2/3'", "'3/3'",
+    ...Array.from({ length: 7 }, (_, i) => `'phone ${i + 1}/7'`),
+    "'budgets'",
+  ]);
   expect(shards).toContain('WAYFINCH_PHONE_APART=1 npx playwright test --shard="$part"');
-  expect(shards).toContain('phone 5/5');
+  expect(shards).toContain('npx playwright test --project=app-phone --project=app-phone-light --workers=1 --shard="${part#phone }"');
   expect(shards).toContain('node tools/build.mjs --launch=on --out="$WAYFINCH_E2E_SITES/launch"');
   expect(shards).toContain('node tools/build.mjs --launch=on --test-hooks --out="$WAYFINCH_E2E_SITES/hooks"');
   expect(shards).toContain("if [ \"$part\" = budgets ]; then npx playwright test --project=app-budgets");
