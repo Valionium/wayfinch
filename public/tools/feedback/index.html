@@ -14,13 +14,23 @@
 <header class="lg-top"><a class="lg-back" data-feedback-back href="/">← Back to Wayfinch</a></header>
 <main class="lg-main">
 <h1>Feedback</h1>
-<p>Your message and the link below will be sent to the Wayfinch maintainer via Formspree. Please leave out personal details.</p>
-<p><a data-feedback-source href="/">Page you opened feedback from</a></p>
+<a data-feedback-source aria-label="Page you opened feedback from" href="/">Wayfinch</a>
 <form class="page-feedback-form">
+  <fieldset>
+    <legend>What would you like to share?</legend>
+    <div class="feedback-options">
+      <label><input type="radio" name="topic" value="general" checked><span>General</span></label>
+      <label><input type="radio" name="topic" value="unclear"><span>Something is unclear</span></label>
+      <label><input type="radio" name="topic" value="problem"><span>A problem</span></label>
+      <label><input type="radio" name="topic" value="idea"><span>An idea</span></label>
+    </div>
+  </fieldset>
   <label for="feedback-message">Your message</label>
-  <textarea id="feedback-message" rows="5" maxlength="2000" required></textarea>
-  <button type="submit">Send</button>
-  <p role="status"></p>
+  <p id="feedback-prompt"></p>
+  <textarea id="feedback-message" rows="4" maxlength="2000" aria-describedby="feedback-prompt feedback-privacy" required></textarea>
+  <p id="feedback-privacy">Formspree sends your message, topic and page link to the Wayfinch team. Leave out personal details and precise locations.</p>
+  <button type="submit" disabled>Send</button>
+  <p role="status" aria-live="polite"></p>
 </form>
 </main>
 </body>
