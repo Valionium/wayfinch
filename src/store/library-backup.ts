@@ -131,13 +131,10 @@ export async function checkedLibrary(raw: unknown): Promise<Library> {
 export async function mergeLibrary(tx: Tx, library: Library, write: boolean) {
   const meta = tx.objectStore('meta');
   const tracks = new Map(library.tracks.map(({ hash, points, climbs }) => [hash, { points, climbs }]));
-  const existing = await meta.getAll(range(ENTRY)) as Tour[];
-  const plans = new Set(existing.map((t) => JSON.stringify([t.nights, t.plan])));
   let added = 0, kept = 0;
   for (const { journal: days, ...tour } of library.tours) {
-    const key = JSON.stringify([tour.nights, tour.plan]);
-    if (plans.has(key) || await meta.getKey(ENTRY + tour.id)) { kept++; continue; }
-    plans.add(key);
+    // Two saved journeys can share a plan but have different private details.
+    if (await meta.getKey(ENTRY + tour.id)) { kept++; continue; }
     const hash = tour.plan.route.hash;
     const track = tracks.get(hash)!;
     const local = await meta.get(TRACK + hash) as Track | undefined;

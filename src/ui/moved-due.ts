@@ -1,5 +1,5 @@
 // Whether the one-time card "Load Check is now part of Wayfinch" is due (spec section 9.5 step two). Kept apart from the card, which is a
-// chunk of its own: the first screen carries only these few reads, and a new rider never loads the card.
+// chunk of its own. The check loads with the tab header, and a new rider never loads the card.
 import { isGone, noteKey } from './deleted.ts';
 
 export const MOVED_CARD_KEY = 'copilot:moved-card';

@@ -11,7 +11,7 @@ import { onChanged } from '../../store/changed.ts';
 import { Card } from '../card.tsx';
 import { useFollowing } from '../follow.ts';
 import { InfoHelp } from '../info-help.tsx';
-import { fillText, LANGUAGE_KEY, language, useGermanTripText } from '../language.ts';
+import { chooseLanguage, fillText, language, useGermanTripText } from '../language.ts';
 import type { AppLanguage, Translate } from '../language.ts';
 import { LegalLinks } from '../legal/links.tsx';
 import { screenSignal } from '../nav.ts';
@@ -31,10 +31,7 @@ function LanguageChoice() {
   return (
     <label class="field" lang={language.value}>
       <span>{language.value === 'de' ? 'Sprache für Tourplanung' : 'Language for trip planning'}</span>
-      <select value={language.value} onChange={(e) => {
-        language.value = e.currentTarget.value === 'de' ? 'de' : 'en';
-        try { localStorage.setItem(LANGUAGE_KEY, language.value); } catch { /* use it for this visit */ }
-      }}>
+      <select value={language.value} onChange={(e) => chooseLanguage(e.currentTarget.value === 'de' ? 'de' : 'en')}>
         <option value="en" lang="en">English</option>
         <option value="de" lang="de">Deutsch</option>
       </select>

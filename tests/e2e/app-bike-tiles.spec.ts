@@ -60,7 +60,7 @@ test('[BK-TILES-OPEN] the tiles open one group at a time, its fields only, the f
   await openFromRig(page);
   const tiles = page.locator('#bikeTiles .bd-tile');
   await expect(tiles.locator('.bd-name')).toHaveText(TILES);
-  await expect(tiles.locator('.bd-state')).toHaveText([...Array(9).fill('Not set'), 'None saved']);
+  await expect(tiles.locator('xpath=following-sibling::span[@class="bd-state"]')).toHaveText([...Array(9).fill('Not set'), 'None saved']);
   for (const t of await tiles.all()) await expect(t).toHaveAttribute('aria-expanded', 'false');
   // a tile is named by its group alone; its status is its description (review of PR 164, C1: no tile is a "Not set" button)
   await expect(page.getByRole('button', { name: 'Bolts and mounts', exact: true })).toHaveAccessibleDescription('Not set');
@@ -82,7 +82,7 @@ test('[BK-TILES-OPEN] the tiles open one group at a time, its fields only, the f
   await expect(page.locator('#bikeBoltsSection')).toBeHidden();
   await expect(bolts).toBeFocused();
   await expect(bolts).toHaveAttribute('aria-expanded', 'false');
-  await expect(bolts.locator('.bd-state')).toHaveText('1 of 5 set');
+  await expect(bolts.locator('xpath=following-sibling::span[@class="bd-state"]')).toHaveText('1 of 5 set');
   for (const name of TILES) await expect(tile(page, name)).toBeVisible();
   // Brakes and gears: the brake type, and the brake fluid with hydraulic brakes, are here, not under the repair kit
   const brakes = tile(page, 'Brakes and gears');
@@ -94,7 +94,7 @@ test('[BK-TILES-OPEN] the tiles open one group at a time, its fields only, the f
   await brakes.click();
   await expect(page.locator('#bikeBrakesSection')).toBeHidden();
   await expect(brakes).toBeFocused();
-  await expect(brakes.locator('.bd-state')).toHaveText('1 of 4 set');
+  await expect(brakes.locator('xpath=following-sibling::span[@class="bd-state"]')).toHaveText('1 of 4 set');
   // Escape inside an open tile closes the tile, the focus back on it, and leaves Bike details open (review of PR 164, M4)
   await brakes.click();
   await expect(page.locator('#bikeBrakes')).toBeFocused();

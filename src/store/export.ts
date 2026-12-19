@@ -22,7 +22,7 @@ import type { PackingBackup } from './stage-packing.ts';
 import type { Budget } from '../core/route/trip-budget.ts';
 import { exportBudget, importBudget } from './trip-budget.ts';
 import { exportLogs, importLogs, logs, type Log } from './service-log.ts';
-import { exportJournal, importJournal, journal, restoreJournal, savedJournal, type JournalDay } from './journal.ts';
+import { exportJournal, importJournal, journal, restoreJournal, savedJournal, unlinkJournal, type JournalDay } from './journal.ts';
 import { checkedLibrary, exportLibrary, mergeLibrary, type Library } from './library-backup.ts';
 import { currentTour, storedTours } from './trip-library.ts';
 import { clearRouteData, forgetPlanTomorrow, forgetRouteChoices, readStamp, ROUTE_TX, sameLine, stampKey } from './trip.ts';
@@ -205,17 +205,25 @@ async function importing(file: unknown, libraryOnly: boolean): Promise<ImportRes
         // A transfer starts with fresh ride data, even on a previously used line.
         routeChanged = !!library || !sameLine(before?.route, trip.route);
         if (routeChanged) await clearRouteData(tx);
+        // Even a simple backup can bring an unrelated journey on the same line.
+        // Detach before importing its journal, which would otherwise mirror into the saved copy.
+        else await unlinkJournal(tx);
         await tx.objectStore('trip').put(trip, CURRENT);
         await importPacking(tx, trip.route, f.trip?.packing);
         await importBudget(tx, f.trip?.budget);
         const days = f.trip?.journal === undefined ? [] : await importJournal(tx, trip, f.trip.journal);
         if (library) {
-          // The device may have kept a different journey with an incoming id.
-          // Link edits only to a real local match, with the same journal.
-          const match = currentTour(await storedTours(tx), trip, f.settings.nights);
-          if (match && JSON.stringify(await savedJournal(tx, match.id)) === JSON.stringify(days)) {
-            await restoreJournal(tx, match.id, trip);
+          // A transfer can include more than one journey on the same plan.
+          // Keep the active copy independent if its identity is ambiguous.
+          const ids = new Set(library.tours.map((t) => t.id));
+          const matches = [];
+          for (const row of await storedTours(tx)) {
+            if (!ids.has(row.id) || !currentTour([row], trip, f.settings.nights)) continue;
+            if (JSON.stringify(row.packing) !== JSON.stringify(f.trip?.packing) ||
+              JSON.stringify(row.budget) !== JSON.stringify(f.trip?.budget)) continue;
+            if (JSON.stringify(await savedJournal(tx, row.id)) === JSON.stringify(days)) matches.push(row);
           }
+          if (matches.length === 1) await restoreJournal(tx, matches[0]!.id, trip);
         }
         await putStamp(tx, 'trip', tripStamp as string | null);
       }

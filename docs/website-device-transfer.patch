@@ -1,0 +1,178 @@
+diff --git a/website/src/de.mjs b/website/src/de.mjs
+index 7111382..349b8d6 100644
+--- a/website/src/de.mjs
++++ b/website/src/de.mjs
+@@ -54,4 +54,4 @@ export default {
+     ['Wie bekomme ich Wayfinch auf den Startbildschirm?', 'Öffne die App über „App öffnen“. Wähle dort im Browsermenü oder im Teilen-Menü „Zum Startbildschirm hinzufügen“ oder „App installieren“, sofern angeboten. Öffne Wayfinch anschließend über das neue Symbol und bereite dort deine Tour vor.'],
+-    ['Warum öffnet sich die App auf Englisch?', 'Die Website und die App haben eine eigene Sprachwahl. In der App findest du unter „You“ → „Settings“ die Auswahl „Language for trip planning“. Wähle dort Deutsch. Einige Bereiche können weiterhin auf Englisch erscheinen.'],
+-    ['Wie wechsle ich das Gerät?', 'Erstelle in der App unter „Du“ → „Daten“ eine Sicherung. Sie enthält unter anderem deine aktuelle Tour mit eigenen GPX-Stopps, Räder und Gepäckpläne. Kopien in „Meine Touren“, Varianten, Standortverlauf und Offline-Daten bleiben auf dem bisherigen Gerät. Bewahre deine GPX-Dateien separat auf. Behalte das alte Gerät, bis du die Übernahme geprüft und die Strecke neu vorbereitet hast.']
++    ['Wie ändere ich die Sprache in der App?', 'Beim ersten Besuch folgt die App deiner Browsersprache. Auf „Trip“ wechselst du mit „Deutsch“ direkt zur deutschen Ansicht. Die Auswahl findest du auch unter „You“ → „Settings“. Einige Inhalte bleiben auf Englisch.'],
++    ['Wie wechsle ich das Gerät?', 'Öffne „Du“ → „Daten“. Die aktuelle Tour ist in der Sicherung enthalten. Für „Meine Touren“, GPX-Strecken und Varianten setze vor dem Export das Häkchen für die Bibliothek. Bewahre die unverschlüsselte Datei privat auf. Prüfe den Import auf dem neuen Gerät und lade die Offline-Daten erneut.']
+   ],
+diff --git a/website/src/en.mjs b/website/src/en.mjs
+index 9fbb285..245a854 100644
+--- a/website/src/en.mjs
++++ b/website/src/en.mjs
+@@ -54,4 +54,4 @@ export default {
+     ['How do I add Wayfinch to my home screen?', 'Select “Open app”. In the app, look for “Add to Home Screen” or “Install app” in your browser or share menu, if available. Then open Wayfinch from the new icon and prepare your trip there.'],
+-    ['How do I change the app language?', 'The website and the app have separate language settings. In the app, open You → Settings → Language for trip planning. You can choose English or German. Some sections are only available in English.'],
+-    ['How do I switch devices?', 'Create a backup under You → Data. It includes your current trip with personal GPX stops, bikes and packing plans. Copies in “My trips”, variants, location history and offline data stay on the original device. Keep your GPX files separately. Hold on to that device until you’ve checked the import and prepared the route again.']
++    ['How do I change the app language?', 'The app uses your browser language on the first visit. On the German “Tour” screen, tap “English”. You can also change the language under You → Settings. Some sections are only available in English.'],
++    ['How do I switch devices?', 'Go to You → Data. Your current trip is included. To bring “My trips”, GPX routes and variants too, tick the library option before exporting. Keep the unencrypted file private. Check the import on your new device and download offline data again.']
+   ],
+diff --git a/website/src/help-de.mjs b/website/src/help-de.mjs
+index 4ac21a5..ec35091 100644
+--- a/website/src/help-de.mjs
++++ b/website/src/help-de.mjs
+@@ -8,3 +8,3 @@ export default {
+     install:{path:'installieren',title:'Wayfinch installieren oder im Browser öffnen',description:'Öffne Wayfinch auf Android, dem iPhone oder dem Computer. So legst du die Web-App auf den Startbildschirm und prüfst deine Tour vor der Abfahrt.'},
+-    backup:{path:'hilfe/datensicherung',title:'Wayfinch-Daten sichern und Gerät wechseln',description:'Sichere deine aktuelle Tour, Räder und Gepäckpläne als Datei. Prüfe vor dem Import, welche Daten auf dem bisherigen Gerät bleiben.'},
++    backup:{path:'hilfe/datensicherung',title:'Wayfinch-Daten sichern und Gerät wechseln',description:'Übertrage deine aktuelle Tour und auf Wunsch gespeicherte Touren, GPX-Strecken und Varianten. Prüfe die Sicherung auf dem neuen Gerät.'},
+     contact:{path:'kontakt',title:'Kontakt und Feedback zu Wayfinch',description:'Schreib Wayfinch eine E-Mail. Bereite deine Frage, eine Idee oder einen Fehlerbericht direkt im Browser vor und finde unsere E-Mail-Adresse.'},
+@@ -23,3 +23,3 @@ export default {
+       ['setup','Wie installiere ich Wayfinch?','Öffne über „App öffnen“ die Web-App. Wähle im Browser die Installation oder füge die App über das Teilen-Menü zum Home-Bildschirm hinzu. Der genaue Weg hängt vom Gerät ab.','install','android iphone ios desktop chrome safari startbildschirm'],
+-      ['setup','Wie stelle ich die App auf Deutsch um?','Öffne in der App „You“ → „Settings“ → „Language for trip planning“ und wähle Deutsch. Einige Bereiche bleiben auf Englisch. Der Sprachwechsel oben auf der Website gilt nur für die Website.','you','sprache english language englisch'],
++      ['setup','Wie stelle ich die App auf Deutsch um?','Die App startet auf Deutsch, wenn dein Browser Deutsch verwendet. Tippe auf „Trip“ auf „Deutsch“. Alternativ wähle „You“ → „Settings“ → „Language for trip planning“. Deine Auswahl bleibt in diesem Browser gespeichert. Einige Bereiche sind noch auf Englisch.','you','sprache english language englisch'],
+       ['trip','Wie fahre ich dieselbe Tour an einem anderen Datum?','Speichere den Plan unter „Tour“ → „Meine Touren“ → „Aktuelle Tour speichern“. Wähle die Kopie aus, ändere das Abreisedatum und bestätige mit „Tour öffnen“. Der gespeicherte Termin bleibt erhalten. Der Wechsel sichert den bisherigen Plan, setzt Fahrtfortschritt und Offline-Daten zurück und erfordert eine neue Vorbereitung.','plan','bibliothek neu öffnen gespeicherte touren wiederholen'],
+@@ -35,3 +35,3 @@ export default {
+       ['trip','Wie aktuell sind die Stopps an der Strecke?','Die Angaben beziehen sich auf die zuletzt geladenen Daten. Orte oder Öffnungszeiten können sich ändern. Prüfe wichtige Stopps vorab und plane eine Alternative ein.','offline','wasser essen versorgung'],
+-      ['data','Wie kann ich das Gerät wechseln?','Exportiere in der App unter „Du“ → „Daten“ eine Datei. Prüfe die Importvorschau auf dem neuen Gerät. Sichere dort vorhandene Daten vorher separat.','backup','umzug handy telefon backup sicherung übertragen gerätewechsel geraetewechsel'],
++      ['data','Wie kann ich das Gerät wechseln?','Öffne „Du“ → „Daten“. Wähle vor dem Export aus, ob du auch gespeicherte Touren, GPX-Strecken und Varianten mitnehmen möchtest. Sichere vorhandene Daten auf dem Zielgerät separat und prüfe dort die Importvorschau.','backup','umzug handy telefon backup sicherung übertragen gerätewechsel geraetewechsel'],
+       ['data','Warum sehe ich meine Tour nicht mehr?','Öffne Wayfinch noch einmal im zuvor verwendeten Browserprofil oder über das bisherige App-Symbol. Schau dort nach deiner Tour, bevor du Daten importierst oder löschst.','backup','leer verschwunden verloren browser'],
+@@ -60,15 +60,15 @@ export default {
+     action:'„Du“ in der App öffnen',scope:'Was ist in der Datei?',inside:'In der Sicherung',outside:'Bleibt auf dem bisherigen Gerät',
+-    included:['Aktuelle Tour mit Route, Etappen und eigenen GPX-Stopps samt Namen und Koordinaten','Fahrerdaten, Einstellungen, Reifendaten und Lerndaten zum Wasserbedarf auf flachen Strecken','Gespeicherte Fahrräder, Taschenkonfigurationen und der aktuelle Gepäckplan'],
+-    excluded:['Gespeicherte Kopien aus „Meine Touren“ und Varianten deiner Tour','Positionen, Check-ins, Tagesstarts und das Enddatum der Strecke','Restwasser, Planung für morgen und Wasserberichte für hügelige Fahrten','Vorbereitete Ortsdaten und Wettervorhersagen'],
+-    separate:'Teile die Sicherung nur mit Bedacht. Der GPX-Export fürs Navi enthält die Strecke und ausgewählte Stopps. Er ersetzt keine Datensicherung. Bewahre die ursprünglichen GPX-Dateien separat auf. Notiere für weitere Pläne auch Termine, Etappengrenzen und Tempo. Die Packliste dieser Website speicherst du direkt auf der Packlistenseite.',
++    included:['Aktuelle Tour mit Etappen, eigenen GPX-Stopps und Tagebuch mit Fotos','Fahrerdaten, Einstellungen, Reifendaten und Lerndaten zum Wasserbedarf auf flachen Strecken','Gespeicherte Räder, Wartungseinträge, Taschenkonfigurationen und aktueller Gepäckplan','Auf Wunsch auch die Bibliothek mit „Meine Touren“, GPX-Strecken und Varianten. Gespeicherte Touren enthalten dann auch ihre Packlisten, Ausgaben und Tagebücher.'],
++    excluded:['Positionen, Check-ins, Tagesstarts und das Enddatum der Strecke','Restwasser, Planung für morgen und Wasserberichte für hügelige Fahrten','Vorbereitete Ortsdaten und Wettervorhersagen'],
++    separate:'Die JSON-Datei ist unverschlüsselt und kann persönliche Fotos und Ortsdaten enthalten. Bewahre sie privat auf. Für dein Navi exportierst du die Strecke separat als GPX. Die Packliste dieser Website sicherst du auf der Packlistenseite.',
+     stepsTitle:'Schritt für Schritt',check:'Erledigt',reset:'Häkchen zurücksetzen',hint:'Die Häkchen dienen dir hier als Gedächtnisstütze. Export und Import führst du in der App aus.',
+     steps:[
+-      ['Auf dem bisherigen Gerät','Öffne „Du“ → „Daten“ → „Daten exportieren“. Prüfe, ob die Datei wayfinch-data-JJJJ-MM-TT.json in deinen Downloads liegt.'],
++      ['Auf dem bisherigen Gerät','Öffne „Du“ → „Daten“. Für die Bibliothek setze das Häkchen bei „Gespeicherte Touren, GPX-Strecken und Varianten mitsichern“. Tippe auf „Daten exportieren“ und öffne die Downloads. Die Datei heißt wayfinch-transfer-JJJJ-MM-TT.json oder bei einer einfachen Sicherung wayfinch-data-JJJJ-MM-TT.json.'],
+       ['Datei übertragen','Übertrage die Datei auf das neue Gerät. Sie enthält persönliche Angaben und kann deine Route enthalten. Bewahre sie geschützt auf und gib sie auch für den Support nicht weiter.'],
+       ['Vorhandene Daten sichern','Nutzt du Wayfinch schon auf dem Zielgerät? Exportiere auch diesen Stand in einen eigenen Ordner, damit sich gleichnamige Dateien nicht überschreiben.'],
+-      ['Vorschau lesen','Wähle auf dem Zielgerät „Du“ → „Daten“ → „Aus einer Datei importieren“. Vergleiche die Vorschau und alle Warnungen mit deinem bisherigen Stand. Bei Unklarheiten brich ab.'],
+-      ['Übernahme prüfen','Wenn die Vorschau passt, wähle „Datei importieren“. Lies die Rückmeldung. Vergleiche Tour, Räder und Gepäckplan. Behalte das bisherige Gerät und die Sicherung, bis alles geprüft ist.'],
++      ['Vorschau lesen','Öffne „Du“ → „Daten“ → „Aus einer Datei importieren“. Prüfe die Vorschau. Möchtest du deine aktuelle Tour und Einstellungen behalten, wähle bei einer erweiterten Sicherung „Nur die Bibliothek ergänzen“.'],
++      ['Übernahme prüfen','Tippe auf „Datei importieren“. Prüfe Touren, Tagebücher, Fotos, Räder und Gepäck. Behalte das bisherige Gerät und beide Sicherungen, bis alles stimmt.'],
+       ['Strecke neu vorbereiten','Öffne „Tour“ und wähle „Strecke für offline vorbereiten“. Warte, bis die Daten geladen sind, und teste die Tour anschließend im Flugmodus.']
+     ],
+-    warning:'Vor dem Import',risk:'Der Import kann die aktuelle Tour, Fahrerdaten, Einstellungen, Reifendaten und den laufenden Gepäckplan auf dem Zielgerät ersetzen. Gespeicherte Räder und Taschenkonfigurationen kommen zur Bibliothek hinzu. Bei einer anderen Strecke gehen die bisherigen Offline-Daten und Fahrtpositionen dieser Tour verloren.',
++    warning:'Vor dem Import',risk:'Ein vollständiger Import kann die aktuelle Tour, Fahrerdaten, Einstellungen, Reifendaten und den aktiven Gepäckplan ersetzen. Bei einer erweiterten Sicherung wird der Fahrtfortschritt zurückgesetzt. Beim Ergänzen der Bibliothek bleiben vorhandene Einträge erhalten. Änderungen an derselben gespeicherten Tour werden nicht automatisch zusammengeführt.',
+     incomplete:'Fehlt nach dem Import ein Teil des Gepäcks, behalte beide Datenstände und die Sicherungsdatei. Prüfe die Meldung in der App, bevor du einen weiteren Import versuchst.'
+diff --git a/website/src/help-en.mjs b/website/src/help-en.mjs
+index 1459f55..de3f7f0 100644
+--- a/website/src/help-en.mjs
++++ b/website/src/help-en.mjs
+@@ -8,3 +8,3 @@ export default {
+     install:{path:'install',title:'Install Wayfinch or open it in your browser',description:'Open Wayfinch on Android, iPhone or your computer. Add the web app to your home screen and check your route before you ride.'},
+-    backup:{path:'help/backup',title:'Back up Wayfinch and switch devices',description:'Save your current trip, bikes and bag plans to a file. Check what stays on the original device before you import your backup.'},
++    backup:{path:'help/backup',title:'Back up Wayfinch and switch devices',description:'Transfer your current trip and optionally include saved trips, GPX routes and variants. Check your backup on the new device.'},
+     contact:{path:'contact',title:'Contact Wayfinch and share feedback',description:'Email Wayfinch with a question, a suggestion or a bug report. Draft your message in your browser and find our email address.'},
+@@ -23,3 +23,3 @@ export default {
+       ['setup','How do I install Wayfinch?','Select “Open app” to reach the web app. Use the browser menu to install it or the share menu to add it to your home screen. The exact steps depend on your device.','install','android iphone ios desktop chrome safari'],
+-      ['setup','How do I change the app language?','Open You → Settings → Language for trip planning in the app. If the interface is in German, choose Du → Einstellungen → Sprache für Tourplanung. Some sections are only available in English. The language switch above applies to the website.','you','english deutsch'],
++      ['setup','How do I change the app language?','The app uses your browser language on the first visit. Tap “English” on the German “Tour” screen, or choose Du → Einstellungen → Sprache für Tourplanung. Your choice is saved in this browser. Some sections are only available in English.','you','english deutsch'],
+       ['trip','How do I ride the same trip on a different date?','Go to Trip → My trips → Save current trip. Select the saved copy, change the departure date and confirm with “Open trip”. The saved date stays the same. Switching saves the previous plan, clears ride progress and offline data and requires you to prepare the route again.','plan','library save repeat reopen saved trips'],
+@@ -35,3 +35,3 @@ export default {
+       ['trip','How current are the stops on my route?','You see the most recently downloaded information. Places and opening times can change. Check important stops before you ride and plan a fallback.','offline','water food supplies'],
+-      ['data','How do I switch devices?','Use You → Data in the app to export a file. Review the import preview on your new device. Back up any existing data there separately first.','backup','phone transfer backup change move switching devices'],
++      ['data','How do I switch devices?','Open You → Data. Choose whether to include saved trips, GPX routes and variants before exporting. Back up any existing data on the new device separately and review the import preview.','backup','phone transfer backup change move switching devices'],
+       ['data','Why has my trip disappeared?','Reopen Wayfinch in the browser profile you used before or from the original app icon. Check for your trip there before importing or deleting data.','backup','missing lost empty browser'],
+@@ -60,15 +60,15 @@ export default {
+     action:'Open You in the app',scope:'What’s in the file?',inside:'Included in the backup',outside:'Stays on the original device',
+-    included:['Current trip with its route, stages and personal GPX stops, including names and coordinates','Rider details, settings, tyre data and water learning from flat rides','Saved bikes, bag setups and your working bag plan'],
+-    excluded:['Saved copies in “My trips” and trip variants','Positions, check-ins, day starts and route end date','Water left, tomorrow’s plan and water reports for hilly rides','Prepared place data and weather forecasts'],
+-    separate:'Take care when sharing a backup. The GPX export for your GPS device contains the track and selected stops. It can’t replace a backup. Keep the original GPX files separately. For any other plans, note the dates, stage boundaries and speed. Save the website packing list from the packing list page itself.',
++    included:['Current trip with stages, personal GPX stops and journal with photos','Rider details, settings, tyre data and water learning from flat rides','Saved bikes, maintenance records, bag setups and your working bag plan','Optional library with “My trips”, GPX routes and variants. Saved trips also include their packing lists, expenses and journals.'],
++    excluded:['Positions, check-ins, day starts and route end date','Water left, tomorrow’s plan and water reports for hilly rides','Prepared place data and weather forecasts'],
++    separate:'The JSON file is unencrypted and may contain private photos and locations. Keep it private. Export a separate GPX track for your bike computer. Save the website packing list from the packing list page.',
+     stepsTitle:'Step by step',check:'Done',reset:'Clear ticks',hint:'Use these ticks to keep your place. Export and import take place in the app.',
+     steps:[
+-      ['On your original device','Go to You → Data → Export my data. Check your downloads for wayfinch-data-YYYY-MM-DD.json.'],
++      ['On your original device','Go to You → Data. To take your library, tick “Include saved trips, GPX routes and variants”. Choose “Export my data” and open your downloads. Look for wayfinch-transfer-YYYY-MM-DD.json or, for a basic backup, wayfinch-data-YYYY-MM-DD.json.'],
+       ['Transfer the file','Move the file to your new device. It contains personal details and may include your route. Keep it private, even when asking for support.'],
+       ['Back up existing data','Already using Wayfinch on the new device? Export that data to a separate folder so files with matching names cannot overwrite one another.'],
+-      ['Check the preview','On your new device, choose You → Data → Import from a file. Review the preview and warnings against your existing data. Cancel if you are unsure.'],
+-      ['Verify the import','If the preview looks right, choose “Import this file”. Read the result and compare your trip, bikes and bag plan. Keep the original device and backup until you have checked everything.'],
++      ['Check the preview','Go to You → Data → Import from a file and review the preview. If the file contains a library, choose “Add only the library” to keep your current trip and settings.'],
++      ['Verify the import','Choose “Import this file”. Check your trips, journals, photos, bikes and bags. Keep your original device and both backups until everything matches.'],
+       ['Prepare the route again','Open Trip and select “Prepare this route”. Wait for the data to load. Then test the trip in flight mode.']
+     ],
+-    warning:'Before you import',risk:'An import can replace the current trip, rider details, settings, tyre data and working bag plan on the new device. Saved bikes and bag setups join your library. If the route changes, the previous trip loses its offline data and positions.',
++    warning:'Before you import',risk:'A full import can replace the current trip, rider details, settings, tyre data and working bag plan. A full transfer with the library resets ride progress. Adding the library preserves existing entries. Edits to the same saved trip on two devices are not combined automatically.',
+     incomplete:'If some bag data is missing after the import, keep both sets of data and the backup file. Check the message in the app before trying another import.'
+diff --git a/website/src/story-de.mjs b/website/src/story-de.mjs
+index ba0c719..dcd4033 100644
+--- a/website/src/story-de.mjs
++++ b/website/src/story-de.mjs
+@@ -39,3 +39,3 @@ export default {
+        topics:[
+-         ['Daten mitnehmen','Wayfinch speichert deine Angaben in diesem Browser. Unter „Daten“ sicherst du die aktive Tour. Weitere Kopien aus „Meine Touren“ und Varianten bleiben auf diesem Gerät.'],
++         ['Daten mitnehmen','Unter „Du“ → „Daten“ sicherst du deine aktuelle Tour. Gespeicherte Touren, GPX-Strecken und Varianten kannst du beim Export zusätzlich auswählen.'],
+          ['Fahrrad hinzufügen','Lege dein Rad einmal an. Seine Maße und Ausstattung helfen bei der Taschenwahl, beim Reifendruck und bei der Pflege.'],
+diff --git a/website/src/story-en.mjs b/website/src/story-en.mjs
+index 74a125b..6449961 100644
+--- a/website/src/story-en.mjs
++++ b/website/src/story-en.mjs
+@@ -39,3 +39,3 @@ export default {
+        topics:[
+-         ['Take your data with you','Wayfinch saves your details in this browser. In Data, back up your active trip. Other copies in “My trips” and variants stay on this device.'],
++         ['Take your data with you','Back up your current trip under You → Data. You can also include saved trips, GPX routes and variants when you export.'],
+          ['Add your bike','Set up your bike once. Its measurements and components help with bag fit, tyre pressure and maintenance.'],
+diff --git a/website/src/tour-de.mjs b/website/src/tour-de.mjs
+index e852553..5c31779 100644
+--- a/website/src/tour-de.mjs
++++ b/website/src/tour-de.mjs
+@@ -28,3 +28,3 @@ export default {
+         'Öffne oben in „Tour“ den Bereich „Meine Touren“. Wähle „Aktuelle Tour speichern“ und vergib einen Namen. Später kannst du die Kopie für ein anderes Datum öffnen. Der gespeicherte Termin bleibt erhalten.',
+-        'Beim Wechsel bleibt der bisherige Plan gespeichert. Fahrtfortschritt und Offline-Daten werden zurückgesetzt. Bereite die Tour neu vor. Die Datensicherung enthält die aktive Tour. Kopien und Varianten bleiben auf dem Gerät.',
++        'Beim Wechsel bleibt der bisherige Plan gespeichert. Bereite die Strecke neu vor. Bei der Datensicherung unter „Du“ → „Daten“ kannst du auch gespeicherte Touren, GPX-Strecken und Varianten auswählen. Fahrtfortschritt und Offline-Daten werden zurückgesetzt.',
+         'Eine gespeicherte Wochenendtour am Rhein mit neuem Abreisedatum und dem Hinweis zum Wechsel der aktiven Tour.']
+diff --git a/website/src/tour-en.mjs b/website/src/tour-en.mjs
+index 6d8f400..85ee646 100644
+--- a/website/src/tour-en.mjs
++++ b/website/src/tour-en.mjs
+@@ -28,3 +28,3 @@ export default {
+         'Open “My trips” at the top of Trip. Choose “Save current trip” and name it. You can reopen this copy for a different date. The date in the saved copy stays the same.',
+-        'Switching saves the outgoing plan and clears ride progress and offline data. Prepare the trip again. Saved copies and variants are excluded from backups.',
++        'Switching saves the outgoing plan and clears ride progress and offline data. Prepare the trip again. When changing devices, you can include saved trips, GPX routes and variants in your backup under You → Data.',
+         'A saved weekend on the Rhine showing a new departure date and the warning about switching the active trip.']
+diff --git a/website/test/app-build.mjs b/website/test/app-build.mjs
+index 38331ed..6778781 100644
+--- a/website/test/app-build.mjs
++++ b/website/test/app-build.mjs
+@@ -440,5 +440,3 @@ async function localPage(browser,lang,errors){
+   })
+-  await page.addInitScript(l=>{
+-    if(location.protocol==='http:') localStorage.setItem('copilot:language:v1',l)
+-  },lang)
++  // Start without a stored preference so the public first visit is covered.
+   return page
+diff --git a/website/test/help.mjs b/website/test/help.mjs
+index 10dbc8b..f1634aa 100644
+--- a/website/test/help.mjs
++++ b/website/test/help.mjs
+@@ -32,2 +32,16 @@ for(const lang of ['de','en']){
+   test('[WEB-HELP] '+lang+' saved copies and variants are distinct from the active trip in backups',()=>{
++    const de=lang==='de'
++    for(const path of ['', 'app/',de?'fahrradreise-planen/':'plan-a-bike-trip/',paths[lang][2]+'/']){
++      const {window:w}=new JSDOM(read(new URL(lang+'/'+path+'index.html',dist)))
++      try{
++        const text=w.document.querySelector('main').textContent
++        assert.match(text,de?/GPX-Strecken und Varianten/:/GPX routes and variants/,path)
++        assert.doesNotMatch(text,/Varianten bleiben auf|variants stay on|variants are excluded from backups/i,path)
++        if(path===paths[lang][2]+'/'){
++          assert.match(text,de?/unverschlüsselt/:/unencrypted/)
++          assert.match(text,de?/Nur die Bibliothek ergänzen/:/Add only the library/)
++          assert.match(text,de?/Gespeicherte Touren, GPX-Strecken und Varianten mitsichern/:/Include saved trips, GPX routes and variants/)
++        }
++      }finally{w.close()}
++    }
+     const faq=open(lang,0,false)
+@@ -73,2 +87,3 @@ for(const lang of ['de','en']){
+         assert.match(one('main').textContent,/wayfinch-data-/)
++        assert.match(one('main').textContent,/wayfinch-transfer-/)
+         assert.equal(all('input[type=file]').length,0)

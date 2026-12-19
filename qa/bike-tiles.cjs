@@ -39,7 +39,7 @@ const panel=id=>{
 // [BK-TILES-GRID] ten tiles, each a button of a word or two that opens its own group; the grid first in Bike details, before every group
 {
   // named by its group alone, its status as its description (review of PR 164, C1)
-  const tiles=[...dlg.matchAll(/<button type="button" class="bd-tile" aria-expanded="false" aria-controls="([^"]+)" aria-labelledby="bdName-\1" aria-describedby="bdState-\1"><span class="bd-name" id="bdName-\1">([^<]+)<\/span><span class="bd-state" id="bdState-\1"><\/span><\/button>/g)].map(m=>[m[1],m[2]]);
+  const tiles=[...dlg.matchAll(/<div class="bd-cell"><button type="button" class="bd-tile" aria-expanded="false" aria-controls="([^"]+)" aria-labelledby="bdName-\1" aria-describedby="bdState-\1"><span class="bd-name" id="bdName-\1">([^<]+)<\/span><\/button><span class="bd-state" id="bdState-\1"><\/span><\/div>/g)].map(m=>[m[1],m[2]]);
   check(JSON.stringify(tiles)===JSON.stringify(TILES),'[BK-TILES-GRID] the ten tiles, in order, each naming its group: '+JSON.stringify(tiles));
   check(tiles.every(([,name])=>name.split(' ').length<=3),'[BK-TILES-GRID] each tile is a word or two');
   const grid=dlg.indexOf('id="bikeTiles"');

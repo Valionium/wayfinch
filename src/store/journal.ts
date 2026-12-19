@@ -56,6 +56,8 @@ export const exportJournal = (tx: Tx) => entries(tx, KEY);
 export const savedJournal = (tx: Tx, id: string) => entries(tx, saved(id));
 export const addSavedJournal = (tx: Tx, id: string, days: JournalDay[]) => tx.objectStore('meta').add(days, saved(id));
 type Link = { id: string; hash: string; date: string | null };
+export const linkedTourId = async (tx: Tx) => (await tx.objectStore('meta').get(LINK) as Link | undefined)?.id ?? null;
+export const unlinkJournal = (tx: Tx) => tx.objectStore('meta').delete(LINK);
 async function store(tx: Tx, key: string, days: JournalDay[]) {
   const meta = tx.objectStore('meta');
   if (days.length) await meta.put(days, key);
