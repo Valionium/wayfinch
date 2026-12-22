@@ -5454,8 +5454,7 @@ function ratedL(b){
 }
 // usable litres of ONE of them — a pair of 3 L cages is two 3 L bags, not one 6 L bag
 
-// The packing factor is a guess until riders report back; once they have,
-// S.packEff holds the measured value and this uses that instead.
+// A local trial or an imported setting can override the default. Reports alone never do.
 function packEff(){ return S.packEff || PACK_EFF; }
 function usableL(b){ return +(ratedL(b) * besideShare(b) * packEff()).toFixed(2); }
 // The frame bag counts only what fits beside the plan's bottles in the triangle (the owner's ruling of 14 Nov 2026, "Yes, count what fits"):
@@ -11560,7 +11559,7 @@ function renderRecall(){
         <div class="rline"><span>Came to</span><b>${p.mounted} L mounted · ${p.kit} L of kit · ${
           p.spilled > 0 ? p.spilled + ' L over' : p.spare + ' L spare'} · ${p.kg} kg</b></div>
         ${s.feedback ? `<div class="rline"><span>Afterwards</span><b class="rfb">${
-          POLL[s.feedback.verdict].label}${s.feedback.delta ? ` · about ${Math.abs(s.feedback.delta)} L` : ''}${
+          POLL[s.feedback.verdict].label}${s.feedback.delta ? ' · ' + pollLitres(s.feedback.delta) : ''}${
           s.feedback.note ? ` · blamed ${htmlEsc(s.feedback.note)}` : ''}</b></div>` : ''}
         ${s.note ? `<div class="rline"><span>Your note</span><b class="rnote">${htmlEsc(s.note)}</b></div>` : ''}
         <div class="recallacts">
@@ -12246,50 +12245,43 @@ function renderResult(){
       const report = FEEDBACK.find(f => f.setupId === s.id);
       const sent = !!report && !reportIsPending(report);
       const done = `<div class="polldone"><b>${v.label}</b>${
-        s.feedback.delta ? ` · about ${Math.abs(s.feedback.delta)} L ${s.feedback.delta > 0 ? 'spare' : 'left over'}` : ''}
-        — ${sent ? 'sent, thank you' : 'saved, not sent yet'}
-        <button class="pollreset" data-clear="${htmlEsc(s.id)}">change</button></div>`;
+        s.feedback.delta ? ' · ' + pollLitres(s.feedback.delta) : ''}
+        — ${sent ? sayBag('Sent') : sayBag('Saved on this device')}
+        <button class="pollreset" data-clear="${htmlEsc(s.id)}">${sayBag('Change')}</button></div>`;
       if(s.feedback.note){
-        return done + `<div class="notedone">Blamed: <b>${htmlEsc(s.feedback.note)}</b>
-          <button class="pollreset" data-renote="${htmlEsc(s.id)}">change</button></div>`;
+        return done + `<div class="notedone"><b>${htmlEsc(s.feedback.note)}</b>
+          <button class="pollreset" data-renote="${htmlEsc(s.id)}">${sayBag('Change')}</button></div>`;
       }
       if(s.feedback.noteSkipped){
-        return done + `<div class="notedone quiet">No culprit named
-          <button class="pollreset" data-renote="${htmlEsc(s.id)}">name one</button></div>`;
+        return done + `<div class="notedone quiet"><button class="pollreset" data-renote="${htmlEsc(s.id)}">${sayBag('Add an item')}</button></div>`;
       }
       const ask = s.feedback.verdict === 'less'  ? 'What would not go in?'
                 : s.feedback.verdict === 'more'  ? 'What turned out smaller than expected?'
                 : 'Anything that surprised you?';
       const picks = bulkiest(5);
       return done + `<div class="pollnext notebox">
-        <div class="pollq"><i>3</i>${ask} <em>optional</em></div>
-        <p class="notewhy">One word is plenty. If you write <b>tent</b>, that tells us the tent's size
-          estimate is the thing to fix — which helps far more than knowing the total was out.
-          Your answer stays here until you press <b>Send my reports</b>.
-          Please leave personal details out.</p>
+        <div class="pollq"><i>3</i>${sayBag(ask)} <em>${sayBag('optional')}</em></div>
+        <p class="notewhy">${sayBag('An item name is enough. Leave out personal details.')}</p>
         ${picks.length ? `<div class="pollrow">${picks.map(p =>
           `<button class="pollopt notepick" data-notepick="${htmlEsc(s.id)}" data-item-name="${htmlEsc(p)}">${htmlEsc(p)}</button>`).join('')}</div>` : ''}
         <div class="noterow">
-          <input type="text" id="note_${htmlEsc(s.id)}" aria-label="Item to mention in the report for ${htmlEsc(s.name)}" placeholder="…or type it" autocomplete="off" maxlength="60">
-          <button class="linky" data-notesend="${htmlEsc(s.id)}">Save note</button>
-          <button class="linky" data-noteskip="${htmlEsc(s.id)}">Skip</button>
+          <input type="text" id="note_${htmlEsc(s.id)}" aria-label="${htmlEsc(sayBag('Item for %1',s.name))}" placeholder="${sayBag('Item name')}" autocomplete="off" maxlength="60">
+          <button class="linky" data-notesend="${htmlEsc(s.id)}">${sayBag('Save note')}</button>
+          <button class="linky" data-noteskip="${htmlEsc(s.id)}">${sayBag('Skip')}</button>
         </div>
       </div>`;
     }
     const step = S.pollStep && S.pollStep.id === s.id ? S.pollStep.verdict : null;
     return `<div class="poll${fresh?' fresh':''}">
-      ${fresh ? `<div class="pollwhy">Saved. One thing left, and it is the useful one —
-        <b>come back after you have packed the bike</b> and say how it went. Your answer helps check
-        the bag volume estimates against what actually fit.</div>` : ''}
-      <div class="pollq"><i>1</i>${fresh ? 'When you have packed it' : 'Once you have actually packed it'} — how did it go?</div>
-      <p class="pollhintsm">Choices are saved locally. Press <b>Send my reports</b> above to share them.</p>
+      ${fresh ? `<div class="pollwhy">${sayBag('Saved. Come back after packing to check the estimate.')}</div>` : ''}
+      <div class="pollq"><i>1</i>${sayBag('How did the estimate compare with your packed bags?')}</div>
+      <p class="pollhintsm">${sayBag('Answers stay here until you choose “Send my reports”.')}</p>
       <div class="pollrow">${Object.entries(POLL).map(([k,v]) =>
         `<button class="pollopt ${v.tone}${k===step?' chosen':''}" data-step="${htmlEsc(s.id)}:${k}">${v.label}</button>`).join('')}</div>
       ${step ? `<div class="pollnext">
-        <div class="pollq"><i>2</i>Roughly how much?</div>
-        <div class="pollrow">${POLL[step].opts.map(([lab,dl]) =>
-          `<button class="pollopt ${POLL[step].tone}" data-poll="${htmlEsc(s.id)}:${step}:${dl}">${lab}</button>`).join('')}</div>
-        <div class="pollhintsm">Picked the wrong one? Tap a different answer above.</div>
+        <div class="pollq"><i>2</i>${step === 'more' ? sayBag('How much more space than predicted?') : sayBag('How much gear did not fit?')}</div>
+        <div class="pollrow">${POLL[step].opts.map(dl =>
+          `<button class="pollopt ${POLL[step].tone}" data-poll="${htmlEsc(s.id)}:${step}:${dl}">${pollLitres(dl)}</button>`).join('')}</div>
       </div>` : ''}
     </div>`;
   };
@@ -12305,7 +12297,7 @@ function renderResult(){
      ${DELETED_SETUPS.length ? `<div class="undobar" role="status"><span>Setup deleted.</span><button class="linky" id="undoSetup">Undo deletion</button></div>` : ''}
      <div class="datarow">
        <span class="storekind">${storageNote()} <span class="reportcounts">${feedbackCounts().sent} sent · <b class="${unsentCount()?'unsent':''}">${unsentCount()} pending</b></span></span>
-       <button class="linky send" id="sendRep"${unsentCount()?'':' disabled'}>Send my reports</button>
+       <button class="linky send" id="sendRep"${unsentCount()?'':' disabled'}>${sayBag('Send my reports')}</button>
        <button class="linky" id="dlAll">Export</button>
        <button class="linky" id="impAll">Import</button>
        <input type="file" id="impFile" aria-label="Import a Bag planner JSON export" accept="application/json,.json" class="hidden">
@@ -12337,21 +12329,14 @@ function renderResult(){
           ${pollFor(s)}
         </div>`)
       : `<div class="emptyfind">Nothing saved yet. Save a setup and you can come back to it, load it again next trip, and write down what actually happened when you packed it.</div>`) +
-    // What a report is for: it goes to whoever maintains the app, and the
-    // shipped packing factor moves for everyone. Nobody should have to ride
-    // three tours before the numbers get better for them.
-    `<div class="pollhint">Reports stay here until you press <b>Send my reports</b>, which sends the pending
-       reports to the maintainer via Formspree. Please leave personal details out. The number they help check is the
-       <b>${Math.round(packEff()*100)}% packing factor</b> used in the volume estimates.
-       Failed sends stay pending until you try again.</div>` +
+    `<div class="pollhint">${sayBag('“Send my reports” sends pending answers to Wayfinch via Formspree. Leave out personal details. Failed sends stay here until you retry.')}
+       ${sayBag('The planner uses %1% of the labelled bag volume.',Math.round(packEff()*100))}</div>` +
     // the maintainer's view, on #dev — pooled reports and a factor to try
     (S.devMode ? (cal.ready
       ? `<div class="finding note"><b>Maintainer view · ${cal.n} report${cal.n>1?'s':''}</b>
-         <p>Average error <b>${cal.meanErr > 0 ? '+' : ''}${cal.meanErr} L</b> against prediction, which points at a packing
-         factor of <b>${cal.suggested}</b> rather than the ${cal.current} shipped.
-         ${cal.meanErr > 0 ? 'Riders are finding more room than the app expects — it is packing too pessimistically.'
-                           : 'Riders are finding less room than the app expects — the estimate is too generous.'}
-         Try it here, then change PACK_EFF in the source so everyone gets it.</p>
+         <p>${cal.meanErr === 0 ? 'On average, the reports match the prediction.'
+           : `Riders found <b>${Math.abs(cal.meanErr)} L ${cal.meanErr > 0 ? 'more' : 'less'}</b> room than predicted on average.`}
+         Suggested packing factor <b>${cal.suggested}</b>. The default stays at ${cal.current}.</p>
          <button class="kitact calbtn" id="applyCal">${S.packEff ? 'Re-apply ' + cal.suggested : 'Try ' + cal.suggested + ' locally'}</button>
          ${S.packEff ? `<button class="kitact calbtn" id="resetCal">Back to ${cal.current}</button>` : ''}</div>`
        : `<div class="pollhint">Maintainer view · ${cal.n} of 3 reports pooled here. Import report exports to add more.</div>`) : '');
@@ -12739,11 +12724,11 @@ function renderResult(){
   // stays here — you are mid-thought, not mid-navigation.
   if($('sendRep')) $('sendRep').onclick = async () => {
     $('sendRep').disabled = true;
-    $('sendRep').textContent = 'Sending…';
+    $('sendRep').textContent = sayBag('Sending…');
     const res = await sendUnsent();
     const msg = res.noEndpoint ? await copyReports()
-      : res.sent ? `Sent ${res.sent}. ${res.pending ? `${res.pending} remain saved locally; try Send my reports again.` : 'Thank you — that helps check the estimates.'}`
-      : (res.pending ? 'Could not reach the collector. Try again, or use Export.' : 'Everything already sent.');
+      : res.pending ? sayBag('%1 still pending. Try again or use Export.',res.pending)
+      : res.sent ? sayBag('Reports sent. Thank you!') : sayBag('Everything already sent.');
     renderResult();                       // redraw first, then write on the fresh node
     if($('impMsg')) $('impMsg').textContent = msg;
   };
@@ -15390,16 +15375,11 @@ const REPORT_ENDPOINT = 'https://formspree.io/f/xkjwvbva';
 const FEEDBACK_KEY = 'loadcheck:feedback';
 let FEEDBACK = [];
 const POLL = {
-  more: { label:'More space left than expected', tone:'sage', opts:[
-    ['About another bag&rsquo;s worth — 5 L', 5],
-    ['A couple of litres — 2.5 L', 2.5],
-    ['A litre or so', 1] ] },
-  exact:{ label:'Just about right', tone:'sage', opts:[] },
-  less: { label:'It did not all fit', tone:'blaze', opts:[
-    ['A fair bit left over — 5 L', -5],
-    ['A couple of litres — 2.5 L', -2.5],
-    ['A litre or so', -1] ] },
+  more: { label:sayBag('More space left than expected'), tone:'sage', opts:[5,2.5,1] },
+  exact:{ label:sayBag('Just about right'), tone:'sage', opts:[] },
+  less: { label:sayBag('It did not all fit'), tone:'blaze', opts:[-5,-2.5,-1] },
 };
+function pollLitres(delta){ return sayBag('About %1 L',bagNumber(Math.abs(delta))); }
 // A failed send keeps the answer locally for an explicit retry.
 function reportSummary(rec){
   if(rec.note) return `Blamed: ${rec.note}. ${reportNumbers(rec)}`;
@@ -15570,21 +15550,30 @@ async function recordFeedback(setupId, verdict, delta){
   if(s) await updateSetup(setupId, { feedback: { verdict, delta } });
   else renderResult();
 }
-// Turn reports into a suggested packing factor. Consistently more room than
-// predicted means the 88% is too pessimistic, and the other way round.
-
+// A backup can contain earlier answers and separate notes for the same setup.
 function calibration(){
-  const usable = FEEDBACK.filter(f => f.mounted > 0 && f.predictedSpare !== null);
+  const latest = new Map();
+  for(const f of FEEDBACK){
+    if(f.kind === 'note' || f.kind === 'feedback') continue;
+    const key = f.setupId || f;
+    const prev = latest.get(key);
+    if(!prev || Date.parse(f.at) > Date.parse(prev.at)) latest.set(key, f);
+  }
+  const usable = [...latest.values()].filter(f => f.mounted > 0 && Number.isFinite(f.predictedSpare)
+    && Number.isFinite(f.reported) && (f.verdict !== 'less' || Number.isFinite(f.predictedSpill)));
   if(usable.length < 3) return { n:usable.length, ready:false };
-  let errSum = 0, capSum = 0;
+  let errSum = 0, capSum = 0, ratedSum = 0;
   usable.forEach(f => {
+    // Only "did not fit" measures an absolute amount. Extra room is already
+    // relative to the forecast, and "about right" confirms it even with space left.
     const predicted = f.predictedSpill > 0 ? -f.predictedSpill : f.predictedSpare;
-    errSum += (f.reported - predicted);
+    errSum += f.verdict === 'exact' ? 0 : f.verdict === 'more' ? f.reported : f.reported - predicted;
     capSum += f.mounted;
+    // Mounted litres already include the setup's packing allowance.
+    ratedSum += f.mounted / (f.packEff ?? PACK_EFF);
   });
   const meanErr = errSum / usable.length;
-  const meanCap = capSum / usable.length;
-  const suggested = Math.min(1, Math.max(0.7, PACK_EFF * (1 + meanErr / Math.max(1, meanCap))));
+  const suggested = Math.min(1, Math.max(0.7, (capSum + errSum) / ratedSum));
   return { n:usable.length, ready:true, meanErr:+meanErr.toFixed(2),
            suggested:+suggested.toFixed(3), current:PACK_EFF };
 }
