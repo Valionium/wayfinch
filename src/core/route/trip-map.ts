@@ -4,7 +4,9 @@ import type { LatLng } from '../geo/haversine.ts';
 import { projectOnSegment } from '../geo/project.ts';
 import type { Route, RoutePoint, ScreenInputs, Trip } from '../types.ts';
 import { dayStopOf } from './day-stops.ts';
+import { isSectionBreak } from './sections.ts';
 import { stopsInOrder } from './stop-order.ts';
+export { trackParts } from './sections.ts';
 
 export type Supplies = 'food' | 'water';
 export type MapStop = LatLng & {
@@ -60,20 +62,6 @@ export function mapSection(route: Route, from: number, to: number): Route {
   }
   points.push(atKm(route, to));
   return { ...route, points: points.map((p) => ({ ...p, km: p.km - from })), lengthKm: to - from };
-}
-
-// A change of coordinates without any distance is a GPX section boundary.
-function isBreak(a: RoutePoint, b: RoutePoint) {
-  return a.km === b.km && (a.lat !== b.lat || a.lon !== b.lon);
-}
-
-export function trackParts(route: Route): RoutePoint[][] {
-  const parts: RoutePoint[][] = [];
-  route.points.forEach((point, i, points) => {
-    if (!i || isBreak(points[i - 1]!, point)) parts.push([]);
-    parts.at(-1)!.push(point);
-  });
-  return parts;
 }
 
 export function nearestKm(route: Route, point: LatLng): number {
@@ -132,7 +120,7 @@ export function supplyGaps(route: Route, stops: MapStop[], from: number, to: num
     }
     return to - last > gap.to - gap.from ? { from: last, to } : gap;
   };
-  const split = route.points.some((p, i, pts) => i > 0 && p.km > from && p.km < to && isBreak(pts[i - 1]!, p));
+  const split = route.points.some((p, i, pts) => i > 0 && p.km > from && p.km < to && isSectionBreak(pts[i - 1]!, p));
   const gaps = !split && saved && savedCovers(saved, from, to) ? { water: longest('water'), food: longest('food') } : null;
   return { gaps, split };
 }

@@ -7,17 +7,17 @@ const MB20 = 20 * 1024 * 1024;
 
 /** A fake document of `n` track points in `groups` track segments, for the limits (building real XML would be slow). */
 function fakeDoc(n: number, groups: number): XmlDocLike {
-  const segs = Array.from({ length: groups }, () => ({ localName: 'trkseg', parentNode: null, textContent: null, children: [], getAttribute: () => null, getElementsByTagNameNS: () => [] } as XmlElementLike));
-  const nodes = Array.from({ length: n }, (_, i): XmlElementLike => ({
-    localName: 'trkpt', parentNode: segs[Math.floor((i * groups) / n)]!, textContent: null, children: [],
-    getAttribute: (name) => (name === 'lat' ? String(49 + i * 1e-6) : '8.4'),
-    getElementsByTagNameNS: () => [],
-  }));
-  return {
-    localName: '#document', parentNode: null, textContent: null, children: [], getAttribute: () => null,
-    querySelector: () => null,
-    getElementsByTagNameNS: (_ns, name) => (name === 'trkpt' ? nodes : []),
-  };
+  const element = (localName: string, children: XmlElementLike[]): XmlElementLike =>
+    ({ localName, textContent: null, children, getAttribute: () => null });
+  const segs = Array.from({ length: groups }, (): XmlElementLike[] => []);
+  for (let i = 0; i < n; i++) {
+    segs[Math.floor((i * groups) / n)]!.push({
+      localName: 'trkpt', textContent: null, children: [],
+      getAttribute: (name) => (name === 'lat' ? String(49 + i * 1e-6) : '8.4'),
+    });
+  }
+  const track = element('trk', segs.map((points) => element('trkseg', points)));
+  return { children: [element('gpx', [track])], querySelector: () => null };
 }
 
 const expectRefused = (fn: () => unknown, reason: string): void => {
@@ -88,6 +88,55 @@ describe('reading real GPX text', () => {
     const both = gpx('<rte><rtept lat="1" lon="1"/><rtept lat="2" lon="2"/></rte><trk><trkseg><trkpt lat="3" lon="3"/><trkpt lat="4" lon="4"/></trkseg></trk>');
     expect(parseGpx(both, parseXml).points.map((p) => p.lat)).toEqual([3, 4]);
     expect(parseGpx(gpx('<rte><name>Planned</name><rtept lat="1" lon="1"/><rtept lat="2" lon="2"/></rte>'), parseXml).points.map((p) => p.lat)).toEqual([1, 2]);
+  });
+
+  test('[TRIP-GPX-BAD] valid point tags in a different format or outside a GPX track do not form a ride', () => {
+    const points = '<trkpt lat="49" lon="8"/><trkpt lat="49.1" lon="8"/>';
+    const track = `<trk><trkseg>${points}</trkseg></trk>`;
+    for (const text of [`<data>${track}</data>`, gpx(points), gpx(`<trk>${points}</trk>`),
+      gpx(`<extensions>${track}</extensions>`), gpx(`<trk xmlns="urn:other"><trkseg>${points}</trkseg></trk>`)]) {
+      expectRefused(() => parseGpx(text, parseXml), 'unreadable');
+    }
+  });
+
+  test('[TRIP-GPX] extension elements cannot replace a route or change its name, points or heights', () => {
+    const parsed = parseGpx(`<g:gpx xmlns:g="http://www.topografix.com/GPX/1/1" xmlns:ext="urn:extra">
+      <g:rte><ext:name>Other</ext:name><g:name>Rhône &amp; Rhin</g:name>
+        <g:rtept lat="48" lon="8"><ext:ele>312</ext:ele><g:ele>12</g:ele></g:rtept>
+        <ext:rtept lat="40" lon="8"/>
+        <g:rtept lat="48.1" lon="8"><g:extensions><g:ele>999</g:ele></g:extensions></g:rtept>
+      </g:rte>
+      <g:extensions><ext:trkpt lat="0" lon="0"/><ext:trkpt lat="1" lon="1"/></g:extensions>
+    </g:gpx>`, parseXml);
+    expect(parsed.name).toBe('Rhône & Rhin');
+    expect(parsed.points).toEqual([{ lat: 48, lon: 8, ele: 12 }, { lat: 48.1, lon: 8, ele: null }]);
+  });
+
+  test('[TRIP-GPX] GPX 1.0 uses the file name element when the track has no name', () => {
+    const parsed = parseGpx(`<gpx version="1.0" xmlns="http://www.topografix.com/GPX/1/0">
+      <name>Fähre → Zürich</name>
+      <trk><trkseg><trkpt lat="47" lon="8"/><trkpt lat="47.1" lon="8"/></trkseg></trk>
+    </gpx>`, parseXml);
+    expect(parsed.name).toBe('Fähre → Zürich');
+  });
+
+  test('[TRIP-GPX] JavaScript integer prefixes never turn bad numbers into plausible GPX data', () => {
+    const parsed = parseGpx(`<gpx><wpt lat="0b11" lon="8"/>
+      <trk><trkseg>
+        <trkpt lat=" +48. " lon=".5"><ele>0x20</ele></trkpt>
+        <trkpt lat="0x30" lon="8"/>
+        <trkpt lat="48.1" lon="-1e-2"><ele>-1.2</ele></trkpt>
+      </trkseg></trk></gpx>`, parseXml);
+    expect(parsed.points).toEqual([{ lat: 48, lon: 0.5, ele: null }, { lat: 48.1, lon: -0.01, ele: -1.2, break: true }]);
+    expect(parsed.skippedStops).toBe(1);
+    expect(parsed.stops).toEqual([]);
+  });
+
+  test('[TRIP-GPX-STOPS] long labels never leave a broken character at the length limit', () => {
+    const parsed = parseGpx(gpx(`<wpt lat="49" lon="8"><name>${'a'.repeat(179)}🍪</name></wpt>
+      <rte><name>${'b'.repeat(59)}🚲</name><rtept lat="49" lon="8"/><rtept lat="49.1" lon="8"/></rte>`), parseXml);
+    expect(parsed.name).toBe('b'.repeat(59));
+    expect(parsed.stops[0]!.name).toBe('a'.repeat(179));
   });
 
   test('heights outside -500 to 10,000 m, or unreadable, are missing', () => {

@@ -1,12 +1,12 @@
 // A GPX file or a router's line as a route (spec section 3.3): only Add a route and Plan from A to B need it, so it is not in the
 // first screen (TRIP-GUIDED-FIRST).
-import { parseGpx } from '../../core/route/gpx.ts';
+import { clipGpxName, parseGpx } from '../../core/route/gpx.ts';
 import type { RawPoint, XmlDocLike } from '../../core/route/gpx.ts';
 import { buildRoute } from '../../core/route/profile.ts';
 import type { Route } from '../../core/types.ts';
 import { TF } from '../../core/wording/en-trip-fields.ts';
 
-const stem = (fileName: string): string => fileName.replace(/^.*[\\/]/, '').replace(/\.[^.]*$/, '').trim().slice(0, 60);
+const stem = (fileName: string): string => clipGpxName(fileName.replace(/^.*[\\/]/, '').replace(/\.[^.]*$/, '').trim(), 60);
 
 /**
  * A GPX file as a route with no days yet. Throws GpxError with the reason's own plain message for a file that can't be used.

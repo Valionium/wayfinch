@@ -1,7 +1,6 @@
 // Add a route on Trip (spec section 3.3): a GPX file (chosen, or dropped anywhere on Trip), or Plan from A to B; a second route asks
 // before it replaces the first. A chunk of its own, shown in the open Route step.
-import { focusSection } from '../section-focus.ts';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { GPX_MAX_BYTES, GpxError } from '../../core/route/gpx.ts';
 import { sameStops } from '../../core/route/personal-stops.ts';
 import type { Route } from '../../core/types.ts';
@@ -14,10 +13,12 @@ import { sameLine } from '../../store/trip.ts';
 import { ActionNotice } from '../card.tsx';
 import { InfoHelp } from '../info-help.tsx';
 import { fillText } from '../language.ts';
+import type { IncomingGpx } from '../nav.ts';
 import { englishGpx, useGermanTrip } from './gpx-words.ts';
 import { lineKey } from './model.ts';
 import { PlanAB } from './plan.tsx';
 import { routeFromGpx } from './read-gpx.ts';
+import { reveal, watchInteraction } from '../section-focus.ts';
 import { reasonOf } from './services.ts';
 import type { RouteChoice, TripServices, TripSnapshot } from './services.ts';
 
@@ -35,13 +36,23 @@ export function routeEnds(route: Route): { from: FoundPlace; to: FoundPlace } | 
   return { from: end(names[0], route.points[0]!), to: end(names[1], route.points[route.points.length - 1]!) };
 }
 
-/** `onAdded`: a route was added or replaced, with the message that goes on to the next step (owner's item 2). */
+/** The next step is lazy. Only follow the import once its actual button has rendered. */
+export type RouteLead = { text: string; id: string; name: string; follow: () => boolean };
+
 export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken }: {
-  services: TripServices; snap: TripSnapshot | null; reload: () => Promise<void>; onAdded: (said: string | null) => void;
+  services: TripServices; snap: TripSnapshot | null; reload: () => Promise<void>; onAdded: (lead: RouteLead | null) => void;
   /** A file dropped anywhere on Trip (spec 3.8), read as if it had been chosen here, once: `onDropTaken` lets it go. */
-  dropped: File | 'unreadable' | null; onDropTaken: () => void;
+  dropped: IncomingGpx | null; onDropTaken: () => void;
 }) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'reading' | 'saving' | null>(null);
+  const request = useRef(0);
+  const writing = useRef(false);
+  const follow = useRef<() => boolean>(() => true);
+  const opener = useRef<HTMLElement | null>(null);
+  const pendingOpener = useRef<HTMLElement | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const savedBox = useRef<HTMLDivElement>(null);
+  const savedFollow = useRef<(() => boolean) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [pending, setPending] = useState<RouteChoice | null>(null);
@@ -50,6 +61,8 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
   const [round, setRound] = useState(0);
   const asking = useRef<HTMLHeadingElement>(null);
   const old = snap?.trip ?? null;
+  const route = old?.route ?? null;
+  const previous = useRef(route);
   const german = useGermanTrip();
   const lang = german ? 'de' : 'en';
   const words = german?.words ?? englishGpx;
@@ -62,7 +75,56 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
     return skippedStops ? `${note} ${say('Skipped %1 invalid or excess stops.', skippedStops)}` : note;
   };
   const android = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
-  useEffect(() => { if (pending) asking.current?.focus(); }, [pending]);
+  // A file, a saved route and a planned route are competing choices. Only the latest
+  // read may reach the store. Once a write has started it must finish atomically.
+  useLayoutEffect(() => () => { request.current++; }, []);
+  useLayoutEffect(() => {
+    // A storage event can update the active trip while a replacement is being
+    // read or confirmed. A new elevation lookup alone is still the same ride.
+    const before = previous.current;
+    previous.current = route;
+    if (writing.current || before === route || (before && route && before.name === route.name &&
+        sameLine(before, route) && sameStops(before.gpxStops, route.gpxStops))) return;
+    request.current++;
+    setPending(null);
+    setSaid(null);
+    setError(pending || busy === 'reading' ? say(W.appStoreChangedElsewhere) : null);
+    setBusy(null);
+    setRound((n) => n + 1);
+  }, [route]);
+  const begin = (source: HTMLElement | null, reading: boolean) => {
+    if (writing.current) return null;
+    const mine = ++request.current;
+    follow.current = watchInteraction();
+    opener.current = source;
+    if (!reading) setPending(null);
+    setError(null);
+    setSaid(null);
+    setBusy(reading ? 'reading' : null);
+    return () => request.current === mine;
+  };
+  useLayoutEffect(() => {
+    if (!pending) return;
+    pendingOpener.current = opener.current;
+    if (follow.current()) {
+      asking.current?.focus({ preventScroll: true });
+      reveal(asking.current?.parentElement ?? null);
+    }
+  }, [pending]);
+  // The temporary notice can cover the picker after Saved routes was closed.
+  useLayoutEffect(() => {
+    if ((!error && !said) || !follow.current()) return;
+    const button = opener.current?.closest('.file-pick')?.getBoundingClientRect();
+    const notice = document.querySelector('[data-add-route] .action-notice')?.getBoundingClientRect();
+    if (button && notice && button.bottom > notice.top && button.top < notice.bottom) {
+      window.scrollBy({ top: button.top - notice.bottom - 8, behavior: 'instant' });
+    }
+  }, [error, said]);
+  useLayoutEffect(() => {
+    if (!savedOpen || saved === null || !savedFollow.current?.()) return;
+    savedFollow.current = null;
+    reveal(savedBox.current?.querySelector<HTMLElement>('.hit, p') ?? null);
+  }, [savedOpen, saved]);
   useEffect(() => {
     if (!savedOpen) return;
     let active = true;
@@ -75,11 +137,27 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
 
   const refused = (message: string): void => setError(old ? `${message} ${words.appTripUnchanged}` : message);
 
+  const cancel = (): void => {
+    if (busy) return;
+    const target = pendingOpener.current?.isConnected ? pendingOpener.current : picker.current;
+    setPending(null);
+    target?.focus({ preventScroll: true });
+    reveal(target?.closest<HTMLElement>('.file-pick') ?? target);
+  };
+
   const commit = async (found: RouteChoice): Promise<void> => {
-    setBusy(true);
+    if (writing.current) return;
+    writing.current = true;
+    const unmoved = pending ? watchInteraction() : follow.current;
+    setBusy('saving');
+    setError(null);
     setPending(null);
     try {
       const out = await services.addRoute(found, old?.route ?? null);
+      // The next snapshot reflects our own change, even when it renders
+      // after the write has finished. Preserve the stop update confirmation.
+      if (out.kind !== 'same') previous.current = out.kind === 'stops' && old
+        ? { ...old.route, gpxStops: found.route.gpxStops } : found.route;
       await reload();
       setRound((n) => n + 1);
       if (out.kind === 'same') setSaid(words.appTripSameRoute);
@@ -87,31 +165,33 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
         onAdded(null); // The earlier import message had the previous count.
         setSaid(`${say('Stops updated.')} ${stopNote(found)}`);
       } else {
-        const previousFocus = document.activeElement;
         const note = found.route.source === 'gpx' ? ` ${stopNote(found)}` : '';
         const next = words.appTripNextGetReady;
-        onAdded(out.kind === 'added' ? `${words.appTripAdded(out.name)}${note} ${next}`
-          : `${out.dateNotSaved ? words.appTripReplacedNoDate(out.name) : words.appTripReplaced(out.name)} ${next}${note}`);
-        requestAnimationFrame(() => {
-          // A newer interaction, such as Remove trip, may already have moved the focus.
-          if (document.activeElement === previousFocus || document.activeElement === document.body) {
-            focusSection('[data-step="getready"][data-open] h2');
-          }
-        });
+        const text = out.kind === 'added' ? `${words.appTripAdded(out.name)}${note} ${next}`
+          : `${out.dateNotSaved ? words.appTripReplacedNoDate(out.name) : words.appTripReplaced(out.name)} ${next}${note}`;
+        let first = true;
+        onAdded({ text, id: found.route.id, name: out.name, follow: () => {
+          if (!first) return false;
+          first = false;
+          return unmoved();
+        } });
       }
     } catch (e) {
       refused(reasonOf(e));
     } finally {
-      setBusy(false);
+      writing.current = false;
+      setBusy(null);
     }
   };
 
-  const onFile = async (input: HTMLInputElement): Promise<void> => {
-    await read(input.files?.[0]);
+  const onFile = (input: HTMLInputElement): void => {
+    const file = input.files?.[0];
+    if (!file) return;
     try { input.value = ''; } catch { /* a file input that won't be cleared */ }
+    void read(file, input);
   };
   // Taken once: a replace cancelled now does not come back with the next Change.
-  useEffect(() => { if (dropped) { onDropTaken(); void read(dropped); } }, [dropped]);
+  useLayoutEffect(() => { if (dropped) { onDropTaken(); void read(dropped); } }, [dropped]);
 
   const chooseRoute = async (found: RouteChoice): Promise<void> => {
     // A route that cannot be read leaves an open question as it was.
@@ -122,33 +202,35 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
     else await commit(found);
   };
 
-  const read = async (file: File | 'unreadable' | undefined): Promise<void> => {
-    setError(null);
-    setSaid(null);
-    if (!file) return;
-    if (file === 'unreadable') { refused(words.appTripFileFailed); return; }
-    setBusy(true);
+  const read = async (incoming: IncomingGpx, source = picker.current): Promise<void> => {
+    const current = begin(source, true);
+    if (!current) return;
     try {
+      const file = await incoming;
+      if (!current()) return;
+      if (file === 'unreadable') { refused(words.appTripFileFailed); return; }
       if (file.size > GPX_MAX_BYTES) throw new GpxError('too-large', W.routeGpxTooLarge);
-      await chooseRoute(await routeFromGpx(await file.text(), file.name, services.parseXml));
+      const text = await file.text();
+      if (!current()) return;
+      const found = await routeFromGpx(text, file.name, services.parseXml);
+      if (current()) await chooseRoute(found);
     } catch (e) {
-      refused(e instanceof GpxError ? german?.errors[e.reason] ?? e.message : words.appTripFileFailed);
+      if (current()) refused(e instanceof GpxError ? german?.errors[e.reason] ?? e.message : words.appTripFileFailed);
     } finally {
-      setBusy(false);
+      if (current()) setBusy(null);
     }
   };
 
-  const openSaved = async (savedId: string): Promise<void> => {
-    setError(null);
-    setSaid(null);
-    setBusy(true);
+  const openSaved = async (savedId: string, button: HTMLButtonElement): Promise<void> => {
+    const current = begin(button, true);
+    if (!current) return;
     try {
       const route = await readSavedRoute(savedId);
-      await chooseRoute({ route, savedId, hadHeights: route.points.every((p) => p.ele !== null) });
+      if (current()) await chooseRoute({ route, savedId, hadHeights: route.points.every((p) => p.ele !== null) });
     } catch (e) {
-      refused(reasonOf(e));
+      if (current()) refused(reasonOf(e));
     } finally {
-      setBusy(false);
+      if (current()) setBusy(null);
     }
   };
 
@@ -163,7 +245,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
           <div class="with-info">
             <label class="btn btn-primary file-pick">
               {words.appTripPickGpx}
-              <input type="file" aria-describedby={android ? 'gpx-meaning gpx-android' : 'gpx-meaning'} accept={android ? '.gpx,application/gpx+xml,application/x-gpx+xml,application/xml,text/xml' : undefined} onChange={(e) => void onFile(e.currentTarget)} />
+              <input ref={picker} type="file" disabled={busy === 'saving'} aria-describedby={android ? 'gpx-meaning gpx-android' : 'gpx-meaning'} accept={android ? '.gpx,application/gpx+xml,application/x-gpx+xml,application/xml,text/xml' : undefined} onChange={(e) => onFile(e.currentTarget)} />
             </label>
             <InfoHelp title={words.appTripGpxHelp} closeLabel={words.closeHelp}>
               <p data-choose-hint>{words.appTripChooseHint}</p>
@@ -180,20 +262,23 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
               <p>{words.appTripGpxImport}</p>
             </InfoHelp>
           </div>
+          {busy ? <p class="route-reading" role="status">{busy === 'saving' ? words.appTripSavingRoute : words.appTripReading}</p> : null}
           <p class="muted" id="gpx-meaning">{words.appTripGpxMeaning}</p>
           {android ? (
             <>
               <p class="muted" id="gpx-android">{words.android}</p>
               <label class="btn file-pick">
                 {words.browse}
-                <input type="file" onChange={(e) => void onFile(e.currentTarget)} />
+                <input type="file" disabled={busy === 'saving'} onChange={(e) => onFile(e.currentTarget)} />
               </label>
             </>
           ) : null}
           <p class="muted trip-route-or">{words.appTripRouteOr}</p>
-          <PlanAB key={`${round} ${old && lineKey(old.route)}`} services={services} ends={ends} under={!!old} words={words} lang={lang} onRoute={async (found) => { if (old) setPending(found); else await commit(found); }} />
-          <div class="trip-saved-routes">
-            <button type="button" class="btn trip-ab-toggle" aria-expanded={savedOpen} onClick={() => { setSaved(null); setSavedOpen(!savedOpen); }}>
+          <PlanAB key={`${round} ${old && lineKey(old.route)}`} services={services} ends={ends} under={!!old} words={words} lang={lang}
+            beginPlan={() => begin(document.querySelector('[data-plan-ab] .btn-primary'), false)}
+            onRoute={async (found) => { if (old) setPending(found); else await commit(found); }} />
+          <div class="trip-saved-routes" ref={savedBox}>
+            <button type="button" class="btn trip-ab-toggle" aria-expanded={savedOpen} onClick={() => { savedFollow.current = watchInteraction(); setSaved(null); setSavedOpen(!savedOpen); }}>
               {words.appTripSavedRoutes}
             </button>
             {savedOpen && (saved === 'failed' ? <p role="alert">{words.appTripSavedRoutesFailed}<ActionNotice text={words.appTripSavedRoutesFailed} error /></p>
@@ -201,25 +286,25 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
               : saved.length === 0 ? <p class="muted">{words.appTripSavedRoutesEmpty}</p>
               : <ul class="hits" aria-label={words.appTripSavedRoutes}>
                 {saved.map(({ id, name, lengthKm }) => <li key={id}>
-                  <button type="button" class="btn hit" disabled={busy} onClick={() => void openSaved(id)}>
+                  <button type="button" class="btn hit" disabled={busy === 'saving'} onClick={(e) => void openSaved(id, e.currentTarget)}>
                     <span class="hit-name">{name}</span>
                     <span class="hit-line">{W.appTripDistance(showKm(lengthKm))}</span>
                   </button>
                 </li>)}
               </ul>)}
           </div>
-          {busy ? <p role="status">{words.appTripReading}</p> : null}
           {error ? <p class="notice" role="alert">{error}<ActionNotice text={error} error /></p> : null}
           {said ? <p role="status">{said}<ActionNotice text={said} /></p> : null}
           {pending && old ? (
-            <div class="notice" role="alertdialog" aria-labelledby="trip-replace-title" data-replace>
+            <div class="notice" role="alertdialog" aria-labelledby="trip-replace-title" data-replace
+              onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); cancel(); } }}>
               <h3 id="trip-replace-title" tabIndex={-1} ref={asking}>{updatingStops ? say('Update personal stops?') : words.appTripReplaceTitle}</h3>
               <p>{updatingStops ? say('Only the stop list will be replaced. Your trip and offline data stay saved.')
-                : words.appTripReplaceBody(old.route.name, pending.route.name, showKm(pending.route.lengthKm))}</p>
+                : words.appTripReplaceBody(old.route.name, pending.route.name, german ? showKm(pending.route.lengthKm).replace('.', ',') : showKm(pending.route.lengthKm))}</p>
               {pending.route.source === 'gpx' ? <p>{stopNote(pending)}</p> : null}
               <div class="row">
-                <button type="button" class="btn btn-primary" onClick={() => void commit(pending)}>{updatingStops ? say('Update stops') : words.appTripReplaceYes}</button>
-                <button type="button" class="btn" onClick={() => setPending(null)}>{words.appTripReplaceCancel}</button>
+                <button type="button" class="btn btn-primary" disabled={!!busy} onClick={() => void commit(pending)}>{updatingStops ? say('Update stops') : words.appTripReplaceYes}</button>
+                <button type="button" class="btn" disabled={!!busy} onClick={cancel}>{words.appTripReplaceCancel}</button>
               </div>
             </div>
           ) : null}

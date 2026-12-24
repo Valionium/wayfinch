@@ -439,12 +439,17 @@ test('[TB-PAGE-CHOOSER] a pick is chooseSavedBike: the plan, its kit and the rec
   for(const p of [here,there])p.run("S.bags=[{uid:1,pos:'seat',L:14},{uid:2,pos:'frame',L:6}];S.nextUid=3;S.decks={bar:true,rack:false}");
   here.run('var qaChooses=0;const qaChoose=chooseSavedBike;chooseSavedBike=function(...a){qaChooses++;return qaChoose.apply(this,a);};');
   chooser(here);
+  // The pick changes the bike and kit synchronously. Check what it left untouched before a draft save
+  // reads currentPlan() and places the new kit. The VM stubs drawRig(), which normally reads it too.
   const before=JSON.parse(planState(here));
-  await pick(here,'bike_b');
+  const chosen=pick(here,'bike_b');
+  const after=JSON.parse(planState(here));
+  await chosen;
   there.run("document.getElementById('bikeSavedSelect').value='bike_b'");await there.run('chooseSavedBike()');await there.settle();
   assert.equal(here.json('qaChooses'),1,'through chooseSavedBike');
+  // Compare both paths after the same draft read, whichever debounce timer ran first.
+  await here.run('flushDraft()');await there.run('flushDraft()');
   assert.equal(planState(here),planState(there),'the same plan as Bike details\' path');
-  const after=JSON.parse(planState(here));
   assert.equal(after[0].id,'bike_b');
   assert.deepEqual(after.slice(3),before.slice(3),'bags, decks, placements, next bag number and step as they were');
   assert.equal(here.count(KEY),1);assert.equal(here.mine().bikeId,'bike_b','the page\'s own record, once');
@@ -453,7 +458,8 @@ test('[TB-PAGE-CHOOSER] a pick is chooseSavedBike: the plan, its kit and the rec
   assert.equal(here.context.document.getElementById('planBikeSelect').value,'bike_b');
   // Without a bike is clearBikeProfile: the standard bike, the record null, the saved bikes kept
   await pick(here,':none');
-  there.run('clearBikeProfile()');await there.settle();
+  await there.run('clearBikeProfile()');await there.settle();
+  await here.run('flushDraft()');await there.run('flushDraft()');
   assert.equal(planState(here),planState(there),'the same plan as Bike details\' No bike');
   assert.equal(plan(here),null);assert.equal(here.mine().bikeId,null);
   assert.equal(here.json('BIKE_PROFILES.length'),3,'no saved bike removed');

@@ -20,6 +20,7 @@ export const englishGpx = {
   appAbWhatIsSent: AB.appAbWhatIsSent,
   appAbChange: (label: string) => `${TR.appAbChange} ${label.toLowerCase()}`,
   closeHelp: W.appAheadClose,
+  appTripSavingRoute: 'Saving the route…',
   appTripGpxKomootRegion: 'The start region must be unlocked in Komoot.',
   appTripGpxKomootHelp: 'Komoot export help',
   android: 'Look in Downloads. If the GPX picker hides your file, browse all files below.',

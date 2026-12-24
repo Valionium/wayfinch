@@ -193,6 +193,19 @@ describe('thunderstorm near', () => {
   const roofs = [101, 102, 103].map((km) => busStop().atKm(km));
   const rooms: StopCase['spots'] = [{ b: cafe('x', { name: 'Ahead' }), km: 140, id: 'nA' }, { b: cafe('x', { name: 'Behind' }), km: 60, id: 'nB' }];
 
+  test('[STOP-CHIP-THUNDER] choose the nearest open pass on each side, ordered by that pass and without duplicate unknowns', () => {
+    const often = cafe('x', { name: 'Loop' });
+    const a = chip({ moment: m, spells: storm, roofs,
+      spots: [{ b: often, km: [102, 140, 150, 98, 60], id: 'n1' }, { b: cafe('x'), km: 130, id: 'n2' }],
+      hours: [
+        hoursOf(often.atKm(102, { id: 'n1' }), [{ from: '10:00', to: '13:00', state: 'unknown' }, { from: '13:00', to: '20:00' }]),
+        hoursOf(cafe('x').atKm(130, { id: 'n2' }), [{ from: '09:00', to: '18:00' }]),
+      ],
+    });
+    expect(a.items.slice(0, 2).map((i) => i.stamp?.km)).toEqual([130, 60]);
+    expect(a.items.filter((i) => i.label.includes('Loop')).map((i) => i.stamp?.km)).toEqual([60]);
+  });
+
   test('[STOP-CHIP-THUNDER] the nearest open building each way heads the list even beyond the three nearest', () => {
     const a = chip({ moment: m, spells: storm, roofs: [...roofs, ...[99, 98, 97].map((km) => busStop().atKm(km))], spots: rooms });
     expect(a.items.slice(0, 2).map((i) => i.stamp!.km)).toEqual([140, 60]);

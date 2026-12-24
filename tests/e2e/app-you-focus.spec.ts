@@ -12,6 +12,18 @@ expect.configure({ timeout: 15_000 });
 
 const bodyFocused = (page: import('@playwright/test').Page) => page.evaluate(() => document.activeElement === document.body || document.activeElement === null);
 
+test('[YOU-FOCUS] a shortcut to a visible settings panel moves focus without moving the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  app = await loadApp(page, { launch: true, path: '/#/you' });
+  const nav = page.getByRole('navigation', { name: 'Profile sections' });
+  const heading = page.getByRole('heading', { name: 'Settings', exact: true });
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  const top = await page.evaluate(() => window.scrollY);
+  await nav.getByRole('button', { name: 'Settings' }).press('Enter');
+  await expect(heading).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(top);
+});
+
 test('[YOU-FOCUS] the address change opens Data directly without starting an import', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/#/you?transfer' });
   await expect(page.getByRole('heading', { name: 'Your data', exact: true })).toBeFocused();

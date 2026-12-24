@@ -1,10 +1,28 @@
 // What the simulator found that the rule tests had missed. Each saved failure in tests/regressions/ has its plain case here.
 import { describe, expect, test } from 'vitest';
 import { buildScreen, screen } from '../../../../src/core/screen/screen.ts';
-import { at, bakery, cafe, pos, shop, tap, testTrip } from '../../../fixtures/build.ts';
+import { at, bakery, busStop, cafe, flatRoute, pos, shop, tap, testTrip } from '../../../fixtures/build.ts';
+import { hoursOf } from '../engines/water-helpers.ts';
 import { inputsOf } from './screen-helpers.ts';
 
 describe('what the simulator found', () => {
+  test('[INV-07] a café closed at the first pass can head the storm list at a later open pass', () => {
+    const now = '2026-10-17 12:00';
+    const room = cafe('x', { name: 'Riverside' });
+    const i = inputsOf({
+      trip: testTrip({ route: flatRoute(300, { stageEnds: [200, 300] }) }),
+      now, positions: [pos({ km: 100, at: now })],
+      spells: [{ km: 100, stamps: [now, '2026-10-17 13:00'], pp: 30, code: 95 }],
+      spots: [{ b: room, id: 'n1', km: [102, 140] }],
+      roofs: [busStop().atKm(101)],
+      hours: [hoursOf(room.atKm(102, { id: 'n1' }), [{ from: '13:00', to: '18:00' }])],
+    });
+    const list = screen(i).chips.shelter;
+    expect(list.status).toBe('warning');
+    expect(list.items.map((row) => row.stamp?.km)).toEqual([140, 101]);
+    expect(list.items[0]?.label).toContain('Riverside');
+  });
+
   test('[INV-22] a place whose data date is no date gives the Water card no such date', () => {
     const i = inputsOf({ spots: [{ b: tap(), km: 20 }, { b: tap({ dataDate: 'not a date' }), km: 30 }] });
     expect(screen(i).cards.water.freshness.dataDates['places']).toMatch(/^\d{4}-\d{2}-\d{2}/);

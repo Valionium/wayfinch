@@ -4,6 +4,7 @@
 // the banned-words test reads this object too (tests/unit/core/wording-trip.test.ts).
 
 export const appTripStepPlaces = 'Map data and places';
+export const appTripSectionConflict = 'A saved GPX or trip has different breaks between the same points. Your trip is unchanged. Export the sections as separate GPX files.';
 export const appTripStepSave = 'Saving';
 export const english = (text: string): string => text;
 export const appTripProgress = (n: number, total: number, name: string, done = 0, parts = 0, say = english): string =>

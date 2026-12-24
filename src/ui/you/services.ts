@@ -11,7 +11,7 @@ import type { WeatherMode } from '../../data/weather-mode.ts';
 import { RefusedError } from '../../store/changed.ts';
 import { readLoadSummary } from '../../store/loadcheck-read.ts';
 import { deleteCopilotData, exportAll, fileProblem, importAll } from '../../store/export.ts';
-import { checkedLibrary, mergeLibrary } from '../../store/library-backup.ts';
+import { mergeLibrary, prepareMerge } from '../../store/library-backup.ts';
 import { inTx } from '../../store/db.ts';
 import type { ExportFile, ImportResult } from '../../store/export.ts';
 import { DEFAULT_PROFILE, readProfile } from '../../store/profile.ts';
@@ -138,8 +138,9 @@ export async function describeImport(text: string, here: ExportFile | null = nul
     const problem = fileProblem(file);
     if (problem) return { ok: false, reason: say(problem) };
     try {
-      const data = await checkedLibrary(file.library);
-      const { added, kept } = await inTx(['meta'], 'readonly', (tx) => mergeLibrary(tx, data, false));
+      const merge = await prepareMerge(file.library);
+      const data = merge.library;
+      const { added, kept } = await inTx(['meta'], 'readonly', (tx) => mergeLibrary(tx, merge, false));
       library = {
         date: isStamp(file.exportedAt) ? say(Y.youBackupDate, new Date(file.exportedAt).toLocaleDateString(copy ? 'de-DE' : 'en-GB', { dateStyle: 'medium' })) : undefined,
         summary: [say(Y.youLibraryTrips, data.tours.length), say(Y.youLibraryRoutes, data.routes.length), say(Y.youLibraryVariants, data.variants.length)],

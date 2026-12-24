@@ -1020,6 +1020,7 @@ describe('What the review of group 5 found', () => {
     }
     await click(button(AB.appAbPlan));
     await until(() => text().includes(TK.routeTrackTooLong), 'the reason');
+    expect(text()).toContain('100,000 km');
     expect(text()).not.toContain(TR.appAbNone);
   });
 });

@@ -2,11 +2,23 @@ import fc from 'fast-check';
 import { describe, expect, test as plain } from 'vitest';
 import { test } from '@fast-check/vitest';
 import { findClimbs } from '../../../../src/core/route/climbs.ts';
+import { assembleRoute } from '../../../../src/core/route/profile.ts';
 import { routeOf, sampled } from '../../../fixtures/route.ts';
 
 const climbsOf = async (pairs: [number, number | null][]) => findClimbs(await routeOf(pairs));
 
 describe('[CL-CLIMB] what a climb is', () => {
+  plain('a height jump across a GPX gap cannot create a climb or join two separate climbs', () => {
+    const split = (gain: number) => assembleRoute([0, 0.01, 0.5, 0.51].map((lon, i) => ({
+      lat: 0, lon, ele: (i < 2 ? 100 : 600) + (i % 2) * gain, ...(i === 2 ? { break: true as const } : {}),
+    })), 'Two tracks', 'gpx');
+    expect(split(0).climbs).toEqual([]);
+    const route = split(120);
+    expect(route.climbs.map((c) => c.gainM)).toEqual([120, 120]);
+    expect(route.climbs[1]!.startKm).toBe(route.points[2]!.km);
+    expect(route.climbs[1]!.topKm).toBe(route.lengthKm);
+  });
+
   plain('100 m of gain at 3% is a climb', async () => {
     const c = await climbsOf([[0, 100], [3.33, 200]]);
     expect(c).toHaveLength(1);

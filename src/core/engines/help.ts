@@ -5,19 +5,17 @@ import { isKnownZone } from '../answers/time.ts';
 import { pointAtRouteKm } from '../geo/project.ts';
 import { stateAt } from '../hours/check.ts';
 import { radiusKmFor } from '../route/matches.ts';
-import type { Answer, AnswerItem, DayRide, Km, Missing, Place, PlaceKind, RouteMatch, ScreenInputs, Status } from '../types.ts';
+import type { Answer, AnswerItem, DayRide, Km, Missing, Place, PlaceKind, ScreenInputs, Status } from '../types.ts';
 import { shortMapDate, showKm, W } from '../wording/en.ts';
 import { newestMapDate, savedCovers } from './covers.ts';
 import { rejoinKm } from './locate.ts';
 import { usableFlatKph, type Schedule } from './pace.ts';
+import { passesOf, type Pass } from './place-index.ts';
 import { callAhead, callPartsOf, hasCallData, linksOf } from './sleep.ts';
 import { chipRide, chipStart, nowSchedule, zoneLookupOf } from './tripday.ts';
 
 export type HelpFacts = Pick<ScreenInputs, 'trip' | 'places' | 'matches' | 'hours' | 'savedKm' | 'positions' | 'now' | 'routeZones' | 'sun'> & { ride: DayRide };
 export type HelpKind = 'bike' | 'pharmacy' | 'train' | 'toilets';
-
-/** One pass of a place. */
-type Pass = { place: Place; match: RouteMatch };
 
 /** One kind of place on a chip: which count, which come first, and the lines each adds. */
 type Group = {
@@ -177,7 +175,6 @@ function sunsetLine(f: HelpFacts, schedule: Schedule, km: Km, at: Date, tz: stri
 type Row = { item: AnswerItem; pass: Pass; unworked: boolean; reach: number; called: boolean };
 
 export function helpChip(kind: HelpKind, f: HelpFacts): Answer {
-  const places = new Map(f.places.map((p) => [p.id, p]));
   const newest = newestMapDate(f);
   const date = shortMapDate(newest);
   const basis = [W.waterBasisOsm, ...(date ? [W.stopMapDate(date)] : [])];
@@ -229,13 +226,13 @@ export function helpChip(kind: HelpKind, f: HelpFacts): Answer {
   const firsts: Row[] = [];
   GROUPS[kind].forEach((g, index) => {
     const passes: Pass[] = [];
-    for (const m of f.matches) {
-      const place = places.get(m.placeId);
+    for (const pass of passesOf(f)) {
+      const { place, match: m } = pass;
       // A place mapped access=private or no is no help to a passing rider (a private funicular halt, finding 14 of 14 Nov 2026).
-      if (!place || !g.counts(place) || (closedAccess(place.tags['access']) && place.kind !== 'hospital')) continue;
+      if (!g.counts(place) || (closedAccess(place.tags['access']) && place.kind !== 'hospital')) continue;
       // Written so that a broken kilometre or distance fails.
       const onRoute = m.km >= 0 && m.km <= lengthKm;
-      if (onRoute && m.offRouteM >= 0 && m.offRouteM <= radiusKmFor(place) * 1000) passes.push({ place, match: m });
+      if (onRoute && m.offRouteM <= radiusKmFor(place) * 1000) passes.push(pass);
     }
     const ahead = picks(passes.filter((s) => s.match.km >= start.aheadKm && !inside(s)), start.aheadKm, g).map((s) => rowOf(s, 'ahead', g));
     const behind = picks(passes.filter((s) => s.match.km < start.behindKm && !inside(s)), start.behindKm, g).map((s) => rowOf(s, 'behind', g));

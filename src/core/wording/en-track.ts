@@ -4,5 +4,5 @@
 // banned-words test reads this object too (tests/unit/core/wording-track.test.ts).
 
 export const TK = {
-  routeTrackTooLong: 'The track distance could not be processed. Try a shorter or simplified GPX.',
+  routeTrackTooLong: 'The route is longer than 100,000 km. Check the coordinates or choose a shorter section.',
 };

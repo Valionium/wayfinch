@@ -17,7 +17,7 @@ import { readTrip } from '../../../src/store/trip.ts';
 import { refreshBikeSource } from '../../../src/ui/bike/live.ts';
 import { installOffer } from '../../../src/ui/install.ts';
 import { TRIP_SUMMARY_WORDS } from '../../../src/core/wording/en-trip-summary.ts';
-import { summaryOf } from '../../../src/ui/trip/model.ts';
+import { summaryOf } from '../../../src/ui/trip/route-summary.ts';
 import { browserTripServices } from '../../../src/ui/trip/services.ts';
 import type { TripServices } from '../../../src/ui/trip/services.ts';
 import { TripScreen } from '../../../src/ui/trip/trip.tsx';

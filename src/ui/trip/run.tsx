@@ -50,7 +50,11 @@ function start(prepare: Prepare): Promise<void> {
   inFlight = (async () => {
     try {
       const result = await prepare((step, done, total) => set({ progress: { step, done, total } }), (notice) => set({ notice }));
-      await end({ reports: result, failure: null });
+      // Earlier steps can have succeeded for a trip that is no longer active.
+      // Its places and forecast were cleared when the new route was accepted.
+      await end(result.some((s) => s.note === W.appPrepRouteReplaced)
+        ? { reports: null, failure: W.appPrepRouteReplaced }
+        : { reports: result, failure: null });
     } catch {
       await end({ reports: null, failure: W.appPrepSaveFailed });
     } finally {

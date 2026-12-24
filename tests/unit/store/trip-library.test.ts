@@ -1,10 +1,11 @@
 import { beforeEach, expect, test, vi } from 'vitest';
+import { buildRoute } from '../../../src/core/route/profile.ts';
 import { deleteCopilotData, exportAll } from '../../../src/store/export.ts';
 import { openDb } from '../../../src/store/db.ts';
 import { removeTrip } from '../../../src/store/remove-trip.ts';
 import { readSettings, writeSettings } from '../../../src/store/settings.ts';
 import { readTrip, saveTrip } from '../../../src/store/trip.ts';
-import { forgetTour, listTours, openTour, renameTour, saveTour, tourPeriod } from '../../../src/store/trip-library.ts';
+import { forgetTour, listTours, openTour, renameTour, saveTour, SectionConflictError, tourPeriod } from '../../../src/store/trip-library.ts';
 import { testTrip, flatRoute } from '../../fixtures/build.ts';
 import { freshStore } from './helpers.ts';
 
@@ -21,6 +22,20 @@ beforeEach(async () => {
   await saveTrip(may);
   await readSettings();
   await writeSettings({ nights: 3 });
+});
+
+test('[TRIP-LIBRARY] a different section break must never attach a new plan to an existing track', async () => {
+  const points = [49, 49.05, 50, 50.05].map((lat) => ({ lat, lon: 8, ele: 100 }));
+  const whole = testTrip({ route: await buildRoute(points, 'Continuous', 'gpx') });
+  const split = testTrip({ route: await buildRoute(points.map((p, i) => i === 2 ? { ...p, break: true } : p), 'Split', 'gpx') });
+  expect(whole.route.hash).toBe(split.route.hash);
+  expect(whole.route.lengthKm).toBeGreaterThan(split.route.lengthKm);
+  await saveTrip(whole);
+  const first = await saveTour(whole, 'Continuous', null);
+  await saveTrip(split);
+  await expect(saveTour(split, 'Split', null)).rejects.toBeInstanceOf(SectionConflictError);
+  expect(await listTours()).toEqual([first]);
+  expect((await readTrip())?.route.lengthKm).toBe(split.route.lengthKm);
 });
 
 test('[TRIP-LIBRARY] repeat journeys on one track stay distinct and are grouped by their last planned day', async () => {

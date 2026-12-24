@@ -14,6 +14,7 @@
   "android": "Suche unter Downloads. Falls deine Datei im GPX-Dialog fehlt, wähle unten „Alle Dateien durchsuchen“.",
   "browse": "Alle Dateien durchsuchen",
   "appTripReading": "Datei wird gelesen …",
+  "appTripSavingRoute": "Strecke wird gespeichert …",
   "appTripFileFailed": "Die Datei konnte nicht gelesen werden.",
   "appTripUnchanged": "Deine aktuelle Strecke bleibt erhalten.",
   "appTripReplaceTitle": "Deine Strecke ersetzen?",
@@ -85,7 +86,7 @@
     "Seasonal estimate": "Jahreszeitliche Schätzung",
     "Saving": "Speichern",
     "What gets saved for offline use?": "Was wird für die Offline-Nutzung gespeichert?",
-    "Add a route to see what's ahead": "Lade deine Strecke oder plane von A nach B.",
+    "Add a route to see what's ahead": "Strecke laden oder von A nach B planen.",
     "Add a route in Trip": "Strecke in „Tour“ hinzufügen",
     "Could not load your trip. Retry or reload the app.": "Die Tour konnte nicht geladen werden. Versuche es erneut oder lade die App neu.",
     "What En route shows": "Was zeigt „Unterwegs“?",
@@ -672,6 +673,7 @@
     "Trip removed from My trips.": "Aus „Meine Touren“ entfernt.",
     "Saved on this device. To move trips, include the library under You → Data.": "Auf diesem Gerät gespeichert. Für den Gerätewechsel unter „Du → Daten“ die Bibliothek mitsichern.",
     "Could not update your trips. Reopen My trips and try again.": "Änderung fehlgeschlagen. Öffne „Meine Touren“ erneut und versuche es noch einmal.",
+    "A saved GPX or trip has different breaks between the same points. Your trip is unchanged. Export the sections as separate GPX files.": "Eine gespeicherte GPX-Strecke oder Tour enthält dieselben Punkte mit anderen Unterbrechungen. Deine Tour bleibt unverändert. Exportiere die Abschnitte als einzelne GPX-Dateien.",
     "Could not update variants. Reopen to check your saved plans.": "Varianten konnten nicht aktualisiert werden. Öffne den Vergleich erneut.",
     "Plan %1": "Plan %1",
     "Choose a different name.": "Dieser Name ist schon vergeben. Wähle einen anderen.",
@@ -2099,10 +2101,10 @@
     "noForecastFor": "Keine Vorhersage für %1"
   },
   "errors": {
-    "too-large": "Die GPX-Datei ist größer als 20 MB.",
-    "too-many-points": "Die GPX-Datei enthält zu viele Streckenpunkte.",
-    "too-many-sections": "Die GPX-Datei enthält zu viele Streckenabschnitte.",
+    "too-large": "Die GPX-Datei ist größer als 20 MB. Exportiere einen kürzeren Abschnitt und versuche es erneut.",
+    "too-many-points": "Die GPX-Datei enthält mehr als 200.000 Punkte. Vereinfache die Strecke beim Export und versuche es erneut.",
+    "too-many-sections": "Die GPX-Datei enthält mehr als 500 Abschnitte. Exportiere weniger Abschnitte und versuche es erneut.",
     "unreadable": "Wähle eine lesbare GPX-Datei mit mindestens zwei Streckenpunkten.",
-    "too-long": "Diese GPX-Strecke ist für Wayfinch zu lang."
+    "too-long": "Die Strecke ist länger als 100.000 km. Prüfe die Koordinaten oder wähle einen kürzeren Abschnitt."
   }
 }

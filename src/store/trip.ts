@@ -1,6 +1,7 @@
 // The trip and its route (spec section 4.4). One trip at a time. Replacing the route removes everything stored for the old
 // one in a single transaction, so a failure keeps all of the old and nothing of the old ever mixes into the new.
 import type { Route, Trip } from '../core/types.ts';
+import { isSectionBreak } from '../core/route/sections.ts';
 import { holdsCopy, markChanged, NewerDataError, nextStamp, noteCopy, RefusedError, tracked } from './changed.ts';
 import { CURRENT, inTx, ROUTE_META_PREFIX, ROUTE_STORES } from './db.ts';
 import type { Tx } from './db.ts';
@@ -45,7 +46,8 @@ export const ROUTE_TX = [...ROUTE_STORES, 'trip', 'meta'];
 /** Whether two routes follow the same line. Final heights change a route's hash and id, not its line. */
 export function sameLine(a: Route | null | undefined, b: Route): boolean {
   if (!a || !Array.isArray(a.points) || a.points.length !== b.points.length) return false;
-  return a.points.every((p, i) => p.lat === b.points[i]!.lat && p.lon === b.points[i]!.lon);
+  return a.points.every((p, i) => p.lat === b.points[i]!.lat && p.lon === b.points[i]!.lon
+    && (i === 0 || isSectionBreak(a.points[i - 1]!, p) === isSectionBreak(b.points[i - 1]!, b.points[i]!)));
 }
 
 /** A choice made for the old route's day: it goes with the old route. Called once the transaction has succeeded. */
@@ -143,6 +145,8 @@ async function replacing(route: Route, savedRoutes?: SavedRouteWrite): Promise<v
   await writeTrip(savedRoutes, async (tx, raw) => {
     const before = usableTrip(raw, local);
     await clearRouteData(tx);
+    // Day stops are part of the trip record itself. They belong to the old route too.
+    if (before) delete before.stops;
     return {
       ...(before ?? { startTime: local.startTime, flatKph: local.flatKph, stay: local.stay, campWaterL: local.campWaterL, pace: local.pace }),
       route, departureDate: null,

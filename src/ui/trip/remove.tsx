@@ -6,6 +6,7 @@ import { RT } from '../../core/wording/en-remove.ts';
 import { fillText } from '../../core/wording/template.ts';
 import { announceHere, RefusedError } from '../../store/changed.ts';
 import { NotPutBackError, removeTrip } from '../../store/remove-trip.ts';
+import { reveal } from '../section-focus.ts';
 import { useGermanTrip } from './gpx-words.ts';
 import { runningSignal } from './run-state.ts';
 import type { TripSnapshot } from './services.ts';
@@ -57,10 +58,13 @@ export function RemoveTrip({ snap, reload }: { snap: TripSnapshot; reload: () =>
   // The focus goes to the question when it opens, and back to the button when it is closed without removing.
   const back = useRef(false);
   useEffect(() => {
-    if (asking) title.current?.focus();
-    else if (back.current) {
+    if (asking) {
+      title.current?.focus({ preventScroll: true });
+      reveal(title.current);
+    } else if (back.current) {
       back.current = false;
-      opener.current?.focus();
+      opener.current?.focus({ preventScroll: true });
+      reveal(opener.current);
     }
   }, [asking]);
   const trip = snap.trip;
@@ -94,6 +98,9 @@ export function RemoveTrip({ snap, reload }: { snap: TripSnapshot; reload: () =>
 
   return (
     <div class="trip-remove" lang={lang} data-remove-trip>
+      {/* Keep the row in place when the action wraps below Change on a narrow phone. */}
+      <button type="button" class="btn" ref={opener} disabled={asking} aria-expanded={asking}
+        onClick={() => { setFailed(null); setAsking(true); }}>{say(RT.appTripRemove)}</button>
       {asking ? (
         <div
           class="notice" role="alertdialog" aria-labelledby="trip-remove-title" aria-describedby="trip-remove-goes trip-remove-stays" data-remove-ask
@@ -103,12 +110,12 @@ export function RemoveTrip({ snap, reload }: { snap: TripSnapshot; reload: () =>
           <p id="trip-remove-goes">{say(RT.appTripRemoveGoes('%1'), trip.route.name)}</p>
           <p id="trip-remove-stays">{say(RT.appTripRemoveStays)}</p>
           <p>{say(RT.appTripRemoveAfter)}</p>
-          <div class="row">
+          <div class="row" onFocusIn={(e) => { if (e.currentTarget.querySelector(':focus-visible')) reveal(e.currentTarget); }}>
             <button type="button" class="btn btn-primary" disabled={busy} aria-busy={busy ? 'true' : undefined} onClick={() => void confirm()}>{say(busy ? RT.appTripRemoving : RT.appTripRemoveYes)}</button>
             <button type="button" class="btn" disabled={busy} onClick={keep}>{say(RT.appTripRemoveNo)}</button>
           </div>
         </div>
-      ) : <button type="button" class="btn" ref={opener} onClick={() => { setFailed(null); setAsking(true); }}>{say(RT.appTripRemove)}</button>}
+      ) : null}
       {failed ? <p class="field-problem" role="alert">{say(failed)}</p> : null}
     </div>
   );

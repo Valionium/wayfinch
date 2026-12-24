@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { addDaysIso, localIsoDate } from '../../core/answers/time.ts';
-import { currentTour, forgetTour, readLibrary, openTour, renameTour, saveTour, tourPeriod, type Tour } from '../../store/trip-library.ts';
+import { appTripSectionConflict } from '../../core/wording/en-trip.ts';
+import { currentTour, forgetTour, readLibrary, openTour, renameTour, saveTour, SectionConflictError, tourPeriod, type Tour } from '../../store/trip-library.ts';
 import type { Translate } from '../language.ts';
 import { runningSignal } from './run-state.ts';
 import { lazy } from '../lazy.tsx';
+import { reveal, watchInteraction } from '../section-focus.ts';
 import type { TripSnapshot } from './services.ts';
 
 type Props = { snap: TripSnapshot; opened: () => void; german: boolean; say: Translate; km: (n: number) => string };
@@ -16,8 +18,14 @@ function NameForm({ initial, save, cancel, say }: {
 }) {
   const [name, setName] = useState(initial);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => { input.current?.focus(); input.current?.select(); }, []);
-  return <form onSubmit={(e) => {
+  useLayoutEffect(() => {
+    input.current?.focus({ preventScroll: true });
+    input.current?.select();
+    reveal(input.current?.form ?? null);
+  }, []);
+  return <form onKeyDown={(e) => {
+    if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); cancel(); }
+  }} onSubmit={(e) => {
     e.preventDefault();
     if (name.trim()) save(name.trim());
   }}>
@@ -43,6 +51,24 @@ export function Library({ snap, opened, say, german, km }: Props) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState(false);
   const status = useRef<HTMLParagraphElement>(null);
+  const actions = useRef<HTMLDivElement>(null);
+  const question = useRef<HTMLParagraphElement>(null);
+  const saveButton = useRef<HTMLButtonElement>(null);
+  const renameButton = useRef<HTMLButtonElement>(null);
+  const removeButton = useRef<HTMLButtonElement>(null);
+  const restore = useRef<typeof saveButton | null>(null);
+  useLayoutEffect(() => {
+    if (restore.current) {
+      const opener = restore.current.current;
+      restore.current = null;
+      opener?.focus({ preventScroll: true });
+      reveal(opener);
+    } else if (selected?.deleting) {
+      // Repeating Enter on Remove must never confirm the deletion.
+      question.current?.focus({ preventScroll: true });
+      reveal(question.current?.parentElement ?? null);
+    } else if (selected && !selected.renaming) reveal(actions.current);
+  }, [editing, selected?.tour.id, selected?.renaming, selected?.deleting]);
   const today = localIsoDate(snap.now, snap.zone);
   const active = useMemo(() => library && trip && currentTour(library.tours.filter((t) => t.id === library.linked), trip, settings.nights), [library, trip, settings.nights]);
   const date = new Intl.DateTimeFormat(german ? 'de-DE' : 'en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -55,7 +81,13 @@ export function Library({ snap, opened, say, german, km }: Props) {
   const failed = () => { setMessage(say('Could not update your trips. Reopen My trips and try again.')); setError(true); };
   useEffect(() => { void readLibrary().then(setLibrary, failed); }, []);
   const clear = () => { setEditing(undefined); select(undefined); setMessage(''); setError(false); };
+  const cancelEdit = (p: Selection) => {
+    if (busy) return;
+    restore.current = p.deleting ? removeButton : renameButton;
+    select({ ...p, deleting: false, renaming: false });
+  };
   const change = async (work: () => Promise<unknown>, note?: string) => {
+    const unmoved = watchInteraction();
     setBusy(true);
     try {
       await work();
@@ -64,9 +96,18 @@ export function Library({ snap, opened, say, german, km }: Props) {
       clear();
       setQuery('');
       setMessage(note);
-    } catch { failed(); } finally {
+    } catch (e) {
+      if (e instanceof SectionConflictError) {
+        setMessage(say(appTripSectionConflict));
+        setError(true);
+      } else failed();
+    } finally {
       setBusy(false);
-      requestAnimationFrame(() => status.current?.focus());
+      requestAnimationFrame(() => {
+        if (!status.current?.textContent || !unmoved()) return;
+        status.current.focus({ preventScroll: true });
+        reveal(status.current);
+      });
     }
   };
   const show = (t: Tour) => {
@@ -86,16 +127,21 @@ export function Library({ snap, opened, say, german, km }: Props) {
           {same && <small>{say('Current plan')}</small>}
         </span>
       </button>
-      {p && <div class="tour-actions">
+      {p && <div class="tour-actions" ref={actions}>
         {t.proposalNote && <p>{t.proposalNote}</p>}
-        {p.renaming ? <NameForm initial={t.name} say={say} cancel={() => select({ ...p, renaming: false })}
-          save={(name) => void change(() => renameTour(t, name), say('Saved in My trips.'))} /> : p.deleting ? <>
-          <p>{say('Remove “%1” from My trips? Your active trip stays as it is.', t.name)}</p>
+        {p.renaming ? <NameForm initial={t.name} say={say} cancel={() => cancelEdit(p)}
+          save={(name) => void change(() => renameTour(t, name), say('Saved in My trips.'))} /> : p.deleting ? <div
+          role="alertdialog" aria-labelledby="library-remove-question"
+          onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); cancelEdit(p); } }}>
+          <p id="library-remove-question" ref={question} tabIndex={-1}>{say('Remove “%1” from My trips? Your active trip stays as it is.', t.name)}</p>
           <div class="row">
-            <button type="button" class="btn" onClick={() => select({ ...p, deleting: false })}>{say('Cancel')}</button>
-            <button type="button" class="btn" onClick={() => void change(() => forgetTour(t), say('Trip removed from My trips.'))}>{say('Remove saved copy')}</button>
+            <button type="button" class="btn" onClick={() => cancelEdit(p)}>{say('Cancel')}</button>
+            <button type="button" class="btn" onClick={(e) => {
+              // At phone widths the new button can sit under a double tap on Remove.
+              if (e.detail <= 1) void change(() => forgetTour(t), say('Trip removed from My trips.'));
+            }}>{say('Remove saved copy')}</button>
           </div>
-        </> : <>
+        </div> : <>
           <p>{route.name !== t.name && <>{route.name} · </>}{km(t.plan.flatKph)} km/h{route.ascentM !== null && <> · {say('%1 m up', Math.round(route.ascentM))}</>}</p>
           <form onSubmit={(e) => {
             e.preventDefault();
@@ -113,8 +159,8 @@ export function Library({ snap, opened, say, german, km }: Props) {
               </>}
           </form>
           <div class="row">
-            <button type="button" class="btn linky" onClick={() => select({ ...p, renaming: true })}>{say('Rename saved trip')}</button>
-            <button type="button" class="btn linky" onClick={() => select({ ...p, deleting: true })}>{say('Remove from My trips')}</button>
+            <button type="button" class="btn linky" ref={renameButton} onClick={() => select({ ...p, renaming: true })}>{say('Rename saved trip')}</button>
+            <button type="button" class="btn linky" ref={removeButton} onClick={() => select({ ...p, deleting: true })}>{say('Remove from My trips')}</button>
           </div>
         </>}
       </div>}
@@ -128,9 +174,9 @@ export function Library({ snap, opened, say, german, km }: Props) {
       {planning && <Proposals key={trip?.route.hash} trip={trip} settings={settings} say={say} km={km}
         saved={() => { clear(); setQuery(''); void readLibrary().then(setLibrary, failed); }} />}
     </details>
-    {trip && tours && !active && (editing ? <NameForm initial={editing.trip!.route.name} say={say} cancel={clear}
+    {trip && tours && !active && (editing ? <NameForm initial={editing.trip!.route.name} say={say} cancel={() => { restore.current = saveButton; clear(); }}
       save={(name) => void change(() => saveTour(editing.trip!, name, editing.settings.nights), say('Saved in My trips.'))} />
-      : <button class="btn" type="button" onClick={() => { clear(); setEditing(snap); }}>{say('Save current trip')}</button>)}
+      : <button class="btn" type="button" ref={saveButton} onClick={() => { clear(); setEditing(snap); }}>{say('Save current trip')}</button>)}
     {tours && tours.length > 3 && <div class="field">
       <label for="library-search">{say('Find a trip or route')}</label>
       <input id="library-search" type="search" value={query} onInput={(e) => { clear(); setQuery(e.currentTarget.value); }} />

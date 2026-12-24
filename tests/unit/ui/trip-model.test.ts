@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { planStages } from '../../../src/core/route/stages.ts';
-import { GpxError } from '../../../src/core/route/gpx.ts';
-import { buildRoute } from '../../../src/core/route/profile.ts';
+import { GPX_MAX_POINTS, GpxError } from '../../../src/core/route/gpx.ts';
+import { assembleRoute, buildRoute } from '../../../src/core/route/profile.ts';
 import { W } from '../../../src/core/wording/en.ts';
 import { TRIP_SUMMARY_WORDS } from '../../../src/core/wording/en-trip-summary.ts';
 import { TF } from '../../../src/core/wording/en-trip-fields.ts';
-import { planned, profileOf, profileY, routeDoneLine, summaryOf, tripLineOf, tripRuns } from '../../../src/ui/trip/model.ts';
+import { planned, routeDoneLine, suggestedNights, tripLineOf, tripRuns } from '../../../src/ui/trip/model.ts';
+import { profileOf, profileY, summaryOf } from '../../../src/ui/trip/route-summary.ts';
 import { routeFromGpx } from '../../../src/ui/trip/read-gpx.ts';
 import type { Trip } from '../../../src/core/types.ts';
 import { fixtureGpx, gpxText } from '../../fixtures/gpx.ts';
@@ -17,6 +18,40 @@ const tripOf = (route: Trip['route'], extra: Partial<Trip> = {}): Trip => ({
 });
 
 describe('Add a route and the summary (spec section 3.3)', () => {
+  test('[LC-PORT-STAGES] suggesting the nights needs only the GPX totals, even on a large file', () => {
+    const route = assembleRoute([{ lat: 49, lon: 8, ele: 100 }, { lat: 50, lon: 8, ele: 1100 }], 'Uphill', 'gpx');
+    const expected = planStages(route, { flatKph: 25, pace: 'sporting', nights: 0 }).suggestedNights;
+    expect(expected).toBe(1);
+    const summary = { ...route, get points(): never { throw new Error('Unnecessary profile scan'); } };
+    expect(suggestedNights(tripOf(summary))).toBe(expected);
+    expect(suggestedNights(tripOf({ ...route, ascentM: null }))).toBe(0);
+  });
+
+  test.each([2, 122])('[TRIP-SUMMARY] keep both sides of a gap in the line and fill with %i points per section', (n) => {
+    // At 244 points the normal stride of three would skip both endpoints at indices 121 and 122.
+    const route = assembleRoute(Array.from({ length: 2 * n }, (_, i) => ({
+      lat: (i < n ? 49 : 50) + (i % n) / 10000, lon: 8, ele: i < n ? 100 : 900,
+      ...(i === n ? { break: true as const } : {}),
+    })), 'Two level tracks', 'gpx');
+    const profile = profileOf(route)!;
+    expect(profile.path).toContain('L150.0,70.0M150.0,2.0');
+    expect(profile.areaPath).toContain('L150.0,70.0V72H0.0ZM150.0,2.0');
+    expect(profile.areaPath.endsWith('L300.0,2.0V72H150.0Z')).toBe(true);
+    const cut = route.points[n]!.km;
+    expect(profileY(route, cut - 0.001)).toBe(70);
+    expect(profileY(route, cut + 0.001)).toBe(2);
+  });
+
+  test('[TRIP-SUMMARY] a full-size GPX draws its profile and includes peaks between sampled points', async () => {
+    const route = await buildRoute([{ lat: 49, lon: 8, ele: 100 }, { lat: 49.2, lon: 8, ele: 200 }], 'Long track', 'gpx');
+    const points = Array.from({ length: GPX_MAX_POINTS }, (_, i) => ({
+      ...route.points[0]!, km: route.lengthKm * i / (GPX_MAX_POINTS - 1), ele: i === 1 ? 300 : 100,
+    }));
+    const full = { ...route, points };
+    expect(profileOf(full)).toMatchObject({ minM: 100, maxM: 300 });
+    expect(profileY(full, 1)).toBe(70);
+  });
+
   test('[TRIP-GPX] the 165 km fixture as a file: distance, climbing, profile and daily stages are those of planStages', async () => {
     const { route, hadHeights } = await routeFromGpx(await fixtureGpx('heidelberg-strasbourg'), 'ride.gpx', parseXml);
     expect(hadHeights).toBe(true);
@@ -38,6 +73,8 @@ describe('Add a route and the summary (spec section 3.3)', () => {
   test('[TRIP-GPX] the route is named from the file when the track has no name, and never empty', async () => {
     const points = (await loadFixtureRoute('loop')).points;
     expect((await routeFromGpx(gpxText(points, ''), 'Sunday loop.gpx', parseXml)).route.name).toBe('Sunday loop');
+    const long = 'ö'.repeat(59);
+    expect((await routeFromGpx(gpxText(points, ''), long + '🚲.gpx', parseXml)).route.name).toBe(long);
     expect((await routeFromGpx(gpxText(points, 'Named'), 'x.gpx', parseXml)).route.name).toBe('Named');
     expect((await routeFromGpx(gpxText(points, ''), '', parseXml)).route.name).toBe(TF.appTripUnnamed);
   });

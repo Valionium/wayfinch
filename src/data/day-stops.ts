@@ -9,7 +9,7 @@ import type { BedChoice } from '../core/engines/day-beds.ts';
 import { chooseStops, planAround, plannedEnds, sameKms, stagesEndingAt, stopsHold, withStops } from '../core/route/day-stops.ts';
 import type { Around } from '../core/route/day-stops.ts';
 import { sampleGrid } from '../core/route/grid.ts';
-import { planStages } from '../core/route/stages.ts';
+import { nightsFor, planStages } from '../core/route/stages.ts';
 import type { ScreenInputs, Stage, Trip, TripStop, TripStops } from '../core/types.ts';
 import { announceHere } from '../store/changed.ts';
 import { readInputs } from '../store/inputs.ts';
@@ -37,7 +37,7 @@ function planOf(inputs: ScreenInputs, own: TripStops | undefined, pick = false, 
   const { route } = trip;
   const local = readLocalSettings().settings;
   const pace = trip.pace ?? local.pace;
-  const nights = requested ?? local.nights ?? planStages(route, { flatKph: trip.flatKph, pace, nights: 0 }).suggestedNights;
+  const nights = requested ?? local.nights ?? nightsFor(route, trip.flatKph, pace);
   const even = [...planStages(route, { flatKph: trip.flatKph, pace, nights })];
   const n = plannedEnds(even).length;
   // the stage model's own stages when the ends are its own, so a plan that did not change is the very same

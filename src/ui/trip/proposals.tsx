@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'preact/hooks';
 import { planStages } from '../../core/route/stages.ts';
 import type { Trip } from '../../core/types.ts';
+import { appTripSectionConflict } from '../../core/wording/en-trip.ts';
 import { NewerDataError } from '../../store/changed.ts';
 import { PROPOSAL_LIMIT, proposalText, readProposal, type Proposal } from '../../store/proposal.ts';
 import { type Settings, settingProblem } from '../../store/rules.ts';
-import { saveProposedTour } from '../../store/trip-library.ts';
+import { saveProposedTour, SectionConflictError } from '../../store/trip-library.ts';
 import { saveVariant } from '../../store/variants.ts';
 import type { Translate } from '../language.ts';
 import { download } from './navigation.tsx';
@@ -72,7 +73,8 @@ export function Proposals({ trip, settings, say, km, saved }: Props) {
       saved();
       report(say(variant ? 'Saved for comparison. Open Compare trip variants on this route.' : 'Saved in My trips. Your current trip is unchanged.'));
     } catch (e) {
-      fail(say(e instanceof NewerDataError ? 'Plan already saved or route changed. Check My trips.' : 'Could not save this proposal. Try again.'));
+      if (e instanceof SectionConflictError) fail(say(appTripSectionConflict));
+      else fail(say(e instanceof NewerDataError ? 'Plan already saved or route changed. Check My trips.' : 'Could not save this proposal. Try again.'));
     } finally { setBusy(false); }
   }
   const offer = incoming?.trip;
