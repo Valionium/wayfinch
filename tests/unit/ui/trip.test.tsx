@@ -907,6 +907,34 @@ describe('What the review of group 5 found', () => {
     expect(host.querySelectorAll('[data-summary] ol li')).toHaveLength(expected.length);
   });
 
+  test('[TRIP-GETREADY] the offline overview checks the stored data after an update, including on reopening', async () => {
+    const first = services(preparing(allOk, { places: 3, weatherTo: new Date('2026-10-12T12:00:00Z'), fetchedAt: new Date(NOW.getTime() - 13 * 3_600_000) }));
+    let clock = NOW;
+    first.now = () => clock;
+    await show(first);
+    await pick(await fixtureGpx('loop'));
+    await until(() => host.querySelector('[data-getready]') !== null, 'Prepare this route');
+    const state = (key: string) => host.querySelector(`[data-offline-item="${key}"]`)?.textContent;
+    expect(state('route')).toContain('Saved');
+    expect(state('places')).toContain('Not downloaded');
+    await click(button(W.appTripGetReadyButton));
+    await until(() => text().includes('3 places'), 'stored places');
+    // Some places but no saved stretch and no calculated hours, despite successful step reports.
+    expect(state('places')).toContain('Partial');
+    expect(state('hours')).toContain('No entries');
+    expect(state('weather')).toContain('Update forecast');
+    render(null, host);
+    await show(first);
+    await until(() => text().includes('3 places'), 'folded status');
+    expect(host.querySelector('[data-step="getready"] .trip-step-line')?.textContent).toContain('Update forecast');
+    // The tab stayed open while the phone was asleep. Both the line and the badge must change together.
+    clock = new Date('2026-10-12T12:01:00Z');
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+    const folded = host.querySelector('[data-step="getready"] .trip-step-line')?.textContent;
+    expect(folded).toContain('Expired');
+    expect(folded).toContain('forecast ended');
+  });
+
   test('[TRIP-GETREADY] a forecast that has ended is said to have ended, with its own fetch time', async () => {
     const stale = preparing(allOk, { places: 12, weatherTo: new Date('2026-10-04T12:00:00Z'), fetchedAt: new Date('2026-09-28T08:00:00Z'), at: NOW });
     await show(services(stale));
@@ -916,6 +944,7 @@ describe('What the review of group 5 found', () => {
     await until(() => text().includes('12 places'), 'the line');
     expect(text()).toContain('forecast ended Sunday');
     expect(text()).toContain('fetched 12 days ago');
+    expect(host.querySelector('[data-offline-item="weather"]')?.textContent).toContain('Expired');
     expect(text()).not.toContain('weather to Sunday');
     expect(text()).not.toMatch(/updated just now/);
   });

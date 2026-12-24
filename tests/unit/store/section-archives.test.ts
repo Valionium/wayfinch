@@ -6,7 +6,7 @@ import { NewerDataError } from '../../../src/store/changed.ts';
 import { exportAll, importAll } from '../../../src/store/export.ts';
 import { writeDay } from '../../../src/store/journal.ts';
 import { listSavedRoutes, prepareSavedRoutes, readSavedRoute } from '../../../src/store/saved-routes.ts';
-import { readTrip, saveTrip } from '../../../src/store/trip.ts';
+import { readTrip, sameLine, saveTrip } from '../../../src/store/trip.ts';
 import { listTours, openTour, saveProposedTour, saveTour, SectionConflictError } from '../../../src/store/trip-library.ts';
 import { inTurn } from '../../../src/store/turn.ts';
 import { describeImport } from '../../../src/ui/you/services.ts';
@@ -25,6 +25,46 @@ async function upload(t: Trip) {
   const before = await readTrip();
   await saveTrip(t, await prepareSavedRoutes(before?.route, t.route, undefined, new Date(5000)));
 }
+
+async function touching(split: boolean) {
+  const raw = [49, 49.05, 49.05, 49.1].map((lat, i) => ({
+    lat, lon: 8, ele: i < 2 ? 100 : 900, ...(split && i === 2 ? { break: true as const } : {}),
+  }));
+  const route = await buildRoute(raw, 'Touching', 'gpx');
+  route.stages = planStages(route, { flatKph: 25, pace: 'sporting', nights: 0 });
+  return trip({ route });
+}
+
+test('[LOC-HASH] a break at repeated coordinates distinguishes trips without changing the route hash', async () => {
+  const split = await touching(true), single = await touching(false);
+  expect(split.route.hash).toBe(single.route.hash);
+  expect(sameLine(split.route, single.route)).toBe(false);
+  expect(split.route.stages[0]?.ascentM).toBe(0);
+  await upload(split);
+  await saveTour(split, 'Split', null);
+  const file = await exportAll(true);
+  freshStore();
+  expect((await importAll(JSON.parse(JSON.stringify(file)))).ok).toBe(true);
+  expect((await readTrip())?.route.points).toEqual(split.route.points);
+  expect((await readSavedRoute((await listSavedRoutes())[0]!.id)).points).toEqual(split.route.points);
+  await upload(single);
+  await expect(saveTour(single, 'Second', null)).rejects.toBeInstanceOf(SectionConflictError);
+});
+
+test('[YOU-TRANSFER] reject an invalid marker before restoring either active or archived GPX data', async () => {
+  await upload(await touching(true));
+  const file = await exportAll(true);
+  for (const [i, flag] of [[0, true], [1, true], [2, 'true']] as const) {
+    for (const archive of [false, true]) {
+      const bad = structuredClone(file);
+      const points = archive ? bad.library!.tracks[0]!.points : bad.trip!.route.points;
+      Object.assign(points[i]!, { break: flag });
+      freshStore();
+      expect((await importAll(bad)).ok).toBe(false);
+      expect(await readTrip()).toBeNull();
+    }
+  }
+});
 
 async function sameLength(gap: number) {
   const points = [0, 0.1, 0, 0.1].map((lat, i) => ({ lat, lon: 8, ele: 100, ...(i === gap ? { break: true as const } : {}) }));

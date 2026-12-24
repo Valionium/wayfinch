@@ -17,7 +17,7 @@ import type { IncomingGpx } from '../nav.ts';
 import { englishGpx, useGermanTrip } from './gpx-words.ts';
 import { lineKey } from './model.ts';
 import { PlanAB } from './plan.tsx';
-import { routeFromGpx } from './read-gpx.ts';
+import { routeFromGpx, type GpxStep } from './read-gpx.ts';
 import { reveal, watchInteraction } from '../section-focus.ts';
 import { reasonOf } from './services.ts';
 import type { RouteChoice, TripServices, TripSnapshot } from './services.ts';
@@ -44,7 +44,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
   /** A file dropped anywhere on Trip (spec 3.8), read as if it had been chosen here, once: `onDropTaken` lets it go. */
   dropped: IncomingGpx | null; onDropTaken: () => void;
 }) {
-  const [busy, setBusy] = useState<'reading' | 'saving' | null>(null);
+  const [busy, setBusy] = useState<'reading' | 'saving' | GpxStep | null>(null);
   const request = useRef(0);
   const writing = useRef(false);
   const follow = useRef<() => boolean>(() => true);
@@ -88,7 +88,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
     request.current++;
     setPending(null);
     setSaid(null);
-    setError(pending || busy === 'reading' ? say(W.appStoreChangedElsewhere) : null);
+    setError(pending || busy ? say(W.appStoreChangedElsewhere) : null);
     setBusy(null);
     setRound((n) => n + 1);
   }, [route]);
@@ -212,7 +212,19 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
       if (file.size > GPX_MAX_BYTES) throw new GpxError('too-large', W.routeGpxTooLarge);
       const text = await file.text();
       if (!current()) return;
-      const found = await routeFromGpx(text, file.name, services.parseXml);
+      // Paint before XML parsing and profile work. Between point batches let
+      // the browser handle taps and abandon superseded files before continuing.
+      const progress = async (step: GpxStep) => {
+        setBusy(step);
+        if (typeof step !== 'number' && document.visibilityState === 'visible') {
+          await new Promise<number>((resolve) => requestAnimationFrame(resolve));
+        }
+        // Avoid the minimum delay of nested timers on long tracks where the browser supports yielding.
+        if (typeof step === 'number' && typeof globalThis.scheduler?.yield === 'function') await scheduler.yield();
+        else await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        if (!current()) throw new DOMException('Superseded', 'AbortError');
+      };
+      const found = await routeFromGpx(text, file.name, services.parseXml, file.size >= 128 * 1024 ? progress : undefined);
       if (current()) await chooseRoute(found);
     } catch (e) {
       if (current()) refused(e instanceof GpxError ? german?.errors[e.reason] ?? e.message : words.appTripFileFailed);
@@ -262,7 +274,13 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
               <p>{words.appTripGpxImport}</p>
             </InfoHelp>
           </div>
-          {busy ? <p class="route-reading" role="status">{busy === 'saving' ? words.appTripSavingRoute : words.appTripReading}</p> : null}
+          {busy ? <p class="route-reading" role="status">
+            {busy === 'saving' ? words.appTripSavingRoute
+              : busy === 'checking' ? words.appTripCheckingGpx
+                : busy === 'profile' ? words.appTripCalculatingGpx
+                  : typeof busy === 'number' ? <>{words.appTripCheckedPoints} <span aria-hidden="true">{busy.toLocaleString(lang)}</span></>
+                    : words.appTripReading}
+          </p> : null}
           <p class="muted" id="gpx-meaning">{words.appTripGpxMeaning}</p>
           {android ? (
             <>

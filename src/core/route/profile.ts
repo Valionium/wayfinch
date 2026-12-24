@@ -23,8 +23,11 @@ export function assembleRoute(raw: RawPoint[], name: string, source: 'gpx' | 'pl
   let distance = 0;
   raw.forEach((p, i) => {
     const r = roundPoint(p);
-    if (i > 0 && p.break !== true) distance += haversineKm(points[i - 1]!, r);
-    points.push({ ...r, km: distance });
+    const before = points[i - 1];
+    if (before && p.break !== true) distance += haversineKm(before, r);
+    if (before && p.break === true && before.lat === r.lat && before.lon === r.lon) r.break = true;
+    r.km = distance;
+    points.push(r);
   });
   if (distance > MAX_TRACK_KM) throw new GpxError('too-long', TK.routeTrackTooLong);
 

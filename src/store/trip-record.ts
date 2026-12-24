@@ -2,7 +2,8 @@ import type { Climb, Route, RoutePoint, Stage, Trip } from '../core/types.ts';
 import { stopsOf } from './trip-stops.ts';
 
 // Only the plan belongs in a backup or personal library, never the rider's progress.
-const pointOf = ({ lat, lon, ele, km }: RoutePoint): RoutePoint => ({ lat, lon, ele, km });
+const pointOf = ({ lat, lon, ele, km, break: gap }: RoutePoint): RoutePoint =>
+  gap === true ? { lat, lon, ele, km, break: true } : { lat, lon, ele, km };
 const stageOf = ({ day, startKm, endKm, ridingHours, ascentM }: Stage): Stage => ({ day, startKm, endKm, ridingHours, ascentM });
 const climbOf = ({ startKm, topKm, gainM, avgGradePct, steepest500mPct }: Climb): Climb => ({ startKm, topKm, gainM, avgGradePct, steepest500mPct });
 export const trackOf = ({ points, climbs }: Pick<Route, 'points' | 'climbs'>) => ({ points: points.map(pointOf), climbs: climbs.map(climbOf) });

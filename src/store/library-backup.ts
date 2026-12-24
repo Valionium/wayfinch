@@ -5,7 +5,7 @@ import type { Route } from '../core/types.ts';
 import { RefusedError } from './changed.ts';
 import type { Tx } from './db.ts';
 import { addSavedJournal, journal, savedJournal, type JournalDay } from './journal.ts';
-import { routeProblem, tripProblem } from './rules.ts';
+import { routeProblem, tripProblem, validBreak } from './rules.ts';
 import { conflictsWithSavedRoute, conflictsWithTour, ROUTE, savedRouteId, SUMMARY, type SavedRouteSummary } from './saved-routes.ts';
 import { readPackingBackup } from './stage-packing.ts';
 import { validBudget } from './trip-budget.ts';
@@ -82,7 +82,7 @@ export async function checkedLibrary(raw: unknown): Promise<Library> {
     check(!tracks.has(hash) && Array.isArray(points) && points.length >= 2 && Array.isArray(climbs));
     check(points.every((p, i) => Number.isFinite(p.lat) && Math.abs(p.lat) <= 90 && Number.isFinite(p.lon) && Math.abs(p.lon) <= 180
       && (p.ele === null || (Number.isFinite(p.ele) && Math.abs(p.ele) <= 1e9))
-      && Number.isFinite(p.km) && p.km >= (i ? points[i - 1]!.km : 0)));
+      && Number.isFinite(p.km) && p.km >= (i ? points[i - 1]!.km : 0) && validBreak(p, i, points)));
     check(climbs.every((c) => [c.startKm, c.topKm, c.gainM, c.avgGradePct, c.steepest500mPct].every(Number.isFinite)));
     check(await routeHash(points) === hash);
     tracks.set(hash, trackOf({ points, climbs }));

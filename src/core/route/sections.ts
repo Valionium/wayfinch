@@ -1,8 +1,8 @@
 import type { RoutePoint } from '../types.ts';
 
-/** A saved GPX changes location without adding distance only at a section boundary. */
+/** A change of location without distance identifies a gap. Coincident ends need the explicit marker. */
 export function isSectionBreak(a: RoutePoint, b: RoutePoint): boolean {
-  return a.km === b.km && (a.lat !== b.lat || a.lon !== b.lon);
+  return a.km === b.km && (b.break === true || a.lat !== b.lat || a.lon !== b.lon);
 }
 
 /** Keep trip kilometres on both sides of each gap. Most routes need no copy. */

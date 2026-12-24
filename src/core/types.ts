@@ -18,7 +18,8 @@ export type Topic =
 
 export type Status = 'fine' | 'action' | 'warning' | 'unknown';
 
-export type RoutePoint = { lat: number; lon: number; ele: number | null; km: Km };
+/** A break marker is needed only if a section begins at the exact end of the last one. */
+export type RoutePoint = { lat: number; lon: number; ele: number | null; km: Km; break?: true };
 export type Stage = { day: number; startKm: Km; endKm: Km; ridingHours: number; ascentM: number | null };
 export type Climb = { startKm: Km; topKm: Km; gainM: number; avgGradePct: number; steepest500mPct: number };
 /** A rider's GPX waypoint. The original spot, never a verified place or an extra track point. */

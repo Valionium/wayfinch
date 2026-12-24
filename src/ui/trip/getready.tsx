@@ -1,9 +1,10 @@
 // Get ready offline on Trip (spec sections 3.3, 5 and 9.4). It reports what was done, step by step, and what was not: nothing
 // here calls the trip ready, safe or complete (Decision 2). One fixed line asks the rider to test it in flight mode.
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ActionNotice } from '../card.tsx';
 import { lazy } from '../lazy.tsx';
 import { W } from '../../core/wording/en.ts';
+import { isStale } from '../../core/engines/weather.ts';
 import { HO } from '../../core/wording/en-handoff.ts';
 import { english, TR } from '../../core/wording/en-trip.ts';
 import { appTripJump, appTripPrepareHelp, TF } from '../../core/wording/en-trip-fields.ts';
@@ -30,10 +31,92 @@ type Props = { services: TripServices; snap: TripSnapshot; reload: () => Promise
  * The step's body; with the snapshot alone, what goes beside the folded step's Update instead: Before you leave (prep.tsx; the sweep
  * of 15 Nov 2026, finding 1). Through this component, so Trip's code in the first screen names no lazy component more.
  */
-export function GetReady(props: Props | { snap: TripSnapshot; statusOnly?: true; locale?: SavedStatus }) {
-  if ('services' in props) return <Body {...props} />;
-  if (props.statusOnly) return <>{savedLine(props.snap, props.locale)}<RouteJump prepared /></>;
+export function GetReady(props: Props | { snap: TripSnapshot; statusOnly?: true; locale?: SavedStatus; clock?: TripServices['now'] }) {
+  // Keep the summary and the labels on the same clock, without re-reading a large route or fetching new data.
+  const clock = 'services' in props ? props.services.now : props.clock;
+  const timed = !!clock && !!props.snap.forecastTo;
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!timed) return;
+    const refresh = () => { if (!document.hidden) tick((n) => n + 1); };
+    const timer = setInterval(refresh, 60_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [timed]);
+  const snap = timed ? { ...props.snap, now: clock() } : props.snap;
+  if ('services' in props) return <Body {...props} snap={snap} />;
+  if (props.statusOnly) return <>{savedLine(snap, props.locale)}<OfflineStatus snap={snap} folded /><RouteJump prepared /></>;
   return <PrepBeside snap={props.snap} />;
+}
+
+/** IndexedDB can hold a trip even when the browser hasn't installed the app's offline files. */
+function OfflineStart({ say }: { say: Translate }) {
+  const [active, setActive] = useState(false);
+  useLayoutEffect(() => {
+    let container: ServiceWorkerContainer | undefined;
+    try { container = navigator.serviceWorker; } catch { return; }
+    if (!container) return;
+    let worker: ServiceWorker | null = null;
+    const changed = () => setActive(worker?.state === 'activated');
+    const follow = () => {
+      worker?.removeEventListener('statechange', changed);
+      worker = container.controller;
+      worker?.addEventListener('statechange', changed);
+      changed();
+    };
+    container.addEventListener('controllerchange', follow);
+    follow();
+    return () => {
+      container.removeEventListener('controllerchange', follow);
+      worker?.removeEventListener('statechange', changed);
+    };
+  }, []);
+  return active ? null : <span class="offline-start" data-offline-start>{say(TR.appTripOfflineStart)}</span>;
+}
+
+/** A completed request isn't evidence of what is still on the device. */
+function OfflineStatus({ snap, folded }: { snap: TripSnapshot; folded?: boolean }) {
+  const say = useGermanTrip()?.tripText ?? english;
+  const { offline, forecastTo, forecastFetchedAt, now } = snap;
+  const stored = TR.appTripOfflineStored;
+  const missing = TR.appTripOfflineMissing;
+  const partial = TR.appTripOfflinePartial;
+  const unknown = TR.appTripOfflineUnknown;
+  const weather = !forecastTo ? missing : forecastTo <= now ? TR.appTripOfflineExpired
+    : !forecastFetchedAt || isStale({ fetchedAt: forecastFetchedAt }, now) ? TR.appTripOfflineRefresh : stored;
+  const places = !offline ? unknown : offline.coverage === 'whole' ? stored : offline.coverage === 'partial' ? partial : missing;
+  const failedHours = snap.prepared?.steps.some((s) => s.step === 'hours' && !s.ok);
+  const hours = !offline ? unknown : !offline.hasHours ? TR.appTripOfflineEmpty : failedHours ? partial : stored;
+  if (folded) {
+    const hints: ([string, string] | null)[] = [
+      places !== stored && places !== missing ? [labelOf('places'), places] : null,
+      [labelOf('hours'), hours],
+      weather !== stored && weather !== missing ? [labelOf('weather'), weather] : null,
+    ];
+    return <span class="offline-short">
+      {hints.map((pair) => pair && <span key={pair[0]}>{say(pair[0])} · {say(pair[1])}</span>)}
+      <OfflineStart say={say} />
+    </span>;
+  }
+  const rows = [
+    ['route', W.appTripStepRoute, stored],
+    ['places', labelOf('places'), places],
+    ['hours', labelOf('hours'), hours],
+    ['weather', labelOf('weather'), weather],
+  ] as const;
+  return <section class="offline-overview" aria-labelledby="offline-title" data-offline-status>
+    <h3 id="offline-title">{say(TR.appTripOnDevice)}</h3>
+    <dl>{rows.map(([key, title, state]) => (
+      <div key={key} data-offline-item={key}>
+        <dt>{say(title)}</dt>
+        <dd data-stored={state === stored}><span aria-hidden="true">{state === stored ? '✓' : '–'}</span> {say(state)}</dd>
+      </div>
+    ))}</dl>
+    <OfflineStart say={say} />
+  </section>;
 }
 
 function RouteJump({ prepared }: { prepared: boolean }) {
@@ -120,6 +203,7 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
         </aside>
       ) : null}
       {progress ? null : <NotSaved failed={failed} say={say} />}
+      {!progress && snap.trip ? <OfflineStatus snap={snap} /> : null}
       {line ? <p class="tool-line">{line}</p> : null}
       {canTestOffline ? flightHint : null}
       <RouteJump prepared={canTestOffline} />

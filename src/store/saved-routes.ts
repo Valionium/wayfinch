@@ -20,9 +20,9 @@ export type SavedRouteWrite = { apply: (tx: Tx) => Promise<void>; existing?: boo
 export const savedRouteId = (points: Route['points']) => routeHash(points.map((p) => ({ ...p, ele: null })));
 
 // Neither archive key includes GPX section boundaries. A transfer has room for only
-// one track per full hash, so both archives must agree on every cumulative distance.
+// one track per full hash, so both archives must agree on every distance and explicit break.
 export const sameDistances = (a: Route['points'], b: Route['points']) =>
-  a.length === b.length && a.every((p, i) => p.km === b[i]!.km);
+  a.length === b.length && a.every((p, i) => p.km === b[i]!.km && p.break === b[i]!.break);
 
 export async function conflictsWithSavedRoute(tx: Tx, id: string, hash: string, points: Route['points']) {
   const saved = await tx.objectStore('meta').get(ROUTE + id) as Route | undefined;

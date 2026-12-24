@@ -403,6 +403,15 @@ describe("Trip details holds the trip's details (the owner's ruling A of 15 Nov 
     await until(() => document.activeElement?.id === 'trip-date', 'the focus on the date again');
   });
 
+  test('[TRIP-REPLACE-ASKS] a GPX section boundary at the same place resets route-specific controls', async () => {
+    const point = (lat: number) => ({ lat, lon: 8, ele: 100 });
+    const points = [point(49), point(49.1), point(49.1), point(49.2)];
+    const continuous = await buildRoute(points, 'Continuous', 'gpx');
+    const split = await buildRoute(points.map((p, i) => i === 2 ? { ...p, break: true as const } : p), 'Split', 'gpx');
+    expect(continuous.lengthKm).toBe(split.lengthKm);
+    expect(lineKey(split)).not.toBe(lineKey(continuous));
+  });
+
   test("[TRIP-DETAILS-ALL] [TRIP-STOPS-KEEP] Prepare this route's heights step (a new route id, the same points) keeps the line beside the nights and the nights", async () => {
     const { details, n, said, nights } = await nightsSaid('details');
     const before = said();

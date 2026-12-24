@@ -109,10 +109,20 @@ function pointTags(text: string, tag: 'trkpt' | 'rtept'): number {
  * Reads GPX text into points. Throws a GpxError for a file that is too big, has too many points or sections, or is no
  * GPX track or route with valid coordinates. A point with bad coordinates is skipped and starts a new section.
  */
-export function parseGpx(
+export function parseGpx(text: string, parseXml: (s: string) => XmlDocLike): ParsedGpx {
+  const steps = gpxSteps(text, parseXml);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
+type ParsedGpx = { points: RawPoint[]; segments: number; name: string; hasElev: boolean; stops: GpxStop[]; skippedStops: number };
+
+/** Yield counts of points examined, including skipped points, without losing section boundaries. */
+export function* gpxSteps(
   text: string,
   parseXml: (s: string) => XmlDocLike,
-): { points: RawPoint[]; segments: number; name: string; hasElev: boolean; stops: GpxStop[]; skippedStops: number } {
+): Generator<number, ParsedGpx> {
   if (typeof text !== 'string' || byteLength(text) > GPX_MAX_BYTES) throw new GpxError('too-large', W.routeGpxTooLarge);
   // Counted in the text first, so a file far over the limit is refused before a document of it is built (a phone's memory).
   if (pointTags(text, 'trkpt') > GPX_MAX_POINTS || pointTags(text, 'rtept') > GPX_MAX_POINTS) throw new GpxError('too-many-points', RF.routeGpxTooManyPoints);
@@ -129,9 +139,10 @@ export function parseGpx(
   let source: XmlElementLike | undefined;
   let count = 0;
   let segments = 0;
-  function readSection(owner: XmlElementLike, section: XmlElementLike, tag: 'trkpt' | 'rtept'): void {
+  function* readSection(owner: XmlElementLike, section: XmlElementLike, tag: 'trkpt' | 'rtept'): Generator<number, void> {
     let boundary = true;
     for (const n of children(section, tag)) {
+      if (count && count % 4096 === 0) yield count;
       if (++count > GPX_MAX_POINTS) throw new GpxError('too-many-points', RF.routeGpxTooManyPoints);
       const point = coordinates(n);
       if (!point) { boundary = true; continue; }
@@ -147,9 +158,9 @@ export function parseGpx(
   }
   // Tracks first, routes as a fallback: some planners export one, some the other.
   for (const track of children(root, 'trk')) {
-    for (const section of children(track, 'trkseg')) readSection(track, section, 'trkpt');
+    for (const section of children(track, 'trkseg')) yield* readSection(track, section, 'trkpt');
   }
-  if (!count) for (const route of children(root, 'rte')) readSection(route, route, 'rtept');
+  if (!count) for (const route of children(root, 'rte')) yield* readSection(route, route, 'rtept');
   if (!source || points.length < 2) throw new GpxError('unreadable', W.routeGpxUnreadable);
   return { points, segments, name: nameFrom(root, source), hasElev: points.some((p) => p.ele !== null), ...waypoints(root) };
 }

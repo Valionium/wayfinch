@@ -2,6 +2,7 @@
 // model's, the leave-by time comes from the engines through the services, and the words are the wording file's.
 import { addDaysIso } from '../../core/answers/time.ts';
 import { sampleGrid } from '../../core/route/grid.ts';
+import { trackParts } from '../../core/route/sections.ts';
 import { nightsFor, planStages } from '../../core/route/stages.ts';
 import type { Pace } from '../../core/route/stages.ts';
 import type { Route, Trip } from '../../core/types.ts';
@@ -24,7 +25,9 @@ export function planned(route: Route, o: PlanSettings): Route {
 export const lineKey = (route: Route): string => {
   const first = route.points[0]!;
   const last = route.points[route.points.length - 1]!;
-  return `${route.points.length}:${first.lat},${first.lon}:${last.lat},${last.lon}`;
+  // Two GPX files can have identical points and length but split at different places.
+  const sections = trackParts(route).map((part) => part.length).join(',');
+  return `${sections}:${route.lengthKm}:${first.lat},${first.lon}:${last.lat},${last.lon}`;
 };
 
 const DAY_MS = 86_400_000;
