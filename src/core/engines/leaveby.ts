@@ -11,6 +11,7 @@ import { savedCovers } from './covers.ts';
 import { fineLimit } from './daylight.ts';
 import { rejoinKm } from './locate.ts';
 import { flatLegClockMin, usableFlatKph, type Schedule } from './pace.ts';
+import { hoursIndex, passesOf, type Pass } from './place-index.ts';
 import { ridingDate, scheduleFor, zoneLookupOf } from './tripday.ts';
 import { findS1S2, FOOD_SHOP_WORDS, hasFuelShop, placeWord, type WaterFacts } from './water.ts';
 
@@ -65,28 +66,7 @@ const passKey = (m: RouteMatch): string => `${m.placeId}|${m.km}`;
 /** "Open 24/7" only for a place tagged so. A span that merely reaches the prepared window's end says nothing beyond it. */
 export const open247 = (p: Place): boolean => p.openingHours?.trim() === '24/7';
 
-/** One pass of a place along the route, with readable figures. */
-export type Pass = { place: Place; match: RouteMatch };
-
-// Every engine of one screen asks for the same passes and hours (PERF-SCREEN): worked out once per pair of lists, frozen, so no
-// caller can change what the next one reads.
-const PASSES = new WeakMap<readonly unknown[], WeakMap<readonly unknown[], readonly Pass[]>>();
-
-export function passesOf(f: Pick<ScreenInputs, 'places' | 'matches'>): readonly Pass[] {
-  const kept = PASSES.get(f.places)?.get(f.matches);
-  if (kept) return kept;
-  const byId = new Map(f.places.map((p) => [p.id, p]));
-  const out: Pass[] = [];
-  for (const match of f.matches) {
-    const place = byId.get(match.placeId);
-    if (place && Number.isFinite(match.km) && match.offRouteM >= 0 && match.offRouteM < Infinity) out.push({ place, match });
-  }
-  const frozen = Object.freeze(out);
-  let inner = PASSES.get(f.places);
-  if (!inner) PASSES.set(f.places, (inner = new WeakMap()));
-  inner.set(f.matches, frozen);
-  return frozen;
-}
+export { hoursIndex, passesOf, type Pass };
 
 const knownZone = (tz: string): string => (isKnownZone(tz) ? tz : 'UTC');
 /** The route's zone at a kilometre, or UTC when its name is one the phone doesn't know. */
@@ -95,17 +75,6 @@ export const zoneOfPass = (x: Pass, f: Pick<ScreenInputs, 'routeZones'>): string
   (isKnownZone(x.place.timeZone) ? x.place.timeZone : routeZoneAt(f, x.match.km));
 
 export const insideRadius = (ride: DayRide, km: Km): boolean => ride.startKm < ride.behindFromKm && km >= ride.startKm && km <= ride.behindFromKm;
-
-const HOURS = new WeakMap<readonly unknown[], (id: string) => PlaceHours | undefined>();
-
-export const hoursIndex = (f: Pick<ScreenInputs, 'hours'>): ((id: string) => PlaceHours | undefined) => {
-  const kept = HOURS.get(f.hours);
-  if (kept) return kept;
-  const map = new Map(f.hours.map((h) => [h.placeId, h]));
-  const look = (id: string): PlaceHours | undefined => map.get(id);
-  HOURS.set(f.hours, look);
-  return look;
-};
 
 /** The schedule of a ride. The ride the facts already plan keeps its own, so a place has one arrival on every card. */
 const scheduleOf = (f: LeaveFacts, ride: DayRide): Schedule => (ride === f.ride ? f.schedule : scheduleFor(ride, f.trip, { sun: f.sun, routeZones: f.routeZones }));

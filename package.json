@@ -13,6 +13,7 @@
     "unit": "vitest run",
     "test": "npm run types && npm run lint && npm run unit",
     "fast": "node tools/fast.mjs",
+    "weekly": "node tools/weekly.mjs",
     "qa": "node qa/run-all.cjs",
     "build": "node tools/build.mjs",
     "e2e": "playwright test",

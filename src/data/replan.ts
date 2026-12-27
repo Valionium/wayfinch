@@ -4,6 +4,7 @@ import { sampleGrid } from '../core/route/grid.ts';
 import type { ScreenInputs, Trip } from '../core/types.ts';
 import { NewerDataError } from '../store/changed.ts';
 import { readInputs } from '../store/inputs.ts';
+import { sameLine } from '../store/trip.ts';
 import { applyReplan, planOf } from '../store/variants.ts';
 import { stopsCode } from './trip-stops-code.ts';
 
@@ -27,7 +28,8 @@ export async function previewReplan(inputs: ScreenInputs, request: Replan): Prom
 }
 
 export const sameTripPlan = (a: Trip, b: Trip) =>
-  a.route.id === b.route.id && a.stay === b.stay && JSON.stringify(planOf(a)) === JSON.stringify(planOf(b));
+  a.route.id === b.route.id && a.stay === b.stay && JSON.stringify(planOf(a)) === JSON.stringify(planOf(b)) &&
+  (a.route.points === b.route.points || sameLine(a.route, b.route));
 
 export async function acceptReplan(expected: Trip, preview: Proposal, nights: number | null, now: Date) {
   const inputs = await readInputs(now);

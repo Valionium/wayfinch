@@ -1283,12 +1283,13 @@ button.back:hover{color:var(--ink);border-color:var(--muted-dim)}
   display:flex;align-items:baseline;gap:11px;flex-wrap:wrap;margin-top:10px;
   border-top:1px solid var(--line-soft);padding-top:10px;
 }
-#gpxMsg{font-family:var(--mono);font-size:10.5px;color:var(--muted-dim);flex:1 1 220px;line-height:1.6}
+#gpxMsg{font-family:var(--mono);font-size:10.5px;color:var(--muted-dim);flex:1 1 220px;line-height:1.6;min-width:0;overflow-wrap:anywhere}
 .routebox{border:1px solid var(--line);background:var(--panel);padding:14px 15px;margin-top:14px}
 .routehead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .routehead b{font-family:var(--disp);font-weight:600;font-size:26px;letter-spacing:.02em;color:var(--ink)}
-.routehead span{font-family:var(--mono);font-size:11px;color:var(--muted)}
-.routehead span b{font-family:var(--mono);font-size:11px;color:var(--amber)}
+.routehead span{font:400 1rem/1.4 var(--wf-font);color:var(--muted)}
+.routehead span b{font:600 1rem/1.4 var(--wf-font);color:var(--ink)}
+.routehead small{flex:1 0 100%;font:400 .9375rem/1.4 var(--wf-font);color:var(--muted);overflow-wrap:anywhere;min-width:0}
 .routectl{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:11px}
 .ctlgrp label{
   display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.11em;
@@ -1502,11 +1503,12 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,[tabindex]:focus-vis
   .tellchoices label{overflow-wrap:anywhere}
 }
 /* Route map: local outline first, street-map tiles only after opening. */
-.route-map-block{margin:14px 0;padding:13px;border:1px solid var(--line);background:var(--panel);min-width:0}
+.route-map-block{margin:8px 0 14px;min-width:0;overflow-wrap:anywhere}
 .route-map-block h3{font-family:var(--disp);font-weight:600;font-size:21px;margin:0 0 7px}
 .route-map-block p{font-size:13px;line-height:1.5;color:var(--muted);margin:7px 0}
 .route-map-controls,.route-map-legend{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:9px 0}
-.route-map-controls button{min-height:44px;padding:7px 10px;border:1px solid var(--line);background:var(--panel-hi);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.route-map-controls button{min-height:44px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel-hi);color:var(--ink);font:600 .9375rem/1.3 var(--wf-font);cursor:pointer}
+.route-map-controls button:disabled{opacity:.55;cursor:default}
 .route-map-controls button:hover{border-color:var(--blaze)}
 .route-map-legend{font-size:13px;color:var(--ink);gap:14px}
 .route-map-legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;border:1px solid var(--ink)}
@@ -1514,15 +1516,16 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,[tabindex]:focus-vis
 .route-map-height-legend .height-ramp{display:inline-block;width:120px;height:12px;border:1px solid var(--muted);background:linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725)}
 .route-map-height-legend .height-unknown{display:inline-block;width:30px;border-top:3px dashed var(--muted);margin-right:5px;vertical-align:middle}
 .route-map-start{background:#3A7C33}.route-map-end{background:#B94313}.route-map-high{background:#967119}.route-map-selection{background:#168BC5}
-.route-map-outline{position:relative;border:1px solid var(--line-soft);background:var(--panel-hi);overflow:hidden}
+.route-map-outline{position:relative;border:1px solid var(--line-soft);background:var(--panel-hi);overflow:hidden;container-type:inline-size}
 .route-map-outline svg{width:100%;height:auto;display:block;max-height:360px;min-height:220px}
 .route-outline-line{fill:none;stroke:var(--blaze);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .route-outline-casing{fill:none;stroke:var(--ink);stroke-opacity:.65;stroke-width:6.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .route-outline-line.height-colored{stroke:var(--route-height-color)}
 .route-outline-line.height-unknown{stroke:var(--muted);stroke-dasharray:6 5}
 .route-outline-grid{stroke:var(--line-soft);stroke-width:1}
-.route-outline-marker{stroke:var(--panel-hi);stroke-width:3;vector-effect:non-scaling-stroke}
-.route-outline-label{fill:var(--ink);font-size:14px;font-family:var(--body);paint-order:stroke;stroke:var(--panel-hi);stroke-width:4;stroke-linejoin:round}
+.route-outline-marker{stroke:var(--panel-hi);stroke-width:2;vector-effect:non-scaling-stroke}
+.route-outline-label{fill:var(--ink);font:600 18px var(--wf-font);paint-order:stroke;stroke:var(--panel-hi);stroke-width:4;stroke-linejoin:round}
+@container (max-width:420px){.route-outline-label{font-size:max(18px,var(--map-small-label))}}
 .route-map-host{width:100%;height:360px;border:1px solid var(--line);background:#e6e4df;isolation:isolate;z-index:0}
 .route-map-host.hidden,.route-map-outline.hidden{display:none}
 .route-map-block .leaflet-control-zoom a{width:44px;height:44px;line-height:44px;color:#1b2018;background:#fff;font-size:24px}
@@ -1534,7 +1537,7 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,[tabindex]:focus-vis
 .route-map-status{min-height:1.5em}.route-map-outline-note{font-size:12px;color:var(--muted)}
 .route-map-outline-note a,.route-map-outline-note a:visited,.findnote a,.findnote a:visited{color:var(--sage);text-decoration:underline;text-underline-offset:3px}
 .route-map-outline-note a:hover,.findnote a:hover{color:var(--ink)}
-@media(max-width:560px){.route-map-host{height:300px}.route-map-controls button{flex:1 1 auto}.route-map-block{padding:10px}}
+@media(max-width:560px){.route-map-host{height:300px}.route-map-controls button{flex:1 1 auto}}
 /* Wide screens (spec 7.1 item 13): from about 1100 px the rig and its inspector sit in a column of their own on the left, wide
    enough for the inspector's side-by-side panel, and the steps on the right. Sticky below Back to Wayfinch only while the whole rig
    fits in the window (rig-fits, set by syncPlannerTop), also with larger text. Layout only: nothing here changes a plan. */
@@ -1935,8 +1938,8 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   .pollopt,.pollopt.notepick,.pickhint button,
   .walkthrough-steps button,.bike-tool-optional>summary{font-size:14px}
   .kititem .kv,.alloc li span,.poplist .pv,.tchip em,.qty b,.lenlist li em,
-  .lenlist li span:last-child,.zone em,.zone span,.reachcol ul,.routehead span,
-  .routehead span b,.timeline .twhen,.packing-disclosure>summary em,
+  .lenlist li span:last-child,.zone em,.zone span,.reachcol ul,
+  .timeline .twhen,.packing-disclosure>summary em,
   .walkthrough-head p{font-size:13px}
   .alloc li,.poplist li{min-width:0}
   .alloc li>.il,.poplist li>span:first-child{min-width:0;overflow-wrap:anywhere}
@@ -2072,7 +2075,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   #rideFields .nightchoice{gap:4px}
   #rideFields .nightchoice input{width:100%;flex:1 1 100%}
   #rideFields #sleepWrap{margin:12px 0 0}
-  #rideFields .chip,#gpxPick,#typicalSet,#advisorAsk,#draftNewRide{font:600 1rem/1.3 var(--wf-font);text-transform:none;letter-spacing:0;min-height:44px;border-radius:9px}
+  #rideFields .chip,#gpxPick,#gpxReplace,#typicalSet,#advisorAsk,#draftNewRide{font:600 1rem/1.3 var(--wf-font);text-transform:none;letter-spacing:0;min-height:44px;border-radius:9px}
   #rideFields .tellbox{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 12px;margin:0 0 14px}
   #rideFields .tellbox summary{margin:0;cursor:pointer;min-height:46px;padding:12px 0}
   #rideFields .tellbox[open]{padding-bottom:12px}
@@ -2358,7 +2361,8 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
       <div id="geoStatus2" class="sr-only" role="status" aria-live="polite"></div>
       <div class="chosen hidden" id="place2"></div>
       <div class="gpxbar">
-        <button class="linky" id="gpxPick">Upload a GPX instead</button>
+        <button class="linky hidden" id="gpxReplace" aria-describedby="gpxMsg">Replace track</button>
+        <button class="linky" id="gpxPick" aria-describedby="gpxMsg">Upload a GPX instead</button>
         <!-- no accept list: iOS has no file type for .gpx and greys every GPX out; the reading refuses what is not one -->
         <input type="file" id="gpxFile" class="hidden">
         <span id="gpxMsg" role="status" aria-live="polite">Read locally for distance and climbing. Route coordinates are sent for names and weather; up to 100 sampled points are sent for heights if missing. Details in Privacy below.</span>
@@ -5461,8 +5465,7 @@ function ratedL(b){
 }
 // usable litres of ONE of them — a pair of 3 L cages is two 3 L bags, not one 6 L bag
 
-// The packing factor is a guess until riders report back; once they have,
-// S.packEff holds the measured value and this uses that instead.
+// A local trial or an imported setting can override the default. Reports alone never do.
 function packEff(){ return S.packEff || PACK_EFF; }
 function usableL(b){ return +(ratedL(b) * besideShare(b) * packEff()).toFixed(2); }
 // The frame bag counts only what fits beside the plan's bottles in the triangle (the owner's ruling of 14 Nov 2026, "Yes, count what fits"):
@@ -8821,42 +8824,43 @@ function parseGPX(text){
   try {
     doc = new DOMParser().parseFromString(text, 'application/xml');
   } catch(e){ return null; }
-  if(!doc || doc.querySelector('parsererror')) return null;
+  const root=doc?.documentElement;
+  if(root?.localName!=='gpx' || doc.querySelector('parsererror')) return null;
 
-  // tracks first, routes as a fallback — some planners export one, some the other
-  const tags = (root, name) => [...root.getElementsByTagNameNS('*',name)];
-  let nodes = tags(doc, 'trkpt');
-  if(!nodes.length) nodes = tags(doc, 'rtept');
-  if(nodes.length < 2) return null;
-  if(nodes.length > GPX_MAX_POINTS) return {error:'This GPX has more than 200,000 points. Export a simplified track and try again.'};
-
-  const pts = []; let previousGroup = null, gap = false, segments = 0;
-  nodes.forEach(n => {
-    let group = n.parentNode;
-    while(group && !['trkseg','trk','rte'].includes(group.localName)) group = group.parentNode;
-    const latText = n.getAttribute('lat'), lonText = n.getAttribute('lon');
-    const lat = latText && latText.trim() ? Number(latText) : NaN;
-    const lon = lonText && lonText.trim() ? Number(lonText) : NaN;
-    if(!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180){ gap=true; return; }
-    const el = tags(n, 'ele')[0], value = el && el.textContent.trim();
-    const elev = value ? Number(value) : NaN;
-    const boundary = !pts.length || group !== previousGroup || gap;
-    if(boundary) segments++;
-    pts.push({lat,lon,elev:Number.isFinite(elev) && elev >= -500 && elev <= 10000 ? elev : null,
-      ...(pts.length && boundary ? {break:true} : {})});
-    previousGroup = group; gap = false;
-  });
+  // Match Trip's GPX tree. Extension elements can have the same names as genuine points and heights.
+  const tags=(el,name)=>[...el.children].filter(c=>c.localName===name && c.namespaceURI===el.namespaceURI);
+  const decimal=value=>/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value?.trim()) ? Number(value) : NaN;
+  const pts=[];
+  let count=0,segments=0,source=null;
+  function readSection(owner,section,tag){
+    let boundary=true;
+    for(let n=section.firstElementChild;n;n=n.nextElementSibling){
+      if(n.localName!==tag || n.namespaceURI!==root.namespaceURI) continue;
+      if(++count>GPX_MAX_POINTS) return {error:'This GPX has more than 200,000 points. Export a simplified track and try again.'};
+      const lat=decimal(n.getAttribute('lat')),lon=decimal(n.getAttribute('lon'));
+      if(!(Math.abs(lat)<=90 && Math.abs(lon)<=180)){boundary=true;continue;}
+      if(boundary && ++segments>GPX_MAX_SEGMENTS) return {error:'This GPX has more than 500 separate sections. Export fewer sections and try again.'};
+      source??=owner;
+      const elev=decimal(tags(n,'ele')[0]?.textContent);
+      pts.push({lat,lon,elev:elev>=-500 && elev<=10000 ? elev : null,...(pts.length && boundary ? {break:true} : {})});
+      boundary=false;
+    }
+  }
+  for(const track of tags(root,'trk')) for(const section of tags(track,'trkseg')){
+    const error=readSection(track,section,'trkpt');if(error)return error;
+  }
+  if(!count) for(const route of tags(root,'rte')){
+    const error=readSection(route,route,'rtept');if(error)return error;
+  }
   if(pts.length < 2) return null;
-  if(segments > GPX_MAX_SEGMENTS) return {error:'This GPX has more than 500 separate sections. Export fewer sections and try again.'};
-
-  const name = gpxNameFrom(doc, tags);
+  const name = gpxNameFrom(root, tags, source);
   return {name,pts,segments,hasElev:pts.some(p => p.elev != null)};
 }
 // The name of the track, else of the route, else the file's own title. A waypoint's or the author's name is never the track's.
-function gpxNameFrom(doc, tags){
-  const own = el => el && [...el.children].find(c => c.localName === 'name');
-  const hit = own(tags(doc, 'trk')[0]) || own(tags(doc, 'rte')[0]) || own(tags(doc, 'metadata')[0]);
-  return hit ? hit.textContent.trim().slice(0, 60) : '';
+function gpxNameFrom(doc, tags, source=tags(doc,'trk')[0] || tags(doc,'rte')[0]){
+  const own = el => el?.children && [...el.children].find(c => c.localName==='name' && c.namespaceURI===el.namespaceURI)?.textContent.trim();
+  const title = own(source) || own(tags(doc,'metadata')[0]) || own(doc) || '';
+  return title.slice(0,60).replace(/[\uD800-\uDBFF]$/u,'');
 }
 
 // A GPX records every wobble of a barometer. Summing raw deltas can double the
@@ -8949,17 +8953,19 @@ async function gpxProfileFrom(parsed, signal=null, opts={}){
   const fileCount=raw.length-missingCount; let terrainCount=0, interpolatedCount=0;
   if(missingCount && !opts.noLookup){
     const missing=raw.map((p,i)=>p.elev===null?i:-1).filter(i=>i>=0);
-    let sampled=missing.length<=100 ? missing : Array.from({length:100},(_,i)=>missing[Math.round(i*(missing.length-1)/99)]);
-    // A short section between the evenly spaced samples would stay unmeasured and void the whole climbing total: give each one a sample.
+    let sampled=missing;
+    // Reserve a sample for each wholly unmeasured section before spacing out the rest.
+    // The limit in the privacy notice covers the whole file, not each request.
     if(missing.length>100){
-      const have=new Set(sampled), extra=[]; let at=0;
+      const evenly=(list,count)=>Array.from({length:count},(_,i)=>list[count===1 ? Math.floor(list.length/2) : Math.round(i*(list.length-1)/(count-1))]);
+      const required=new Set();
       for(const [first,last] of sections){
-        while(at<missing.length && missing[at]<first) at++;
-        let end=at; while(end<missing.length && missing[end]<=last) end++;
-        if(end>at && !missing.slice(at,end).some(i=>have.has(i)) && extra.length<100) extra.push(missing[at+Math.floor((end-at)/2)]);
-        at=end;
+        let i=first;
+        while(i<=last && raw[i].elev===null)i++;
+        if(i>last)required.add(Math.floor((first+last)/2));
       }
-      sampled=sampled.concat(extra).sort((a,b)=>a-b);
+      sampled=required.size>=100 ? evenly([...required],100)
+        : [...required,...evenly(missing.filter(i=>!required.has(i)),100-required.size)].sort((a,b)=>a-b);
     }
     const heights=await elevationsFor(sampled.map(i=>raw[i]),signal); gpxAbort(signal);
     if(heights) sampled.forEach((index,i)=>{
@@ -9072,11 +9078,22 @@ function clearGPX(){
   renderClimate(); renderResult(); drawRig();
 }
 
-function syncGPXControl(){
-  $('gpxPick').textContent = GPX_LOAD_PENDING ? 'Cancel GPX loading' : S.gpx ? 'Remove this track' : 'Upload a GPX instead';
+function syncGPXButtons(){
+  const picker=$('gpxPick'),replace=$('gpxReplace');
+  picker.textContent = sayBag(GPX_LOAD_PENDING ? 'Cancel GPX loading' : S.gpx ? 'Remove this track' : 'Upload a GPX instead');
+  if(document.activeElement===replace && GPX_LOAD_PENDING)picker.focus({preventScroll:true});
+  replace.classList.toggle('hidden',!S.gpx || GPX_LOAD_PENDING);
+}
+function syncGPXControl(message=''){
+  syncGPXButtons();
+  const name=S.gpx && (S.gpx.name || S.gpx.file || sayBag('saved GPX track'));
+  if(message){
+    $('gpxMsg').textContent=message+(name ? ' '+sayBag('Still using %1.',name) : '');
+    return;
+  }
   $('gpxMsg').textContent = S.gpx
-    ? `Using ${S.gpx.name || S.gpx.file || 'saved GPX track'} for distance${S.gpx.ascent == null ? '; climbing is unavailable' : ' and climbing'}. Route map and elevation are below.`
-    : 'Read locally for distance and climbing. Route coordinates are sent for names and weather; up to 100 sampled points are sent for heights if missing. Details in Privacy below.';
+    ? sayBag(S.gpx.ascent == null ? 'Using %1 for distance. Climbing is unavailable.' : 'Using %1 for distance and climbing.',name)
+    : sayBag('Read locally for distance and climbing. Route coordinates are sent for names and weather; up to 100 sampled points are sent for heights if missing. Details in Privacy below.');
 }
 
 
@@ -9540,9 +9557,9 @@ function tripClimate(){
 // The figures line of the climate note; a figure that is not known yet is left out, never printed as "null".
 function climateFigures(c){
   const parts = [];
-  if(c.dayMean != null) parts.push(`Days around <b>${c.dayMean}°C</b>` + (c.dayHot != null ? ` · warm days to ${c.dayHot}°C` : ''));
-  if(c.nightMean != null) parts.push(`average night <b>${c.nightMean}°C</b>`);
-  parts.push(`cold-night packing guide <b>${c.nightCold}°C</b>`);
+  if(c.dayMean != null) parts.push(`${sayBag('Days around')} <b>${c.dayMean}°C</b>` + (c.dayHot != null ? ` · ${sayBag('warm days to')} ${c.dayHot}°C` : ''));
+  if(c.nightMean != null) parts.push(`${sayBag('average night')} <b>${c.nightMean}°C</b>`);
+  parts.push(`${sayBag('cold-night packing guide')} <b>${c.nightCold}°C</b>`);
   return parts.join(' · ') + '.';
 }
 function haveClimate(){ const c = tripClimate(); return c && c.nightCold != null; }
@@ -10902,7 +10919,7 @@ function setPlace(which, place){
   if(GEO_CANCEL[which]) GEO_CANCEL[which]();
   // A manually changed endpoint no longer belongs to the uploaded track.
   if(S.gpx){ S.gpx = null; syncGPXControl(); }
-  else if(wasLoading){ syncGPXControl(); $('gpxMsg').textContent = 'GPX loading was cancelled because you chose a place. Upload the file again to use it.'; }
+  else if(wasLoading)syncGPXControl(sayBag('GPX loading was cancelled because you chose a place. Upload the file again to use it.'));
   if(which === 1) S.place = place; else S.place2 = place;
   const status=$('geoStatus'+which);
   if(status) status.textContent=place ? `Selected ${placeLabel(place)}.` : 'Place cleared. Search for another place.';
@@ -10918,9 +10935,10 @@ function renderChosen(){
     const el = $(id); if(!el) return;
     el.classList.toggle('hidden', !p);
     if(!p){ el.innerHTML=''; return; }
-    el.innerHTML = `<span class="cname">${htmlEsc(p.name)}</span><span class="cwhere">${
-      htmlEsc([p.where, Number.isFinite(p.elev) ? p.elev + ' m' : 'height unavailable'].filter(Boolean).join(' · '))}</span>
-      <button class="linky" data-clearplace="${n}">change</button>`;
+    const label=S.gpx && ['Start of the track','End of the track'].includes(p.name) ? sayBag(p.name) : p.name;
+    el.innerHTML = `<span class="cname">${htmlEsc(label)}</span><span class="cwhere">${
+      htmlEsc([p.where, Number.isFinite(p.elev) ? p.elev + ' m' : sayBag('height unavailable')].filter(Boolean).join(' · '))}</span>
+      <button class="linky" data-clearplace="${n}">${sayBag('Change')}</button>`;
     el.querySelectorAll('[data-clearplace]').forEach(b => b.onclick = () => {
       setPlace(+b.dataset.clearplace, null);
       const inp = $(+b.dataset.clearplace === 1 ? 'geoInput' : 'geoInput2');
@@ -10986,7 +11004,7 @@ function wireGeo(inputId, outId, which){
 
 /* ---- Elevation profile and route-view lifecycle ---- */
 let ROUTE_VISUALS = {profile:null,element:null};
-function routeDistanceLabel(km){ return `${Number(km).toFixed(km < 10 ? 2 : 1)} km`; }
+function routeDistanceLabel(km){ return `${bagNumber(Number(km).toFixed(km < 10 ? 2 : 1))} km`; }
 function elevationSourceText(profile){
   if(profile.via !== 'GPX') return 'Heights sampled from the calculated route. This is an overview; short climbs may be missed.';
   const source=profile.elevationSource || (profile.hadElev ? 'file' : 'terrain');
@@ -11052,21 +11070,21 @@ function elevationDrawing(m){
     return `<path class="profilearea" d="${area}"/><path class="profileline" d="${coords}"/>`;
   }).join('');
   const tickCount=m.width<320 ? 2 : m.width<480 ? 3 : 5;
-  const tickLabel=km=>m.width<320 ? `${km>=100 ? Math.round(km) : Number(km.toFixed(km<10 ? 2 : 1))} km` : routeDistanceLabel(km);
+  const tickLabel=km=>m.width<320 ? `${bagNumber(km>=100 ? Math.round(km) : Number(km.toFixed(km<10 ? 2 : 1)))} km` : routeDistanceLabel(km);
   const ticks=Array.from({length:tickCount},(_,i)=>{const km=m.distance*i/(tickCount-1);return `<text x="${m.x(km)}" y="214" text-anchor="${i===0?'start':i===tickCount-1?'end':'middle'}">${tickLabel(km)}</text>`;}).join('');
   return grid+paths+ticks;
 }
 function renderElevationProfileHtml(profile){
   const m=buildElevationModel(profile),hasHeights=m.low !== null;
-  return `<section class="elevationprofile" aria-labelledby="elevationTitle"><h3 id="elevationTitle">Elevation along the route ${infoHelp('How elevation is measured', `<p>${htmlEsc(elevationSourceText(profile))}</p>`)}</h3>
+  return `<section class="elevationprofile" aria-labelledby="elevationTitle"><h3 id="elevationTitle">${sayBag('Elevation along the route')} ${infoHelp(sayBag('How elevation is measured'), `<p>${htmlEsc(sayBag(elevationSourceText(profile)))}</p>`)}</h3>
     ${hasHeights ? `<svg id="elevationSvg" class="elevation-svg" viewBox="0 0 720 232" role="img" aria-labelledby="elevationSvgTitle elevationSvgDesc">
-      <title id="elevationSvgTitle">Elevation against distance</title><desc id="elevationSvgDesc">${htmlEsc(routeDistanceLabel(m.distance))} route. Separate segments and missing heights have gaps. Use the distance control below to inspect a point.</desc>
+      <title id="elevationSvgTitle">${sayBag('Elevation against distance')}</title><desc id="elevationSvgDesc">${sayBag('%1 route. Separate segments and missing heights have gaps. Use the distance control below to inspect a point.',routeDistanceLabel(m.distance))}</desc>
       <g id="elevationPlot">${elevationDrawing(m)}</g><g id="elevationCursor" aria-hidden="true"><path class="profilecursor"/><circle r="5"/></g></svg>`
-      : '<p class="profileempty" role="status">No elevation profile can be drawn because heights are unavailable. Upload a GPX with heights to see the profile.</p>'}
-    <label for="profileDistance">Inspect a point along the route</label>
+      : `<p class="profileempty" role="status">${sayBag('No elevation profile can be drawn because heights are unavailable. Upload a GPX with heights to see the profile.')}</p>`}
+    <label for="profileDistance">${sayBag('Inspect a point along the route')}</label>
     <input id="profileDistance" class="profile-distance" type="range" min="0" max="1000" step="1" value="0"${!m.distance?' disabled':''} aria-describedby="profileHelp profileReadout">
     <output id="profileReadout" for="profileDistance"></output>
-    <p id="profileHelp">${hasHeights?'Point to or drag across the chart, or ':''}use the distance control with touch or the arrow keys. The matching point is marked on the map. This overview is not turn-by-turn navigation.</p>
+    <p id="profileHelp">${hasHeights?sayBag('Point to or drag across the chart, or '):''}${sayBag('use the distance control with touch or the arrow keys. The matching point is marked on the map. This overview is not turn-by-turn navigation.')}</p>
   </section>`;
 }
 function bindElevationProfile(profile){
@@ -11078,7 +11096,7 @@ function bindElevationProfile(profile){
     if(ROUTE_VISUALS.element !== panel)return;
     range.value=String(Math.max(0,Math.min(1000,Math.round(value))));
     const point=elevationPointAt(model,model.distance*(+range.value)/1000);if(!point)return;
-    const label=`${routeDistanceLabel(point.km)} · ${point.elev === null ? 'height unavailable' : Math.round(point.elev)+' m elevation'}`;
+    const label=`${routeDistanceLabel(point.km)} · ${point.elev === null ? sayBag('height unavailable') : sayBag('%1 m elevation',Math.round(point.elev))}`;
     readout.textContent=label;range.setAttribute('aria-valuetext',label);
     if(cursor){
       cursor.style.display=point.elev === null ? 'none' : '';
@@ -11130,7 +11148,7 @@ function mountRouteVisuals(profile){
   if(ROUTE_VISUALS.profile !== profile || !ROUTE_VISUALS.element){
     clearRouteVisuals();
     const panel=document.createElement('details');panel.id='routeVisuals';panel.className='routevisuals';panel.open=profile.via==='GPX';
-    panel.innerHTML=`<summary>Route map &amp; elevation profile</summary><div class="routevisualbody">${renderRouteMapHtml(profile)}${renderElevationProfileHtml(profile)}</div>`;
+    panel.innerHTML=`<summary>${htmlEsc(sayBag('Route map & elevation profile'))}</summary><div class="routevisualbody">${renderRouteMapHtml(profile)}${renderElevationProfileHtml(profile)}</div>`;
     ROUTE_VISUALS={profile,element:panel};
   }
   mount.appendChild(ROUTE_VISUALS.element);
@@ -11166,6 +11184,16 @@ function renderNightsSuggestion(){
     pending ? `Suggested nights: calculating…${open ? (S.nights === 0 ? ' · planned as a day ride until you enter nights' : '') : ' · your choice stays'}` : open ? 'Planned as a day ride until you enter nights' : sayBag('Suggested nights: — · add a route in Ride');
 }
 
+// The details panel is taller than a phone. Scroll just to the requested part, clear of the returning back bar.
+function revealRoutePart(first,last=first){
+  if(!first || !first.getClientRects().length)return;
+  const top=first.getBoundingClientRect().top,bottom=last.getBoundingClientRect().bottom;
+  const bar=document.querySelector('.guide-launch-row');
+  if(top>=Math.max(0,bar?.getBoundingClientRect().bottom || 0) && bottom<=window.innerHeight)return;
+  const offset=Math.max((bar?.offsetHeight || 0)+12,first.id==='profileDistance' ? window.innerHeight/2 : 0);
+  window.scrollTo({top:window.scrollY+top-offset,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+}
+
 // Estimated daily effort, split across the number of days the rider chose.
 function renderRoutePlan(){
   const box = $('routePlan'); if(!box) return;
@@ -11182,7 +11210,7 @@ function renderRoutePlan(){
   if(!P || !(P.distanceKm>0)){
     clearRouteVisuals();
     const failed = ROUTE[routeKey(S.place, S.place2)]?.failed;
-    box.innerHTML = P ? '<div class="routebox"><p>This track has no riding distance. Choose different places or upload a track with a route to see daily stages.</p></div>' : failed
+    box.innerHTML = P ? `<div class="routebox"><p>${htmlEsc(sayBag('This track has no riding distance. Choose different places or upload a track with a route to see daily stages.'))}</p></div>` : failed
       ? `<div class="routebox"><div class="pendingline">Could not calculate this route. Try again, or upload a GPX track.</div>
            <button class="linky retry" id="retryRoute">Retry route</button></div>`
       : '';
@@ -11196,14 +11224,15 @@ function renderRoutePlan(){
   if(ROUTE_VISUALS.profile === visualProfile && ROUTE_VISUALS.element)ROUTE_VISUALS.element.remove();
   box.innerHTML = `<div class="routebox">
     <div class="routehead">
-      <b>${P.km} km</b><span>${P.ascent == null ? ' · climbing unavailable' : `and <b>${P.ascent} m</b> of climbing`}${
-        P.via === 'GPX'       ? ', measured from your own track'
+      <b>${bagNumber(P.km)} km</b><span>${P.ascent == null ? sayBag('Climbing unavailable') : `<b>${P.ascent} m</b> ${sayBag(P.via==='GPX' && P.elevationSource!=='file' ? 'of climbing (estimated)' : 'of climbing')}`}${
+        P.via === 'GPX'       ? ''
       : P.via === 'OSM cycle' ? ', on a cycle route over real roads'
       : P.via === 'Valhalla'  ? ', on a cycling route over real roads'
       : P.via === 'BRouter'   ? ', on a trekking-bike route over real roads'
       : P.via === 'OSRM'      ? ', following the driving roads through the valleys'
       : P.via === 'OSM paths' ? ', following walking routes — slower going than a road'
       : ', following the low ground either side of the line'}</span>
+      ${P.via==='GPX' ? `<small>GPX · ${htmlEsc(P.name || P.file || sayBag('saved GPX track'))}</small>` : ''}
     </div>
     <div id="routeVisualMount"></div>
     <div class="routectl">
@@ -11278,7 +11307,7 @@ function renderRoutePlan(){
     range.value=String(distance>0 ? Math.round(stop.kmExact/distance*1000) : 0);
     if(range.oninput)range.oninput();
     range.focus({preventScroll:true});
-    panel.scrollIntoView?.({block:'start',behavior:'smooth'});
+    revealRoutePart(range,$('profileReadout'));
   });
   if($('retryBetterRoute')) $('retryBetterRoute').onclick = retryRoute;
   box.querySelectorAll('[data-kph]').forEach(b => b.onclick = () => {
@@ -11310,24 +11339,26 @@ function renderClimate(){
   }
   const hp = routeHigh();
   const weatherFailed = failedClimatePlaces().length > 0;
+  const placeName=p=>S.gpx && ['Start of the track','End of the track'].includes(p?.name) ? sayBag(p.name) : placeLabel(p);
   const head = c.both
-    ? `${placeLabel(c.placeA)} → ${placeLabel(c.placeB)}`
-    : placeLabel(c.place || S.place);
+    ? `${placeName(c.placeA)} → ${placeName(c.placeB)}`
+    : placeName(c.place || S.place);
   const els = [S.place && S.place.elev, S.place2 && S.place2.elev, hp && hp.elev].filter(v => v != null);
   const elev = els.length > 1 ? `${Math.min(...els)}–${Math.max(...els)}` : els[0];
   $('climateNote').innerHTML =
-    `<b>Seasonal packing baseline · ${MONTHS[S.month]}, ${htmlEsc(head)}</b>${elev == null ? ' · height unavailable' : ` · ${elev} m`} ${infoHelp('How seasonal packing conditions are calculated', `<p>Days and nights use typical seasonal conditions. The packing list uses the coldest tenth of nights rather than the average night temperature.</p>${c.both ? '<p>With two places, each figure uses the harsher conditions so you can pack for the whole route.</p>' : ''}${hp ? '<p>The seasonal packing guide also checks the highest known route point. Colder conditions there can add warmer clothing and sleeping equipment to the starting list.</p>' : ''}<p>${htmlEsc(climateSourceLine(c))}</p>${climateConsequence(true)}`)}<br>` +
+    `<b>${sayBag('Seasonal packing baseline')} · ${sayBag(MONTHS[S.month])}, ${htmlEsc(head)}</b>${elev == null ? ' · '+sayBag('height unavailable') : ` · ${elev} m`} ${infoHelp('How seasonal packing conditions are calculated', `<p>Days and nights use typical seasonal conditions. The packing list uses the coldest tenth of nights rather than the average night temperature.</p>${c.both ? '<p>With two places, each figure uses the harsher conditions so you can pack for the whole route.</p>' : ''}${hp ? '<p>The seasonal packing guide also checks the highest known route point. Colder conditions there can add warmer clothing and sleeping equipment to the starting list.</p>' : ''}<p>${htmlEsc(climateSourceLine(c))}</p>${climateConsequence(true)}`)}<br>` +
     (c.nightCold == null
-      ? `<span class="pendingline">${htmlEsc(climateSourceLine(c))}</span>`
+      ? `<span class="pendingline">${htmlEsc(sayBag(climateSourceLine(c)))}</span>`
       : climateFigures(c) + '<br>' +
-        `About <b>${c.rainDays} rain days</b> a month.${c.water ? ` Water: ${htmlEsc(c.water)}.` : ''} ${htmlEsc(c.note || '')}` +
-        (hp ? `<span class="highline"><b>Highest sampled route point: ${hp.elev} m.</b> ${
+        (c.rainDays==null ? '' : sayBag('About <b>%1 rain days</b> a month.',c.rainDays))+
+        `${c.water ? ` Water: ${htmlEsc(c.water)}.` : ''} ${htmlEsc(c.note || '')}` +
+        (hp ? `<span class="highline"><b>${sayBag('Highest sampled route point: %1 m.',hp.elev)}</b> ${
           c.highCold != null
-            ? `Cold-night packing guide there: <b>${c.highCold}°C</b>.`
-            : 'Fetching what the weather does at that height…'}</span>` : '') +
-        (['measured'].includes(c.source) ? '' : '<span class="srcline">Seasonal conditions are provisional; some historical records are unavailable.</span>')) +
-    (weatherFailed ? `<span class="srcline">Measured weather is unavailable for part of this trip.
-      <button class="linky retry" id="retryWeather">Retry weather</button></span>` : '');
+            ? `${sayBag('Cold-night packing guide there:')} <b>${c.highCold}°C</b>.`
+            : sayBag('Fetching what the weather does at that height…')}</span>` : '') +
+        (['measured'].includes(c.source) ? '' : `<span class="srcline">${sayBag('Seasonal conditions are provisional; some historical records are unavailable.')}</span>`)) +
+    (weatherFailed ? `<span class="srcline">${sayBag('Measured weather is unavailable for part of this trip.')}
+      <button class="linky retry" id="retryWeather">${sayBag('Retry weather')}</button></span>` : '');
   if(weatherFailed) $('retryWeather').onclick = retryClimate;
 }
 
@@ -11567,7 +11598,7 @@ function renderRecall(){
         <div class="rline"><span>Came to</span><b>${p.mounted} L mounted · ${p.kit} L of kit · ${
           p.spilled > 0 ? p.spilled + ' L over' : p.spare + ' L spare'} · ${p.kg} kg</b></div>
         ${s.feedback ? `<div class="rline"><span>Afterwards</span><b class="rfb">${
-          POLL[s.feedback.verdict].label}${s.feedback.delta ? ` · about ${Math.abs(s.feedback.delta)} L` : ''}${
+          POLL[s.feedback.verdict].label}${s.feedback.delta ? ' · ' + pollLitres(s.feedback.delta) : ''}${
           s.feedback.note ? ` · blamed ${htmlEsc(s.feedback.note)}` : ''}</b></div>` : ''}
         ${s.note ? `<div class="rline"><span>Your note</span><b class="rnote">${htmlEsc(s.note)}</b></div>` : ''}
         <div class="recallacts">
@@ -12253,50 +12284,43 @@ function renderResult(){
       const report = FEEDBACK.find(f => f.setupId === s.id);
       const sent = !!report && !reportIsPending(report);
       const done = `<div class="polldone"><b>${v.label}</b>${
-        s.feedback.delta ? ` · about ${Math.abs(s.feedback.delta)} L ${s.feedback.delta > 0 ? 'spare' : 'left over'}` : ''}
-        — ${sent ? 'sent, thank you' : 'saved, not sent yet'}
-        <button class="pollreset" data-clear="${htmlEsc(s.id)}">change</button></div>`;
+        s.feedback.delta ? ' · ' + pollLitres(s.feedback.delta) : ''}
+        — ${sent ? sayBag('Sent') : sayBag('Saved on this device')}
+        <button class="pollreset" data-clear="${htmlEsc(s.id)}">${sayBag('Change')}</button></div>`;
       if(s.feedback.note){
-        return done + `<div class="notedone">Blamed: <b>${htmlEsc(s.feedback.note)}</b>
-          <button class="pollreset" data-renote="${htmlEsc(s.id)}">change</button></div>`;
+        return done + `<div class="notedone"><b>${htmlEsc(s.feedback.note)}</b>
+          <button class="pollreset" data-renote="${htmlEsc(s.id)}">${sayBag('Change')}</button></div>`;
       }
       if(s.feedback.noteSkipped){
-        return done + `<div class="notedone quiet">No culprit named
-          <button class="pollreset" data-renote="${htmlEsc(s.id)}">name one</button></div>`;
+        return done + `<div class="notedone quiet"><button class="pollreset" data-renote="${htmlEsc(s.id)}">${sayBag('Add an item')}</button></div>`;
       }
       const ask = s.feedback.verdict === 'less'  ? 'What would not go in?'
                 : s.feedback.verdict === 'more'  ? 'What turned out smaller than expected?'
                 : 'Anything that surprised you?';
       const picks = bulkiest(5);
       return done + `<div class="pollnext notebox">
-        <div class="pollq"><i>3</i>${ask} <em>optional</em></div>
-        <p class="notewhy">One word is plenty. If you write <b>tent</b>, that tells us the tent's size
-          estimate is the thing to fix — which helps far more than knowing the total was out.
-          Your answer stays here until you press <b>Send my reports</b>.
-          Please leave personal details out.</p>
+        <div class="pollq"><i>3</i>${sayBag(ask)} <em>${sayBag('optional')}</em></div>
+        <p class="notewhy">${sayBag('An item name is enough. Leave out personal details.')}</p>
         ${picks.length ? `<div class="pollrow">${picks.map(p =>
           `<button class="pollopt notepick" data-notepick="${htmlEsc(s.id)}" data-item-name="${htmlEsc(p)}">${htmlEsc(p)}</button>`).join('')}</div>` : ''}
         <div class="noterow">
-          <input type="text" id="note_${htmlEsc(s.id)}" aria-label="Item to mention in the report for ${htmlEsc(s.name)}" placeholder="…or type it" autocomplete="off" maxlength="60">
-          <button class="linky" data-notesend="${htmlEsc(s.id)}">Save note</button>
-          <button class="linky" data-noteskip="${htmlEsc(s.id)}">Skip</button>
+          <input type="text" id="note_${htmlEsc(s.id)}" aria-label="${htmlEsc(sayBag('Item for %1',s.name))}" placeholder="${sayBag('Item name')}" autocomplete="off" maxlength="60">
+          <button class="linky" data-notesend="${htmlEsc(s.id)}">${sayBag('Save note')}</button>
+          <button class="linky" data-noteskip="${htmlEsc(s.id)}">${sayBag('Skip')}</button>
         </div>
       </div>`;
     }
     const step = S.pollStep && S.pollStep.id === s.id ? S.pollStep.verdict : null;
     return `<div class="poll${fresh?' fresh':''}">
-      ${fresh ? `<div class="pollwhy">Saved. One thing left, and it is the useful one —
-        <b>come back after you have packed the bike</b> and say how it went. Your answer helps check
-        the bag volume estimates against what actually fit.</div>` : ''}
-      <div class="pollq"><i>1</i>${fresh ? 'When you have packed it' : 'Once you have actually packed it'} — how did it go?</div>
-      <p class="pollhintsm">Choices are saved locally. Press <b>Send my reports</b> above to share them.</p>
+      ${fresh ? `<div class="pollwhy">${sayBag('Saved. Come back after packing to check the estimate.')}</div>` : ''}
+      <div class="pollq"><i>1</i>${sayBag('How did the estimate compare with your packed bags?')}</div>
+      <p class="pollhintsm">${sayBag('Answers stay here until you choose “Send my reports”.')}</p>
       <div class="pollrow">${Object.entries(POLL).map(([k,v]) =>
         `<button class="pollopt ${v.tone}${k===step?' chosen':''}" data-step="${htmlEsc(s.id)}:${k}">${v.label}</button>`).join('')}</div>
       ${step ? `<div class="pollnext">
-        <div class="pollq"><i>2</i>Roughly how much?</div>
-        <div class="pollrow">${POLL[step].opts.map(([lab,dl]) =>
-          `<button class="pollopt ${POLL[step].tone}" data-poll="${htmlEsc(s.id)}:${step}:${dl}">${lab}</button>`).join('')}</div>
-        <div class="pollhintsm">Picked the wrong one? Tap a different answer above.</div>
+        <div class="pollq"><i>2</i>${step === 'more' ? sayBag('How much more space than predicted?') : sayBag('How much gear did not fit?')}</div>
+        <div class="pollrow">${POLL[step].opts.map(dl =>
+          `<button class="pollopt ${POLL[step].tone}" data-poll="${htmlEsc(s.id)}:${step}:${dl}">${pollLitres(dl)}</button>`).join('')}</div>
       </div>` : ''}
     </div>`;
   };
@@ -12312,7 +12336,7 @@ function renderResult(){
      ${DELETED_SETUPS.length ? `<div class="undobar" role="status"><span>Setup deleted.</span><button class="linky" id="undoSetup">Undo deletion</button></div>` : ''}
      <div class="datarow">
        <span class="storekind">${storageNote()} <span class="reportcounts">${feedbackCounts().sent} sent · <b class="${unsentCount()?'unsent':''}">${unsentCount()} pending</b></span></span>
-       <button class="linky send" id="sendRep"${unsentCount()?'':' disabled'}>Send my reports</button>
+       <button class="linky send" id="sendRep"${unsentCount()?'':' disabled'}>${sayBag('Send my reports')}</button>
        <button class="linky" id="dlAll">Export</button>
        <button class="linky" id="impAll">Import</button>
        <input type="file" id="impFile" aria-label="Import a Bag planner JSON export" accept="application/json,.json" class="hidden">
@@ -12344,21 +12368,14 @@ function renderResult(){
           ${pollFor(s)}
         </div>`)
       : `<div class="emptyfind">Nothing saved yet. Save a setup and you can come back to it, load it again next trip, and write down what actually happened when you packed it.</div>`) +
-    // What a report is for: it goes to whoever maintains the app, and the
-    // shipped packing factor moves for everyone. Nobody should have to ride
-    // three tours before the numbers get better for them.
-    `<div class="pollhint">Reports stay here until you press <b>Send my reports</b>, which sends the pending
-       reports to the maintainer via Formspree. Please leave personal details out. The number they help check is the
-       <b>${Math.round(packEff()*100)}% packing factor</b> used in the volume estimates.
-       Failed sends stay pending until you try again.</div>` +
+    `<div class="pollhint">${sayBag('“Send my reports” sends pending answers to Wayfinch via Formspree. Leave out personal details. Failed sends stay here until you retry.')}
+       ${sayBag('The planner uses %1% of the labelled bag volume.',Math.round(packEff()*100))}</div>` +
     // the maintainer's view, on #dev — pooled reports and a factor to try
     (S.devMode ? (cal.ready
       ? `<div class="finding note"><b>Maintainer view · ${cal.n} report${cal.n>1?'s':''}</b>
-         <p>Average error <b>${cal.meanErr > 0 ? '+' : ''}${cal.meanErr} L</b> against prediction, which points at a packing
-         factor of <b>${cal.suggested}</b> rather than the ${cal.current} shipped.
-         ${cal.meanErr > 0 ? 'Riders are finding more room than the app expects — it is packing too pessimistically.'
-                           : 'Riders are finding less room than the app expects — the estimate is too generous.'}
-         Try it here, then change PACK_EFF in the source so everyone gets it.</p>
+         <p>${cal.meanErr === 0 ? 'On average, the reports match the prediction.'
+           : `Riders found <b>${Math.abs(cal.meanErr)} L ${cal.meanErr > 0 ? 'more' : 'less'}</b> room than predicted on average.`}
+         Suggested packing factor <b>${cal.suggested}</b>. The default stays at ${cal.current}.</p>
          <button class="kitact calbtn" id="applyCal">${S.packEff ? 'Re-apply ' + cal.suggested : 'Try ' + cal.suggested + ' locally'}</button>
          ${S.packEff ? `<button class="kitact calbtn" id="resetCal">Back to ${cal.current}</button>` : ''}</div>`
        : `<div class="pollhint">Maintainer view · ${cal.n} of 3 reports pooled here. Import report exports to add more.</div>`) : '');
@@ -12746,11 +12763,11 @@ function renderResult(){
   // stays here — you are mid-thought, not mid-navigation.
   if($('sendRep')) $('sendRep').onclick = async () => {
     $('sendRep').disabled = true;
-    $('sendRep').textContent = 'Sending…';
+    $('sendRep').textContent = sayBag('Sending…');
     const res = await sendUnsent();
     const msg = res.noEndpoint ? await copyReports()
-      : res.sent ? `Sent ${res.sent}. ${res.pending ? `${res.pending} remain saved locally; try Send my reports again.` : 'Thank you — that helps check the estimates.'}`
-      : (res.pending ? 'Could not reach the collector. Try again, or use Export.' : 'Everything already sent.');
+      : res.pending ? sayBag('%1 still pending. Try again or use Export.',res.pending)
+      : res.sent ? sayBag('Reports sent. Thank you!') : sayBag('Everything already sent.');
     renderResult();                       // redraw first, then write on the fresh node
     if($('impMsg')) $('impMsg').textContent = msg;
   };
@@ -15402,16 +15419,11 @@ const REPORT_ENDPOINT = 'https://formspree.io/f/xkjwvbva';
 const FEEDBACK_KEY = 'loadcheck:feedback';
 let FEEDBACK = [];
 const POLL = {
-  more: { label:'More space left than expected', tone:'sage', opts:[
-    ['About another bag&rsquo;s worth — 5 L', 5],
-    ['A couple of litres — 2.5 L', 2.5],
-    ['A litre or so', 1] ] },
-  exact:{ label:'Just about right', tone:'sage', opts:[] },
-  less: { label:'It did not all fit', tone:'blaze', opts:[
-    ['A fair bit left over — 5 L', -5],
-    ['A couple of litres — 2.5 L', -2.5],
-    ['A litre or so', -1] ] },
+  more: { label:sayBag('More space left than expected'), tone:'sage', opts:[5,2.5,1] },
+  exact:{ label:sayBag('Just about right'), tone:'sage', opts:[] },
+  less: { label:sayBag('It did not all fit'), tone:'blaze', opts:[-5,-2.5,-1] },
 };
+function pollLitres(delta){ return sayBag('About %1 L',bagNumber(Math.abs(delta))); }
 // A failed send keeps the answer locally for an explicit retry.
 function reportSummary(rec){
   if(rec.note) return `Blamed: ${rec.note}. ${reportNumbers(rec)}`;
@@ -15582,21 +15594,30 @@ async function recordFeedback(setupId, verdict, delta){
   if(s) await updateSetup(setupId, { feedback: { verdict, delta } });
   else renderResult();
 }
-// Turn reports into a suggested packing factor. Consistently more room than
-// predicted means the 88% is too pessimistic, and the other way round.
-
+// A backup can contain earlier answers and separate notes for the same setup.
 function calibration(){
-  const usable = FEEDBACK.filter(f => f.mounted > 0 && f.predictedSpare !== null);
+  const latest = new Map();
+  for(const f of FEEDBACK){
+    if(f.kind === 'note' || f.kind === 'feedback') continue;
+    const key = f.setupId || f;
+    const prev = latest.get(key);
+    if(!prev || Date.parse(f.at) > Date.parse(prev.at)) latest.set(key, f);
+  }
+  const usable = [...latest.values()].filter(f => f.mounted > 0 && Number.isFinite(f.predictedSpare)
+    && Number.isFinite(f.reported) && (f.verdict !== 'less' || Number.isFinite(f.predictedSpill)));
   if(usable.length < 3) return { n:usable.length, ready:false };
-  let errSum = 0, capSum = 0;
+  let errSum = 0, capSum = 0, ratedSum = 0;
   usable.forEach(f => {
+    // Only "did not fit" measures an absolute amount. Extra room is already
+    // relative to the forecast, and "about right" confirms it even with space left.
     const predicted = f.predictedSpill > 0 ? -f.predictedSpill : f.predictedSpare;
-    errSum += (f.reported - predicted);
+    errSum += f.verdict === 'exact' ? 0 : f.verdict === 'more' ? f.reported : f.reported - predicted;
     capSum += f.mounted;
+    // Mounted litres already include the setup's packing allowance.
+    ratedSum += f.mounted / (f.packEff ?? PACK_EFF);
   });
   const meanErr = errSum / usable.length;
-  const meanCap = capSum / usable.length;
-  const suggested = Math.min(1, Math.max(0.7, PACK_EFF * (1 + meanErr / Math.max(1, meanCap))));
+  const suggested = Math.min(1, Math.max(0.7, (capSum + errSum) / ratedSum));
   return { n:usable.length, ready:true, meanErr:+meanErr.toFixed(2),
            suggested:+suggested.toFixed(3), current:PACK_EFF };
 }
@@ -15874,10 +15895,10 @@ function routeMapHeightDrawing(geometry){
 }
 function routeMapHeightLegendHtml(drawing){
   const known=drawing.knownEdges>0,level=known && drawing.high===drawing.low;
-  return `<div class="route-map-height-legend" aria-label="Route height colour key">${known
-    ? level?`<span>Known route height: ${Math.round(drawing.low)} m (level)</span>`
-      : `<span>Relative height:</span><span>${Math.round(drawing.low)} m</span><i class="height-ramp" aria-hidden="true"></i><span>${Math.round(drawing.high)} m</span><span>(low → high on this route)</span>`
-    : '<span>Route heights unavailable</span>'}${drawing.unknownEdges?'<span><i class="height-unknown" aria-hidden="true"></i>Height unavailable</span>':''}</div>`;
+  return `<div class="route-map-height-legend" aria-label="${sayBag('Route height colour key')}">${known
+    ? level?`<span>${sayBag('Known route height: %1 m (level)',Math.round(drawing.low))}</span>`
+      : `<span>${sayBag('Relative height:')}</span><span>${Math.round(drawing.low)} m</span><i class="height-ramp" aria-hidden="true"></i><span>${Math.round(drawing.high)} m</span><span>${sayBag('(low → high on this route)')}</span>`
+    : `<span>${sayBag('Route heights unavailable')}</span>`}${drawing.unknownEdges?`<span><i class="height-unknown" aria-hidden="true"></i>${sayBag('Height unavailable')}</span>`:''}</div>`;
 }
 function routeMapOutlineHtml(profile){
   const geometry=routeMapGeometry(profile);if(!geometry)return '<p>There are not enough valid route coordinates to draw a map.</p>';
@@ -15886,34 +15907,38 @@ function routeMapOutlineHtml(profile){
     const d=group.segments.map(segment=>segment.map((p,i)=>{const xy=geometry.xy(p.point);return (i?'L':'M')+xy.x.toFixed(2)+','+xy.y.toFixed(2);}).join(' ')).join(' ');
     return `<path class="route-outline-line ${group.unknown?'height-unknown':'height-colored'}"${group.color?` style="--route-height-color:${group.color}"`:''} d="${d}"/>`;
   }).join('');
-  const marker=(point,label,color,dx=11,dy=-10)=>{const xy=geometry.xy(point);return xy ? `<circle class="route-outline-marker" cx="${xy.x.toFixed(2)}" cy="${xy.y.toFixed(2)}" r="6" fill="${color}"/><text class="route-outline-label" x="${Math.max(18,Math.min(585,xy.x+dx)).toFixed(2)}" y="${Math.max(22,Math.min(303,xy.y+dy)).toFixed(2)}">${label}</text>` : '';};
-  const start=geometry.xy(geometry.start),end=geometry.xy(geometry.end),closed=Math.hypot(start.x-end.x,start.y-end.y)<10;
-  return `<svg id="routeMapOutlineSvg" viewBox="0 0 680 320" role="img" aria-labelledby="routeMapOutlineTitle routeMapOutlineDesc">
-    <title id="routeMapOutlineTitle">Route outline</title><desc id="routeMapOutlineDesc">North is up. Route colours show relative height from purple at the lowest known point to yellow at the highest. Dashed grey parts have no known heights. Start, end and the highest known route point are marked. Gaps between separate track segments are left open. This outline has no street-map background.</desc>
+  // Trim unused horizontal space on north–south routes, keeping the same coordinates for the profile cursor.
+  const {minX,maxX,minY,maxY}=geometry.bounds;
+  const width=Math.max(320,Math.min(680,56+264*(maxX-minX)/Math.max(maxY-minY,.0001)));
+  const radius=width/60;
+  const marker=(p,label,color)=>`<circle class="route-outline-marker" cx="${p.x}" cy="${p.y}" r="${radius}" fill="${color}"/><text class="route-outline-label" text-anchor="${p.x>340?'end':'start'}" x="${p.x+(p.x>340?-1:1)*(radius+7)}" y="${Math.max(38,Math.min(305,p.y+6))}">${sayBag(label)}</text>`;
+  const start=geometry.xy(geometry.start),end=geometry.xy(geometry.end),high=geometry.xy(geometry.high);
+  const close=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<2*radius;
+  return `<svg id="routeMapOutlineSvg" viewBox="${340-width/2} 0 ${width} 320" style="--map-small-label:${width/18}px" role="img" aria-labelledby="routeMapOutlineTitle routeMapOutlineDesc">
+    <title id="routeMapOutlineTitle">${sayBag('Route outline')}</title><desc id="routeMapOutlineDesc">${sayBag('North is up. Route colours show relative height from purple at the lowest known point to yellow at the highest. Dashed grey parts have no known heights. Start, end and the highest known route point are marked. Gaps between separate track segments are left open. This outline has no street-map background.')}</desc>
     <path class="route-outline-grid" d="M0 80H680 M0 160H680 M0 240H680 M170 0V320 M340 0V320 M510 0V320"/>
     <path class="route-outline-casing" d="${path}"/>${heightPaths}
-    ${geometry.high ? marker(geometry.high,'High','#967119',11,20) : ''}
-    ${closed ? marker(geometry.start,'Start / End','#3A7C33') : marker(geometry.start,'Start','#3A7C33')+marker(geometry.end,'End','#B94313',11,19)}
-    <circle id="routeMapOutlinePoint" class="route-outline-marker" r="7" fill="#168BC5" style="display:none"/>
-    <text class="route-outline-label" x="650" y="25">N ↑</text></svg>`;
+    ${high && !close(high,start) && !close(high,end) ? marker(high,'High','#967119') : ''}
+    ${close(start,end) ? marker(start,'Start / End','#3A7C33') : marker(start,'Start','#3A7C33')+marker(end,'End','#B94313')}
+    <circle id="routeMapOutlinePoint" class="route-outline-marker" r="${radius+1}" fill="#168BC5" style="display:none"/></svg>`;
 }
 function renderRouteMapHtml(profile){
   const geometry=routeMapGeometry(profile);
-  return `<section class="route-map-block" id="routeMapBlock" aria-labelledby="routeMapTitle"><h3 id="routeMapTitle">Route map</h3>
+  return `<section class="route-map-block" id="routeMapBlock" aria-labelledby="routeMapTitle"><h3 id="routeMapTitle">${sayBag('Route map')} · N ↑</h3>
     <div id="routeMapOutline" class="route-map-outline">${routeMapOutlineHtml(profile)}</div>
-    <div id="routeMapHost" class="route-map-host hidden" role="region" aria-label="Interactive route street map" aria-describedby="routeMapHelp"></div>
-    <div class="route-map-controls"><button id="routeMapToggle" aria-controls="routeMapHost" aria-expanded="false">Open street map</button><button id="routeMapFit" disabled>Fit whole route</button>
-    <button id="routeMapStart">Start</button><button id="routeMapEnd">End</button><button id="routeMapHigh"${routeMapGeometry(profile)?.high?'':' disabled'}>Highest point</button></div>
+    <div id="routeMapHost" class="route-map-host hidden" role="region" aria-label="${sayBag('Interactive route street map')}" aria-describedby="routeMapHelp"></div>
+    <div class="route-map-controls"><button id="routeMapToggle" aria-controls="routeMapHost" aria-expanded="false">${sayBag('Open street map')}</button><button id="routeMapFit" disabled>${sayBag('Fit whole route')}</button>
+    <button id="routeMapStart">Start</button><button id="routeMapEnd">${sayBag('End')}</button><button id="routeMapHigh"${geometry?.high?'':' disabled'}>${sayBag('Highest point')}</button></div>
     ${geometry?routeMapHeightLegendHtml(routeMapHeightDrawing(geometry)):''}
-    <div class="route-map-legend"><span><i class="route-map-start"></i>Start</span><span><i class="route-map-end"></i>End</span><span><i class="route-map-high"></i>Highest known point</span><span><i class="route-map-selection"></i>Point selected on elevation chart</span>${infoHelp('How route markings work', '<p>The blue dot marks the point you inspect on the elevation chart or distance slider. Move the slider to match a climb to its location on the route.</p><p>Route colours show relative elevation from the lowest to the highest known point on this route. They show height, not gradient or steepness. Sections with unknown heights are distinguished from known heights.</p>')}</div>
-    <p id="routeMapHelp">The route outline works without map downloads. Open the street map to zoom with the mouse wheel, pinch or the + and − controls, or drag to move. Background maps require internet and share the displayed map area with OpenStreetMap; your GPX file stays in this browser.</p>
-    <p id="routeMapStatus" class="route-map-status" role="status" aria-live="polite">Route outline ready. Street map has not been loaded.</p>
-    <p class="route-map-outline-note">Street map: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Report a map issue</a>. This preview is for planning; check the route before riding.</p></section>`;
+    <div class="route-map-legend"><span><i class="route-map-start"></i>Start</span><span><i class="route-map-end"></i>${sayBag('End')}</span><span><i class="route-map-high"></i>${sayBag('Highest known point')}</span><span><i class="route-map-selection"></i>${sayBag('Point selected on elevation chart')}</span>${infoHelp(sayBag('How route markings work'), '<p>'+sayBag('The blue dot marks the point you inspect on the elevation chart or distance slider. Move the slider to match a climb to its location on the route.')+'</p><p>'+sayBag('Route colours show relative elevation from the lowest to the highest known point on this route. They show height, not gradient or steepness. Sections with unknown heights are distinguished from known heights.')+'</p>')}</div>
+    <p id="routeMapHelp">${sayBag('The route outline works without map downloads. Open the street map to zoom with the mouse wheel, pinch or the + and − controls, or drag to move. Background maps require internet and share the displayed map area with OpenStreetMap; your GPX file stays in this browser.')}</p>
+    <p id="routeMapStatus" class="route-map-status" role="status" aria-live="polite">${sayBag('Route outline ready. Street map has not been loaded.')}</p>
+    <p class="route-map-outline-note">${sayBag('Street map')}: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${sayBag('Report a map issue')}</a>. ${sayBag('This preview is for planning; check the route before riding.')}</p></section>`;
 }
-function routeMapStatus(message){const node=$('routeMapStatus');if(node && node.textContent !== message)node.textContent=message;}
+function routeMapStatus(message){const node=$('routeMapStatus'),text=sayBag(message);if(node && node.textContent !== text)node.textContent=text;}
 function routeMapSyncControls(){
   const state=ROUTE_MAP_STATE,toggle=$('routeMapToggle'),outline=$('routeMapOutline');
-  if(toggle){toggle.textContent=state.open ? (state.opening?'Cancel map loading':'Close street map') : 'Open street map';toggle.setAttribute('aria-expanded',String(state.open));}
+  if(toggle){toggle.textContent=sayBag(state.open ? (state.opening?'Cancel map loading':'Close street map') : 'Open street map');toggle.setAttribute('aria-expanded',String(state.open));}
   if(state.host)state.host.classList.toggle('hidden',!state.map || !state.open);
   if(outline)outline.classList.toggle('hidden',!!state.map && state.open);
   if($('routeMapFit'))$('routeMapFit').disabled=!state.map || !state.open;
@@ -15950,9 +15975,9 @@ function loadRouteMapLeaflet(){
   return ROUTE_MAP_LEAFLET_PROMISE;
 }
 function routeMapPopup(label,point){
-  const node=document.createElement('div');node.textContent=label+
-    (Number.isFinite(point?.elev)?' · '+Math.round(point.elev)+' m elevation':'')+
-    (Number.isFinite(point?.km)?' · '+point.km.toFixed(1)+' km along route':'');return node;
+  const node=document.createElement('div');node.textContent=sayBag(label)+
+    (Number.isFinite(point?.elev)?' · '+sayBag('%1 m elevation',Math.round(point.elev)):'')+
+    (Number.isFinite(point?.km)?' · '+sayBag('%1 km along route',bagNumber(point.km.toFixed(1))):'');return node;
 }
 function routeMapFit(){
   const state=ROUTE_MAP_STATE;if(!state.map || !state.geometry)return;
@@ -15964,8 +15989,8 @@ function routeMapNavigate(kind){
   ROUTE_VISUALS.element?.profileSelectKm?.(point.km);   // chart cursor, slider and readout
   setRouteMapPoint(point);
   if(state.map){const xy=state.geometry.xy(point);state.map.panTo([xy.lat,xy.lon]);state.markers[kind]?.openPopup();}
-  routeMapStatus((kind==='high'?'Highest known point':kind==='start'?'Start':'End')+
-    (Number.isFinite(point.elev)?' · '+Math.round(point.elev)+' m elevation':'')+'.');
+  routeMapStatus(sayBag(kind==='high'?'Highest known point':kind==='start'?'Start':'End')+
+    (Number.isFinite(point.elev)?' · '+sayBag('%1 m elevation',Math.round(point.elev)):'')+'.');
 }
 function setRouteMapPoint(point){
   const state=ROUTE_MAP_STATE;state.selected=routeMapPointValid(point)?point:null;
@@ -16983,9 +17008,10 @@ $('themeBtn').onclick = () =>
   setTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
 setupSpeech();
 $('legalBtn').onclick = openLegal;
+$('gpxReplace').onclick = () => $('gpxFile').click();
 $('gpxPick').onclick = () => {
-  if(GPX_LOAD_PENDING){cancelGPXLoad();syncGPXControl();$('gpxMsg').textContent='Loading cancelled. Your current plan is unchanged.';return;}
-  if(S.gpx){ clearGPX(); $('gpxMsg').textContent = 'Track and its places removed. Choose new places or upload another GPX when you are ready.'; return; }
+  if(GPX_LOAD_PENDING){cancelGPXLoad();syncGPXControl(sayBag('Loading cancelled. Your current plan is unchanged.'));return;}
+  if(S.gpx){ clearGPX(); $('gpxMsg').textContent = sayBag('Track and its places removed. Choose new places or upload another GPX when you are ready.'); return; }
   $('gpxFile').click();
 };
 $('gpxFile').onchange = e => {
@@ -16996,28 +17022,39 @@ $('gpxFile').onchange = e => {
 // A GPX chosen with the picker or dropped on its zone (spec 7.1 item 13): the same path.
 function readGPXFile(f){
   const id=cancelGPXLoad();
-  if(f.size>GPX_MAX_BYTES){syncGPXControl();$('gpxMsg').textContent='Choose a GPX file of 20 MB or less.';return;}
-  GPX_LOAD_PENDING=true;$('gpxPick').textContent='Cancel GPX loading';
-  $('gpxMsg').textContent = 'Reading ' + f.name + '…';
+  if(f.size>GPX_MAX_BYTES){syncGPXControl(sayBag('Choose a GPX file of 20 MB or less.'));return;}
+  // The existing viewport guard releases this anchor on scrolling, changing steps or using another control.
+  const picker=$('gpxPick'),rect=picker.getBoundingClientRect();
+  const inView=rect.top<window.innerHeight && rect.bottom>0;
+  if(inView)rememberViewportControl(picker);
+  const anchor=inView && VIEWPORT_ANCHOR;
+  GPX_LOAD_PENDING=true;
+  syncGPXControl(sayBag('Reading %1…',f.name));
   const rd = new FileReader();GPX_FILE_READER=rd;
   rd.onload = async () => {
     if(id!==GPX_LOAD_ID)return;
-    $('gpxMsg').textContent='Processing '+f.name+'…';
+    syncGPXControl(sayBag('Processing %1…',f.name));
     const res = await loadGPX(String(rd.result), f.name,id);
     if(res.cancelled || id!==GPX_LOAD_ID)return;
-    $('gpxMsg').textContent = res.error
-      ? res.error
-      : `${res.prof.name || f.name} · ${res.prof.points.toLocaleString()} points · ${res.prof.elevationNote}`;
-    $('gpxPick').textContent = S.gpx ? 'Remove this track' : 'Upload a GPX instead';
+    if(res.error){syncGPXControl(sayBag(res.error));return;}
+    syncGPXButtons();
+    $('gpxMsg').textContent=[res.prof.name || f.name,sayBag('%1 points',res.prof.points.toLocaleString()),sayBag(res.prof.elevationNote)].join(' · ');
+    if(anchor && VIEWPORT_ANCHOR===anchor){
+      releaseViewportAnchor();
+      const summary=$('routeVisuals')?.querySelector('summary');
+      if(document.activeElement===picker && picker.matches(':focus-visible'))summary?.focus({preventScroll:true});
+      const result=$('routePlan').querySelector('.routehead') || $('routePlan').querySelector('.routebox');
+      revealRoutePart(result,summary || result);
+    }
   };
-  rd.onerror = () => {if(id!==GPX_LOAD_ID)return;cancelGPXLoad();syncGPXControl();$('gpxMsg').textContent='Could not read that file. Your current plan is unchanged.';};
+  rd.onerror = () => {if(id!==GPX_LOAD_ID)return;cancelGPXLoad();syncGPXControl(sayBag('Could not read that file. Your current plan is unchanged.'));};
   rd.readAsText(f);
 }
 /* ---- Dropping files (spec 7.1 item 13): a GPX on the route's row, a JSON export on Import. A file dropped anywhere else is
    cancelled, so the browser never opens or downloads it; a drag without files (text, a link) is left alone. The pickers stay. ---- */
 const DROP_ZONES={
   gpx:{accepts:f => /\.gpx$/i.test(f.name) || /gpx|xml/i.test(f.type),read:readGPXFile,
-    refuse:() => {$('gpxMsg').textContent='That is not a GPX file. Drop a .gpx file here, or choose one.';}},
+    refuse:() => {cancelGPXLoad();syncGPXControl(sayBag('That is not a GPX file. Drop a .gpx file here, or choose one.'));}},
   json:{accepts:f => /\.json$/i.test(f.name) || /json/i.test(f.type),read:f => readImportFile(f),
     refuse:() => {if($('impMsg'))$('impMsg').textContent='That is not a Bag planner JSON export. Drop the .json file here, or choose one.';}}
 };

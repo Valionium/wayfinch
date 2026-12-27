@@ -12,7 +12,7 @@ const words = {
 
 test('[HON-BANNED] no string of Trip\'s own chunk words uses a banned word; every key is an app key, and none is also in en.ts', () => {
   const strings = Object.entries(words);
-  expect(strings.length).toBe(50);
+  expect(strings.length).toBe(59);
   for (const [key, text] of strings) {
     expect(key).toMatch(/^app(Trip|Ab)[A-Z]/);
     expect(typeof text).toBe('string');

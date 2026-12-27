@@ -8,6 +8,7 @@ import type { Cover, DayRide, Km, Missing, Place, PlaceHours, PlaceKind, Roof, R
 import { shortMapDate, showKm, W } from '../wording/en.ts';
 import { rejoinKm } from './locate.ts';
 import type { Schedule } from './pace.ts';
+import { passesOf } from './place-index.ts';
 import { zoneLookupOf } from './tripday.ts';
 
 export type StopFacts = Pick<ScreenInputs, 'trip' | 'places' | 'matches' | 'roofs' | 'hours' | 'savedKm' | 'forecast' | 'positions' | 'now' | 'routeZones' | 'sun'> & { ride: DayRide; schedule: Schedule };
@@ -117,20 +118,15 @@ const MAY_COVER: ReadonlySet<PlaceKind> = new Set<PlaceKind>(['shop', 'cafe', 'r
 
 /** Every place and roof that could shelter, one per pass, with readable kilometres and distances. */
 export function spotsOf(f: StopFacts): Spot[] {
-  const byId = new Map(f.places.map((p) => [p.id, p]));
   const out: Spot[] = [];
-  for (const m of f.matches) {
-    const place = byId.get(m.placeId);
-    if (place && MAY_COVER.has(place.kind) && Number.isFinite(m.km) && m.offRouteM >= 0 && m.offRouteM < Infinity) out.push({ place, roof: null, match: m });
+  for (const { place, match } of passesOf(f)) {
+    if (MAY_COVER.has(place.kind)) out.push({ place, roof: null, match });
   }
   for (const r of matchRoofs(f.roofs, f.trip.route)) out.push({ place: null, roof: r.roof, match: { placeId: '', km: r.km, offRouteM: r.offRouteM } });
   return out;
 }
 
-export const hoursLookup = (f: StopFacts): ((id: string) => PlaceHours | undefined) => {
-  const map = new Map(f.hours.map((h) => [h.placeId, h]));
-  return (id) => map.get(id);
-};
+export { hoursIndex as hoursLookup } from './place-index.ts';
 
 export const coverOfSpot = (s: Spot, arrival: Date, end: Date | null, hoursOf: (id: string) => PlaceHours | undefined): Cover | NotCover =>
   (s.roof ? coverAt({ roof: s.roof, match: s.match }, arrival, end, undefined) : coverAt({ place: s.place!, match: s.match }, arrival, end, hoursOf(s.place!.id)));

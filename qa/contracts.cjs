@@ -392,6 +392,29 @@ test('[LC-PRECISION] Nominatim gets the ends rounded to 0.01 degrees; elevation 
   assert.equal((html.match(/nominatim\.openstreetmap\.org\/reverse/g)||[]).length,1,'one Nominatim call, in reverseName');
 });
 
+test('[LC-PRECISION] even a GPX with short detached sections sends at most 100 elevations and uses one per unmeasured section where possible',async()=>{
+  const p=page(),requests=[];
+  p.context.qaFetch=async url=>{
+    const lat=new URL(url).searchParams.get('latitude').split(',');
+    requests.push(lat.length);
+    return {elevation:lat.map(()=>100)};
+  };
+  p.run('fetchJson=qaFetch');
+  const section=(count,n)=>Array.from({length:count},(_,i)=>({lat:49+n*.01+i*.000001,lon:8,elev:null,break:n>0 && i===0}));
+  p.context.qaPoints=[...section(1000,0),...section(2,1),...section(1000,2)];
+  const profile=await p.run('gpxProfileFrom({pts:qaPoints})');
+  assert.deepEqual(requests,[100]);
+  assert.equal(profile.terrainCount,100);
+  assert.equal(profile.unavailableCount,0);
+  assert.equal(profile.ascent,0);
+  requests.length=0;
+  p.context.qaPoints=Array.from({length:101},(_,i)=>section(2,i)).flat();
+  const partial=await p.run('gpxProfileFrom({pts:qaPoints})');
+  assert.deepEqual(requests,[100]);
+  assert.equal(partial.unavailableCount,2);
+  assert.equal(partial.ascent,null);
+});
+
 // ---- Contract 2's hook (the handoff itself is group 2's cut): gpx.copilotRoute is kept by normalisePlan ----
 test('Contract 2 hook: a stored gpx.copilotRoute survives normalisePlan; anything that is not a route hash is dropped',()=>{
   const p=page();

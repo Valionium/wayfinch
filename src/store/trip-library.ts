@@ -4,6 +4,7 @@ import { markChanged, NewerDataError, RefusedError, tracked } from './changed.ts
 import { CURRENT, inExistingTx, inTx, type Tx } from './db.ts';
 import { resetTrip } from './remove-trip.ts';
 import { goodDate, settingProblem, tripProblem } from './rules.ts';
+import { conflictsWithSavedRoute, sameDistances, savedRouteId, TRACK } from './saved-routes.ts';
 import { readLocalSettings } from './settings-local.ts';
 import { heightsLookedUp } from './trip-heights.ts';
 import { tripOf } from './trip-record.ts';
@@ -22,8 +23,9 @@ import { forgetJournal, keepJournal, linkedTourId, restoreJournal } from './jour
 // A saved GPX is a route line. A library entry is one journey on that line,
 // with its own start, stages and stops. Reading the list never loads tracks.
 export const ENTRY = 'tour-entry:';
-export const TRACK = 'tour-track:';
+export { TRACK };
 export type Track = Pick<Route, 'points' | 'climbs'>;
+export class SectionConflictError extends RefusedError {}
 type Plan = Omit<Trip, 'route'> & { route: Omit<Route, keyof Track> };
 export type Tour = {
   id: string; name: string; plan: Plan; nights: number | null; heights: boolean; saved: number;
@@ -56,22 +58,31 @@ export const readLibrary = () => inTx(['meta'], 'readonly', async (tx) => ({
 }));
 export { valid as validTour, snapshot as tourPlan, entries as storedTours };
 
+async function compatibleTrack(tx: Tx, route: Route, savedId: string) {
+  const existing = await tx.objectStore('meta').get(TRACK + route.hash) as Track | undefined;
+  if ((existing && !sameDistances(existing.points, route.points))
+    || await conflictsWithSavedRoute(tx, savedId, route.hash, route.points)) throw new SectionConflictError();
+  return existing;
+}
+
 // Receiving a proposal must never run keep(): that copies personal data from
 // the active trip. Only this new entry and its verified track are written.
-export const saveProposedTour = (trip: Trip, note: string, group?: Group) => tracked(inTx(['meta'], 'readwrite', async (tx) => {
+export const saveProposedTour = (trip: Trip, note: string, group?: Group) => tracked(
+  savedRouteId(trip.route.points).then((id) => saveProposal(trip, note, id, group)));
+
+const saveProposal = (trip: Trip, note: string, savedId: string, group?: Group) => inTx(['meta'], 'readwrite', async (tx) => {
   const plan = snapshot(trip);
   const tour: Tour = { id: crypto.randomUUID(), name: trip.route.name, plan, nights: plan.route.stages.length - 1,
     heights: false, saved: Date.now(), ...(note ? { proposalNote: note } : {}), ...(group ? { group: checkedGroup(group) } : {}) };
   if (!valid(tour) || tripProblem(trip) || note.length > 500) throw new RefusedError();
+  const existing = await compatibleTrack(tx, trip.route, savedId);
   if ((await entries(tx)).some((t) => equal(t.plan, plan) && (!group || equal(t.group, tour.group)))) throw new NewerDataError('trip');
   const meta = tx.objectStore('meta');
-  const key = TRACK + trip.route.hash;
-  const existing = await meta.get(key) as Track | undefined;
   const { points, climbs } = tripOf(trip).route;
   if (existing && !equal(existing.points, points)) throw new RefusedError();
-  if (!existing) await meta.add({ points, climbs }, key);
+  if (!existing) await meta.add({ points, climbs }, TRACK + trip.route.hash);
   await meta.add(tour, ENTRY + tour.id);
-}));
+});
 
 const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 function snapshot(t: Trip): Plan {
@@ -88,12 +99,13 @@ export function currentTour(tours: Tour[], trip: Trip, nights: number | null) {
 }
 
 function checkActive(before: Trip | undefined, expected: Trip | null, nights: number | null, seen: number | null) {
-  if (nights !== seen || (before ? !expected || !equal(snapshot(before), snapshot(expected)) : expected !== null)) {
+  if (nights !== seen || (before ? !expected || !equal(snapshot(before), snapshot(expected))
+    || !sameDistances(before.route.points, expected.route.points) : expected !== null)) {
     throw new NewerDataError('trip');
   }
 }
 
-async function keep(tx: Tx, trip: Trip, nights: number | null, title?: string) {
+async function keep(tx: Tx, trip: Trip, nights: number | null, savedId: string, title?: string) {
   const plan = snapshot(trip);
   // A plan can occur on two devices with different journals, packing and costs.
   // Only an explicit save or open links the active journey to an existing row.
@@ -110,12 +122,12 @@ async function keep(tx: Tx, trip: Trip, nights: number | null, title?: string) {
     ...(meals ? { meals } : {}), ...(battery ? { battery } : {}), ...(packing ? { packing } : {}), ...(budget ? { budget } : {}), ...(group ? { group } : {}),
   };
   if (!valid(tour) || tripProblem(trip)) throw new RefusedError();
+  const existing = await compatibleTrack(tx, trip.route, savedId);
   await keepJournal(tx, old?.id ?? tour.id, trip);
   const meta = tx.objectStore('meta');
-  const key = TRACK + plan.route.hash;
-  if (!await meta.getKey(key)) {
+  if (!existing) {
     const { points, climbs } = tripOf(trip).route;
-    await meta.put({ points, climbs }, key);
+    await meta.put({ points, climbs }, TRACK + plan.route.hash);
   }
   if (old) {
     if (title !== undefined && name !== old.name) throw new NewerDataError('trip');
@@ -138,12 +150,17 @@ async function keep(tx: Tx, trip: Trip, nights: number | null, title?: string) {
   return tour;
 }
 
-export const saveTour = (expected: Trip, name: string, nights: number | null) => inTurn(() =>
-  tracked(inTx(['meta', 'trip'], 'readwrite', async (tx) => {
+export const saveTour = (expected: Trip, name: string, nights: number | null) =>
+  inTurn(() => tracked(saveActive(expected, name, nights)));
+
+async function saveActive(expected: Trip, name: string, nights: number | null) {
+  const id = await savedRouteId(expected.route.points);
+  return inTx(['meta', 'trip'], 'readwrite', async (tx) => {
     const active = await tx.objectStore('trip').get(CURRENT) as Trip | undefined;
     checkActive(active, expected, readLocalSettings().settings.nights, nights);
-    return keep(tx, active!, nights, name);
-  }, { existing: true })));
+    return keep(tx, active!, nights, id, name);
+  }, { existing: true });
+}
 
 async function selected(tx: Tx, seen: Tour): Promise<Tour> {
   const t = await tx.objectStore('meta').get(ENTRY + seen.id) as Tour;
@@ -166,16 +183,20 @@ export const forgetTour = (seen: Tour) => tracked(inTx(['meta'], 'readwrite', as
 }, { existing: true }));
 
 // Reopen a copy. Changing the date for a repeat ride never edits the saved trip.
-export const openTour = (seen: Tour, expected: Trip | null, nights: number | null, date: string | null) =>
-  resetTrip(expected?.route ?? null, {
+export function openTour(seen: Tour, expected: Trip | null, nights: number | null, date: string | null) {
+  // Queue the switch immediately. resetTrip flushes tracked work before opening
+  // the transaction, so the digest has already settled by the time load runs.
+  const savedId = expected ? tracked(savedRouteId(expected.route.points)) : null;
+  return resetTrip(expected?.route ?? null, {
     async load(tx, before, previousNights) {
       checkActive(before, expected, previousNights, nights);
       const t = await selected(tx, seen);
       const track = await tx.objectStore('meta').get(TRACK + t.plan.route.hash) as Track | undefined;
       if (!track) throw new RefusedError();
+      if (track.points.at(-1)?.km !== t.plan.route.lengthKm) throw new SectionConflictError();
       const trip = { ...t.plan, departureDate: date, route: { ...t.plan.route, points: track.points, climbs: track.climbs } };
       if (tripProblem(trip)) throw new RefusedError();
-      const outgoing = before ? await keep(tx, before, previousNights) : null;
+      const outgoing = before ? await keep(tx, before, previousNights, await savedId!) : null;
       const { packing, budget, group, battery, meals } = outgoing?.id === t.id ? outgoing : t;
       const copy = tripOf(trip);
       // Closure is for one specific night. Preparation will check the new date.
@@ -193,11 +214,13 @@ export const openTour = (seen: Tour, expected: Trip | null, nights: number | nul
       };
     },
   });
+}
 
 async function activeDetails(tx: Tx, expected: Trip) {
   const t = await tx.objectStore('trip').get(CURRENT) as Trip | undefined;
   if (!t || t.route.hash !== expected.route.hash || t.route.id !== expected.route.id || t.departureDate !== expected.departureDate ||
-    t.startTime !== expected.startTime || JSON.stringify(t.route.stages) !== JSON.stringify(expected.route.stages)) throw new NewerDataError('trip');
+    t.startTime !== expected.startTime || JSON.stringify(t.route.stages) !== JSON.stringify(expected.route.stages) ||
+    !sameDistances(t.route.points, expected.route.points)) throw new NewerDataError('trip');
 }
 
 // Keep the active copy and only the explicitly linked saved trip in step.

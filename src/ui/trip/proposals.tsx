@@ -4,10 +4,12 @@ import { planStages, nightsFor } from '../../core/route/stages.ts';
 import { GroupPlanner, GroupView, slowest } from './group.tsx';
 import type { Group } from '../../core/route/group.ts';
 import type { Trip } from '../../core/types.ts';
+import { appTripSectionConflict } from '../../core/wording/en-trip.ts';
 import { NewerDataError } from '../../store/changed.ts';
 import { PROPOSAL_LIMIT, proposalText, readProposal, type Proposal } from '../../store/proposal.ts';
 import { type Settings, settingProblem } from '../../store/rules.ts';
-import { saveProposedTour } from '../../store/trip-library.ts';
+import { sameLine } from '../../store/trip.ts';
+import { saveProposedTour, SectionConflictError } from '../../store/trip-library.ts';
 import { saveVariant } from '../../store/variants.ts';
 import type { Translate } from '../language.ts';
 import { download } from './navigation.tsx';
@@ -84,11 +86,13 @@ export function Proposals({ trip, settings, say, km, saved }: Props) {
       saved();
       report(say(variant ? 'Saved for comparison. Open Compare trip variants on this route.' : 'Saved in My trips. Your current trip is unchanged.'));
     } catch (e) {
-      fail(say(e instanceof NewerDataError ? 'Plan already saved or route changed. Check My trips.' : 'Could not save this proposal. Try again.'));
+      if (e instanceof SectionConflictError) fail(say(appTripSectionConflict));
+      else fail(say(e instanceof NewerDataError ? 'Plan already saved or route changed. Check My trips.' : 'Could not save this proposal. Try again.'));
     } finally { setBusy(false); }
   }
   const offer = incoming?.trip;
-  const same = offer && trip && offer.route.hash === trip.route.hash && offer.route.lengthKm === trip.route.lengthKm;
+  const same = offer && trip && offer.route.hash === trip.route.hash && offer.route.lengthKm === trip.route.lengthKm &&
+    sameLine(offer.route, trip.route);
   const details = (t: Trip) => [t.departureDate || say('No date yet'), t.startTime, km(t.route.lengthKm) + ' km',
     say(t.route.stages.length === 1 ? '%1 day' : '%1 days', t.route.stages.length)].join(' · ');
   const legs = (t: Trip['route']) => <p class="proposal-legs">{say('Daily distances')} · {t.stages.map((s) => km(s.endKm - s.startKm)).join(' / ')} km</p>;

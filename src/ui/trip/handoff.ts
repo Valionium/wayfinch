@@ -6,7 +6,8 @@ import type { Route, Stay, Trip } from '../../core/types.ts';
 import { haversineKm } from '../../core/geo/haversine.ts';
 import { W } from '../../core/wording/en.ts';
 import { HO } from '../../core/wording/en-handoff.ts';
-import { planStages } from '../../core/route/stages.ts';
+import { nightsFor, planStages } from '../../core/route/stages.ts';
+import { trackParts } from '../../core/route/sections.ts';
 import { dayStopOf } from '../../core/route/day-stops.ts';
 import { DEFAULT_SETTINGS } from '../../store/rules.ts';
 import type { Settings } from '../../store/rules.ts';
@@ -53,7 +54,7 @@ export function settlementNear(places: readonly Place[], at: { lat: number; lon:
 export function tripAttributes(trip: Trip, settings: Settings, names: { start: string | null; end: string | null }): [string, string][] {
   const out: [string, string][] = [['v', '1']];
   // readSettings lays the trip's own speed and pace over the settings: what the co-pilot plans with
-  const nights = settings.nights ?? planStages(trip.route, { flatKph: settings.flatKph, pace: settings.pace, nights: 0 }).suggestedNights;
+  const nights = settings.nights ?? nightsFor(trip.route, settings.flatKph, settings.pace);
   out.push(['nights', String(nights)]);
   if (settings.nights === null) out.push(['nightsFrom', 'suggested']);
   // Where each day ends, when the days end at places to sleep (owner, 9 Nov 2026): the bag planner ends its days there too. Also when
@@ -84,7 +85,9 @@ export function tripAttributes(trip: Trip, settings: Settings, names: { start: s
 export function handoffGpx(route: Route, attributes: [string, string][]): string {
   const name = xml(route.name || 'Route');
   const trip = attributes.map(([k, v]) => ` ${k}="${xml(v)}"`).join('');
-  const points = route.points.map((p) => `<trkpt lat="${num(p.lat)}" lon="${num(p.lon)}">${p.ele === null ? '' : `<ele>${num(p.ele)}</ele>`}</trkpt>`).join('\n');
+  const points = trackParts(route).map((part) => part.map((p) =>
+    `<trkpt lat="${num(p.lat)}" lon="${num(p.lon)}">${p.ele === null ? '' : `<ele>${num(p.ele)}</ele>`}</trkpt>`,
+  ).join('\n')).join('\n</trkseg>\n<trkseg>\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Wayfinch" xmlns="http://www.topografix.com/GPX/1/1" xmlns:cp="${CP_NS}">\n`
     + `<metadata><name>${name}</name><extensions><cp:trip${trip}/></extensions></metadata>\n`
     + `<trk><name>${name}</name><trkseg>\n${points}\n</trkseg></trk>\n</gpx>\n`;

@@ -8,6 +8,7 @@ import { RouteGoneError } from '../store/trip.ts';
 import type { LatLng } from '../core/geo/haversine.ts';
 import type { RawPoint } from '../core/route/gpx.ts';
 import { buildRoute } from '../core/route/profile.ts';
+import { isSectionBreak } from '../core/route/sections.ts';
 import type { Route } from '../core/types.ts';
 import { W } from '../core/wording/en.ts';
 import { PS } from '../core/wording/en-prepare-steps.ts';
@@ -38,11 +39,11 @@ export const toldRetry = (deps: PrepareDeps, zone: string, after: string): Retry
 });
 const deviceZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
-/** The route's points as raw points, section breaks kept: a break shows as no distance between two different places. */
+/** The route's points as raw points, including section breaks even at a shared coordinate. */
 function rawOf(route: Route, ele: (i: number) => number | null): RawPoint[] {
   return route.points.map((p, i) => {
     const before = route.points[i - 1];
-    const isBreak = before !== undefined && before.km === p.km && (before.lat !== p.lat || before.lon !== p.lon);
+    const isBreak = before !== undefined && isSectionBreak(before, p);
     return { lat: p.lat, lon: p.lon, ele: ele(i), ...(isBreak ? { break: true } : {}) };
   });
 }

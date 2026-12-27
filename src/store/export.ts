@@ -32,8 +32,9 @@ import type { RideDay } from '../core/engines/personal-pace.ts';
 import { exportTimes, importTimes, times } from './ride-times.ts';
 import { exportLogs, importLogs, logs, type Log } from './service-log.ts';
 import { exportJournal, importJournal, journal, restoreJournal, savedJournal, unlinkJournal, type JournalDay } from './journal.ts';
-import { checkedLibrary, exportLibrary, mergeLibrary, type Library } from './library-backup.ts';
-import { currentTour, storedTours } from './trip-library.ts';
+import { checkedLibrary, exportLibrary, mergeLibrary, prepareMerge, type Library, type PreparedMerge } from './library-backup.ts';
+import { currentTour, storedTours, type Track } from './trip-library.ts';
+import { sameDistances, TRACK } from './saved-routes.ts';
 import { clearRouteData, forgetPlanTomorrow, forgetRouteChoices, readStamp, ROUTE_TX, sameLine, stampKey } from './trip.ts';
 
 export const TYRES_META = 'tyres';
@@ -184,17 +185,18 @@ async function importing(file: unknown, libraryOnly: boolean): Promise<ImportRes
   if (problem) return { ok: false, reason: problem, routeChanged: false, ridesLeftOut: 0 };
   const f = file as ExportFile;
   const unchanged = { routeChanged: false, ridesLeftOut: 0 };
-  let library: Library | undefined;
+  let merge: PreparedMerge | undefined;
   if (f.library !== undefined || libraryOnly) {
-    try { library = await checkedLibrary(f.library); }
+    try { merge = await prepareMerge(f.library); }
     catch { return { ok: false, reason: Y.youImportLibraryInvalid, ...unchanged }; }
   }
-  if (libraryOnly && library) {
+  if (libraryOnly && merge) {
     try {
-      const result = await inTx(['meta'], 'readwrite', (tx) => mergeLibrary(tx, library, true));
+      const result = await inTx(['meta'], 'readwrite', (tx) => mergeLibrary(tx, merge, true));
       return { ok: true, reason: null, ...unchanged, library: result };
     } catch { return { ok: false, reason: W.appStoreNotKept, ...unchanged }; }
   }
+  const library = merge?.library;
   let merged: ImportResult['library'];
   const { updatedAt: tripStamp = null, ...tripFields } = f.trip ?? {};
   const trip = f.trip ? tripOf(tripFields as Trip) : null;
@@ -220,7 +222,7 @@ async function importing(file: unknown, libraryOnly: boolean): Promise<ImportRes
   try {
     await inTx([...ROUTE_TX, 'calibration'], 'readwrite', async (tx) => {
       const meta = tx.objectStore('meta');
-      if (library) merged = await mergeLibrary(tx, library, true);
+      if (merge) merged = await mergeLibrary(tx, merge, true);
       if (f.rideTimes?.length) await importTimes(tx, f.rideTimes);
       if (f.passports?.length) await importPasses(tx, f.passports);
       if (f.service?.length) await importLogs(tx, f.service);
@@ -254,7 +256,11 @@ async function importing(file: unknown, libraryOnly: boolean): Promise<ImportRes
               JSON.stringify(row.budget) !== JSON.stringify(f.trip?.budget)) continue;
             if (JSON.stringify(await savedJournal(tx, row.id)) === JSON.stringify(days)) matches.push(row);
           }
-          if (matches.length === 1) await restoreJournal(tx, matches[0]!.id, trip);
+          if (matches.length === 1) {
+            // Equal plans and total length can still have a gap on a different leg.
+            const track = await meta.get(TRACK + trip.route.hash) as Track | undefined;
+            if (track && sameDistances(track.points, trip.route.points)) await restoreJournal(tx, matches[0]!.id, trip);
+          }
         }
         await putStamp(tx, 'trip', tripStamp as string | null);
       }

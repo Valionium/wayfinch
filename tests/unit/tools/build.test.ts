@@ -123,20 +123,26 @@ test('[SW-BUILD-SIZE] a precached file over 2 MiB fails the build; exactly 2 MiB
 }, 60_000);
 
 test('[SW-HEADERS] the headers file sets caching and the referrer policy as decided', async () => {
-  const off = outDir();
-  const on = outDir();
-  await buildDist({ out: off, launch: false });
-  await buildDist({ out: on, launch: true });
+  // Only the header rules are needed. Release the large launch build as soon as it
+  // is read, before Windows can hold its assets open during suite cleanup.
+  const headersFor = async (launch: boolean) => {
+    const out = outDir();
+    try {
+      await buildDist({ out, launch });
+      return parseHeaders(text(out, '_headers'));
+    } finally {
+      rmSync(out, { recursive: true, force: true, maxRetries: 3 });
+    }
+  };
+  const hOff = await headersFor(false);
+  const hOn = await headersFor(true);
   const immutable = 'public, max-age=31536000, immutable';
-  for (const out of [off, on]) {
-    const h = parseHeaders(text(out, '_headers'));
+  for (const h of [hOff, hOn]) {
     for (const p of ['/offline-worker.js', '/', '/build.json']) expect(h[p]?.['Cache-Control'], p).toBe('no-cache');
     for (const p of ['/assets/*', '/vendor/leaflet-1.9.4/*']) expect(h[p]?.['Cache-Control'], p).toBe(immutable);
     expect(h['/*']?.['Referrer-Policy']).toBe('strict-origin-when-cross-origin');
   }
   const launchOnly = ['/tools/bags/', '/manifest.webmanifest', '/tools/bags/bike.js', '/tools/bags/bike-photo.js'];
-  const hOff = parseHeaders(text(off, '_headers'));
-  const hOn = parseHeaders(text(on, '_headers'));
   for (const p of launchOnly) {
     expect(hOff[p], p).toBeUndefined();
     expect(hOn[p]?.['Cache-Control'], p).toBe('no-cache');

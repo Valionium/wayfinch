@@ -2,6 +2,7 @@ import { stagesEndingAt } from '../core/route/day-stops.ts';
 import { GPX_MAX_BYTES, GPX_MAX_POINTS, GPX_MAX_SECTIONS, type RawPoint } from '../core/route/gpx.ts';
 import { sampleGrid } from '../core/route/grid.ts';
 import { buildRoute } from '../core/route/profile.ts';
+import { isSectionBreak } from '../core/route/sections.ts';
 import type { Trip } from '../core/types.ts';
 import type { Group } from '../core/route/group.ts';
 import { checkedGroup } from './trip-group.ts';
@@ -21,7 +22,7 @@ export function proposalText(trip: Trip, title: string, note: string, group?: Gr
     ends: route.stages.slice(0, -1).map((s) => s.endKm),
     points: route.points.map((p, i, list) => {
       const prev = list[i - 1];
-      const gap = prev && p.km === prev.km && (p.lat !== prev.lat || p.lon !== prev.lon);
+      const gap = prev && isSectionBreak(prev, p);
       return gap ? [p.lat, p.lon, p.ele, true] : [p.lat, p.lon, p.ele];
     }),
   });

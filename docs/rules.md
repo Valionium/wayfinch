@@ -615,6 +615,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - A placement for a deleted custom item drops only itself (§12) [LC-STORE-10]
 - A full store on a draft with placements keeps the plan in memory and does not claim it saved (§12) [LC-STORE-11]
 - With no bags the placements are null and a round trip stays null (§12) [LC-STORE-12]
+- In packing calibration only the latest answer per setup counts. Confirmation means zero error, extra space is a difference, and unpacked litres are an observed shortage. Suggestions use each setup's packing factor and never change the default of 88% [LC-PACK-CAL]
 
 ## App budgets
 

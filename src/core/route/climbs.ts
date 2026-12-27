@@ -6,7 +6,8 @@
 // a gentle slope of CLIMB_EDGE_GRADE_PCT: a flat or a valley road that rises less is not part of the climb at either end, and a long
 // flat ends a climb as a dip does (review of PR 150, C1). Where the whole rise still averages under 3% (a long valley road before
 // a steep pass), its steeper part is the climb.
-import type { Climb, Km, Route } from '../types.ts';
+import type { Climb, Km, Route, RoutePoint } from '../types.ts';
+import { trackParts } from './sections.ts';
 import { smoothedHeights } from './smooth.ts';
 
 export const MIN_CLIMB_GAIN_M = 100;
@@ -29,14 +30,13 @@ const STEEP_STEP_KM = 0.01;
  * noise, or a bridge or a tunnel in a map's heights, then barely moves it, and a steady grade still reads as itself. Never under the
  * climb's own average.
  */
-function steepest500m(km: Km[], h: number[], s: number, p: number): number {
+function steepest500m(km: Km[], h: number[], s: number, p: number, area: number[]): number {
   const length = km[p]! - km[s]!;
   const average = length > 0 ? ((h[p]! - h[s]!) / (length * 1000)) * 100 : 0;
   if (length < STEEP_WINDOW_KM) return average;
   const last = km.length - 1;
-  // The area under the profile from the route's start to each point; the profile is straight between points.
-  const area = [0];
-  for (let i = 1; i <= last; i++) area.push(area[i - 1]! + ((h[i - 1]! + h[i]!) / 2) * (km[i]! - km[i - 1]!));
+  // Integrate this section once, only if a climb reaches 500 m. Later climbs reuse the same area.
+  for (let i = area.length; i <= last; i++) area.push(area[i - 1]! + ((h[i - 1]! + h[i]!) / 2) * (km[i]! - km[i - 1]!));
   const integral = (x: number): number => {
     if (x <= km[0]!) return 0;
     if (x >= km[last]!) return area[last]!;
@@ -67,9 +67,11 @@ function steepest500m(km: Km[], h: number[], s: number, p: number): number {
   // a grid catches the rest.
   const w = STEEP_AVERAGE_HALF_KM;
   const L = STEEP_WINDOW_KM;
-  for (let j = 0; j <= last; j++) {
+  // Only points near this climb can contribute, and the kilometres are in order.
+  let first = s;
+  while (first > 0 && km[first - 1]! >= from - L - w) first--;
+  for (let j = first; j <= last && km[j]! <= km[p]! + w; j++) {
     const x = km[j]!;
-    if (x < from - L - w || x > km[p]! + w) continue;
     for (const d of [0, w, -w, -L, w - L, -w - L]) tryFrom(x + d);
   }
   for (let x = from; x <= to; x += STEEP_STEP_KM) tryFrom(x);
@@ -92,8 +94,14 @@ function steepestRise(e: number[], a: number, b: number): [number, number] | nul
 export function findClimbs(route: Route): Climb[] {
   const pts = route.points;
   if (route.ascentM === null || pts.length < 2 || pts.some((q) => q.ele === null)) return [];
+  // Neither smoothing nor a climb may span the unrecorded distance between tracks.
+  return trackParts(route).flatMap(climbsInSection);
+}
+
+function climbsInSection(pts: RoutePoint[]): Climb[] {
   const h = smoothedHeights(pts.map((q) => ({ kmExact: q.km, elev: q.ele as number })));
   const km = pts.map((q) => q.km);
+  const area = [0];
   // The height above a gentle slope: it falls along a flat, so a climb's foot is its lowest point and its top its highest.
   const slope = (grade: number): number[] => h.map((x, i) => x - (grade / 100) * km[i]! * 1000);
   const e = slope(CLIMB_EDGE_GRADE_PCT);
@@ -115,7 +123,7 @@ export function findClimbs(route: Route): Climb[] {
       if (gain < MIN_CLIMB_GAIN_M || length <= 0) continue;
       const avg = (gain / length) * 100;
       if (avg >= MIN_CLIMB_GRADE_PCT) {
-        found.push({ startKm: km[s]!, topKm: km[p]!, gainM: gain, avgGradePct: avg, steepest500mPct: steepest500m(km, h, s, p) });
+        found.push({ startKm: km[s]!, topKm: km[p]!, gainM: gain, avgGradePct: avg, steepest500mPct: steepest500m(km, h, s, p, area) });
         continue;
       }
       core ??= slope(MIN_CLIMB_GRADE_PCT);

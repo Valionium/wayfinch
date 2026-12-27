@@ -2,7 +2,7 @@ import type { Trip } from '../core/types.ts';
 import { markChanged, NewerDataError, RefusedError, tracked } from './changed.ts';
 import { CURRENT, inExistingTx, inTx, ROUTE_META_PREFIX, type Tx } from './db.ts';
 import { goodDate } from './rules.ts';
-import { RouteGoneError } from './trip.ts';
+import { RouteGoneError, sameLine } from './trip.ts';
 
 export type JournalDay = { date: string; title: string; note: string; km: number | null; up: number | null; photos: string[] };
 export const PHOTO_SIZE = 200000;
@@ -91,7 +91,7 @@ export async function importJournal(tx: Tx, trip: Trip, raw: unknown) {
 async function current(tx: Tx, expected: Trip) {
   const active = await tx.objectStore('trip').get(CURRENT) as Trip | undefined;
   if (!active || active.route.id !== expected.route.id || active.route.hash !== expected.route.hash ||
-      active.departureDate !== expected.departureDate) throw new RouteGoneError();
+      active.departureDate !== expected.departureDate || !sameLine(active.route, expected.route)) throw new RouteGoneError();
   return exportJournal(tx);
 }
 export const readJournal = (trip: Trip) => inTx(['trip', 'meta'], 'readonly', (tx) => current(tx, trip));

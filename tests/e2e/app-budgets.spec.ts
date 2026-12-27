@@ -165,14 +165,24 @@ test('[PERF-BIKE] [PERF-SCREEN] the phone stand-in really is slowed: the same wo
   // Every budget here is timed on a processor slowed to a quarter; if the browser ignores the throttle, the figures are a laptop's.
   await page.setContent('<p>stand-in</p>');
   const work = () => page.evaluate(() => { const t0 = performance.now(); let x = 0; for (let i = 0; i < 2e7; i += 1) x += Math.sqrt(i); return x > 0 ? performance.now() - t0 : 0; });
+  const session = await page.context().newCDPSession(page);
+  // Exercise the throttle and the hot loop before timing either mode. On Windows ARM the
+  // first unthrottled loop can be slower than the warmed-up throttled loop. Check both
+  // unthrottled baselines so a change of execution speed can't masquerade as throttling.
+  await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  for (let n = 0; n < 3; n += 1) await work();
+  await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   const plain: number[] = [];
   for (let n = 0; n < 3; n += 1) plain.push(await work());
-  const session = await page.context().newCDPSession(page);
   await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   const slowed: number[] = [];
   for (let n = 0; n < 3; n += 1) slowed.push(await work());
-  report('PERF-STAND-IN', [median(plain), median(slowed)]);
+  await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  const restored: number[] = [];
+  for (let n = 0; n < 3; n += 1) restored.push(await work());
+  report('PERF-STAND-IN', [median(plain), median(slowed), median(restored)]);
   expect(median(slowed) / median(plain)).toBeGreaterThanOrEqual(2.5);
+  expect(median(slowed) / median(restored)).toBeGreaterThanOrEqual(2.5);
 });
 
 // Review of PR 89, I2: the task in which the balance landed took 256–273 ms on the phone stand-in. From the moment the packing check is

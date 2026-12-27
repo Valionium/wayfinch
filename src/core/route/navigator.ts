@@ -2,6 +2,7 @@ import { pointAtRouteKm } from '../geo/project.ts';
 import type { RouteStop } from '../screen/route-stops.ts';
 import type { TourCheck } from '../screen/tour-check.ts';
 import type { GpxStop, Route, RoutePoint } from '../types.ts';
+import { isSectionBreak } from './sections.ts';
 import { stopsInOrder } from './stop-order.ts';
 
 export type NavStop = GpxStop & { km: number; key: string; source: string; other?: number[] };
@@ -32,9 +33,22 @@ export function navigationStops(route: Route, stops: RouteStop[], check: TourChe
 
 /** Slice the saved track, including a common boundary if a night falls between two points. */
 export function routePart(route: Route, from: number, to: number): RoutePoint[] {
-  const edge = (km: number) => route.points.find((p) => p.km === km)
-    ?? { ...pointAtRouteKm(route, km), km, ele: null };
-  return [edge(from), ...route.points.filter((p) => p.km > from && p.km < to), edge(to)];
+  const points: RoutePoint[] = [];
+  for (const p of route.points) {
+    if (p.km < from || p.km > to) continue;
+    // At a gap, keep the recordings on this day's side, including repeated heights at the same spot.
+    const previous = points.at(-1);
+    if (previous && from < to && isSectionBreak(previous, p)) {
+      if (p.km === to) break;
+      if (p.km === from) points.length = 0;
+    }
+    points.push(p);
+  }
+  const edge = (km: number) => ({ ...pointAtRouteKm(route, km), km, ele: null });
+  if (points[0]?.km !== from) points.unshift(edge(from));
+  if (points.at(-1)?.km !== to) points.push(edge(to));
+  if (points.length === 1) points.push(points[0]!);
+  return points;
 }
 
 // GPX 1.1 uses xsd:decimal (no exponent) and the upper longitude bound is exclusive.
@@ -46,10 +60,11 @@ const label = (name: string) => '<name>' + name.replace(/[^\t\n\r\u0020-\uD7FF\u
 /** Only the intended line and selected original locations, never an invented path to a waypoint. */
 export function navigatorGpx(name: string, points: RoutePoint[], stops: (GpxStop & { km: number })[]): string {
   const out = ['<?xml version="1.0" encoding="UTF-8"?>',
-    '<gpx version="1.1" creator="Wayfinch" xmlns="http://www.topografix.com/GPX/1/1/">'];
+    '<gpx version="1.1" creator="Wayfinch" xmlns="http://www.topografix.com/GPX/1/1">'];
   for (const s of [...stops].sort((a, b) => a.km - b.km)) out.push(`<wpt ${coords(s)}>${label(s.name)}</wpt>`);
   out.push('<trk>', label(name), '<trkseg>');
-  for (const p of points) {
+  for (const [i, p] of points.entries()) {
+    if (i > 0 && isSectionBreak(points[i - 1]!, p)) out.push('</trkseg>', '<trkseg>');
     out.push(`<trkpt ${coords(p)}` + (p.ele === null ? '/>' : `><ele>${decimal(p.ele)}</ele></trkpt>`));
   }
   out.push('</trkseg></trk></gpx>');

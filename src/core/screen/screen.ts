@@ -336,6 +336,7 @@ export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string
   const leave: LeaveFacts = { ...water, holidays: i.holidays };
   const weather: WeatherFacts = { forecast, baseline: i.baseline, trip, now, routeZones, ride, schedule, position };
 
+  // Share results of this position fix only. A later fix has different arrival times.
   const windows = part('windows', () => weatherWindows(weather), () => []);
   const plans = part('plans', () => rainPlans(windows, stop), () => []);
   // Leave-by comes first: T1's second clause reads its closure (INV-16), and wait or go its limits.
@@ -358,7 +359,7 @@ export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string
       if (!ideas) throw new Error('no stop ideas');
       return foodAnswer(food, ideas);
     }, () => fallbackAnswer('food', W.stopCantWorkOut)),
-    daylight: part('daylight', () => daylightAnswer(leave, (title) => { daylightHeadline = title; }), () => fallbackAnswer('daylight', W.daylightCantWorkOut)),
+    daylight: part('daylight', () => daylightAnswer(leave, (title) => { daylightHeadline = title; }, lb), () => fallbackAnswer('daylight', W.daylightCantWorkOut)),
     weather: part('weather', () => weatherAnswer(weather, windows, plans, wg, (heading) => { weatherHeadline = heading; }), () => fallbackAnswer('weather', W.weatherCantWorkOut)),
     climbing: part('climbing', () => climbingAnswer({ route: trip.route, ride, schedule, climbs: trip.route.climbs, routeZones },
       (readout) => { climbReadout = readout; }), () => fallbackAnswer('climbing', W.climbCantWorkOut)),
@@ -367,7 +368,7 @@ export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string
 
   const help = { trip, places, matches, hours, savedKm, positions, now, routeZones, sun, ride };
   const chip = (kind: HelpKind): Answer => part(kind, () => helpChip(kind, help), () => fallbackAnswer('help', W.helpCantWorkOut));
-  const thunder = part('thunder', () => thunderNear(stop), () => false);
+  const thunder = part('thunder', () => thunderNear(stop, windows), () => false);
   const emergency = part('emergency', () => emergencyCard({
     position, now, country: part('country', () => countryAt(i, position), () => null),
     settlements: places.filter((p) => p.kind === 'settlement'), shelters: places.filter((p) => p.kind === 'shelter'),

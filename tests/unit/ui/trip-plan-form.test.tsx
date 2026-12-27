@@ -124,4 +124,78 @@ describe('Accessibility of the search (NEXT task 6)', () => {
     await until(() => hits().length > 0, 'the hit');
     expect(button.getAttribute('aria-disabled')).not.toBe('true');
   });
+
+  test('[AB-SEARCH] changing the text clears existing hits and lets a new search supersede a slow one', async () => {
+    const net = network({ hold: true });
+    await show(net);
+    await search('ab-from', 'Heidelberg');
+    await search('ab-from', 'Speyer');
+    net.release();
+    await until(() => hits().length > 0, 'the current search');
+    expect(hits()[0]!.textContent).toContain('Speyer');
+    expect(net.urls).toHaveLength(2);
+    const input = field('ab-from');
+    await act(async () => { input.value = 'Karlsruhe'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+    expect(hits()).toHaveLength(0);
+    expect(host.querySelector('[data-pick-status]')!.textContent).toBe('');
+  });
+});
+
+describe('Changing the requested route while waiting for the router', () => {
+  const ends = {
+    from: { name: 'Heidelberg', lat: 49.4, lon: 8.69, where: '', source: 'osm' },
+    to: { name: 'Speyer', lat: 49.32, lon: 8.44, where: '', source: 'osm' },
+  } as const;
+  const plan = () => host.querySelector<HTMLButtonElement>('#trip-ab-form .btn-primary')!;
+
+  test('[AB-FORM] repeated presses send one plan request and changing an endpoint clears its feedback', async () => {
+    const net = network({ hold: true });
+    await act(async () => {
+      render(<PlanAB services={{ fetch: net.fetch } as unknown as TripServices} onRoute={async () => undefined} ends={ends} />, host);
+    });
+    await click(host.querySelector('.trip-ab-toggle')!);
+    await act(async () => { plan().click(); plan().click(); });
+    expect(net.urls).toHaveLength(1);
+    expect(plan().getAttribute('aria-disabled')).toBe('true');
+    await click(host.querySelector('.field button')!);
+    expect(document.activeElement).toBe(field('ab-from'));
+    expect(host.textContent).not.toContain(TR.appAbPlanning);
+    net.release();
+    await until(() => net.urls.length === 3, 'all bike routers to reply');
+    expect(host.querySelector('[role=alert]')).toBeNull();
+  });
+
+  test('[AB-FORM] a GPX chosen during a plan supersedes the router answer', async () => {
+    let active = true;
+    let added = 0;
+    let respond!: (answer: Response) => void;
+    const fetch = () => new Promise<Response>((resolve) => { respond = resolve; });
+    await act(async () => {
+      render(<PlanAB services={{ fetch } as unknown as TripServices} ends={ends}
+        beginPlan={() => () => active} onRoute={async () => { added++; }} />, host);
+    });
+    await click(host.querySelector('.trip-ab-toggle')!);
+    await click(plan());
+    active = false;
+    respond(Response.json({ code: 'Ok', routes: [{ geometry: { coordinates: [[8.69, 49.4], [8.58, 49.36], [8.44, 49.32]] } }] }));
+    await until(() => !host.textContent!.includes(TR.appAbPlanning), 'planning to finish');
+    expect(added).toBe(0);
+    expect(host.querySelector('[role=alert]')).toBeNull();
+  });
+
+  test('[AB-NONE] the router failure belongs only to that route request', async () => {
+    let active = true;
+    const net = network();
+    const update = () => act(async () => {
+      render(<PlanAB services={{ fetch: net.fetch } as unknown as TripServices} ends={ends}
+        beginPlan={() => () => active} onRoute={async () => undefined} />, host);
+    });
+    await update();
+    await click(host.querySelector('.trip-ab-toggle')!);
+    await click(plan());
+    await until(() => host.textContent!.includes(TR.appAbNone), 'a router failure');
+    active = false;
+    await update();
+    expect(host.querySelector('[role=alert]')).toBeNull();
+  });
 });

@@ -76,6 +76,19 @@ describe('[DF-01] the page\'s route functions against the ports', () => {
     for (const trip of TRIPS) same(await pageSide(text, trip), await portSide(text, trip), `${id} ${trip.nights} nights`);
   }, 120_000);
 
+  test.each([2, 1_101])('two sections with %i points each and a height jump between them give the same stages', async (size) => {
+    const parts = [0, 1].map((part) => {
+      const points = Array.from({ length: size }, (_, i) => {
+        const lat = (49 + part + 0.1 * i / (size - 1)).toFixed(6);
+        const height = part ? 600 + Math.round(100 * i / (size - 1)) : 100;
+        return `<trkpt lat="${lat}" lon="8"><ele>${height}</ele></trkpt>`;
+      });
+      return `<trkseg>${points.join('')}</trkseg>`;
+    });
+    const text = `<gpx><trk>${parts.join('')}</trk></gpx>`;
+    for (const trip of TRIPS) same(await pageSide(text, trip), await portSide(text, trip), `${size} points per section, ${trip.nights} nights`);
+  }, 30_000);
+
   test('200 generated GPX files, with heights, without, and in several sections: identical', async () => {
     const point = fc.record({ dLat: fc.integer({ min: -900, max: 900 }), dLon: fc.integer({ min: -900, max: 900 }), dEle: fc.integer({ min: -800, max: 800 }), cut: fc.boolean() });
     const file = fc.record({

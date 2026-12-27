@@ -206,6 +206,22 @@ describe('[C-HANDOFF] where the nights came from (review I4)', () => {
 });
 
 describe('[C-HANDOFF-ROUTE] the same route in both apps', () => {
+  test('a transfer between two GPX sections is neither a ride nor a climb in the bag planner', async () => {
+    const route = await buildRoute([
+      { lat: 49, lon: 8, ele: 100 }, { lat: 49.05, lon: 8, ele: 100 },
+      { lat: 50, lon: 8, ele: 600, break: true }, { lat: 50.05, lon: 8, ele: 600 },
+    ], 'Two valleys', 'gpx');
+    const trip = { ...(await handedOff('loop')).trip, route };
+    const gpx = handoffGpx(route, tripAttributes(trip, DEFAULT_SETTINGS, { start: null, end: null }));
+    expect(parseGpx(gpx, parseXml).segments).toBe(2);
+    const { page, json } = planner(gpx);
+    await page.run('receiveHandoff()');
+    expect(await page.run('applyHandoff()')).toBe(true);
+    const saved = json<{ km: number; ascent: number }>('{km:planRoute().distanceKm,ascent:S.gpx.ascent}');
+    expect(saved.km).toBeCloseTo(route.lengthKm, 1);
+    expect(saved.ascent).toBe(0);
+  });
+
   test('the 800 km fixture, handed off: the same distance, ascent and stage ends in both apps; its hash kept, and replaced by any other route', async () => {
     for (const nights of [null, 3, 6]) {
       const { trip, gpx, settings } = await handedOff('multi-day-800', { nights, pace: 'sporting' as Pace });

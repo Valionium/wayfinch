@@ -11,6 +11,7 @@ import { shortMapDate, shortIsoDay, showKm, W } from '../wording/en.ts';
 import { fillText, type Translate } from '../wording/template.ts';
 import { LOAD_PENALTY } from '../route/stages.ts';
 import { newestMapDate } from './covers.ts';
+import { hoursIndex } from './place-index.ts';
 import { fetchedLabel } from './weather.ts';
 import { isFarOff, latestPosition, positionOrder, rejoinKm } from './locate.ts';
 import { flatLegClockMin, flatLegRidingMin, usableFlatKph, type Schedule } from './pace.ts';
@@ -86,14 +87,8 @@ function isWinter(place: Place, match: RouteMatch, arrival: Date, f: WaterFacts)
   return !(nearest.p10LowC + lapse(nearest.eleM, routeHeight(f.trip.route, match.km)) > 0);
 }
 
-const hoursIndex = new WeakMap<PlaceHours[], Map<string, PlaceHours>>();
 function hoursOf(place: Place, f: WaterFacts): PlaceHours | undefined {
-  let index = hoursIndex.get(f.hours);
-  if (!index) {
-    index = new Map(f.hours.map((h) => [h.placeId, h]));
-    hoursIndex.set(f.hours, index);
-  }
-  return index.get(place.id);
+  return hoursIndex(f)(place.id);
 }
 
 type Verdict = { reliable: boolean; reason: string | null };
