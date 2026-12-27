@@ -5,7 +5,7 @@ import { readInputs } from '../../store/inputs.ts';
 import type { Translate } from '../language.ts';
 import { OSM_COPYRIGHT } from './credit.tsx';
 import { makeView, type RouteView } from './map-view.ts';
-import { profileOf } from './model.ts';
+import { profileOf } from './route-summary.ts';
 import type { EditPlan } from './tour-check.tsx';
 import './route-map.css';
 
@@ -143,7 +143,7 @@ function MapSection({ trip, say, km, from, to, saved, pending, onEdit, pin }: Pr
     <div class="wf-map-profile" style={{ '--cursor': percent + '%' }}>
       {profile && <svg viewBox="0 0 300 72" preserveAspectRatio="none" role="img"
         aria-label={say('Elevation from %1 to %2 m', profile.minM, profile.maxM)}>
-        <path d={profile.path + 'L300,72H0Z'} fill="var(--sage)" opacity="0.22" />
+        <path d={profile.areaPath} fill="var(--sage)" opacity="0.22" />
         <path d={profile.path} fill="none" stroke="var(--sage)" stroke-width="2" vector-effect="non-scaling-stroke" />
         {gap && <rect x={(gap.from - from) * 300 / route.lengthKm} y="0" height="72" width={(gap.to - gap.from) * 300 / route.lengthKm} fill="var(--blaze)" opacity=".26" />}
         <path d={`M${percent * 3} 0v72`} stroke="var(--blaze)" stroke-width="2" />

@@ -8,6 +8,43 @@ let app: LoadedApp | undefined;
 test.afterEach(async () => { await app?.close(); app = undefined; });
 test.afterAll(() => removeBuilds());
 
+for (const language of ['de', 'en'] as const) {
+  test(`[LC-PACK-CAL] packing answers keep the sign, the unit and the latest choice in ${language}`, async ({ page }) => {
+    const de = language === 'de';
+    await page.addInitScript(lang => localStorage.setItem('copilot:language:v1', lang), language);
+    app = await loadApp(page, { launch: true, path: '/tools/bags/#feedback-step=check' });
+    const reports: unknown[] = [];
+    await page.context().route(endpoint, async (route) => {
+      reports.push(route.request().postDataJSON());
+      await route.fulfill({ headers: cors, json: {} });
+    });
+    await page.locator('#quickSave').click();
+    const saved = page.locator('.setup').filter({ has: page.locator('.poll') });
+    const option = saved.getByRole('button', { name: de ? 'Etwa 2,5 L' : 'About 2.5 L', exact: true });
+    await saved.getByRole('button', { name: de ? 'Mehr Platz frei als geschätzt' : 'More space left than expected' }).click();
+    await expect(saved).toContainText(de ? 'Wie viel mehr Platz' : 'How much more space');
+    await option.click();
+    const localAnswers = () => page.evaluate(() => {
+      const entries = JSON.parse(localStorage.getItem('loadcheck:feedback') ?? '[]') as {reported: number}[];
+      return entries.map(item => item.reported);
+    });
+    await expect.poll(localAnswers).toEqual([2.5]);
+    await page.locator('[data-clear]').click();
+    await saved.getByRole('button', { name: de ? 'Nicht alles hat reingepasst' : 'It did not all fit' }).click();
+    await expect(saved).toContainText(de ? 'Wie viel Ausrüstung' : 'How much gear');
+    await option.click();
+    await expect.poll(localAnswers).toEqual([-2.5]);
+    await page.locator('[data-clear]').click();
+    await saved.getByRole('button', { name: de ? 'Passt ungefähr' : 'Just about right' }).click();
+    await expect.poll(localAnswers).toEqual([0]);
+    expect(reports).toEqual([]);
+    await expect(page.locator('#sendRep')).toBeEnabled();
+    await page.locator('#sendRep').click();
+    await expect(page.locator('#sendRep')).toBeDisabled();
+    expect(reports).toEqual([expect.objectContaining({ verdict: 'exact', reported: 0, packEff: 0.88 })]);
+  });
+}
+
 test('[FB-PAGE] German feedback offers guidance and sends only the chosen topic and text on request', async ({ page }) => {
   const requests: unknown[] = [];
   await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));

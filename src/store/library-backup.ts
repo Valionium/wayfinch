@@ -5,8 +5,8 @@ import type { Route } from '../core/types.ts';
 import { RefusedError } from './changed.ts';
 import type { Tx } from './db.ts';
 import { addSavedJournal, journal, savedJournal, type JournalDay } from './journal.ts';
-import { routeProblem, tripProblem } from './rules.ts';
-import { ROUTE, SUMMARY, type SavedRouteSummary } from './saved-routes.ts';
+import { routeProblem, tripProblem, validBreak } from './rules.ts';
+import { conflictsWithSavedRoute, conflictsWithTour, ROUTE, savedRouteId, SUMMARY, type SavedRouteSummary } from './saved-routes.ts';
 import { readPackingBackup } from './stage-packing.ts';
 import { checkedFood } from './trip-meals.ts';
 import { checkedBattery } from './trip-battery.ts';
@@ -85,7 +85,7 @@ export async function checkedLibrary(raw: unknown): Promise<Library> {
     check(!tracks.has(hash) && Array.isArray(points) && points.length >= 2 && Array.isArray(climbs));
     check(points.every((p, i) => Number.isFinite(p.lat) && Math.abs(p.lat) <= 90 && Number.isFinite(p.lon) && Math.abs(p.lon) <= 180
       && (p.ele === null || (Number.isFinite(p.ele) && Math.abs(p.ele) <= 1e9))
-      && Number.isFinite(p.km) && p.km >= (i ? points[i - 1]!.km : 0)));
+      && Number.isFinite(p.km) && p.km >= (i ? points[i - 1]!.km : 0) && validBreak(p, i, points)));
     check(climbs.every((c) => [c.startKm, c.topKm, c.gainM, c.avgGradePct, c.steepest500mPct].every(Number.isFinite)));
     check(await routeHash(points) === hash);
     tracks.set(hash, trackOf({ points, climbs }));
@@ -104,7 +104,7 @@ export async function checkedLibrary(raw: unknown): Promise<Library> {
   for (const { id, savedAt, route } of l.routes) {
     const full = routeWithTrack(route);
     check(full.source === 'gpx' && Number.isFinite(savedAt) && !full.stages.length && !full.sampleGrid.length);
-    check(id === await routeHash(full.points.map((p) => ({ ...p, ele: null }))));
+    check(id === await savedRouteId(full.points));
     const { points, climbs, ...clean } = routeOf({ ...full, points: [], climbs: [] });
     void points;
     void climbs;
@@ -132,9 +132,22 @@ export async function checkedLibrary(raw: unknown): Promise<Library> {
   return { v: 1, tracks: Array.from(tracks, ([hash, track]) => ({ hash, ...track })), routes, tours, variants: l.variants.map(variantOf) };
 }
 
+export type PreparedMerge = { library: Library; savedIds: Map<string, string> };
+
+// A tour may arrive without a GPX entry. Look up its coordinates-only key before
+// entering IndexedDB, reusing the keys already checked for accompanying GPX files.
+export async function prepareMerge(raw: unknown): Promise<PreparedMerge> {
+  const library = await checkedLibrary(raw);
+  const savedIds = new Map(library.routes.map(({ id, route }) => [route.hash, id]));
+  for (const { hash, points } of library.tracks) {
+    if (!savedIds.has(hash)) savedIds.set(hash, await savedRouteId(points));
+  }
+  return { library, savedIds };
+}
+
 // Use the same decisions in a read-only preview and again inside the write.
 // The target device wins collisions, even if a trip was renamed after export.
-export async function mergeLibrary(tx: Tx, library: Library, write: boolean) {
+export async function mergeLibrary(tx: Tx, { library, savedIds }: PreparedMerge, write: boolean) {
   const meta = tx.objectStore('meta');
   const tracks = new Map(library.tracks.map(({ hash, points, climbs }) => [hash, { points, climbs }]));
   let added = 0, kept = 0;
@@ -145,6 +158,7 @@ export async function mergeLibrary(tx: Tx, library: Library, write: boolean) {
     const track = tracks.get(hash)!;
     const local = await meta.get(TRACK + hash) as Track | undefined;
     check(!local || same(local.points, track.points));
+    if (await conflictsWithSavedRoute(tx, savedIds.get(hash)!, hash, track.points)) { kept++; continue; }
     if (write) {
       if (!local) await meta.add(track, TRACK + hash);
       await meta.add(tour, ENTRY + tour.id);
@@ -153,7 +167,8 @@ export async function mergeLibrary(tx: Tx, library: Library, write: boolean) {
     added++;
   }
   for (const { id, route, savedAt } of library.routes) {
-    if (await meta.getKey(ROUTE + id) || await meta.getKey(SUMMARY + id)) { kept++; continue; }
+    if (await meta.getKey(ROUTE + id) || await meta.getKey(SUMMARY + id)
+      || await conflictsWithTour(tx, route.hash, tracks.get(route.hash)!.points)) { kept++; continue; }
     if (write) {
       await meta.add({ ...route, ...tracks.get(route.hash) }, ROUTE + id);
       await meta.add({ id, name: route.name, lengthKm: route.lengthKm, savedAt }, SUMMARY + id);

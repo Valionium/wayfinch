@@ -2,6 +2,7 @@
 // loaded speed = flat speed x 0.82; effort km = distance + 4 km per 100 m of climbing; riding hours per day steady 4,
 // sporting 6, hard 8; riding days = nights + 1; stage ends at equal effort.
 import type { Route, Stage } from '../types.ts';
+import { trackParts } from './sections.ts';
 import { distanceSamples, smoothedHeights } from './smooth.ts';
 import { simplifyProfile } from './simplify.ts';
 import { ASCENT_THRESHOLD_M } from './ascent.ts';
@@ -67,16 +68,18 @@ export function effortProfile(route: Route): { samples: Sample[]; effective: num
   if (ascent === null) fallback = 'missing-climbing';
   else if (!complete) fallback = 'missing-profile';
   else if (ascent > 0) {
-    const heights = smoothedHeights(base.map((p) => ({ kmExact: p.kmExact, elev: p.ele as number })));
-    let reference = heights[0]!;
-    heights.forEach((h, i) => {
-      if (i === 0) reference = h;
-      else if (h > reference + ASCENT_THRESHOLD_M) {
-        up += h - reference;
-        reference = h;
-      } else if (h < reference) reference = h;
-      gains.push(up);
-    });
+    // Reset the smoothing window and reference height at gaps, but keep the running total.
+    for (const section of trackParts({ points: base })) {
+      const heights = smoothedHeights(section.map((p) => ({ kmExact: p.kmExact, elev: p.ele as number })));
+      let reference = heights[0]!;
+      for (const h of heights) {
+        if (h > reference + ASCENT_THRESHOLD_M) {
+          up += h - reference;
+          reference = h;
+        } else if (h < reference) reference = h;
+        gains.push(up);
+      }
+    }
     if (!up) fallback = 'unlocated-climbing';
   }
   const localClimbing = ascent !== null && fallback === null;

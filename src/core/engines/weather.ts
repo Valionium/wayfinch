@@ -41,7 +41,7 @@ const later = (a: Date, b: Date): Date => (a.getTime() > b.getTime() ? a : b);
 
 /** Over 12 hours old. No fetch time or no clock can't read as fresh. */
 const AHEAD_MS = 3_600_000; // a fetch time this far past the clock: one of the two is wrong, and the age is not known
-export const isStale = (f: StoredForecast, now: Date): boolean => {
+export const isStale = (f: Pick<StoredForecast, 'fetchedAt'>, now: Date): boolean => {
   const age = now.getTime() - f.fetchedAt.getTime();
   return !(age <= STALE_MS && age >= -AHEAD_MS);
 };

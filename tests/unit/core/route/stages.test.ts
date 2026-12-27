@@ -1,13 +1,36 @@
 import fc from 'fast-check';
 import { describe, expect, test as plain } from 'vitest';
 import { test } from '@fast-check/vitest';
-import { planStages, shownAscentM } from '../../../../src/core/route/stages.ts';
+import { assembleRoute } from '../../../../src/core/route/profile.ts';
+import { simplifyProfile } from '../../../../src/core/route/simplify.ts';
+import { effortProfile, planStages, shownAscentM } from '../../../../src/core/route/stages.ts';
 import { exactRoute, routeOf, sampled } from '../../../fixtures/route.ts';
 
 const ramp120 = sampled(120, 0.5, (km) => (km <= 60 ? 100 + 25 * km : 1600));
 const climb120 = () => routeOf(ramp120);
 
 describe('ported from Load Check (section 7.1)', () => {
+  plain('[LC-PORT-STAGES] a GPX gap has no climbing cost, even if the second section starts much higher', () => {
+    const route = assembleRoute([0, 0.01, 0.5, 0.51].map((lon, i) => ({
+      lat: 0, lon, ele: [100, 100, 600, 700][i]!, ...(i === 2 ? { break: true as const } : {}),
+    })), 'Two tracks', 'gpx');
+    expect(effortProfile(route).samples.map((p) => p.upExact)).toEqual([0, 0, 0, 100]);
+    const first = planStages(route, { flatKph: 25, pace: 'sporting', nights: 1 })[0]!;
+    // Two equal stretches, the second has the 4 km of extra effort. Day one rides
+    // all of the first stretch and spends 2 km of effort in the second.
+    const half = route.lengthKm / 2;
+    expect(first.endKm).toBeCloseTo(half + 2 * half / (half + 4), 9);
+    expect(first.ascentM).toBeCloseTo(200 / (half + 4), 9);
+  });
+
+  plain('[LC-PORT-STAGES] a dense GPX keeps the ends and height extremes of each individual section', () => {
+    const points = [0, 2, 4].flatMap((start, section) => [0, 0.5, 1, 1.5, 2].map((x, i) => ({
+      lat: 49, lon: section * 3 + x, km: start + x, ele: section * 50 + [0, 0.6, 0.5, -0.3, 0][i]!,
+    })));
+    const thinned = simplifyProfile(points, 12);
+    expect(thinned).toEqual(points.filter((_, i) => i % 5 !== 2));
+  });
+
   plain('[LC-PORT-STAGES] 120 km climbing 1,500 m, 25 km/h, sporting, 1 night: day 1 = 45.0 km, 1,125 m up (shown 1,130), 4.4 h; day 2 = 75.0 km, 375 m up (shown 380), 4.4 h', async () => {
     const plan = planStages(exactRoute(ramp120), { flatKph: 25, pace: 'sporting', nights: 1 });
     expect(plan).toHaveLength(2);

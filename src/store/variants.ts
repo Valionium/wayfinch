@@ -5,7 +5,7 @@ import { markChanged, NewerDataError, noteCopy, RefusedError, tracked } from './
 import { CURRENT, inTx, type Tx } from './db.ts';
 import { goodDate, goodFlatKph, settingProblem } from './rules.ts';
 import { readLocalSettings, SETTINGS_KEY, writeLocalSettings } from './settings-local.ts';
-import { readTrip, saveTrip } from './trip.ts';
+import { readTrip, sameLine, saveTrip } from './trip.ts';
 import { stopsOf } from './trip-stops.ts';
 import { inTurn } from './turn.ts';
 
@@ -84,7 +84,7 @@ export function saveVariant(trip: Trip, name: string): Promise<Variant> {
   return tracked(inTx(['meta', 'trip'], 'readwrite', async (tx) => {
     if (!valid(v)) throw new RefusedError();
     const active = await tx.objectStore('trip').get(CURRENT) as Trip | undefined;
-    if (active?.route?.hash !== v.hash) throw new NewerDataError('trip');
+    if (active?.route?.hash !== v.hash || !sameLine(active.route, trip.route)) throw new NewerDataError('trip');
     v.autoNights = samePlan(planOf(active), v) && readLocalSettings().settings.nights === null;
     await tx.objectStore('meta').add(v, prefix + v.id);
     return v;
@@ -108,7 +108,7 @@ export const applyReplan = (expected: Trip, proposed: Trip, nights: number | nul
 // own write if the transaction keeping the old plan and the new trip aborts.
 const activate = (expected: Trip, choice: Variant | (Plan & { id: null; autoNights: false }), nights?: number | null) => inTurn(async () => {
   const trip = await readTrip();
-  if (!trip) throw new NewerDataError('trip');
+  if (!trip || !sameLine(trip.route, expected.route)) throw new NewerDataError('trip');
   const current = planOf(trip);
   if (choice.id === null && (trip.route.id !== expected.route.id || trip.stay !== expected.stay)) throw new NewerDataError('trip');
   if (!sameDetails(current, planOf(expected)) || (nights === undefined && !samePlan(current, choice))) throw new NewerDataError('trip');

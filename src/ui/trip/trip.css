@@ -176,20 +176,23 @@ progress { width: 100%; accent-color: var(--blaze); }
 [data-summary] .tool-line strong, .trip-added, [data-replace] p, #trip-remove-goes { overflow-wrap: anywhere; }
 .trip-details { border-top: 1px solid var(--line); margin: 8px 0 0; padding: 4px 0 0; }
 .trip-details .trip-step-change { text-align: left; }
-.trip-details > .with-info { justify-content: space-between; }
-.trip-details > .with-info .trip-step-change { display: inline-flex; align-items: center; gap: 10px; }
+.trip-details > .with-info { justify-content: space-between; flex-wrap: nowrap; }
+.trip-details > .with-info .trip-step-change { display: inline-flex; align-items: center; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
 .trip-details .field { margin-bottom: 8px; }
 .trip-details .field > .choice-option { display: inline-flex; font-weight: 400; }
 .trip-details .choice-option input { margin-inline: 0; }
 .trip-step[data-open='true'] { margin-bottom: 12px; border-radius: 12px; padding: 4px 12px 0 8px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
 .trip-step[data-open='true']::before { bottom: -12px; }
+/* The route form disappears on import. Do not anchor the page to a disappearing input. */
+.screen[data-screen='trip'] { overflow-anchor: none; }
 .trip-step[data-open='true'] .trip-step-head { margin-bottom: 4px; }
 .trip-step[data-open='true'] .trip-step-body { padding-bottom: 6px; }
 .trip-step-body, .trip-step-head > * { overflow-wrap: anywhere; }
 [data-step='getready'] { scroll-margin-top: 12px; }
 .trip-added > p { margin: 0; }
 [data-getready] > .tool-line { color: var(--muted); font-size: 0.9375rem; }
-[data-getready] > div:first-child > .with-info > .btn { flex: 1 1 auto; }
+[data-getready] > div:first-child > .with-info { flex-wrap: nowrap; }
+[data-getready] > div:first-child > .with-info > .btn { flex: 1 1 auto; padding-inline: 8px; overflow-wrap: anywhere; }
 .trip-side h2 { scroll-margin-top: 16px; }
 .trip-jump { display: flex; gap: 8px; align-items: center; padding: 0; }
 .trip-jump::before { content: ''; width: 20px; height: 20px; background: currentColor; mask: url('./profile.svg') center / contain no-repeat; flex: none; }
@@ -202,7 +205,7 @@ progress { width: 100%; accent-color: var(--blaze); }
 /* While its chunk loads, the lazy line says nothing in the row. */
 .trip-step-head > [aria-busy] { display: none; }
 .trip-step-head .trip-remove > .notice, .trip-step-head .trip-remove > .field-problem { flex: 1 1 100%; margin: 4px 0 8px; }
-.trip-step-head .trip-remove > .btn { min-height: 44px; min-width: 44px; padding: 0 8px; background: none; border: 0; box-shadow: none; color: var(--muted); font-size: 0.9375rem; font-weight: 400; text-decoration: underline; }
+.trip-step-head .trip-remove > .btn { margin-inline-start: auto; min-height: 44px; min-width: 44px; padding: 0 8px; background: none; border: 0; box-shadow: none; color: var(--muted); font-size: 0.9375rem; font-weight: 400; text-decoration: underline; }
 .trip-added > .with-info { margin-top: 8px; }
 /* The stops on the profile (TRIP-STOPS): 22 px each side, so an icon centred at either end stays inside; 46 px of room above, where
    they stand on the line (TRIP-STOPS-ROOM, summary.tsx's ROOM_PX). */
@@ -303,6 +306,22 @@ progress { width: 100%; accent-color: var(--blaze); }
 #trip-ab-form .info-help::before { flex: none; }
 #trip-ab-form .info-help::after { content: attr(aria-label); }
 .trip-saved-routes .hits { margin-top: 8px; }
+.route-reading { margin: 6px 0; font-weight: 600; }
+[data-replace] { margin-top: 12px; }
+[data-replace] h3 { margin: 4px 0 8px; }
+[data-replace] p { margin: 0 0 12px; }
+[data-replace] .row .btn { flex: 1 1 auto; }
+.file-pick:has(:disabled) { cursor: progress; }
+/* Leave the three first-use choices above the tabs, including the longer German hint. */
+@media (max-width: 430px) {
+  .screen[data-screen='trip'] > .notice { margin-bottom: 6px; padding-block: 4px; }
+  .trip-library { margin-bottom: 6px; }
+  .trip-step-next[data-step='route'] .trip-step-head { min-height: 36px; }
+  .trip-step-next[data-step='route'] #gpx-meaning { margin: 4px 0; line-height: 1.25; }
+  .trip-step-next[data-step='route'] .trip-route-or { margin: 4px 0 6px; font-size: .9375rem; line-height: 1.25; }
+  .trip-step-next[data-step='route'] .trip-route-or::before,
+  .trip-step-next[data-step='route'] .trip-route-or::after { display: none; }
+}
 .trip-prepare-result { max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - 12px); overflow: auto; }
 [data-plan-ab] .btn[aria-disabled='true'] { opacity: 0.6; cursor: progress; }
 /* Days that end where you can sleep (TRIP-DAY-STOPS): Change stop, its choices and Undo, each a full-size target. */

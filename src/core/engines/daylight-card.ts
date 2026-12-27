@@ -213,7 +213,7 @@ function arrivalTitle(f: LeaveFacts, ride: DayRide, arrival: Date, sun: SunTimes
 
 const atLeastAction = (status: Status): Status => (status === 'fine' ? 'action' : status);
 
-export function daylightAnswer(f: LeaveFacts, giveHeadline?: (headline: DaylightHeadline) => void): Answer {
+export function daylightAnswer(f: LeaveFacts, giveHeadline?: (headline: DaylightHeadline) => void, departure?: LeaveBy | null): Answer {
   const ride = f.ride;
   const simple = (title: string, status: Status, missing: Missing[], items: AnswerItem[] = []): Answer => makeAnswer({
     topic: 'daylight', status, title, stamp: null, detail: cardNoteFor(ride) ?? '', items, basis: [W.daylightBasis], freshness: freshnessOf(f), missing,
@@ -243,7 +243,7 @@ export function daylightAnswer(f: LeaveFacts, giveHeadline?: (headline: Daylight
     return simple(daylightLeftNow(f, ride), 'fine', [], offers);
   }
 
-  const r = leaveBy(f, ride);
+  const r = departure ?? leaveBy(f, ride);
   const notes = [stopStamp(ride), cardNoteFor(ride) ?? '', r.dataNote ?? '', noHeights(f) ? W.leavebyNoHeights : ''];
 
   // While riding: the arrival at the day's stop.

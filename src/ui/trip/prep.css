@@ -13,3 +13,18 @@ a.prep-link { padding: 0 4px; color: var(--blaze); }
 /* Beside the folded step's Update: the button in the row, the list below it at full width (as Remove this trip's question). */
 .prep-beside { display: contents; }
 .prep-beside-list { flex: 1 1 100%; min-width: 0; }
+.offline-overview { margin-block: 12px; overflow-wrap: anywhere; }
+.offline-overview h3 { font: 600 1.125rem/1.3 var(--font-display); margin: 0 0 6px; }
+.offline-overview dl, .offline-overview dd { margin: 0; }
+.offline-overview dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-block: 6px;
+}
+.offline-overview dd { text-align: end; color: var(--muted); }
+.offline-overview dd[data-stored="true"] { color: var(--sage); font-weight: 600; }
+.offline-short span { display: block; overflow-wrap: anywhere; }
+.offline-start { display: block; margin-top: 6px; font-weight: 600; }

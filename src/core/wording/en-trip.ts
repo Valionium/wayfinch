@@ -4,12 +4,22 @@
 // the banned-words test reads this object too (tests/unit/core/wording-trip.test.ts).
 
 export const appTripStepPlaces = 'Map data and places';
+export const appTripSectionConflict = 'A saved GPX or trip has different breaks between the same points. Your trip is unchanged. Export the sections as separate GPX files.';
 export const appTripStepSave = 'Saving';
 export const english = (text: string): string => text;
 export const appTripProgress = (n: number, total: number, name: string, done = 0, parts = 0, say = english): string =>
   `${say('Step')} ${n} ${say('of')} ${total}: ${name}${parts > 1 ? ` — ${done} ${say('of')} ${parts}` : ''}`;
 
 export const TR = {
+  appTripOnDevice: 'On this device',
+  appTripOfflineStart: 'Offline launch unconfirmed. Stay online. If this message persists, reload the page.',
+  appTripOfflinePartial: 'Partial',
+  appTripOfflineMissing: 'Not downloaded',
+  appTripOfflineStored: 'Saved',
+  appTripOfflineEmpty: 'No entries',
+  appTripOfflineExpired: 'Expired',
+  appTripOfflineRefresh: 'Update forecast',
+  appTripOfflineUnknown: 'Could not check',
   appTripKeepFreshWhy: 'Updates only the weather, when the app opens with signal and a newer forecast exists. Places update only when you ask.',
   appAbNote: 'Open-Meteo searches towns. Photon (OpenStreetMap) searches addresses and places. Wayfinch discards queries. The bike router receives both points.',
   appAbHint: 'Search for a town, address or named place. Search needs a connection.',

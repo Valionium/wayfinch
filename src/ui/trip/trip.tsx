@@ -2,12 +2,12 @@
 // Get ready offline, Bags, Go) and the route's summary. It renders what the engines and the store give and works out no answer of
 // its own; which step is done is read from the trip, what Get ready offline saved and the running trip.
 import type { ComponentChildren } from 'preact';
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { localIsoDate } from '../../core/answers/time.ts';
 import { shortIsoDay, W } from '../../core/wording/en.ts';
 import { onChanged } from '../../store/changed.ts';
 import { bikeSource } from '../bike/live.ts';
-import { DEPARTURE_CHECKLIST_HREF, incomingGpx } from '../nav.ts';
+import { DEPARTURE_CHECKLIST_HREF, incomingGpx, type IncomingGpx } from '../nav.ts';
 import { degradedSignal, noteTripFacts } from '../degraded.ts';
 import { installOffer, promptInstall } from '../install.ts';
 import { InfoHelp } from '../info-help.tsx';
@@ -15,6 +15,7 @@ import { fillText, germanTripText, useGermanTripText } from '../language.ts';
 import type { Translate } from '../language.ts';
 import { runningSignal } from './run-state.ts';
 import { TripBike } from './bike-hint.tsx';
+import type { RouteLead } from './add-route.tsx';
 import { lineKey, routeDoneLine, suggestedNights, tripLineOf } from './model.ts';
 import { lazy } from '../lazy.tsx';
 import type { TripServices, TripSnapshot } from './services.ts';
@@ -95,9 +96,9 @@ export function TripScreen({ services }: { services: TripServices }) {
   const [chosen, setChosen] = useState<StepName | null>(() =>
     globalThis.location?.hash === DEPARTURE_CHECKLIST_HREF ? 'getready' : null);
   // The message after a route was added, which goes on to Get ready offline.
-  const [added, setAdded] = useState<string | null>(null);
+  const [added, setAdded] = useState<RouteLead | null>(null);
   // A GPX dropped anywhere on Trip (spec 3.8) goes to the Route step, which asks before it replaces a route (review of PR 73, I3).
-  const [dropped, setDropped] = useState<File | 'unreadable' | null>(null);
+  const [dropped, setDropped] = useState<IncomingGpx | null>(null);
   // The step the rider opened by a tap, whose heading takes the focus once it shows.
   const focusTo = useRef<StepName | null>(null);
   // An empty request opens the settings without moving focus. A new numbered request focuses a particular field.
@@ -106,7 +107,7 @@ export function TripScreen({ services }: { services: TripServices }) {
   const zone = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = zone.current;
-    const take = (file: File | 'unreadable'): void => { setChosen('route'); setDropped(file); };
+    const take = (file: IncomingGpx): void => { setChosen('route'); setDropped(file); };
     const drop = (e: Event): void => { const file = (e as CustomEvent<File>).detail; if (file) take(file); };
     const stop = incomingGpx.subscribe((file) => {
       if (file) { incomingGpx.value = null; take(file); }
@@ -115,7 +116,9 @@ export function TripScreen({ services }: { services: TripServices }) {
     return () => { stop(); el?.removeEventListener('filedrop', drop); };
   }, []);
   const focusStep = (name: StepName) => list.current?.querySelector<HTMLElement>(`[data-step="${name}"] h2`)?.focus();
-  useEffect(() => {
+  // Focus the newly opened step before its controls become interactive. A later
+  // effect could steal Enter from a rider who has already reached the picker.
+  useLayoutEffect(() => {
     if (focusTo.current) focusStep(focusTo.current);
     focusTo.current = null;
   });
@@ -140,6 +143,7 @@ export function TripScreen({ services }: { services: TripServices }) {
   const bike = bikeSource.value;
   const offer = installOffer.value;
   const trip = snap?.trip;
+  const activeLine = trip ? lineKey(trip.route) : undefined;
   const hasTrip = !!trip;
   // Get ready offline is done once a run ended with every step through; one with a step missing stays the step to do.
   const readyDone = !!snap?.prepared?.steps.every((x) => x.ok);
@@ -187,16 +191,21 @@ export function TripScreen({ services }: { services: TripServices }) {
             )}
             beside={hasTrip ? <TripSettings services={services} snap={snap} reload={reload} part="remove" /> : <span class="muted" data-trip-line>{line?.name}</span>}
           >
-            <AddRoute services={services} snap={snap} reload={reload} dropped={dropped} onDropTaken={() => setDropped(null)} onAdded={(said) => { setAdded(said); if (said) setChosen('getready'); }} />
+            <AddRoute services={services} snap={snap} reload={reload} dropped={dropped} onDropTaken={() => setDropped(null)} onAdded={(said) => {
+              setAdded(said);
+              // Keep a step opened while this write was in progress.
+              if (said) setChosen((current) => current === chosen ? 'getready' : current);
+            }} />
           </Step>
           <Step
             name="getready" say={say} n={2} title={W.appTripGetReadyTitle} state={stateOf('getready', readyDone)} open={openStep === 'getready'} canOpen={hasTrip}
-            onOpen={choose('getready')} change={W.appTripUpdateButton} line={runningSignal.value ? W.appTripWorking : snap.prepared ? <GetReady snap={snap} statusOnly locale={german?.saved} /> : W.appTripGetReadyLater}
+            onOpen={choose('getready')} change={W.appTripUpdateButton} line={runningSignal.value ? W.appTripWorking : snap.prepared ? <GetReady snap={snap} statusOnly clock={services.now} locale={german?.saved} /> : W.appTripGetReadyLater}
             below={hasTrip && snap.nothingSaved ? <p class="notice trip-need" data-need>{say(W.appAheadNeedTitle)}</p> : null} beside={readyDone ? <GetReady snap={snap} /> : null}
           >
             {trip ? (
               <GetReady
-                key={lineKey(trip.route)} services={services} snap={snap} reload={reload} lead={added}
+                key={activeLine} services={services} snap={snap} reload={reload}
+                lead={added?.id === trip.route.id && added.name === trip.route.name ? added : null}
                 onRun={() => { setAdded(null); setChosen('getready'); }}
               />
             ) : null}
@@ -219,7 +228,7 @@ export function TripScreen({ services }: { services: TripServices }) {
         {offer ? <button type="button" class="btn gap" onClick={() => void promptInstall()}>{say(W.appTripInstall)}</button> : null}
       </div>
       <div class="trip-side">
-        {snap ? <RouteSummary snap={snap} stops={services.stops} beds={services.dayBeds}
+        {snap ? <RouteSummary key={activeLine} snap={snap} stops={services.stops} beds={services.dayBeds}
           onEdit={(field) => field === 'prepare' ? choose('getready')() : setDetails({ [field]: ++asks })} /> : null}
       </div>
     </div>

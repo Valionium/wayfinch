@@ -68,6 +68,13 @@ export function goodSettings(raw: unknown): Settings {
 const finite = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const nullOr = (x: unknown, check: (v: unknown) => boolean): boolean => x === null || check(x);
 
+/** Only a pair of identical positions at the same kilometre can need an explicit break. */
+export function validBreak(p: Route['points'][number], i: number, points: Route['points']): boolean {
+  if (p.break === undefined) return true;
+  const prev = points[i - 1];
+  return p.break === true && !!prev && p.km === prev.km && p.lat === prev.lat && p.lon === prev.lon;
+}
+
 /** Why a route can't be stored, or null. Every number a later reader divides by or compares is looked at. */
 export function routeProblem(route: unknown): string | null {
   const r = route as Partial<Route> | null;
@@ -77,7 +84,7 @@ export function routeProblem(route: unknown): string | null {
     && (r.gpxStops === undefined || validStops(r.gpxStops))
     && finite(r.lengthKm) && r.lengthKm >= 0 && nullOr(r.ascentM, finite)
     && Array.isArray(r.points) && r.points.length >= 2
-    && r.points.every((p) => typeof p === 'object' && p !== null && finite(p.lat) && finite(p.lon) && finite(p.km) && nullOr(p.ele, finite))
+    && r.points.every((p, i, points) => typeof p === 'object' && p !== null && finite(p.lat) && finite(p.lon) && finite(p.km) && nullOr(p.ele, finite) && validBreak(p, i, points))
     && Array.isArray(r.stages) && r.stages.every((s) => typeof s === 'object' && s !== null && finite(s.startKm) && finite(s.endKm) && finite(s.day) && finite(s.ridingHours))
     && Array.isArray(r.climbs) && r.climbs.every((c) => typeof c === 'object' && c !== null && finite(c.startKm) && finite(c.topKm))
     && Array.isArray(r.sampleGrid) && r.sampleGrid.every(finite);

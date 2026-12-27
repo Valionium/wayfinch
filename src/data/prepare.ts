@@ -14,7 +14,7 @@ import { CORRIDOR_KM, savedKmRanges, tileHolds, tileKey } from '../core/places/t
 import type { ManifestTile } from '../core/places/types.ts';
 import { matchPlaces, matchRoofs, rescuePointsNear } from '../core/route/matches.ts';
 import { sampleGrid } from '../core/route/grid.ts';
-import { planStages } from '../core/route/stages.ts';
+import { nightsFor, planStages } from '../core/route/stages.ts';
 import type { Baseline, Km, ModelRun, Place, PlaceHours, Roof, Route, StoredForecast, Trip, ZoneSpan } from '../core/types.ts';
 import { showKm, W } from '../core/wording/en.ts';
 import { readPackRun } from '../store/packs.ts';
@@ -80,7 +80,7 @@ const noteFor = (e: unknown, otherwise: string): string => (isStorageFull(e) ? W
 function withPlan(trip: Trip, route: Route): Route {
   const local = readLocalSettings().settings;
   const pace = trip.pace ?? local.pace;
-  const nights = local.nights ?? planStages(route, { flatKph: trip.flatKph, pace, nights: 0 }).suggestedNights;
+  const nights = local.nights ?? nightsFor(route, trip.flatKph, pace);
   const stages = [...planStages(route, { flatKph: trip.flatKph, pace, nights })];
   return { ...route, stages, sampleGrid: sampleGrid(route, route.climbs, stages) };
 }

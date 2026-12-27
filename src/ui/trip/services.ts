@@ -5,6 +5,7 @@
 // before `writeSettings`), and read the trip again after `writeSettings`, or the write is refused as older than another window's.
 import { addDaysIso, formatLeaveBy, localIsoDate } from '../../core/answers/time.ts';
 import { zoneLookupOf } from '../../core/engines/tripday.ts';
+import { savedCovers } from '../../core/engines/covers.ts';
 import type { XmlDocLike } from '../../core/route/gpx.ts';
 import { buildScreen } from '../../core/screen/screen.ts';
 import type { Route, Trip } from '../../core/types.ts';
@@ -45,6 +46,8 @@ export type TripSnapshot = {
   /** What Get ready offline last recorded; null if it has never ended for this route. */
   prepared: PreparedRecord | null;
   places: number;
+  /** What can be read now, independent of the last attempt to download it. */
+  offline?: { coverage: 'whole' | 'partial' | 'none'; hasHours: boolean };
   forecastTo: Date | null;
   /** When the stored forecast was fetched: its own time, not the time Get ready ended. */
   forecastFetchedAt: Date | null;
@@ -100,11 +103,12 @@ export { HEIGHTS_FLAG, fingerprint } from '../../store/trip-heights.ts';
 
 const weekdayOf = (date: string): number => new Date(`${date}T00:00:00Z`).getUTCDay();
 
-async function counts(): Promise<{ places: number; forecastTo: Date | null; forecastFetchedAt: Date | null; lastPositionAt: Date | null; nothingSaved: boolean }> {
+async function counts(lengthKm: number): Promise<{ places: number; offline: TripSnapshot['offline']; forecastTo: Date | null; forecastFetchedAt: Date | null; lastPositionAt: Date | null; nothingSaved: boolean }> {
   // A read: it makes no database (after a delete in another window it finds none).
   const db = await openExisting();
-  if (!db) return { places: 0, forecastTo: null, forecastFetchedAt: null, lastPositionAt: null, nothingSaved: true };
-  const places = await db.count('places');
+  if (!db) return { places: 0, offline: undefined, forecastTo: null, forecastFetchedAt: null, lastPositionAt: null, nothingSaved: true };
+  const [places, hours, stored] = await Promise.all([db.count('places'), db.count('hours'), db.get('meta', SAVED_KM_META)]);
+  const savedKm = usableSavedKm(stored).filter((s) => s.fromKm <= s.toKm && s.toKm >= 0 && s.fromKm <= lengthKm);
   const forecast = (await db.get('forecast', 'current')) as { fetchedAt?: unknown; grid?: { hours?: { at: Date }[] }[] } | undefined;
   let forecastTo: Date | null = null;
   for (const g of forecast?.grid ?? []) {
@@ -116,8 +120,12 @@ async function counts(): Promise<{ places: number; forecastTo: Date | null; fore
     if (p.at instanceof Date && Number.isFinite(p.at.getTime()) && (lastPositionAt === null || p.at > lastPositionAt)) lastPositionAt = p.at;
   }
   const fetched = forecast?.fetchedAt;
-  const nothingSaved = places === 0 && forecast === undefined && usableSavedKm(await db.get('meta', SAVED_KM_META)).length === 0;
-  return { places, forecastTo, forecastFetchedAt: fetched instanceof Date && Number.isFinite(fetched.getTime()) ? fetched : null, lastPositionAt, nothingSaved };
+  const nothingSaved = places === 0 && forecast === undefined && savedKm.length === 0;
+  const offline: TripSnapshot['offline'] = {
+    coverage: savedCovers({ savedKm }, 0, lengthKm) ? 'whole' : places || savedKm.length ? 'partial' : 'none',
+    hasHours: hours > 0,
+  };
+  return { places, offline, forecastTo, forecastFetchedAt: fetched instanceof Date && Number.isFinite(fetched.getTime()) ? fetched : null, lastPositionAt, nothingSaved };
 }
 
 async function storageMb(): Promise<number | null> {
@@ -168,7 +176,7 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
     try {
       const prepared = await readPrepared();
       const zone = zoneLookupOf(zonesOrDevice(await readStoredZones()))(0).timeZone;
-      const { places, forecastTo, forecastFetchedAt, lastPositionAt, nothingSaved } = await counts();
+      const { places, offline, forecastTo, forecastFetchedAt, lastPositionAt, nothingSaved } = await counts(trip.route.lengthKm);
       const today = localIsoDate(at, zone);
       let day1LeaveBy: string | null = null;
       if (trip.departureDate !== null && addDaysIso(today, 1) === trip.departureDate) {
@@ -177,7 +185,7 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
         if (lb && Number.isFinite(lb.getTime())) day1LeaveBy = formatLeaveBy(lb, zone);
       }
       return {
-        now: at, available: true, trip, settings, prepared, places, forecastTo, forecastFetchedAt, zone, storageMb: await storageMb(), day1LeaveBy,
+        now: at, available: true, trip, settings, prepared, places, offline, forecastTo, forecastFetchedAt, zone, storageMb: await storageMb(), day1LeaveBy,
         heightsLookedUp: heightsLookedUp(trip.route), nothingSaved,
         running: tripRuns({ prepared: prepared !== null, departureDate: trip.departureDate, days: trip.route.stages.length || 1, today, lastPositionAt, now: at }),
       };

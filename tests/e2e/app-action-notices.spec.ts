@@ -36,6 +36,25 @@ test('[UI-OUTCOME] an invalid GPX shows a red viewport notice and a repeated rou
   expect(await notice.evaluate((element) => getComputedStyle(element).borderInlineStartColor)).not.toBe(errorColour);
 });
 
+test('[UI-OUTCOME] the GPX error leaves the file picker visible for another attempt', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  app = await loadApp(page);
+  const picker = page.locator('[data-add-route] .file-pick').first();
+  const input = picker.locator('input');
+  // The picker can be near the top edge after closing Saved routes.
+  await input.focus();
+  await picker.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 24));
+  const choice = page.waitForEvent('filechooser');
+  await input.press('Enter');
+  await (await choice).setFiles({ name: 'broken.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from('<') });
+  const banner = page.locator('[data-add-route] .action-notice[data-error]');
+  await expect(banner).toBeInViewport();
+  await expect(input).toBeFocused();
+  const bottom = await banner.evaluate((el) => el.getBoundingClientRect().bottom);
+  expect(await picker.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(bottom);
+  await expect(picker).toBeInViewport({ ratio: 1 });
+});
+
 test('[UI-OUTCOME] a rejected backup stays readable in You after its pop-up closes', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/#/you' });
   await page.getByLabel('Choose a saved Wayfinch file').setInputFiles({

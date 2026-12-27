@@ -1,6 +1,6 @@
 // Plan from A to B (spec section 7.1): two place searches, then a bike router. Only the words typed go to a place search and only
 // the two chosen points go to a router (the note below says so). If no bike router answers, it asks for a GPX file instead.
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { GpxError } from '../../core/route/gpx.ts';
 import type { Route } from '../../core/types.ts';
 import { AB } from '../../core/wording/en-plan.ts';
@@ -12,6 +12,7 @@ import { GeoNamesCredit, OsmCredit } from './credit.tsx';
 import { englishGpx, germanGpx } from './gpx-words.ts';
 import type { RouteEntryWords } from './gpx-words.ts';
 import { routeFromPoints } from './read-gpx.ts';
+import { reveal, watchInteraction } from '../section-focus.ts';
 import type { TripServices } from './services.ts';
 
 type Slot = 'from' | 'to';
@@ -27,21 +28,45 @@ function PlaceChoice({ id, label, words, services, chosen, onChoose }: {
   const [hits, setHits] = useState<FoundPlace[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const field = useRef<HTMLDivElement>(null);
+  const request = useRef<symbol | null>(null);
+  const unmoved = useRef<(() => boolean) | null>(null);
+  useLayoutEffect(() => () => { request.current = null; }, []);
+  useLayoutEffect(() => {
+    if ((!hits && !problem) || !unmoved.current?.() || field.current?.closest('[hidden]')) return;
+    reveal(field.current?.querySelector<HTMLElement>('.hit, [role="alert"]') ?? null);
+  }, [hits, problem]);
+
+  const edit = (value: string) => {
+    if (value === text) return;
+    request.current = null;
+    setText(value);
+    setBusy(false);
+    setHits(null);
+    setProblem(null);
+  };
 
   const search = async (): Promise<void> => {
     // Search stays in the tab order while it runs (aria-disabled, not disabled); a press meanwhile sends nothing more.
-    if (busy) return;
+    if (request.current) return;
+    const mine = Symbol();
+    request.current = mine;
+    unmoved.current = watchInteraction();
     setProblem(null);
     setHits(null);
     setBusy(true);
     try {
       const found = await searchPlace(text, services.fetch);
+      if (request.current !== mine) return;
       setHits(found);
       if (found.length === 0) setProblem(words.appAbNoResults);
     } catch {
-      setProblem(words.appAbSearchFailed);
+      if (request.current === mine) setProblem(words.appAbSearchFailed);
     } finally {
-      setBusy(false);
+      if (request.current === mine) {
+        request.current = null;
+        setBusy(false);
+      }
     }
   };
 
@@ -55,11 +80,11 @@ function PlaceChoice({ id, label, words, services, chosen, onChoose }: {
     );
   }
   return (
-    <div class="field">
+    <div class="field" ref={field}>
       <label for={id}>{label}</label>
       <form class="row" onSubmit={(e) => { e.preventDefault(); void search(); }}>
         <input
-          id={id} type="search" value={text} autoComplete="off" maxLength={200} aria-describedby={HINT_ID} onInput={(e) => setText(e.currentTarget.value)}
+          id={id} type="search" value={text} autoComplete="off" maxLength={200} aria-describedby={HINT_ID} onInput={(e) => edit(e.currentTarget.value)}
         />
         <button type="submit" class="btn" aria-disabled={busy ? 'true' : undefined}>{words.appAbSearch}</button>
       </form>
@@ -92,64 +117,94 @@ function PlaceChoice({ id, label, words, services, chosen, onChoose }: {
  * `ends`: Start and End already chosen, the current route's towns (TRIP-ROUTE-KEPT); `under`: the form sits under "Use another route",
  * so its heading is one level down (review of PR 177, m-2).
  */
-export function PlanAB({ services, onRoute, ends, under, words = englishGpx, lang = 'en' }: {
+export function PlanAB({ services, onRoute, beginPlan, ends, under, words = englishGpx, lang = 'en' }: {
   services: TripServices; onRoute: (found: { route: Route; hadHeights: boolean }) => Promise<void>; ends?: Record<Slot, FoundPlace> | null;
+  /** A file or saved route can supersede this request. A write already in progress cannot be superseded. */
+  beginPlan?: () => (() => boolean) | null;
   under?: boolean; words?: RouteEntryWords; lang?: AppLanguage;
 }) {
   const Heading = under ? 'h4' : 'h3';
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<Record<Slot, FoundPlace | null>>(ends ?? { from: null, to: null });
-  const [busy, setBusy] = useState(false);
-  const [none, setNone] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState(false);
+  const request = useRef<(() => boolean) | null>(null);
+  const busy = waiting && request.current?.();
+  const [failure, setFailure] = useState<{ latest?: () => boolean; reason?: string } | null>(null);
+  const message = failure && failure.latest?.() !== false ? failure.reason ?? words.appAbNone : null;
+  const unmoved = useRef<(() => boolean) | null>(null);
+  const alert = useRef<HTMLParagraphElement>(null);
+  const form = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => () => { request.current = null; }, []);
+  useLayoutEffect(() => {
+    if (open) reveal(form.current?.querySelector<HTMLElement>('.field') ?? null);
+  }, [open]);
+  useLayoutEffect(() => {
+    if (message && unmoved.current?.()) reveal(alert.current);
+  }, [message]);
   // After a pick (or Change) the focus goes on to the next thing to do, never to the page (sweep of 14 Nov 2026, #9).
   const picking = useRef(false);
   const planButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!picking.current) return;
     picking.current = false;
     const next = !picked.from ? 'ab-from' : !picked.to ? 'ab-to' : null;
-    (next ? document.getElementById(next) : planButton.current)?.focus();
+    const target = next ? document.getElementById(next) : planButton.current;
+    target?.focus({ preventScroll: true });
+    reveal(target);
   }, [picked]);
-  const choose = (slot: Slot) => (p: FoundPlace | null): void => { picking.current = true; setPicked((s) => ({ ...s, [slot]: p })); };
+  const choose = (slot: Slot) => (p: FoundPlace | null): void => {
+    request.current = null;
+    setWaiting(false);
+    setFailure(null);
+    picking.current = true;
+    setPicked((s) => ({ ...s, [slot]: p }));
+  };
 
   const plan = async (): Promise<void> => {
     const { from, to } = picked;
-    if (!from || !to) return;
-    setNone(false);
-    setProblem(null);
-    setBusy(true);
+    if (!from || !to || request.current?.()) return;
+    const latest = beginPlan?.();
+    if (latest === null) return;
+    const current = (): boolean => request.current === current && (latest?.() ?? true);
+    request.current = current;
+    unmoved.current = watchInteraction();
+    setFailure(null);
+    setWaiting(true);
     try {
       const line = await planRoute(from, to, services.fetch);
+      if (!current()) return;
       if ('none' in line) {
-        setNone(true);
+        setFailure({ latest });
         return;
       }
       const route = await routeFromPoints(line, AB.appAbName(from.name, to.name));
-      await onRoute({ route, hadHeights: route.points.every((p) => p.ele !== null) });
+      if (current()) await onRoute({ route, hadHeights: route.points.every((p) => p.ele !== null) });
     } catch (e) {
-      if (e instanceof GpxError) setProblem((lang === 'de' && germanGpx.peek()?.errors[e.reason]) || e.message);
-      else setNone(true);
+      if (!current()) return;
+      const reason = e instanceof GpxError ? (lang === 'de' && germanGpx.peek()?.errors[e.reason]) || e.message : undefined;
+      setFailure({ latest, reason });
     } finally {
-      setBusy(false);
+      if (request.current === current) {
+        request.current = null;
+        setWaiting(false);
+      }
     }
   };
 
   return (
     <div data-plan-ab lang={lang}>
       <Heading><button type="button" class="btn trip-ab-toggle" aria-expanded={open} aria-controls="trip-ab-form" onClick={() => setOpen(!open)}>{words.appAbTitle}</button></Heading>
-      <div id="trip-ab-form" hidden={!open}>
+      <div id="trip-ab-form" ref={form} hidden={!open}>
         <PlaceChoice id="ab-from" label={words.appAbFrom} words={words} services={services} chosen={picked.from} onChoose={choose('from')} />
         <PlaceChoice id="ab-to" label={words.appAbTo} words={words} services={services} chosen={picked.to} onChoose={choose('to')} />
         <div class="with-info">
           <InfoHelp title={words.appAbHelp} closeLabel={words.closeHelp}><p>{words.appAbRouteHint}</p><p id={HINT_ID}>{words.appAbHint}</p></InfoHelp>
           <InfoHelp title={words.appAbWhatIsSent} closeLabel={words.closeHelp}><p>{words.appAbNote}</p></InfoHelp>
         </div>
-        {picked.from && picked.to ? <button type="button" class="btn btn-primary" ref={planButton} onClick={() => void plan()}>{words.appAbPlan}</button> : null}
+        {picked.from && picked.to ? <button type="button" class="btn btn-primary" ref={planButton} aria-disabled={busy ? 'true' : undefined} onClick={() => void plan()}>{words.appAbPlan}</button> : null}
       </div>
       {busy ? <p role="status">{words.appAbPlanning}</p> : null}
-      {none ? <p class="notice" role="alert">{words.appAbNone}</p> : null}
-      {problem ? <p class="notice" role="alert">{problem}</p> : null}
+      {message ? <p class="notice" role="alert" ref={alert}>{message}</p> : null}
     </div>
   );
 }

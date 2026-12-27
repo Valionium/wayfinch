@@ -1,11 +1,11 @@
 // The legal pages (spec section 10): what they must hold and where they must not reach. The imprint's text is never printed: a
 // failing check shows hashes and counts only.
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 import { buildDist } from '../../tools/build.mjs';
 import { imprintBlock, sha256, textOf } from '../../tools/build-legal.mjs';
 import { LEGAL_PAGES } from '../../src/ui/legal/links.tsx';
@@ -23,18 +23,34 @@ const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true, 
 const IMPRINT_OFFER = 'Wayfinch ist eine kostenlose, privat betriebene Web-App für Bikepacking. Dazu gehört der Bag planner (früher Load Check), ein Werkzeug zur Planung von Fahrradgepäck. Es werden keine Waren oder Dienstleistungen verkauft.';
 const deps = (): Record<string, string> => (JSON.parse(read('package.json')) as { dependencies: Record<string, string> }).dependencies;
 
-let site = '';
+// Keep the bytes under test, then release the whole temporary build before starting
+// jsdom. Leaving it open for the suite can stall cleanup of the dictionary on Windows.
+const site = new Map<string, Buffer>();
+const builtFile = (...parts: string[]) => {
+  const file = join(...parts);
+  const bytes = site.get(file);
+  if (!bytes) throw new Error(`Missing build output: ${file}`);
+  return bytes;
+};
+const builtText = (...parts: string[]) => builtFile(...parts).toString('utf8');
 beforeAll(async () => {
   const dir = mkdtempSync(join(tmpdir(), 'wf-legal-'));
-  site = join(dir, 'site');
-  await buildDist({ out: site, launch: true });
+  const out = join(dir, 'site');
+  try {
+    await buildDist({ out, launch: true });
+    for (const file of walk(out)) {
+      const name = relative(out, file);
+      if (name === 'build.json' || /\.(html|css|js)$/.test(name)) site.set(name, readFileSync(file));
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+  }
 }, 120_000);
-afterAll(() => { if (site) rmSync(join(site, '..'), { recursive: true, force: true, maxRetries: 3 }); });
 
 describe('imprint', () => {
   test('[PRIV-IMPRINT-SAME] the built imprint holds exactly the text of the bag planner block: equal hashes, nothing printed', () => {
     const page = imprintBlock();
-    const built = docOf(readFileSync(join(site, 'legal', 'imprint', 'index.html'), 'utf8')).querySelector('[data-imprint]');
+    const built = docOf(builtText('legal', 'imprint', 'index.html')).querySelector('[data-imprint]');
     expect(built).not.toBeNull();
     const builtHash = sha256(textOf(built!.innerHTML));
     expect(builtHash === page.hash ? 'same' : `different: ${builtHash} / ${page.hash}`).toBe('same');
@@ -72,7 +88,7 @@ describe('the pages are on the site and reachable', () => {
   test('[PRIV-LEGAL-REACH] imprint, privacy and licences are built under /legal/name/, link to each other and back to the app, and You links to all three', () => {
     expect(LEGAL_PAGES.map((p) => p.href)).toEqual(['/legal/imprint/', '/legal/privacy/', '/legal/licences/']);
     for (const page of LEGAL_PAGES) {
-      const doc = docOf(readFileSync(join(site, page.href.slice(1), 'index.html'), 'utf8'));
+      const doc = docOf(builtText(page.href.slice(1), 'index.html'));
       const links = [...doc.querySelectorAll('a')].map((a) => a.getAttribute('href'));
       expect(links, page.href).toContain('/#/you');
       for (const other of LEGAL_PAGES.filter((p) => p.href !== page.href)) expect(links, `${page.href} to ${other.href}`).toContain(other.href);
@@ -81,7 +97,7 @@ describe('the pages are on the site and reachable', () => {
   });
 
   test('[PRIV-LEGAL-OFFLINE] every legal page and its stylesheet is in the worker list, under the address the host serves', () => {
-    const build = JSON.parse(readFileSync(join(site, 'build.json'), 'utf8')) as { files: Record<string, string> };
+    const build = JSON.parse(builtText('build.json')) as { files: Record<string, string> };
     const listed = Object.keys(build.files);
     for (const path of ['/legal/imprint/', '/legal/privacy/', '/legal/licences/', '/legal/legal.css', '/legal/theme.js']) expect(listed, path).toContain(path);
     // The host redirects *.html to the folder address, so a *.html entry would never be asked for.
@@ -92,7 +108,7 @@ describe('the pages are on the site and reachable', () => {
   // opposite until then; the note for maintainers is kept in docs/rules.md and tools/build-legal.mjs, never on a page.
   test('[LEGAL-NO-AI-LINE] no legal page shows the line that says an AI drafted it, nor its box', () => {
     for (const page of LEGAL_PAGES) {
-      for (const html of [readFileSync(join(site, page.href.slice(1), 'index.html'), 'utf8'), read(`public${page.href}index.html`)]) {
+      for (const html of [builtText(page.href.slice(1), 'index.html'), read(`public${page.href}index.html`)]) {
         const doc = docOf(html);
         expect(doc.body.textContent, page.href).not.toMatch(/Drafted by an AI|Not legal advice/i);
         expect(doc.querySelector('.lg-draft'), page.href).toBeNull();
@@ -106,7 +122,7 @@ describe('the pages are on the site and reachable', () => {
   // The imprint's "Art des Angebots" names Wayfinch (the owner's ruling of 14 Nov 2026, sweep 59). It is changed in the bag planner's
   // block, so the built imprint and the bag planner's own Impressum say the same (PRIV-IMPRINT-SAME). Only yes or no is shown.
   test('[LEGAL-IMPRINT-WAYFINCH] the imprint\'s Art des Angebots names Wayfinch and its Bag planner (formerly Load Check), in the bag planner\'s block and the built imprint', () => {
-    const built = docOf(readFileSync(join(site, 'legal', 'imprint', 'index.html'), 'utf8')).querySelector('[data-imprint]')!;
+    const built = docOf(builtText('legal', 'imprint', 'index.html')).querySelector('[data-imprint]')!;
     for (const [where, text] of [['the bag planner block', imprintBlock().text], ['the built imprint', textOf(built.innerHTML)]] as const) {
       expect(text.includes(`Art des Angebots. ${IMPRINT_OFFER}`) ? 'named' : 'not named', where).toBe('named');
       expect(text.includes('Load Check ist ein') ? 'old sentence' : 'gone', where).toBe('gone');
@@ -200,12 +216,11 @@ describe('licences', () => {
 describe('nothing from outside', () => {
   test('[PRIV-NO-OUTSIDE] the built shell and legal pages (HTML, CSS, JS) load no outside code or font', () => {
     const own = join('tools', 'bags');
-    const files = walk(site).filter((f) => /\.(html|css|js)$/.test(f) && !f.includes(own));
+    const files = [...site.keys()].filter((f) => /\.(html|css|js)$/.test(f) && !f.includes(own));
     expect(files.length).toBeGreaterThan(8);
-    for (const file of files) {
-      const body = readFileSync(file, 'utf8');
-      const name = file.slice(site.length);
-      if (file.endsWith('.html')) {
+    for (const name of files) {
+      const body = builtText(name);
+      if (name.endsWith('.html')) {
         const doc = docOf(body);
         for (const el of doc.querySelectorAll('script[src], link[href], img[src], iframe[src], source[src]')) {
           const url = el.getAttribute('src') ?? el.getAttribute('href') ?? '';
@@ -213,17 +228,17 @@ describe('nothing from outside', () => {
           expect(/^(https?:)?\/\//.test(url), `${name} loads ${url}`).toBe(false);
         }
       }
-      if (file.endsWith('.css')) {
+      if (name.endsWith('.css')) {
         expect(/@import\s+(url\()?['"]?https?:/.test(body), `${name} imports from outside`).toBe(false);
         for (const m of body.matchAll(/url\(\s*['"]?(https?:\/\/[^'")]+)/g)) throw new Error(`${name} loads ${m[1]}`);
       }
-      if (file.endsWith('.js') && !file.endsWith('offline-worker.js')) {
+      if (name.endsWith('.js') && !name.endsWith('offline-worker.js')) {
         expect(/import\(\s*['"`]https?:/.test(body), `${name} imports code from outside`).toBe(false);
         expect(/from\s*['"]https?:/.test(body), `${name} imports code from outside`).toBe(false);
         expect(/importScripts\(\s*['"`]https?:/.test(body), `${name} imports scripts from outside`).toBe(false);
       }
     }
-    expect(statSync(join(site, 'legal', 'legal.css')).size).toBeGreaterThan(100);
+    expect(builtFile('legal', 'legal.css').byteLength).toBeGreaterThan(100);
   });
 });
 
@@ -342,17 +357,17 @@ describe('the legal pages on a phone: only markup and style changed', () => {
 // the app as /back-bar.js and /back-bar.css; the legal pages and the bag planner load both, and the worker holds them for offline.
 describe('the one top bar on the pages that are not the app', () => {
   test('[WF-BAR] the launch build serves /back-bar.js (a plain script) and /back-bar.css, precached; the imprint, privacy, licences (through legal.css) and the bag planner load both and mark their bar', () => {
-    const build = JSON.parse(readFileSync(join(site, 'build.json'), 'utf8')) as { files: Record<string, string> };
+    const build = JSON.parse(builtText('build.json')) as { files: Record<string, string> };
     expect(Object.keys(build.files)).toEqual(expect.arrayContaining(['/back-bar.js', '/back-bar.css']));
-    const js = readFileSync(join(site, 'back-bar.js'), 'utf8');
+    const js = builtText('back-bar.js');
     expect(js).not.toMatch(/^\s*(import|export)\s/m);
     expect(js).toContain('wf-bar-away');
-    expect(readFileSync(join(site, 'back-bar.css'), 'utf8')).toContain('.wf-bar-away');
+    expect(builtText('back-bar.css')).toContain('.wf-bar-away');
     for (const page of ['legal/imprint/index.html', 'legal/privacy/index.html', 'legal/licences/index.html', 'tools/bags/index.html']) {
-      const doc = docOf(readFileSync(join(site, page), 'utf8'));
+      const doc = docOf(builtText(page));
       expect(doc.querySelector('script[src="/back-bar.js"][defer]'), page).not.toBeNull();
       // the bag planner links the bar's stylesheet; the legal pages keep their one stylesheet, which imports it
-      if (page.startsWith('legal/')) expect(readFileSync(join(site, 'legal', 'legal.css'), 'utf8')).toContain("@import url('/back-bar.css');");
+      if (page.startsWith('legal/')) expect(builtText('legal', 'legal.css')).toContain("@import url('/back-bar.css');");
       else expect(doc.querySelector('link[rel="stylesheet"][href="/back-bar.css"]'), page).not.toBeNull();
       const bars = doc.querySelectorAll('.wf-bar');
       expect(bars.length, page).toBe(1);

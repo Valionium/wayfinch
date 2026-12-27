@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 import { buildDist, writePageFont } from '../../../tools/build.mjs';
 import { bannedHits } from '../../fixtures/banned.ts';
 
@@ -92,36 +92,46 @@ describe('the name and the steps', () => {
 // Source Sans 3 rules, taken from the app's built stylesheet, into /tools/bags/font.css: the same addresses, so the same three files,
 // precached like every file. With the switch off nothing of it exists (the off build stays what it was).
 describe('the font', () => {
-  let on = '';
-  let off = '';
+  // Retain the actual outputs the test reads, without holding the two temporary
+  // builds open through jsdom and the subsequent Windows cleanup.
+  const files = new Map<string, string>();
+  let appCss: string | undefined;
+  const built = (...parts: string[]) => {
+    const value = files.get(join(...parts));
+    if (value === undefined) throw new Error(`Missing built file: ${join(...parts)}`);
+    return value;
+  };
   beforeAll(async () => {
     const dir = mkdtempSync(join(tmpdir(), 'wf-planner-look-'));
-    on = join(dir, 'on');
-    off = join(dir, 'off');
-    await buildDist({ out: on, launch: true });
-    await buildDist({ out: off, launch: false });
+    try {
+      await buildDist({ out: join(dir, 'on'), launch: true });
+      await buildDist({ out: join(dir, 'off'), launch: false });
+      const keep = (file: string) => files.set(join(file), readFileSync(join(dir, file), 'utf8'));
+      for (const file of ['on/index.html', 'on/tools/bags/font.css', 'on/build.json', 'on/_headers', 'on/tools/bags/index.html', 'off/build.json']) keep(file);
+      appCss = built('on', 'index.html').match(/<link rel="stylesheet"[^>]*href="\/(assets\/[^"]+\.css)"/)?.[1];
+      if (appCss) keep(join('on', appCss));
+    } finally {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+    }
   }, 240_000);
-  afterAll(() => { if (on) rmSync(join(on, '..'), { recursive: true, force: true, maxRetries: 3 }); });
 
   test('[LC-WF-FONT] /tools/bags/font.css holds exactly the app\'s own Source Sans 3 rules, the same precached files; the page links it in its head; the off build has none', () => {
-    const shell = readFileSync(join(on, 'index.html'), 'utf8');
-    const appCss = shell.match(/<link rel="stylesheet"[^>]*href="\/(assets\/[^"]+\.css)"/)?.[1];
     expect(appCss).toBeDefined();
-    const appRules = readFileSync(join(on, appCss!), 'utf8').match(/@font-face\{[^}]*\}/g)!.filter((r) => /font-family:\s*"?Source Sans 3"?/.test(r));
+    const appRules = built('on', appCss!).match(/@font-face\{[^}]*\}/g)!.filter((r) => /font-family:\s*"?Source Sans 3"?/.test(r));
     expect(appRules.map((r) => r.match(/font-weight:(\d+)/)?.[1])).toEqual(['400', '600', '700']);
-    const css = readFileSync(join(on, 'tools', 'bags', 'font.css'), 'utf8');
+    const css = built('on', 'tools', 'bags', 'font.css');
     expect(css.match(/@font-face\{[^}]*\}/g)).toEqual(appRules);
-    const build = JSON.parse(readFileSync(join(on, 'build.json'), 'utf8')) as { files: Record<string, string> };
+    const build = JSON.parse(built('on', 'build.json')) as { files: Record<string, string> };
     expect(Object.keys(build.files)).toContain('/tools/bags/font.css');
     const urls = appRules.map((r) => r.match(/url\((\/assets\/[^)]+\.woff2)\)/)?.[1]);
     expect(urls.every((u) => u !== undefined && u in build.files), urls.join(' ')).toBe(true);
-    expect(readFileSync(join(on, '_headers'), 'utf8')).toContain('/tools/bags/font.css\n  Cache-Control: no-cache\n');
+    expect(built('on', '_headers')).toContain('/tools/bags/font.css\n  Cache-Control: no-cache\n');
     // the page links it in its head, once
-    const page = docOf(readFileSync(join(on, 'tools', 'bags', 'index.html'), 'utf8'));
+    const page = docOf(built('on', 'tools', 'bags', 'index.html'));
     expect(page.querySelectorAll('link[rel="stylesheet"][href="/tools/bags/font.css"]').length).toBe(1);
     expect(page.head.querySelector('link[rel="stylesheet"][href="/tools/bags/font.css"]')).not.toBeNull();
     // the off build: no font file of the page, nothing else changed by it
-    const offBuild = JSON.parse(readFileSync(join(off, 'build.json'), 'utf8')) as { files: Record<string, string> };
+    const offBuild = JSON.parse(built('off', 'build.json')) as { files: Record<string, string> };
     expect(Object.keys(offBuild.files).some((f) => f.startsWith('/tools/'))).toBe(false);
   });
 });

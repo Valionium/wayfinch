@@ -2,14 +2,12 @@
 // model's, the leave-by time comes from the engines through the services, and the words are the wording file's.
 import { addDaysIso } from '../../core/answers/time.ts';
 import { sampleGrid } from '../../core/route/grid.ts';
-import { planStages, shownAscentM } from '../../core/route/stages.ts';
+import { trackParts } from '../../core/route/sections.ts';
+import { nightsFor, planStages } from '../../core/route/stages.ts';
 import type { Pace } from '../../core/route/stages.ts';
 import type { Route, Trip } from '../../core/types.ts';
 import { shortIsoDay, shortMapDate, showKm, W } from '../../core/wording/en.ts';
-
-import type { TRIP_SUMMARY_WORDS } from '../../core/wording/en-trip-summary.ts';
-import { fillText, type Translate } from '../../core/wording/template.ts';
-import type { AgeWords, AppLanguage, TripCalendar } from '../language.ts';
+import type { AgeWords, TripCalendar } from '../language.ts';
 
 /** 1214 as "1,214". */
 export const thousands = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -18,91 +16,19 @@ export type PlanSettings = { flatKph: number; pace: Pace; nights: number | null 
 
 /** The route with its days and forecast grid, as Get ready offline makes them. Nights not chosen: the stage model's suggestion. */
 export function planned(route: Route, o: PlanSettings): Route {
-  const nights = o.nights ?? planStages(route, { flatKph: o.flatKph, pace: o.pace, nights: 0 }).suggestedNights;
+  const nights = o.nights ?? nightsFor(route, o.flatKph, o.pace);
   const stages = [...planStages(route, { flatKph: o.flatKph, pace: o.pace, nights })];
   return { ...route, stages, sampleGrid: sampleGrid(route, route.climbs, stages) };
-}
-
-export type Profile = { path: string; minM: number; maxM: number };
-const PROFILE_W = 300;
-const PROFILE_H = 72;
-const PROFILE_POINTS = 120;
-
-/** The points the profile draws (at most about 120) and its height scale; null while any height is unknown. */
-function drawnPoints(route: Route): { picked: Route['points']; lo: number; hi: number; y: (ele: number) => number } | null {
-  const pts = route.points;
-  if (pts.length < 2 || route.lengthKm <= 0 || pts.some((p) => p.ele === null)) return null;
-  const heights = pts.map((p) => p.ele!);
-  const lo = Math.min(...heights);
-  const hi = Math.max(...heights);
-  const span = Math.max(hi - lo, 20);
-  const step = Math.max(1, Math.ceil(pts.length / PROFILE_POINTS));
-  const picked = pts.filter((_, i) => i % step === 0 || i === pts.length - 1);
-  return { picked, lo, hi, y: (ele) => PROFILE_H - ((ele - lo) / span) * (PROFILE_H - 4) - 2 };
-}
-
-/** The heights along the route as a line in a 300 x 72 box; null while any height is unknown. */
-export function profileOf(route: Route): Profile | null {
-  const d = drawnPoints(route);
-  if (!d) return null;
-  const path = d.picked
-    .map((p, i) => `${i === 0 ? 'M' : 'L'}${((p.km / route.lengthKm) * PROFILE_W).toFixed(1)},${d.y(p.ele!).toFixed(1)}`)
-    .join('');
-  return { path, minM: Math.round(d.lo), maxM: Math.round(d.hi) };
-}
-
-/**
- * Where the drawn profile line is at a kilometre, in the profile's 300 x 72 box: between the very points the path is drawn
- * through, so a stop's icon sits on the line as drawn (TRIP-STOPS; review of PR 73, M1). Null while any height is unknown.
- */
-export function profileY(route: Route, km: number): number | null {
-  const d = drawnPoints(route);
-  if (!d) return null;
-  const pts = d.picked;
-  let after = pts.findIndex((p) => p.km >= km);
-  if (after <= 0) after = after === 0 ? 1 : pts.length - 1;
-  const [a, b] = [pts[after - 1]!, pts[after]!];
-  const t = b.km > a.km ? Math.max(0, Math.min(1, (km - a.km) / (b.km - a.km))) : 0;
-  return d.y(a.ele! + (b.ele! - a.ele!) * t);
 }
 
 /** Which line a route follows: it stays the same when looked-up heights change the route's own id. */
 export const lineKey = (route: Route): string => {
   const first = route.points[0]!;
   const last = route.points[route.points.length - 1]!;
-  return `${route.points.length}:${first.lat},${first.lon}:${last.lat},${last.lon}`;
+  // Two GPX files can have identical points and length but split at different places.
+  const sections = trackParts(route).map((part) => part.length).join(',');
+  return `${sections}:${route.lengthKm}:${first.lat},${first.lon}:${last.lat},${last.lon}`;
 };
-
-export const PROFILE_BOX = { w: PROFILE_W, h: PROFILE_H };
-
-export type Summary = {
-  name: string; distance: string; climbing: string; profile: Profile | null;
-  stages: { text: string; detail: string }[]; note: string | null;
-};
-
-export function summaryOf(trip: Trip, options: { day1LeaveBy: string | null; km?: typeof showKm; say?: Translate; lang?: AppLanguage; words: typeof TRIP_SUMMARY_WORDS }): Summary {
-  const { words, day1LeaveBy, km = showKm, say = fillText, lang = 'en' } = options;
-  const { route } = trip;
-  const german = lang === 'de';
-  const count = german ? (value: number) => thousands(value).replaceAll(',', '.') : thousands;
-  return {
-    name: route.name,
-    distance: W.appTripDistance(km(route.lengthKm)),
-    climbing: route.ascentM === null ? say(words.appTripClimbingUnknown) : say(words.appTripClimbing, count(route.ascentM)),
-    profile: profileOf(route),
-    stages: route.stages.map((stage) => {
-      const row = say(words.appTripDayRow, stage.day, km(stage.endKm - stage.startKm));
-      const hours = (Math.round(stage.ridingHours * 10) / 10).toFixed(1);
-      const time = german ? hours.replace('.', ',') : hours;
-      const detail = stage.ascentM === null ? say(words.appTripDayDetail, time) : say(words.appTripDayDetailUp, time, count(shownAscentM(stage.ascentM)));
-      if (stage.day !== 1 || !day1LeaveBy) return { text: row, detail };
-      const leaveBy = german && day1LeaveBy.startsWith('about ') ? say('about %1', day1LeaveBy.slice(6)) : day1LeaveBy;
-      return { text: `${row} · ${say(words.appTripDayLeaveBy, leaveBy)}`, detail };
-    }),
-    note: route.ascentM === null ? say(words.appTripByDistance) : null,
-  };
-}
-
 
 const DAY_MS = 86_400_000;
 
@@ -123,7 +49,7 @@ export function tripRuns(f: { prepared: boolean; departureDate: string | null; d
 
 /** The nights the stage model suggests for this trip's speed and pace. */
 export const suggestedNights = (trip: Trip): number =>
-  planStages(trip.route, { flatKph: trip.flatKph, pace: trip.pace ?? 'sporting', nights: 0 }).suggestedNights;
+  nightsFor(trip.route, trip.flatKph, trip.pace ?? 'sporting');
 
 /** "just now", "12 min ago", "2 h ago", "3 days ago": how long since `at`. A time ahead of now reads as now. */
 export function agoText(at: Date, now: Date, words: AgeWords = W): string {

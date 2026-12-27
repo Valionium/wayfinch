@@ -2,6 +2,7 @@
 // keep the section ends, the lowest and highest point, and the points whose removal would change the shape most.
 // Ported from Load Check's simplifyGPX in its 'profile' mode, so both apps compute the same days (spec section 7.1).
 // Only this profile is thinned; the route itself, its distance and its hash always use every point.
+import { trackParts } from './sections.ts';
 
 export type ProfilePoint = { lat: number; lon: number; ele: number | null; km: number };
 
@@ -39,16 +40,22 @@ const PROFILE_TOLERANCE_M = 1;
 
 export function simplifyProfile<T extends ProfilePoint>(raw: T[], limit = 2000): T[] {
   if (raw.length <= limit) return raw;
-  const selected = new Set<number>([0, raw.length - 1]);
-  let low = 0;
-  let high = 0;
-  raw.forEach((p, i) => {
-    if (p.ele === null) return;
-    if (raw[low]!.ele === null || p.ele < raw[low]!.ele!) low = i;
-    if (raw[high]!.ele === null || p.ele > raw[high]!.ele!) high = i;
-  });
-  selected.add(low);
-  selected.add(high);
+  const selected = new Set<number>();
+  let start = 0;
+  for (const section of trackParts({ points: raw })) {
+    let low = 0;
+    let high = 0;
+    section.forEach((p, i) => {
+      if (p.ele === null) return;
+      if (section[low]!.ele === null || p.ele < section[low]!.ele!) low = i;
+      if (section[high]!.ele === null || p.ele > section[high]!.ele!) high = i;
+    });
+    selected.add(start);
+    selected.add(start + low);
+    selected.add(start + high);
+    start += section.length;
+    selected.add(start - 1);
+  }
 
   const heap: Part[] = [];
   const wrap = (lon: number): number => ((lon + 540) % 360) - 180;

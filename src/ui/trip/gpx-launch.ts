@@ -5,15 +5,12 @@ type LaunchQueue = {
 };
 export function followFileLaunches(): void {
   const queue = (window as Window & { launchQueue?: LaunchQueue }).launchQueue;
-  let latest = 0;
   queue?.setConsumer(({ files }) => {
     const handle = files?.[0];
     if (!handle) return;
-    const request = ++latest;
-    void Promise.resolve().then(() => handle.getFile()).catch(() => 'unreadable' as const).then((file) => {
-      if (request !== latest) return;
-      go('trip');
-      incomingGpx.value = file;
-    });
+    // Let the same request as a picker or drop own the wait. Resolving a slow
+    // handle later must never navigate back or start a fresh import.
+    go('trip');
+    incomingGpx.value = Promise.resolve().then(() => handle.getFile()).catch(() => 'unreadable' as const);
   });
 }

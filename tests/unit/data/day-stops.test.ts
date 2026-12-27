@@ -204,6 +204,7 @@ describe('day stops on the store', () => {
     await replaceRoute(other);
     const t = (await readTrip())!;
     expect(t.stops === undefined || t.stops.routeId !== other.id).toBe(true);
+    expect(t.stops).toBeUndefined();
     expect(t.route.stages.map((s) => s.endKm)).not.toContain(92.4);
     await saveTrip({ ...trip, stops: (await readTrip())!.stops });
     await removeTrip((await readTrip())!.route);
