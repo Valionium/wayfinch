@@ -557,20 +557,32 @@ test('[FLOW-CONTRAST] every screen, with a trip and with none: every control at 
 });
 
 test('[FLOW-CHUNKS] opening_hours is not loaded on the first screen, with no trip or with one; it is precached', async ({ page }) => {
-  const scripts = () => page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.endsWith('.js')));
-  // The library's chunks, found by what they hold, not by their names: the opening_hours parser's own error text.
+  const resources = () => page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name));
+  // The parser loads its messages from the hashed dictionary. Check both the script and the dictionary.
   const libraryOf = async (): Promise<string[]> => {
     const built = JSON.parse(await page.evaluate(async () => (await fetch('/build.json')).text())) as { files: Record<string, string> };
     const chunks = Object.keys(built.files).filter((f) => /^\/assets\/.+\.js$/.test(f));
+    const dictionaries = Object.keys(built.files).filter(f => /^\/assets\/hours-spellings-[a-f0-9]{12}\.txt$/.test(f));
+    expect(dictionaries).toHaveLength(1);
+    const dictionary = dictionaries[0]!;
+    const content = (url: string) => page.evaluate(async u => (await fetch(u)).text(), url);
+    expect(await content(dictionary)).toContain(HOURS_MARK);
     const out: string[] = [];
-    for (const c of chunks) if ((await page.evaluate(async (u) => (await fetch(u)).text(), c)).includes(HOURS_MARK)) out.push(c);
-    return out;
+    let linked = false;
+    for (const c of chunks) {
+      const code = await content(c);
+      linked ||= code.includes(dictionary);
+      if (code.includes(dictionary) || code.includes(HOURS_MARK) || code.includes('getOpenIntervals')) out.push(c);
+    }
+    expect(out.length).toBeGreaterThan(0);
+    expect(linked).toBe(true);
+    return [...out, dictionary];
   };
   // No trip: the first screen of a new rider.
   app = await loadApp(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trip');
   await page.waitForTimeout(500);
-  const first = await scripts();
+  const first = await resources();
   const atFirst = await libraryOf();
   expect(atFirst.length).toBeGreaterThan(0);
   for (const l of atFirst) expect(first.some((u) => u.endsWith(l)), `the first screen loads ${l}`).toBe(false);
@@ -584,7 +596,7 @@ test('[FLOW-CHUNKS] opening_hours is not loaded on the first screen, with no tri
     await page.reload({ waitUntil: 'load' });
     await expect(page.locator('main')).toBeVisible();
     await page.waitForTimeout(500);
-    const loaded = await scripts();
+    const loaded = await resources();
     for (const l of library) expect(loaded.some((u) => u.endsWith(l)), `${hash} loads ${l}`).toBe(false);
   }
   // Precached: in the worker's list, and served from its cache with no network.

@@ -31,7 +31,10 @@ test('[TRIP-PERSONAL-PACE] German journal import, accessible estimates per stage
   const journal = page.locator('[data-journal]');
   await journal.locator('summary').click();
   await journal.getByText('Tag eintragen', { exact: true }).click();
+  await expect(journal.getByLabel('Höhepunkt des Tages')).toBeFocused();
   await journal.getByLabel('Gefahren (km)').fill('43,2');
+  await expect(journal.getByLabel('Gefahren (km)')).toHaveValue('43,2');
+  await expect(journal.getByLabel('Höhepunkt des Tages')).toHaveValue('');
   await journal.getByLabel('Anstieg (m)').fill('170');
   await journal.getByText('Eintrag speichern', { exact: true }).click();
   await expect(journal.locator('article')).toContainText('43,2 km');

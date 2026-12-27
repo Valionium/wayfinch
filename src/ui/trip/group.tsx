@@ -19,7 +19,7 @@ const amount = (n: number) => (n / 1000).toLocaleString(language.value);
 const eur = (n: number) => (n / 100).toLocaleString(language.value, { style: 'currency', currency: 'EUR' });
 export const slowest = (g: Group) => Math.min(...g.riders.map((r) => r.speed));
 
-export function GroupView({ data, say, trip, pace, actions }: Props & { data: Group; actions?: Actions }) {
+export function GroupView({ data, say, trip, pace, actions, saving }: Props & { data: Group; actions?: Actions; saving?: boolean }) {
   const { riders, items, meet } = data;
   const rows = loads(data);
   const speed = slowest(data), paid = riders.reduce((n, r) => n + r.paid, 0);
@@ -54,7 +54,7 @@ export function GroupView({ data, say, trip, pace, actions }: Props & { data: Gr
     {edit('riders', undefined, 'Add rider')}
     {!!riders.length && <>
       <h3 tabIndex={-1}>{say('Shared packing list')}</h3>
-      {!!items.length && <div role="status">{say('%1 of %2 packed · %3 unassigned', items.filter((it) => it.packed).length, items.length, items.filter((it) => it.by === null).length)}</div>}
+      {!!items.length && <div role="status">{saving ? say('Saving') + '…' : say('%1 of %2 packed · %3 unassigned', items.filter((it) => it.packed).length, items.length, items.filter((it) => it.by === null).length)}</div>}
       {edit('items', undefined, 'Add shared item')}
       {actions && items.some((i) => i.by === null) && <button type="button" class="btn btn-primary"
         onClick={actions.distribute}>{say('Distribute unassigned items')}</button>}
@@ -175,6 +175,7 @@ export function GroupPlanner(props: Props & { received?: Group; saved: () => voi
     const next = data.riders.length ? groupOf(data) : null;
     if (!next && data.riders.length) return fail(say('Check names, speed and amounts. Use different rider names and positive values or zero.'));
     lock(true);
+    // Keep the native control in sync immediately. Only report packed totals after the write commits.
     if (!mode && !suggestion) set(next);
     try {
       if (!received) {
@@ -192,9 +193,9 @@ export function GroupPlanner(props: Props & { received?: Group; saved: () => voi
     <fieldset disabled={busy}>
       {mode ? <Editor {...{ mode, data, say, save: update }} cancel={() => { edit(undefined); fail(''); focus(mode.kind === 'items'); }} /> : group !== undefined && <>
         {received ? <p>{say('Editing a reply. Save the proposal file to keep these changes.')}</p> :
-          <small>{say('Saved on this device. Share updates by sending a new group proposal.')}</small>}
+          <small>{busy ? say('Saving') + '…' : say('Saved on this device. Share updates by sending a new group proposal.')}</small>}
         {suggestion && <p>{say('Preview · items that do not fit stay unassigned.')}</p>}
-        <GroupView {...props} data={suggestion ?? data} actions={suggestion ? undefined : { update, distribute: () => { suggest(distribute(data)); focus(); }, edit: (m) => { edit(m); focus(); } }} />
+        <GroupView {...props} saving={busy} data={suggestion ?? data} actions={suggestion ? undefined : { update, distribute: () => { suggest(distribute(data)); focus(); }, edit: (m) => { edit(m); focus(); } }} />
         {suggestion ? <>
           <button type="button" class="btn btn-primary" onClick={() => void update(suggestion)}>{say('Apply distribution')}</button>
           <button type="button" class="btn" onClick={() => suggest(undefined)}>{say('Cancel')}</button>

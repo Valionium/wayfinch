@@ -1,5 +1,5 @@
 import { smallPhoto } from '../small-photo.ts';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Trip } from '../../core/types.ts';
 import { NewerDataError, onChanged } from '../../store/changed.ts';
 import { journalStats, PHOTO_COUNT, PHOTO_SIZE, readJournal, writeDay, type JournalDay } from '../../store/journal.ts';
@@ -31,11 +31,13 @@ export function Journal({ trip, today, say, lang }: Props) {
     }, () => { if (live) setError(say('Could not open the journal. Reload this trip.')); });
     return () => { live = false; stop(); };
   }, [loading]);
+  // Focus the newly mounted field before the rider can move on to distance or ascent.
+  const editing = !!draft;
+  useLayoutEffect(() => { if (editing) title.current?.focus(); }, [editing]);
   const start = (before: JournalDay | null) => {
     setError(''); setNote(''); remove(undefined);
     setDraft({ before, date: before?.date ?? today, title: before?.title ?? '', note: before?.note ?? '',
       km: decimal(before?.km ?? null), up: decimal(before?.up ?? null), photos: before?.photos ?? [] });
-    requestAnimationFrame(() => title.current?.focus());
   };
   const cancel = () => {
     setDraft(undefined); setError(''); remove(undefined);
