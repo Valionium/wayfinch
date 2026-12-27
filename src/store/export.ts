@@ -20,7 +20,16 @@ import { readLocalSettings, SETTINGS_KEY, writeLocalSettings } from './settings-
 import { exportPacking, importPacking } from './stage-packing.ts';
 import type { PackingBackup } from './stage-packing.ts';
 import type { Budget } from '../core/route/trip-budget.ts';
+import { foodPlan, type FoodPlan } from '../core/route/meals.ts';
+import { exportFood, importFood } from './trip-meals.ts';
+import { batteryPlan, type BatteryPlan } from '../core/route/ebike.ts';
+import { exportBattery, importBattery } from './trip-battery.ts';
+import { groupOf, type Group } from '../core/route/group.ts';
+import { exportGroup, importGroup } from './trip-group.ts';
 import { exportBudget, importBudget } from './trip-budget.ts';
+import { exportPasses, importPasses, passports, type Passport } from './bike-pass.ts';
+import type { RideDay } from '../core/engines/personal-pace.ts';
+import { exportTimes, importTimes, times } from './ride-times.ts';
 import { exportLogs, importLogs, logs, type Log } from './service-log.ts';
 import { exportJournal, importJournal, journal, restoreJournal, savedJournal, unlinkJournal, type JournalDay } from './journal.ts';
 import { checkedLibrary, exportLibrary, mergeLibrary, type Library } from './library-backup.ts';
@@ -36,10 +45,12 @@ type Stamped = { updatedAt: string | null };
 export type JsonRide = Omit<Ride, 'at'> & { at: string };
 export type ExportFile = {
   library?: Library;
+  rideTimes?: RideDay[];
   service?: Log[];
+  passports?: Passport[];
   app: 'copilot'; kind: 'export'; v: 1;
   profile: Stamped & Profile;
-  trip: (Stamped & Trip & { packing?: PackingBackup; budget?: Budget; journal?: JournalDay[] }) | null;
+  trip: (Stamped & Trip & { packing?: PackingBackup; budget?: Budget; meals?: FoodPlan; battery?: BatteryPlan; group?: Group; journal?: JournalDay[] }) | null;
   settings: Stamped & Settings;
   calibration: Stamped & { rides: JsonRide[] };
   tyres: Stamped & { byBike: Record<string, unknown> };
@@ -77,15 +88,22 @@ export async function exportAll(includeLibrary = false): Promise<ExportFile> {
     const stamp = async (section: string): Promise<string | null> => cleanStamp(await readStamp(tx, section));
     const packing = trip ? await exportPacking(tx, trip.route) : undefined;
     const budget = trip ? await exportBudget(tx) : undefined;
+    const meals = trip ? await exportFood(tx, trip.route.lengthKm) : undefined;
+    const battery = trip ? await exportBattery(tx, trip.route.lengthKm) : undefined;
+    const group = trip ? await exportGroup(tx) : undefined;
+    const passes = await exportPasses(tx);
+    const rideTimes = await exportTimes(tx);
     const service = await exportLogs(tx);
     const days = trip ? await exportJournal(tx) : [];
     return {
       ...(includeLibrary ? { library: await exportLibrary(tx) } : {}),
+      ...(rideTimes.length ? { rideTimes } : {}),
       ...(service.length ? { service } : {}),
+      ...(passes.length ? { passports: passes } : {}),
       app: 'copilot' as const, kind: 'export' as const, v: 1 as const,
       profile: { updatedAt: await stamp(PROFILE_META), ...profileOf(usableProfile(await tx.objectStore('meta').get(PROFILE_META))) },
       trip: trip && { updatedAt: await stamp('trip'), ...tripOf(trip), ...(packing ? { packing } : {}), ...(budget ? { budget } : {}),
-        ...(days.length ? { journal: days } : {}) },
+        ...(meals ? { meals } : {}), ...(battery ? { battery } : {}), ...(group ? { group } : {}), ...(days.length ? { journal: days } : {}) },
       settings: { updatedAt: cleanStamp(local.stamp), ...settingsOf(local.settings) },
       calibration: { updatedAt: await stamp('calibration'), rides: rides.flatMap(jsonRide) },
       // The tyre tool keeps its details in its own key; they travel here. Older data in the database still goes when the tool has none.
@@ -133,11 +151,16 @@ export function fileProblem(file: unknown): string | null {
   if (typeof file.v === 'number' && file.v > 1) return IR.appStoreImportNewer;
   if (file.v !== 1) return IR.appStoreImportNotOurs;
   if (!tripReads(file.trip)) return IM.appStoreImportTrip;
+  if (isObject(file.trip) && file.trip.meals !== undefined && !foodPlan(file.trip.meals, (file.trip as Trip).route.lengthKm)) return IM.appStoreImportTrip;
+  if (isObject(file.trip) && file.trip.battery !== undefined && !batteryPlan(file.trip.battery, (file.trip as Trip).route.lengthKm)) return IM.appStoreImportTrip;
+  if (isObject(file.trip) && file.trip.group !== undefined && !groupOf(file.trip.group)) return IM.appStoreImportTrip;
   if (isObject(file.trip) && file.trip.journal !== undefined && !journal(file.trip.journal)) return IM.appStoreImportTrip;
   if (!profileReads(file.profile)) return IR.appStoreImportProfile;
   if (!settingsRead(file.settings)) return IM.appStoreImportSettings;
   if (!calibrationReads(file.calibration)) return IM.appStoreImportCalibration;
   if (!tyresRead(file.tyres)) return IM.appStoreImportTyres;
+  if (file.rideTimes !== undefined && !times(file.rideTimes)) return Y.youImportTimesInvalid;
+  if (file.passports !== undefined && !passports(file.passports)) return Y.youImportPassInvalid;
   if (file.service !== undefined && !logs(file.service)) return IM.appStoreImportService;
   return null;
 }
@@ -198,6 +221,8 @@ async function importing(file: unknown, libraryOnly: boolean): Promise<ImportRes
     await inTx([...ROUTE_TX, 'calibration'], 'readwrite', async (tx) => {
       const meta = tx.objectStore('meta');
       if (library) merged = await mergeLibrary(tx, library, true);
+      if (f.rideTimes?.length) await importTimes(tx, f.rideTimes);
+      if (f.passports?.length) await importPasses(tx, f.passports);
       if (f.service?.length) await importLogs(tx, f.service);
       if (trip) {
         const before = (await tx.objectStore('trip').get(CURRENT)) as Trip | undefined;
@@ -211,6 +236,9 @@ async function importing(file: unknown, libraryOnly: boolean): Promise<ImportRes
         await tx.objectStore('trip').put(trip, CURRENT);
         await importPacking(tx, trip.route, f.trip?.packing);
         await importBudget(tx, f.trip?.budget);
+        await importFood(tx, trip.route.lengthKm, f.trip?.meals);
+        await importBattery(tx, trip.route.lengthKm, f.trip?.battery);
+        await importGroup(tx, f.trip?.group);
         const days = f.trip?.journal === undefined ? [] : await importJournal(tx, trip, f.trip.journal);
         if (library) {
           // A transfer can include more than one journey on the same plan.
@@ -220,6 +248,9 @@ async function importing(file: unknown, libraryOnly: boolean): Promise<ImportRes
           for (const row of await storedTours(tx)) {
             if (!ids.has(row.id) || !currentTour([row], trip, f.settings.nights)) continue;
             if (JSON.stringify(row.packing) !== JSON.stringify(f.trip?.packing) ||
+              JSON.stringify(row.meals) !== JSON.stringify(f.trip?.meals) ||
+              JSON.stringify(row.battery) !== JSON.stringify(f.trip?.battery) ||
+              JSON.stringify(row.group) !== JSON.stringify(f.trip?.group) ||
               JSON.stringify(row.budget) !== JSON.stringify(f.trip?.budget)) continue;
             if (JSON.stringify(await savedJournal(tx, row.id)) === JSON.stringify(days)) matches.push(row);
           }

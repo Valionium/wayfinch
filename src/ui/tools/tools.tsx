@@ -150,6 +150,7 @@ function ToolsCards({ services }: { services: TyreServices }) {
           </p>
         )} />
         {chosen === null ? <p class="muted tools-no-bike">{say(TL.toolsNoBike)}</p> : null}
+        <a class="tools-gear" href="/tools/bags/#gear-library">{german ? 'Meine Ausrüstung' : 'My gear'} <span aria-hidden="true">→</span></a>
       </BagCard>
       {[
         { title: GA.advisorCardTitle, href: ADVISOR_HREF, icon: 'advisor', line: say(GA.advisorCardLine), onClick: () => noteSeen('g') },

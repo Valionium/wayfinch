@@ -1,0 +1,98 @@
+/* My gear is part of the planner, with its own native dialog and the planner's colour tokens. */
+#gearOpen:not([hidden]) {
+  display:flex; align-items:center; gap:10px; width:100%; min-height:50px; margin:12px 0;
+  background:var(--wash-sage); color:var(--sage); border:1px solid var(--line); border-radius:12px;
+  padding:10px 14px; cursor:pointer; font:inherit; font-weight:700; text-align:left;
+}
+#gearOpen svg, #gearDialog svg { width:24px; height:24px; flex:none; }
+#gearLabel { flex:1; color:var(--ink); }
+#gearOpen:hover, #gearDialog button:hover { border-color:var(--sage); }
+#gearDialog {
+  width:min(600px,calc(100% - 20px)); max-width:none; max-height:90vh; max-height:90dvh; padding:0;
+  margin:auto; border:1px solid var(--line); border-radius:20px; box-shadow:0 12px 60px #0005;
+  color:var(--ink); background:var(--panel); font:normal 1rem/1.35 var(--wf-font,system-ui,sans-serif);
+  overscroll-behavior:contain; overflow:auto; overflow-wrap:anywhere; scroll-padding:80px 0;
+}
+#gearDialog::backdrop { background:rgba(13,20,12,.66); }
+html:has(#gearDialog[open]) { overflow:hidden; }
+#gearDialog :is(button,input,select,textarea,summary) {
+  font:inherit; letter-spacing:normal; text-transform:none; margin:0; color:inherit;
+  min-height:44px; min-width:0; max-width:100%; border:1px solid var(--line); border-radius:10px;
+  background:var(--ground); padding:10px; box-shadow:none; box-sizing:border-box;
+}
+#gearDialog :is(input,select,textarea) { width:100%; display:block; font-size:16px; font-weight:400; }
+#gearDialog input[type="file"] { font-size:14px; }
+#gearDialog label { display:grid; gap:5px; font-weight:600; font-size:.94rem; min-width:0; }
+#gearDialog :is(button,summary) { font-weight:650; cursor:pointer; background:var(--panel-hi); }
+#gearDialog :is(button,input,select,textarea,summary):focus-visible, #gearOpen:focus-visible { outline:3px solid var(--blaze); outline-offset:1px; }
+#gearDialog button:disabled { opacity:.55; cursor:default; }
+#gearDialog :is(.gl-primary,[aria-pressed=true]) { background:var(--sage); color:var(--ground); border-color:transparent; }
+#gearDialog :is(.gl-warn,[role=alert]) { color:var(--blaze); }
+#gearDialog :is(header,.gl-row,.gl-open,.gl-bar) { display:flex; align-items:center; gap:10px; }
+#gearDialog header {
+  padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:2;
+}
+#gearDialog header button { font-size:22px; background:none; border-color:transparent; width:44px; flex:none; padding:0; }
+#gearDialog h2 { font:700 1.25rem/1.25 var(--wf-font,system-ui,sans-serif); margin:0; flex:1; text-transform:none; letter-spacing:normal; outline:0; }
+#gearDialog .gl-body { padding:18px; }
+#gearDialog .gl-stack { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; margin:0; }
+#gearDialog .gl-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+#gearDialog .gl-bar { flex-wrap:wrap; }
+#gearDialog .gl-bar button { flex:auto; }
+#gearDialog .gl-empty { display:grid; justify-items:center; gap:10px; padding:10px; text-align:center; }
+#gearDialog .gl-empty strong { font-size:1.13rem; }
+#gearDialog :is(p,small,dt,dd,dl) { margin:0; font:inherit; color:var(--muted); }
+#gearDialog small { display:block; font-size:.9rem; }
+#gearDialog strong { display:block; font-weight:650; }
+#gearDialog .gl-row { padding:9px 0; border-top:1px solid var(--line); justify-content:space-between; }
+#gearDialog .gl-open { width:100%; flex:1; background:none; border:none; padding:4px 0; text-align:left; }
+#gearDialog .gl-open > span:nth-child(2) { flex:1; min-width:0; }
+#gearDialog .gl-row.gl-open { padding:10px 0; border-top:1px solid var(--line); border-radius:0; }
+#gearDialog .gl-open:hover strong { text-decoration:underline; }
+#gearDialog .gl-taken { color:var(--sage); font-weight:650; font-size:.92rem; }
+#gearDialog .gl-row > :last-child:not(:first-child) { max-width:47%; }
+#gearDialog :is(.gl-icon,img) { width:44px; height:44px; border-radius:12px; object-fit:cover; flex:none; }
+#gearDialog .gl-icon { display:grid; place-items:center; background:var(--wash-sage); color:var(--sage); }
+#gearDialog :is(.gl-empty,.gl-detail) :is(.gl-icon,img) { width:76px; height:76px; border-radius:18px; }
+#gearDialog .gl-empty svg { width:42px; height:42px; }
+#gearDialog dl > div { display:grid; grid-template-columns:36% minmax(0,1fr); gap:10px; padding:7px 0; border-bottom:1px solid var(--line); }
+#gearDialog dd { color:var(--ink); white-space:pre-wrap; }
+#gearDialog details { margin:0; padding:0; background:none; border:none; }
+#gearDialog details > :not(summary) { margin-top:12px; }
+#gearDialog .gl-bottom { position:sticky; bottom:0; background:var(--panel); padding:10px 0; border-top:1px solid var(--line); }
+#gearDialog .gl-bottom p { margin-bottom:6px; }
+#gearDialog .gl-error { position:sticky; top:65px; padding:10px 18px; background:var(--panel); z-index:1; }
+@media (max-width:380px) {
+  #gearDialog .gl-body { padding:12px; }
+  #gearDialog :is(.gl-row,.gl-open,.gl-bar) { gap:6px; }
+  #gearDialog .gl-row button { font-size:.94rem; }
+  #gearDialog .gl-row :is(img,.gl-icon) { width:36px; height:36px; }
+}
+#gearDialog .gl-review-link {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  background:var(--wash-sage); color:var(--sage); padding-inline:14px;
+}
+#gearDialog .gl-review input[type=date] { appearance:none; text-align:left; }
+#gearDialog .gl-extra { display:grid; grid-template-columns:minmax(0,1fr) 46px; gap:8px; align-items:end; margin:0; }
+#gearDialog .gl-extra button { color:var(--sage); font-size:1.25rem; padding:6px; }
+#gearDialog .gl-missing { gap:3px; }
+#gearDialog .gl-recap:not(:empty) { display:grid; gap:5px; background:var(--wash-sage); border-radius:12px; padding:12px; }
+#gearDialog .gl-recap:empty { display:none; }
+#gearDialog .gl-review-note { white-space:pre-wrap; }
+#gearDialog .gl-report small { margin-top:4px; font-weight:400; }
+#gearDialog .gl-answer { border-top:1px solid var(--line); padding:12px 0; }
+#gearDialog .gl-rate { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
+#gearDialog .gl-rate button { font-weight:600; padding:6px; flex:auto; font-size:.94rem; }
+#gearDialog .gl-rate button:not([aria-pressed=true]) { background:var(--ground); }
+#gearDialog .gl-rate button[aria-pressed=true] { outline:2px solid var(--ink); outline-offset:-4px; }
+#gearDialog .gl-rate button:focus-visible { outline:3px solid var(--blaze); outline-offset:1px; }
+#gearDialog .gl-omit { display:flex; align-items:center; gap:10px; min-height:44px; margin-top:4px; cursor:pointer; }
+#gearDialog .gl-omit input { flex:none; width:20px; height:20px; min-height:0; padding:0; accent-color:var(--sage); }
+#gearDialog .gl-review .gl-bottom { gap:5px; padding-bottom:6px; }
+#gearDialog .gl-review .gl-bottom small { font-size:.86rem; text-align:center; }
+#gearDialog .gl-review { scroll-margin-block:96px; }
+#gearDialog:has(.gl-review) { scroll-padding-bottom:112px; }
+@media (max-height:440px) {
+  #gearDialog:has(.gl-review) :is(header,.gl-bottom) { position:static; }
+}
+@media print { #gearOpen, #gearDialog { display:none !important; } }

@@ -120,6 +120,17 @@
 .care-parts::before { --care-icon: url(./icons/filter.svg); }
 #care-tab-care { --care-icon: url(./icons/service.svg); }
 #care-tab-road { --care-icon: url(../../ui/tools/icons/care.svg); }
+.care-tabs.with-pass { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 3fr)); }
+#care-tab-passport { --care-icon: url(./icons/pass.svg); }
+@container care-page (max-width: 29rem) {
+  .care-tabs.with-pass { grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1.65fr)); }
+  .with-pass .care-tab { flex-direction: column; font-size: .91rem; gap: 2px; padding: 3px 2px; }
+  .with-pass .care-tab::before { width: 18px; height: 18px; }
+}
+@container care-page (max-width: 17rem) {
+  .care-tabs.with-pass { grid-template-columns: minmax(0, 1fr); }
+  .with-pass .care-tab { flex-direction: row; gap: 6px; }
+}
 [data-period="ride"] { --care-icon: url(./icons/ride.svg); }
 [data-period="wet"] { --care-icon: url(./icons/wet.svg); }
 [data-period="week"] { --care-icon: url(./icons/week.svg); }

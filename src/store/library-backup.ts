@@ -8,6 +8,9 @@ import { addSavedJournal, journal, savedJournal, type JournalDay } from './journ
 import { routeProblem, tripProblem } from './rules.ts';
 import { ROUTE, SUMMARY, type SavedRouteSummary } from './saved-routes.ts';
 import { readPackingBackup } from './stage-packing.ts';
+import { checkedFood } from './trip-meals.ts';
+import { checkedBattery } from './trip-battery.ts';
+import { checkedGroup } from './trip-group.ts';
 import { validBudget } from './trip-budget.ts';
 import { ENTRY, TRACK, tourPlan, validTour, type Tour, type Track } from './trip-library.ts';
 import { routeOf, trackOf } from './trip-record.ts';
@@ -120,6 +123,9 @@ export async function checkedLibrary(raw: unknown): Promise<Library> {
       (t.packing === undefined || (packing && (t.packing.checklist === undefined || packing.checklist))));
     return { id, name, plan: tourPlan(trip), nights, heights, saved,
       ...(packing ? { packing } : {}), ...(budget ? { budget } : {}), ...(proposalNote ? { proposalNote } : {}),
+      ...(t.meals === undefined ? {} : { meals: checkedFood(t.meals, trip.route.lengthKm) }),
+      ...(t.battery === undefined ? {} : { battery: checkedBattery(t.battery, trip.route.lengthKm) }),
+      ...(t.group === undefined ? {} : { group: checkedGroup(t.group) }),
       ...(days.length ? { journal: days } : {}) };
   });
   check(used.size === tracks.size);

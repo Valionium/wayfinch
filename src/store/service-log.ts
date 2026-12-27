@@ -1,6 +1,7 @@
 import { addDaysIso } from '../core/answers/time.ts';
 import { markChanged, NewerDataError, RefusedError, tracked } from './changed.ts';
 import { inTx, type Tx } from './db.ts';
+import { recordWork } from './bike-pass.ts';
 import { goodDate } from './rules.ts';
 
 const KEY = 'service:v1';
@@ -48,13 +49,18 @@ export async function importLogs(tx: Tx, raw: Log[]) {
 export const readLog = (bike: string) => inTx(['meta'], 'readonly', async (tx) =>
   (await exportLogs(tx)).find((l) => l.bike === bike) ?? null);
 
-export function saveLog(before: Log | null, change: Log) {
+export function saveLog(before: Log | null, change: Log, completed?: number) {
   return tracked(inTx(['meta'], 'readwrite', async (tx) => {
     const next = logs([change])?.[0];
     if (!next) throw new RefusedError();
     const all = await exportLogs(tx);
     const old = all.find((log) => log.bike === next.bike) ?? null;
     if (JSON.stringify(old) !== JSON.stringify(before)) throw new NewerDataError('profile');
+    if (completed !== undefined) {
+      const task = next.tasks[completed];
+      if (!task || !old?.tasks[completed] || task.km !== next.km) throw new RefusedError();
+      await recordWork(tx, next.bike, task);
+    }
     await tx.objectStore('meta').put([...all.filter((l) => l !== old), next], KEY);
     return next;
   })).then((next) => { markChanged('profile'); return next; });

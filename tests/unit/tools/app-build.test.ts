@@ -67,6 +67,13 @@ beforeAll(async () => {
   await buildDist({ out: on, launch: true });
 }, 120_000);
 
+test('[APP-SWITCH-ON] compact offline translations retain every German value', () => {
+  const path = 'locales/de-gpx.json';
+  const original = text(join(REPO, 'public'), path);
+  expect(JSON.parse(text(on, path))).toEqual(JSON.parse(original));
+  expect(text(on, path).length).toBeLessThan(original.length);
+});
+
 test('[APP-SWITCH-ON] with the switch on, / is the app shell, the bag planner stays at /tools/bags/, and the manifest and icons ship', () => {
   const html = text(on, 'index.html');
   expect(html).toContain('<div id="app">');
@@ -148,6 +155,29 @@ test('[PERF-JS-LAZY] all lazy chunks together sit under 260 KB gzipped (260,000 
   expect(figures.lazyJsGzip).toBeGreaterThan(10_000);
   console.log(`PERF-JS-LAZY: ${figures.lazyJsGzip} bytes gzipped in ${lazy.length} chunks`);
   expect(figures.lazyJsGzip).toBeLessThanOrEqual(260_000);
+});
+
+test('[PERF-JS-LAZY] trip editors share one precached text file and the first screen never asks for it', () => {
+  const assets = files(on).filter(f => f.startsWith('assets/'));
+  const words = assets.filter(f => /^assets\/en-planning-[a-f0-9]+\.json$/.test(f));
+  expect(words).toHaveLength(1);
+  const file = words[0]!;
+  const catalog = JSON.parse(text(on, file)) as string[];
+  expect(new Set(catalog).size).toBe(catalog.length);
+  expect(catalog).toContain('Battery plan saved for this trip.');
+  expect(catalog).toContain('Use a previous ride');
+  expect(buildJson(on).files['/' + file]).toBe(sha256(readFileSync(join(on, file))));
+  expect(text(on, 'offline-worker.js')).toContain(file);
+  expect(measure(on).firstFiles.map(f => text(on, f)).join('')).not.toContain(file);
+  expect(assets.filter(f => f.endsWith('.js') && text(on, f).includes('Battery plan saved for this trip.'))).toEqual([]);
+});
+
+test('[PERF-BOUNDARY] the offline boundary decoder waits for a route', () => {
+  const first = measure(on).firstFiles;
+  const decoders = files(on).filter(f => f.startsWith('assets/') && f.endsWith('.js') && text(on, f).includes('polyline3'));
+  expect(decoders).toHaveLength(1);
+  expect(first).not.toContain(decoders[0]);
+  expect(buildJson(on).files).toHaveProperty(['/' + decoders[0]]);
 });
 
 test('[PERF-JS-LAZY] only the lazy hours loader requests the hashed dictionary and it is saved offline', () => {

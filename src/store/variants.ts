@@ -98,13 +98,19 @@ export const forgetVariant = (v: Variant) => tracked(inTx(['meta'], 'readwrite',
 export const applyStart = (expected: Trip, choice: Variant) => activate(expected, choice);
 export const applyPlan = (expected: Trip, choice: Variant, nights: number | null) => activate(expected, choice, nights);
 
+// A confirmed replan is not a saved variant. It shares the same atomic
+// previous-plan copy, stale-window guard and nights rollback as a switch.
+export const applyReplan = (expected: Trip, proposed: Trip, nights: number | null) =>
+  activate(expected, { ...planOf(proposed), id: null, autoNights: false }, nights);
+
 // The start-only action must never change stages. For a full switch, the number
 // of nights also lives in localStorage. Refuse a stale value and roll back our
 // own write if the transaction keeping the old plan and the new trip aborts.
-const activate = (expected: Trip, choice: Variant, nights?: number | null) => inTurn(async () => {
+const activate = (expected: Trip, choice: Variant | (Plan & { id: null; autoNights: false }), nights?: number | null) => inTurn(async () => {
   const trip = await readTrip();
   if (!trip) throw new NewerDataError('trip');
   const current = planOf(trip);
+  if (choice.id === null && (trip.route.id !== expected.route.id || trip.stay !== expected.stay)) throw new NewerDataError('trip');
   if (!sameDetails(current, planOf(expected)) || (nights === undefined && !samePlan(current, choice))) throw new NewerDataError('trip');
   const next = nights === undefined ? { ...trip, departureDate: choice.departureDate, startTime: choice.startTime } : tripFor(trip, choice);
   if (!next) throw new NewerDataError('trip');
@@ -116,7 +122,7 @@ const activate = (expected: Trip, choice: Variant, nights?: number | null) => in
       existing: true,
       async apply(tx) {
         const all = await saved(tx);
-        if (!all.some((v) => v.id === choice.id && sameDetails(v, choice) && v.autoNights === choice.autoNights)) throw new NewerDataError('trip');
+        if (choice.id !== null && !all.some((v) => v.id === choice.id && sameDetails(v, choice) && v.autoNights === choice.autoNights)) throw new NewerDataError('trip');
         const autoNights = readLocalSettings().settings.nights === null;
         const old = all.find((v) => sameDetails(v, current) && v.autoNights === autoNights);
         if (old) previous = old;

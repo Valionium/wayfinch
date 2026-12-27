@@ -55,4 +55,6 @@ function advisorScriptSync(){
   if(cachedAdvisor===null)cachedAdvisor=Buffer.from(require('esbuild').buildSync(advisorOptions).outputFiles[0].contents).toString('utf8');
   return cachedAdvisor;
 }
-module.exports={bikeScriptOptions:options,photoScriptOptions:photoOptions,coloursOptions,advisorScriptOptions:advisorOptions,weightMapOptions,bikeScriptSync,advisorScriptSync,weightMapScriptSync};
+const gearOptions={...options,jsx:'automatic',jsxImportSource:'preact',stdin:{...options.stdin,
+  contents:"import './src/ui/gear/library.tsx';\n",sourcefile:'gear-entry.ts'}};
+module.exports={bikeScriptOptions:options,gearOptions,photoScriptOptions:photoOptions,coloursOptions,advisorScriptOptions:advisorOptions,weightMapOptions,bikeScriptSync,advisorScriptSync,weightMapScriptSync};

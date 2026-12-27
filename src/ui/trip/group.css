@@ -1,0 +1,25 @@
+.trip-library .proposals fieldset:has(.group-plan) { padding: 0; border: 0; background: transparent; margin: 0 0 8px; }
+.trip-library .proposals fieldset[disabled] .group-plan { opacity: .8; }
+.proposals [hidden] { display: none; }
+.proposals .group-plan { display: grid; min-width: 0; gap: .55rem; overflow-wrap: anywhere; scroll-margin-block: 4.5rem; }
+.proposals > fieldset, .group-plan h3 { scroll-margin-block: 4.5rem; }
+.group-plan:focus, .group-plan h3:focus, .proposals > fieldset:focus { outline: none; }
+.group-plan h2, .group-plan h3 { margin: .55rem 0 0; font-size: 1.1rem; }
+.group-plan .btn { max-width: 100%; min-height: 44px; white-space: normal; }
+.group-row, .group-totals {
+  display: grid; min-width: 0; padding: 10px 12px; border-radius: 14px; gap: 5px;
+  border: 1px solid var(--line); background: var(--panel); font-size: .94rem;
+}
+.group-totals { background: color-mix(in srgb, var(--sage) 9%, var(--panel)); margin: 8px 0 0; }
+.group-totals b, .group-line b { color: var(--sage); font-size: 1.05rem; }
+.group-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px; }
+.group-line .btn { font-size: .9rem; padding: 4px 9px; }
+.group-meter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem .8rem; font-variant-numeric: tabular-nums; }
+.group-meter progress { width: 100%; height: 10px; accent-color: var(--sage); }
+.group-meter[data-over=true] progress { accent-color: var(--blaze); }
+.group-warn { color: var(--blaze); font-weight: 650; }
+.group-plan label.group-check { display: flex; min-height: 44px; align-self: end; align-items: center; }
+.group-plan .group-check input { width: 1.3rem; height: 1.3rem; min-height: 0; accent-color: var(--sage); }
+.group-plan .proposal-fields { margin-block: 4px; }
+.group-plan .group-row > :empty { display: none; }
+.group-plan .group-row > .group-meter { margin: 2px 0; }

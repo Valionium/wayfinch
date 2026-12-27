@@ -18,5 +18,9 @@ export function stopsOf(t: { route: { id: string }; stops?: TripStops }): TripSt
       ...(r['closed'] === true ? { closed: true as const } : {}), ...(typeof r['was'] === 'string' ? { was: r['was'].slice(0, 160) } : {}),
     };
   });
-  return basis.length === s['basis'].length && days.length === basis.length && days.every((d) => d !== null) ? { routeId: t.route.id, basis, days: days as TripStop[] } : null;
+  const fixedThrough = s['fixedThrough'];
+  if (fixedThrough !== undefined && (typeof fixedThrough !== 'number' || !Number.isInteger(fixedThrough)
+    || fixedThrough < 1 || fixedThrough > basis.length || !basis.every((km, i) => km > (basis[i - 1] ?? 0)))) return null;
+  return basis.length === s['basis'].length && days.length === basis.length && days.every((d) => d !== null)
+    ? { routeId: t.route.id, basis, days: days as TripStop[], ...(fixedThrough ? { fixedThrough } : {}) } : null;
 }

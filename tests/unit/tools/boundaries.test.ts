@@ -119,6 +119,24 @@ function writeTo(path: string, content: string): string {
 }
 
 describe('in the build', () => {
+  test('[PERF-BOUNDARY] lossless transport preserves all coordinates, order and attribution of the proved file', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'wf-bnd-'));
+    try {
+      await buildDist({ out: join(root, 'on'), launch: true, vite: async (dir: string) => {
+        writeFileSync(join(dir, 'index.html'), '<!doctype html>');
+      } });
+      const path = join(root, 'on', 'data', 'boundaries.v1.json');
+      const body = readFileSync(path, 'utf8');
+      expect(JSON.stringify(await loadBoundaries(async () => new Response(body)))).toBe(JSON.stringify(file));
+      expect(boundaryGzip(path)).toBeLessThan(boundaryGzip(here('../../../public/data/boundaries.v1.json')));
+      const encoded = JSON.parse(body);
+      for (const invalid of ['?', '~~~~~~~', '!!!!!!', '?????', '', [], '?????~']) {
+        encoded.areas[0].rings[0] = [3, invalid];
+        await expect(loadBoundaries(async () => new Response(JSON.stringify(encoded)))).rejects.toThrow();
+      }
+    } finally { rmSync(root, { recursive: true, force: true, maxRetries: 3 }); }
+  }, 60_000);
+
   test('[BND-LICENCE] with the switch on it is served and precached; with the switch off it is not in the build', async () => {
     const root = mkdtempSync(join(tmpdir(), 'wf-bnd-'));
     try {

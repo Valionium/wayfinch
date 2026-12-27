@@ -1,0 +1,38 @@
+import { redistribute, type Replan, type ReplanProblem } from '../core/route/replan.ts';
+import { dayStopOf, plannedEnds, sameKms } from '../core/route/day-stops.ts';
+import { sampleGrid } from '../core/route/grid.ts';
+import type { ScreenInputs, Trip } from '../core/types.ts';
+import { NewerDataError } from '../store/changed.ts';
+import { readInputs } from '../store/inputs.ts';
+import { applyReplan, planOf } from '../store/variants.ts';
+import { stopsCode } from './trip-stops-code.ts';
+
+export type Proposal = { trip: Trip; request: Replan };
+
+export async function previewReplan(inputs: ScreenInputs, request: Replan): Promise<Proposal | ReplanProblem> {
+  const { trip } = inputs;
+  const { route } = trip;
+  const split = redistribute(trip, request);
+  if (typeof split === 'string') return split;
+  // Use the ordinary offline place selection for the movable nights only.
+  const { stages, next } = (await stopsCode()).plannedDays({ ...inputs, trip: { ...trip, stops: split } }, undefined, split.days.length);
+  if (!next?.fixedThrough || stages.length !== split.days.length + 1) return 'route';
+  if (sameKms(plannedEnds(stages), plannedEnds(route.stages))) return 'unchanged';
+  const revised = { ...trip, stops: next, route: { ...route, stages, sampleGrid: sampleGrid(route, route.climbs, stages) } };
+  for (let i = request.day; i < route.stages.length - 1; i++) {
+    const held = dayStopOf(trip, i);
+    if (held?.by === 'rider' && held.placeId !== null && dayStopOf(revised, i)?.placeId !== held.placeId) return 'stop';
+  }
+  return { trip: revised, request };
+}
+
+export const sameTripPlan = (a: Trip, b: Trip) =>
+  a.route.id === b.route.id && a.stay === b.stay && JSON.stringify(planOf(a)) === JSON.stringify(planOf(b));
+
+export async function acceptReplan(expected: Trip, preview: Proposal, nights: number | null, now: Date) {
+  const inputs = await readInputs(now);
+  if (!inputs || !sameTripPlan(inputs.trip, expected)) throw new NewerDataError('trip');
+  const current = await previewReplan(inputs, preview.request);
+  if (typeof current === 'string' || !sameTripPlan(current.trip, preview.trip)) throw new NewerDataError('trip');
+  return applyReplan(expected, current.trip, nights);
+}

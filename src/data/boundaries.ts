@@ -1,5 +1,6 @@
 // The bundled boundary file: served by the site, precached with the launch, fetched at preparation only.
 import { zoneAt } from '../core/route/zones.ts';
+export { routeZones } from '../core/route/zones.ts';
 import type { BoundaryFile, Zone } from '../core/route/zones.ts';
 
 export const BOUNDARY_PATH = '/data/boundaries.v1.json';
@@ -29,10 +30,45 @@ export async function loadZoneAt(fetcher: typeof fetch): Promise<(lat: number, l
   return (lat, lon) => zoneAt(lat, lon, file);
 }
 
+// Release transport only. Reconstruct the original ring before the same
+// checks and spatial index as the unpacked file from development or an old cache.
+function unpackRing(row: unknown): number[][] {
+  const invalid = () => { throw new Error('boundary file: damaged ring'); };
+  if (!Array.isArray(row) || row.length !== 2 || !Number.isInteger(row[0]) || row[0] < 3 || typeof row[1] !== 'string')
+    return invalid();
+  const text: string = row[1];
+  let pos = 0;
+  function delta(): number {
+    let n = 0;
+    for (let shift = 0; shift <= 15; shift += 5) {
+      const code = text.charCodeAt(pos++) - 63;
+      if (!(code >= 0 && code < 64)) return invalid();
+      n += (code & 31) << shift;
+      if (code < 32) return n & 1 ? ~(n >> 1) : n >> 1;
+    }
+    return invalid();
+  }
+  const points: number[][] = [];
+  let lon = 0, lat = 0;
+  while (pos < text.length) {
+    lon += delta();
+    lat += delta();
+    if (Math.abs(lon) > 180000 || Math.abs(lat) > 90000) return invalid();
+    points.push([lon / 1000, lat / 1000]);
+  }
+  return points.length === row[0] ? points : invalid();
+}
+
 export async function loadBoundaries(fetcher: typeof fetch): Promise<BoundaryFile> {
   const answer = await fetcher(BOUNDARY_PATH);
   if (!answer.ok) throw new Error(`boundary file: http-${answer.status}`);
   const raw: unknown = await answer.json();
+  if (raw && typeof raw === 'object' && 'encoding' in raw) {
+    if (raw.encoding !== 'polyline3' || !('areas' in raw) || !Array.isArray(raw.areas))
+      throw new Error('boundary file: unknown encoding');
+    for (const area of raw.areas) area.rings = area.rings.map(unpackRing);
+    Reflect.deleteProperty(raw, 'encoding');
+  }
   if (!usableFile(raw)) throw new Error('boundary file: not readable');
   return raw;
 }

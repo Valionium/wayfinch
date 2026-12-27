@@ -2,7 +2,7 @@
 // here calls the trip ready, safe or complete (Decision 2). One fixed line asks the rider to test it in flight mode.
 import { useRef, useState } from 'preact/hooks';
 import { ActionNotice } from '../card.tsx';
-import { lazy } from '../lazy.tsx';
+import { editor } from './editor.ts';
 import { W } from '../../core/wording/en.ts';
 import { HO } from '../../core/wording/en-handoff.ts';
 import { english, TR } from '../../core/wording/en-trip.ts';
@@ -114,7 +114,7 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
   );
 }
 
-const PackingList = lazy(() => import('./packing-list.tsx').then((m) => m.PackingList));
+const PackingList = editor(() => import('./packing-list.tsx').then((m) => m.PackingList));
 
 /** The trip's own checklist works independently of the Contract 2 planner handoff. */
 export function PlanBags({ handOff, say, snap }: { handOff: TripServices['handOff']; say: Translate; snap: TripSnapshot }) {

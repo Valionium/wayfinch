@@ -15,7 +15,6 @@ import type { ManifestTile } from '../core/places/types.ts';
 import { matchPlaces, matchRoofs, rescuePointsNear } from '../core/route/matches.ts';
 import { sampleGrid } from '../core/route/grid.ts';
 import { planStages } from '../core/route/stages.ts';
-import { routeZones } from '../core/route/zones.ts';
 import type { Baseline, Km, ModelRun, Place, PlaceHours, Roof, Route, StoredForecast, Trip, ZoneSpan } from '../core/types.ts';
 import { showKm, W } from '../core/wording/en.ts';
 import { readPackRun } from '../store/packs.ts';
@@ -24,7 +23,6 @@ import { preparedStore, readBaselineYears, readForecastDate, readHeldHolidays, r
 import type { PreparedRecord, PreparedStore } from '../store/prepared.ts';
 import { readLocalSettings } from '../store/settings-local.ts';
 import { RouteGoneError, readTrip } from '../store/trip.ts';
-import { loadBoundaries } from './boundaries.ts';
 import { checkConnectivity } from './connectivity.ts';
 import { downloadTiles, isStorageFull, STORAGE_FULL } from './packs/download.ts';
 import type { TileReport, TileStore } from './packs/download.ts';
@@ -125,6 +123,8 @@ async function heightsStep(deps: PrepareDeps, store: PreparedStore, online: bool
 /** The route's zones from the bundled file; null when it can't be read. Also Trip's route summary's (TRIP-LOCAL-ZONE). */
 export async function zonesOfRoute(deps: Pick<PrepareDeps, 'fetch'>, route: Route): Promise<ZoneSpan[] | null> {
   try {
+    // The map index and decoder are only needed once there is a route.
+    const { routeZones, loadBoundaries } = await import('./boundaries.ts');
     return routeZones(route, await loadBoundaries(deps.fetch));
   } catch {
     return null;

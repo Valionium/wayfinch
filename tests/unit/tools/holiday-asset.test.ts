@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { expect, test } from 'vitest';
-import { packCalendar, appDiagnostics } from '../../../tools/holiday-asset.ts';
+import { packCalendar, appDiagnostics, packHours } from '../../../tools/holiday-asset.ts';
 
 test('[PERF-JS-LAZY] only trim unused parser message translations, leaving both app languages and every input spelling intact', () => {
   const source = readFileSync(new URL('../../../node_modules/opening_hours/build/opening_hours.esm.mjs', import.meta.url), 'utf8');
@@ -64,4 +64,19 @@ test('[PERF-JS-LAZY] the offline dictionary restores every spelling and reading 
   expect(split).not.toContain(dictionary);
   expect(dictionary).toContain('Weihnachten');
   expect(read(split)).toEqual(read(source));
+});
+
+test('[PERF-JS-LAZY] the production dictionary restores both message tables and every calendar in place', () => {
+  const source = readFileSync(new URL('../../../node_modules/opening_hours/build/opening_hours.esm.mjs', import.meta.url), 'utf8');
+  let dictionary = '';
+  const split = packHours(source, (rows) => { dictionary = rows; return '/dictionary'; });
+  const read = (s: string) => JSON.parse(runInNewContext(
+    s.slice(s.indexOf('const '), s.indexOf('function interpolate(')) +
+    s.slice(s.indexOf('var crossLocale ='), s.indexOf('var resolver_layers =')) +
+    '\nindex.spellings?.fill(dictionary); JSON.stringify([data.en, data.de, holiday_definitions, crossLocale, regionLangs, data$1])',
+    { dictionary, index: {} }) as string) as unknown;
+  expect(read(split)).toEqual(read(source));
+  expect(dictionary).toContain('assuming ok for ko');
+  expect(split).not.toContain('assuming ok for ko');
+  expect(split.length).toBeLessThan(packCalendar(appDiagnostics(source), () => '/dictionary').length);
 });

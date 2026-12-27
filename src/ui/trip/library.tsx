@@ -83,6 +83,7 @@ export function Library({ snap, opened, say, german, km }: Props) {
           {t.plan.departureDate && <time dateTime={t.plan.departureDate}>{calendar(t)}</time>}
           <strong>{t.name}</strong>
           <span>{km(route.lengthKm)} km · {say(days === 1 ? '%1 day' : '%1 days', days)} · {say('%1 hrs', startTime)}</span>
+          {t.group && <small>{say('Group & luggage')} · {t.group.riders.length}</small>}
           {same && <small>{say('Current plan')}</small>}
         </span>
       </button>
@@ -125,7 +126,7 @@ export function Library({ snap, opened, say, german, km }: Props) {
     <p ref={status} role={error ? 'alert' : 'status'} tabIndex={-1}>{message}</p>
     <details class="proposals" onToggle={(e) => setPlanning(e.currentTarget.open)}>
       <summary>{say('Plan together')}</summary>
-      {planning && <Proposals key={trip?.route.hash} trip={trip} settings={settings} say={say} km={km}
+      {planning && <Proposals key={[trip?.route.hash, trip?.route.id, trip?.departureDate, trip?.startTime].join(':')} trip={trip} settings={settings} say={say} km={km}
         saved={() => { clear(); setQuery(''); void readLibrary().then(setLibrary, failed); }} />}
     </details>
     {trip && tours && !active && (editing ? <NameForm initial={editing.trip!.route.name} say={say} cancel={clear}
