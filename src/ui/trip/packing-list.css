@@ -7,6 +7,9 @@
 .pack-list small { display: block; color: var(--muted); line-height: 1.35; font-size: .9rem; }
 .pack-head small { margin-top: 3px; }
 .pack-list summary { min-height: 46px; cursor: pointer; color: var(--blaze); font-weight: 650; padding: 11px 0; }
+.pack-list [data-last-review] { padding:0 12px; margin-top:10px; border-radius:12px; background:var(--ground); }
+.pack-list [data-last-review] > div { display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:space-between; padding:5px 0; }
+.pack-list [data-last-review] p { padding-bottom:10px; margin:0; }
 .pack-list [data-pack-supply] strong { display: block; }
 .pack-list [data-pack-supply] select { margin: 0 0 8px; max-width: 100%; }
 .pack-controls, .pack-row, .pack-list label, .pack-list form > div { display: flex; align-items: center; gap: 8px; }

@@ -32,6 +32,7 @@ import { InfoHelp } from '../info-help.tsx';
 import { fillText } from '../language.ts';
 import type { Translate } from '../language.ts';
 import { lazy } from '../lazy.tsx';
+import { editor } from './editor.ts';
 import { OsmCredit } from './credit.tsx';
 import { useGermanTrip } from './gpx-words.ts';
 import { PROFILE_BOX, packDate, profileY, summaryOf } from './model.ts';
@@ -44,14 +45,18 @@ import type { TripServices, TripSnapshot } from './services.ts';
 const ClimbList = lazy(() => import('./climb-check.tsx').then((m) => m.ClimbList));
 const StagePackingPlan = lazy(() => import('./stage-packing.tsx').then((m) => m.StagePackingPlan));
 const plans = () => import('./plans.ts');
-const Navigation = lazy(() => plans().then((m) => m.Navigation));
-const Variants = lazy(() => plans().then((m) => m.Variants));
-const DayPlan = lazy(() => plans().then((m) => m.DayPlan));
-const Library = lazy(() => import('./library.tsx').then((m) => m.Library));
-const RouteMap = lazy(() => import('./route-map.tsx').then((m) => m.RouteMap));
-const Alternatives = lazy(() => import('./alternatives.tsx').then((m) => m.Alternatives));
-const TripBudget = lazy(() => import('./trip-budget.tsx').then((m) => m.TripBudget));
-const Journal = lazy(() => import('./journal.tsx').then((m) => m.Journal));
+const Navigation = editor(() => plans().then((m) => m.Navigation));
+const Meals = editor(() => import('./meals.tsx').then(m => m.Meals));
+const Battery = editor(() => import('./battery.tsx').then(m => m.Battery));
+const PersonalPace = editor(() => import('./personal-pace.tsx').then(m => m.PersonalPace));
+const ReplanDays = lazy(() => import('./replan.tsx').then(m => m.ReplanDays));
+const Variants = editor(() => plans().then((m) => m.Variants));
+const DayPlan = editor(() => plans().then((m) => m.DayPlan));
+const Library = editor(() => import('./library.tsx').then((m) => m.Library));
+const RouteMap = editor(() => import('./route-map.tsx').then((m) => m.RouteMap));
+const Alternatives = editor(() => import('./alternatives.tsx').then((m) => m.Alternatives));
+const TripBudget = editor(() => import('./trip-budget.tsx').then((m) => m.TripBudget));
+const Journal = editor(() => import('./journal.tsx').then((m) => m.Journal));
 
 export function MyTrips({ snap, opened }: { snap: TripSnapshot; opened: () => void }) {
   const german = useGermanTrip();
@@ -268,6 +273,10 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
   const nav = useRef<HTMLDetailsElement>(null);
   const dayPlan = useRef<HTMLDetailsElement>(null);
   const [navOpen, setNavOpen] = useState(0);
+  const [eating, setEating] = useState(false);
+  const [electric, setElectric] = useState(false);
+  const [estimating, setEstimating] = useState(false);
+  const [replanning, setReplanning] = useState(false);
   const [comparing, setComparing] = useState(false);
   const [budgeting, setBudgeting] = useState(false);
   const [journaling, setJournaling] = useState(false);
@@ -400,8 +409,9 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
           {s.stages.map((stage, i) => {
             const day = trip.route.stages[i];
             const near = day && bedsFound?.days.find((b) => b.day === day.day && b.endKm === day.endKm);
-            const stop = dayEndWords(trip, i, stage.text, near?.town ?? null, say, km);
             const held = dayStopOf(trip, i);
+            const stop = !ready && trip.stops?.fixedThrough && !held?.placeId ? null
+              : dayEndWords(trip, i, stage.text, near?.town ?? null, say, km);
             const bed = !stop && day ? bedLine(near, day.endKm - day.startKm, say, km) : null;
             const site = stop ? held : near?.bed;
             const href = websiteLink(bedsFound?.websites.get(site?.placeId ?? '') ?? '');
@@ -413,7 +423,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
                 {stop?.below ? <span class="muted trip-day-detail" data-day-stop>{stop.below}</span> : null}
                 {bed ? <span class="muted trip-day-detail" data-day-bed>{bed}</span> : null}
                 {href && site?.name ? <a class="btn linky" href={href} target="_blank" rel="noopener noreferrer" aria-label={`${say(BD.appTripBedWebsite)} · ${site.name}`}>{say(BD.appTripBedWebsite)}</a> : null}
-                {stop ? (
+                {stop && n >= (trip.stops?.fixedThrough ?? 1) ? (
                   <span class="trip-stop-actions">
                     <button type="button" class="btn linky" data-stop-change={n} aria-expanded={open?.day === n} aria-controls={open?.day === n ? `trip-stop-choices-${n}` : undefined}
                       aria-label={say(BD.appTripStopChangeLabel('%1', held?.placeId ? '%2' : null), n, held?.name ?? '')}
@@ -427,10 +437,29 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
           })}
         </ol>
         <p class="visually-hidden" role="status" aria-live="polite" data-stop-said>{said}</p>
+        {trip.route.stages.length > 0 && <details data-personal-pace onToggle={e => { if (e.currentTarget.open) setEstimating(true); }}>
+          <summary class="btn linky">{say('Personal riding time')}</summary>
+          {estimating && <PersonalPace key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate}
+            trip={trip} today={localIsoDate(snap.now, snap.zone)} say={say} lang={german ? 'de' : 'en'} />}
+        </details>}
+        {trip.route.stages.length > 0 && trip.route.lengthKm > 0 && <details data-battery onToggle={e => { if (e.currentTarget.open) setElectric(true); }}>
+          <summary class="btn linky">{say('E-bike range')}</summary>
+          {electric && <Battery key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate}
+            trip={trip} say={say} lang={german ? 'de' : 'en'} />}
+        </details>}
+        {trip.route.stages.length > 0 && <details data-replan onToggle={e => setReplanning(e.currentTarget.open)}>
+          <summary class="btn linky">{german ? 'Etappen neu planen' : 'Replan stages'}</summary>
+          {replanning && <ReplanDays key={trip.route.id} trip={trip} snap={snap} de={!!german} />}
+        </details>}
         <details data-variants onToggle={(e) => setComparing(e.currentTarget.open)}>
           <summary class="btn linky">{say('Compare trip variants')}</summary>
           {comparing && <Variants key={trip.route.id} snap={snap} tick={key} say={say} km={km} german={!!german} openDayPlan={() => show(dayPlan.current)} />}
         </details>
+        {trip.route.stages.length > 0 && trip.route.lengthKm > 0 && <details data-meals onToggle={e => { if (e.currentTarget.open) setEating(true); }}>
+          <summary class="btn linky">{say('Food and shopping list')}</summary>
+          {eating && <Meals key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate}
+            trip={trip} stops={found} say={say} lang={german ? 'de' : 'en'} />}
+        </details>}
         <details data-trip-budget onToggle={(e) => { if (e.currentTarget.open) setBudgeting(true); }}>
           <summary class="btn linky">{say('Daily budget and trip costs')}</summary>
           {budgeting && <TripBudget key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate + '/' + trip.route.stages.length}

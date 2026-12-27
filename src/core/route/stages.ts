@@ -33,13 +33,28 @@ export const shownAscentM = (m: number): number => Math.round(m / 10) * 10;
 
 export type Sample = { kmExact: number; elev: number | null; upExact: number | null; effortExact: number };
 
+type Totals = Pick<Route, 'lengthKm' | 'ascentM'>;
+
+function effortTotals(route: Totals) {
+  const distance = Math.max(0, route.lengthKm);
+  const ascent = route.ascentM !== null && Number.isFinite(route.ascentM) ? Math.max(0, route.ascentM) : null;
+  const equivalent = ((ascent ?? 0) * CLIMB_COST_KM) / 100;
+  return { distance, ascent, equivalent, effective: distance + equivalent };
+}
+
+const daysFor = (effective: number, loadedKph: number, pace: Pace) =>
+  Math.max(1, Math.ceil(effective / (PACE_HOURS[pace] * loadedKph)));
+
+/** Choosing the day count needs the totals only. Build the detailed profile once, when splitting the days. */
+export const nightsFor = (route: Totals, flatKph: number, pace: Pace): number =>
+  daysFor(effortTotals(route).effective, flatKph * LOAD_PENALTY, pace) - 1;
+
 /**
  * The route's effort profile: distance plus climbing, by kilometre. Stages split it evenly, and the pace function
  * (engines/pace.ts) reads riding time from it, so a stage's hours and the time to ride it are one figure.
  */
 export function effortProfile(route: Route): { samples: Sample[]; effective: number; fallback: StageFallback | null; localClimbing: boolean; ascent: number | null } {
-  const distance = Math.max(0, route.lengthKm);
-  const ascent = route.ascentM !== null && Number.isFinite(route.ascentM) ? Math.max(0, route.ascentM) : null;
+  const { distance, ascent, equivalent, effective } = effortTotals(route);
 
   // The profile is the route thinned to 2,000 points, as in Load Check, whose profile holds its heights in whole metres
   // (gpxProfileFrom rounds them once the climbing total is known): so both apps end the days at the same place (DF-01).
@@ -65,8 +80,6 @@ export function effortProfile(route: Route): { samples: Sample[]; effective: num
     if (!up) fallback = 'unlocated-climbing';
   }
   const localClimbing = ascent !== null && fallback === null;
-  const equivalent = ((ascent ?? 0) * CLIMB_COST_KM) / 100;
-  const effective = distance + equivalent;
 
   const samples: Sample[] = base.map((p, i) => {
     const upExact = localClimbing ? (up > 0 ? (gains[i]! / up) * ascent : 0) : null;
@@ -80,7 +93,6 @@ export function effortProfile(route: Route): { samples: Sample[]; effective: num
 
 export function planStages(route: Route, o: { flatKph: number; pace: Pace; nights: number }): StagePlan {
   const loadedKph = o.flatKph * LOAD_PENALTY;
-  const perDay = PACE_HOURS[o.pace] * loadedKph;
   const { samples, effective, fallback, localClimbing, ascent } = effortProfile(route);
 
   // The stage ends at equal effort (stageBoundary). A boundary is found between two samples by linear interpolation.
@@ -106,7 +118,7 @@ export function planStages(route: Route, o: { flatKph: number; pace: Pace; night
     };
   };
 
-  const suggestedDays = Math.max(1, Math.ceil(effective / perDay));
+  const suggestedDays = daysFor(effective, loadedKph, o.pace);
   const ridingDays = Math.max(1, Math.min(MAX_RIDING_DAYS, Math.trunc(Number.isFinite(o.nights) ? o.nights : 0) + 1));
   const stages: Stage[] = [];
   if (samples.length === 0) {

@@ -9,13 +9,13 @@ import type { Km, Place, Route, RouteMatch, Stage, Stay, TripStop, TripStops } f
 import { effortProfile, LOAD_PENALTY, planStages } from './stages.ts';
 
 /** A stop closer than this to the day's start or the next end would leave a day of almost nothing: it is not taken. */
-const MIN_DAY_KM = 1;
+export const MIN_DAY_KM = 1;
 const SAME_KM = 1e-6;
 
 type Point = { kmExact: number; upExact: number | null; effortExact: number };
 
 /** The stage model's line at a kilometre (`kmExact`) or at an effort (`effortExact`), each figure worked out between its samples. */
-function lineAt(samples: Point[], key: 'kmExact' | 'effortExact', v: number): Point {
+export function lineAt(samples: Point[], key: 'kmExact' | 'effortExact', v: number): Point {
   const last = samples[samples.length - 1]!;
   if (v <= samples[0]![key]) return samples[0]!;
   if (v >= last[key]) return last;
@@ -69,6 +69,7 @@ export function endsOf(stops: TripStops, lengthKm: Km): Km[] {
     const planned = stops.basis[i]!;
     const before = out[i - 1] ?? 0;
     const after = stops.basis[i + 1] ?? lengthKm;
+    if (i < (stops.fixedThrough ?? 0)) { out.push(planned); return; }
     const km = d.placeId !== null && Number.isFinite(d.km) && d.km > before + MIN_DAY_KM && d.km < after - MIN_DAY_KM && d.km < lengthKm ? d.km : planned;
     out.push(km);
   });

@@ -52,7 +52,7 @@ function packSpellings(code: string, dictionary?: Dictionary, hydrate = ''): str
   // data loader has the dictionary. No network work during module evaluation.
   const data = dictionary
     ? `var crossLocale = {}; index.spellings = {url:${JSON.stringify(dictionary(rows))},fill:text=>{
-        const [rows,dates,columns,names]=JSON.parse(text);
+        const [rows,dates,columns,names,extra]=JSON.parse(text);
         const tokens=${unpack};
         ${hydrate}
         Object.assign(crossLocale,tokens);
@@ -61,7 +61,8 @@ function packSpellings(code: string, dictionary?: Dictionary, hydrate = ''): str
   return code.slice(0, start) + data + '\n' + code.slice(end);
 }
 
-export function packCalendar(code: string, dictionary?: Dictionary): string {
+type Messages = Record<string, Record<string, string>>;
+export function packCalendar(code: string, dictionary?: Dictionary, extra?: { messages: unknown; corrections: unknown; regions: unknown }): string {
   const end = code.indexOf('var holiday_definitions =');
   if (end < 0) throw new Error('Missing opening_hours calendar');
   const entries = parseAst(code.slice(0, end)).body.filter((s) => s.type !== 'ImportDeclaration');
@@ -74,7 +75,19 @@ export function packCalendar(code: string, dictionary?: Dictionary): string {
   const columns: string[][] = [];
   const shapes = new Map<string, number>();
   const names = new Map<string, number>();
+  // Many regions use the same long "if Sunday then next Monday" rules.
+  // Share the name pool and use a disjoint range below every packed date.
+  const repeats = new Map<string, number>();
+  JSON.stringify(calendars, (key, value: unknown) => {
+    if (key !== 'name' && typeof value === 'string' && value.length > 10)
+      repeats.set(value, (repeats.get(value) ?? 0) + 1);
+    return value;
+  });
   const rows = JSON.stringify(calendars, (_, value: unknown) => {
+    if (typeof value === 'string' && (repeats.get(value) ?? 0) > 10) {
+      if (!names.has(value)) names.set(value, names.size);
+      return -1000000 - names.get(value)!;
+    }
     // A break [month, day, month, day] needs just two 9-bit positions.
     // Store the start and a three-digit offset so equal lengths compress
     // together. The offset wraps at 512, also for breaks across New Year.
@@ -95,6 +108,7 @@ export function packCalendar(code: string, dictionary?: Dictionary): string {
     return [~shapes.get(shape)!, ...Object.values({ ...value, name: names.get(value.name) })];
   });
   const revive = `(_,v)=>{
+      if (typeof v==='number' && v<=-1000000) return names[-v-1000000];
       if (typeof v==='number' && v<=-32000) {
         const start=Math.floor(-v/1000),end=(start+(-v%1000))%512;
         return [start>>5,start%32,end>>5,end%32];
@@ -105,10 +119,17 @@ export function packCalendar(code: string, dictionary?: Dictionary): string {
     // Keep the country references held by the frozen table. Both datasets are
     // ready before hoursCode() exposes the parser, including on an offline retry.
     const countries = Object.keys(calendars).map((id) => id + '={}').join(',');
+    const restoreMessages = extra ? `Object.assign(data$1,extra.corrections);
+    Object.assign(regionLangs,extra.regions);
+    for (const [section,rows] of Object.entries(extra.messages)) {
+      for (const [i,lang] of ['en','de'].entries())
+        (data[lang]??={})[section]=Object.fromEntries(rows.map(row=>[row[0], row[i+1]]));
+    }` : '';
     const hydrate = `const calendar=JSON.parse(dates,${revive});
+      ${restoreMessages}
       for (const id of Object.keys(holiday_definitions)) Object.assign(holiday_definitions[id],calendar[id]);`;
     return code.slice(0, entries[0]!.start) + 'const ' + countries + ';\n' +
-      packSpellings(code.slice(end), (tokens) => dictionary(JSON.stringify([tokens, rows, columns, [...names.keys()]])), hydrate);
+      packSpellings(code.slice(end), (tokens) => dictionary(JSON.stringify([tokens, rows, columns, [...names.keys()], extra])), hydrate);
   }
   const data = `const columns=${JSON.stringify(columns)},names=${JSON.stringify([...names.keys()])};
     const {${Object.keys(calendars).join(',')}}=JSON.parse(${JSON.stringify(rows)},${revive});`;
@@ -117,15 +138,52 @@ export function packCalendar(code: string, dictionary?: Dictionary): string {
 
 // The app never asks the parser for diagnostics in other languages. This
 // table is only for output, separate from the worldwide input vocabulary.
-export function appDiagnostics(code: string): string {
+function diagnostics(code: string) {
   const start = code.indexOf('var data =');
   const end = code.indexOf('function interpolate(', start);
   if (start < 0 || end <= start) throw new Error('Missing opening_hours messages');
   const statement = parseAst(code.slice(start, end)).body[0];
   if (statement?.type !== 'VariableDeclaration') throw new Error('Unexpected opening_hours messages');
-  const { en, de } = literal(statement.declarations[0]!.init) as Record<string, unknown>;
+  const { en, de } = literal(statement.declarations[0]!.init) as Record<string, Messages>;
   if (!en || !de) throw new Error('Missing app languages');
-  return code.slice(0, start) + 'var data = ' + JSON.stringify({ en, de }) + ';\n' + code.slice(start + statement.end);
+  const replace = (data: object) => code.slice(0, start) + 'var data = ' + JSON.stringify(data) + ';\n' + code.slice(start + statement.end);
+  return { en, de, replace };
+}
+
+export function appDiagnostics(code: string): string {
+  const { en, de, replace } = diagnostics(code);
+  return replace({ en, de });
+}
+
+// The output messages use the same keys in both languages. Keep those keys
+// once, next to the offline input vocabulary, without another request.
+export function packHours(code: string, dictionary: Dictionary): string {
+  const { en, de, replace } = diagnostics(code);
+  const keys = (v: object) => JSON.stringify(Object.keys(v).sort());
+  if (keys(en) !== keys(de)) throw new Error('Different opening_hours sections');
+  const tables = Object.fromEntries(Object.entries(en).map(([section, entries]) => {
+    const other = de[section]!;
+    if (keys(entries) !== keys(other)) throw new Error('Different opening_hours messages');
+    return [section, Object.entries(entries).map(([key, text]) => [key, text, other[key]])];
+  }));
+  // These two static vocabulary tables are consulted only when parsing.
+  // Keep the objects held by resolver_layers, filling them with the dictionary.
+  let script = replace({});
+  function extract(name: string, next: string) {
+    const start = script.indexOf('var ' + name + ' =');
+    const end = script.indexOf('var ' + next + ' =', start);
+    if (start < 0 || end <= start) throw new Error('Missing opening_hours ' + name);
+    const block = parseAst(script.slice(start, end)).body;
+    const statement = block[0];
+    if (block.length !== 1 || statement?.type !== 'VariableDeclaration' || statement.declarations.length !== 1)
+      throw new Error('Unexpected opening_hours ' + name);
+    const table = literal(statement.declarations[0]!.init);
+    script = script.slice(0, start) + 'var ' + name + ' = {};\n' + script.slice(start + statement.end);
+    return table;
+  }
+  const corrections = extract('data$1', 'data');
+  const regions = extract('regionLangs', 'resolver_layers');
+  return packCalendar(script, dictionary, { messages: tables, corrections, regions });
 }
 
 export const holidayAsset: Plugin = {
@@ -134,7 +192,7 @@ export const holidayAsset: Plugin = {
     if (!id.replaceAll('\\', '/').endsWith('/opening_hours/build/opening_hours.esm.mjs')) return;
     // Like the guide's vocabulary, this is data. Precache it under its own
     // content hash so changes to the parser do not invalidate the dictionary.
-    return packCalendar(appDiagnostics(code), (rows) => {
+    return packHours(code, (rows) => {
       const hash = createHash('sha256').update(rows).digest('hex').slice(0, 12);
       const fileName = `assets/hours-spellings-${hash}.txt`;
       this.emitFile({ type: 'asset', fileName, source: rows });

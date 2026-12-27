@@ -10,7 +10,7 @@ import { build as esbuild } from 'esbuild';
 import { writeBackBar, writeImprint } from './build-legal.mjs';
 import bikeScript from './bike-script.cjs';
 
-const { bikeScriptOptions, photoScriptOptions, advisorScriptOptions, weightMapOptions, coloursOptions } = bikeScript;
+const { bikeScriptOptions, photoScriptOptions, advisorScriptOptions, weightMapOptions, coloursOptions, gearOptions } = bikeScript;
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 // Until the launch, / serves this frozen copy of the page that went live with the first release (sub-project 6, Decision 2), so edits
@@ -41,7 +41,7 @@ function listFiles(dir) {
 
 function headersFile(launch, hasAssetLinks) {
   const noCache = ['/offline-worker.js', '/', '/build.json'];
-  if (launch) noCache.push('/tools/bags/', '/manifest.webmanifest', '/tools/bags/bike.js', '/tools/bags/bike-photo.js', '/tools/bags/advisor.js', '/tools/bags/weightmap.js', '/tools/bags/colours.js', '/tools/bags/font.css');
+  if (launch) noCache.push('/tools/bags/', '/manifest.webmanifest', '/tools/bags/bike.js', '/tools/bags/bike-photo.js', '/tools/bags/advisor.js', '/tools/bags/weightmap.js', '/tools/bags/colours.js', '/tools/bags/font.css', '/tools/bags/gear.js', '/tools/bags/gear.css');
   const immutable = ['/assets/*', '/vendor/leaflet-1.9.4/*'];
   return [
     ...noCache.map((path) => `${path}\n  Cache-Control: no-cache\n`),
@@ -95,6 +95,30 @@ async function compileWorker(buildId, precache) {
     define: { __BUILD__: JSON.stringify(buildId), __PRECACHE__: JSON.stringify(precache) },
   });
   return Buffer.from(result.outputFiles[0].contents);
+}
+
+// Signed polyline deltas in thousandths of a degree, in the file's own
+// longitude, latitude order. Refuse a more precise source instead of rounding.
+function packRing(ring) {
+  const previous = [0, 0];
+  let encoded = '';
+  for (const point of ring) {
+    if (point.length !== 2) throw new Error('Expected a boundary coordinate pair');
+    for (let i = 0; i < 2; i++) {
+      const current = Math.round(point[i] * 1000);
+      if (current / 1000 !== point[i] || Math.abs(current) > (i ? 90000 : 180000))
+        throw new Error('Boundary cannot be packed losslessly');
+      const delta = current - previous[i];
+      previous[i] = current;
+      let value = delta < 0 ? -delta * 2 - 1 : delta * 2;
+      while (value >= 32) {
+        encoded += String.fromCharCode(95 + (value & 31));
+        value >>= 5;
+      }
+      encoded += String.fromCharCode(63 + value);
+    }
+  }
+  return [ring.length, encoded];
 }
 
 /**
@@ -160,9 +184,17 @@ export async function buildDist({ out = join(ROOT, 'dist'), launch, emergency = 
 
   // With the switch off the page riders see stays Load Check, at /.
   if (launchOn) {
-    // The co-pilot goes to /, built by Vite; public/ (the manifest, the icons, the bag planner at /tools/bags/) is copied as it is.
+    // The co-pilot goes to /, built by Vite; public/ (the manifest, the icons, the bag planner at /tools/bags/) is copied before packing.
     // Neither happens with the switch off, so that build stays byte for byte what it was.
     if (existsSync(PUBLIC)) cpSync(PUBLIC, target, { recursive: true });
+    // Only the release copy is packed. Keep the proved source file untouched.
+    const boundary = join(target, 'data', 'boundaries.v1.json');
+    const geographic = JSON.parse(readFileSync(boundary, 'utf8'));
+    for (const area of geographic.areas) area.rings = area.rings.map(packRing);
+    writeFileSync(boundary, JSON.stringify({ encoding: 'polyline3', ...geographic }));
+    // Keep the translator's source readable. Precache only its JSON values.
+    const language = join(target, 'locales', 'de-gpx.json');
+    writeFileSync(language, JSON.stringify(JSON.parse(readFileSync(language, 'utf8'))));
     const shell = mkdtempSync(join(tmpdir(), 'wf-vite-'));
     try {
       await vite(shell, { testHooks });
@@ -181,6 +213,7 @@ export async function buildDist({ out = join(ROOT, 'dist'), launch, emergency = 
     mkdirSync(join(target, 'tools', 'bags'), { recursive: true });
     writeFileSync(join(target, 'tools', 'bags', 'bike.js'), await compileBikeScript());
     // The photo colour picker, loaded only when a rider taps From a photo; precached like every other file.
+    writeFileSync(join(target, 'tools', 'bags', 'gear.js'), await compileBikeScript(gearOptions));
     writeFileSync(join(target, 'tools', 'bags', 'bike-photo.js'), await compileBikeScript(photoScriptOptions));
     // The Gear advisor's search (sub-project 13), loaded only when the advisor opens; precached like every other file.
     writeFileSync(join(target, 'tools', 'bags', 'advisor.js'), await compileBikeScript(advisorScriptOptions));

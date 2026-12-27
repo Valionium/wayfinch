@@ -26,6 +26,13 @@
 .tool-ride .bike-line label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 .tool-ride .bike-line select { width: 100%; background: var(--panel); color: var(--ink); }
 .tool-ride .bike-line a { text-decoration: none; font-size: 1rem; }
+.tool-ride .tools-gear {
+  flex: 0 0 100%; display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 6px;
+  color: var(--sage); font-weight: 650; text-decoration: none; padding: 8px 14px; border-radius: 12px;
+  background: color-mix(in srgb, var(--sage) 9%, transparent);
+}
+.tools-gear span { margin-left: auto; }
+.tools-gear:hover { text-decoration: underline; }
 .tools-no-bike { width: 100%; margin: 4px 0 12px; }
 .tool-entry {
   --tone: var(--blaze);

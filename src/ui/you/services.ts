@@ -5,6 +5,7 @@ import type { RideOutcome, RideReport } from '../../core/engines/ride-report.ts'
 import type { Profile } from '../../core/types.ts';
 import { shortMapDate, W } from '../../core/wording/en.ts';
 import { IR } from '../../core/wording/en-import-refuse.ts';
+import { decodeLibrary } from '../../core/gear/library.ts';
 import { Y } from '../../core/wording/en-you.ts';
 import { WEATHER_MODE } from '../../data/weather-mode.ts';
 import type { WeatherMode } from '../../data/weather-mode.ts';
@@ -31,6 +32,7 @@ import { fillText } from '../language.ts';
 import type { Translate } from '../language.ts';
 import { browserTripServices } from '../trip/services.ts';
 import type { SettingsOutcome } from '../trip/services.ts';
+import { alignPassports } from './passport-import.ts';
 import { withBagPlanner } from './bag-backup.ts';
 import type { BagBackup } from './bag-backup.ts';
 
@@ -151,11 +153,34 @@ export async function describeImport(text: string, here: ExportFile | null = nul
   if (Object.hasOwn(file, 'bagPlanner')) {
     if (!isBagBackup(file.bagPlanner)) return { ok: false, reason: say(Y.youImportBagsInvalid) };
     lines.push(say(Y.youImportBags));
+    if (file.bagPlanner.gearLibrary) {
+      lines.push(say('Personal gear including photos and purchase details'));
+      if (isObject(file.bagPlanner.gearLibrary) && file.bagPlanner.gearLibrary.reviews) lines.push(say('Personal trip reviews'));
+    }
     if (hasPlan && file.bagPlanner.draft) warnings.push(say(Y.youImportPlanReplaces));
   } else {
     lines.push(say(Y.youImportNoBags));
   }
   const trip = file.trip;
+  if (file.rideTimes !== undefined) {
+    const problem = fileProblem(file);
+    if (problem) return { ok: false, reason: say(problem) };
+    const times = (file as ExportFile).rideTimes!;
+    if (times.length) lines.push(say('Personal riding times'));
+    const keys = new Set(times.map(r => r.date + '/' + r.loaded));
+    if (here?.rideTimes?.some(r => keys.has(r.date + '/' + r.loaded))) {
+      warnings.push(say('Times for the same day and luggage choice will be replaced.'));
+    }
+  }
+  if (file.passports !== undefined) {
+    const problem = fileProblem(file);
+    if (problem) return { ok: false, reason: say(problem) };
+    const passes = (file as ExportFile).passports!;
+    if (passes.length) lines.push(say('Bike passports including photos and receipts'));
+    if (here?.passports?.some((p) => passes.some((other) => p.bike === other.bike))) {
+      warnings.push(say('The file may replace bike passports for matching bikes.'));
+    }
+  }
   if (Array.isArray(file.service) && file.service.length) {
     lines.push(say('Mileage and maintenance reminders'));
     if (here?.service?.some((l) => Array.isArray(file.service) && file.service.some((v) => isObject(v) && v.bike === l.bike))) {
@@ -166,6 +191,12 @@ export async function describeImport(text: string, here: ExportFile | null = nul
     const km = String(Math.round(trip.route.lengthKm * 10) / 10);
     lines.push(say(Y.youImportTrip('%1', '%2'), trip.route.name.slice(0, 80), copy ? km.replace('.', ',') : km));
     const mine = here?.trip?.route;
+    if (trip.meals) lines.push(say('Meal plan and shopping list'));
+    if (here?.trip?.meals) warnings.push(say('This replaces the current shopping list.'));
+    if (trip.battery) lines.push(say('E-bike battery and charging stops'));
+    if (here?.trip?.battery) warnings.push(say('This replaces the current battery plan.'));
+    if (trip.group) lines.push(say('Shared riders, luggage and payments'));
+    if (here?.trip?.group) warnings.push(say('This replaces the current group plan.'));
     if (Array.isArray(trip.journal) && trip.journal.length) {
       lines.push(trip.journal.length === 1 ? say('Travel journal · 1 entry') : say('Travel journal · %1 entries', trip.journal.length));
     }
@@ -216,7 +247,8 @@ function bottleL(): number | null {
 const refusal = (e: unknown): string => (e instanceof RefusedError ? e.message : W.appStoreNotKept);
 
 const isBagBackup = (file: unknown): file is Record<string, unknown> =>
-  isObject(file) && file.app === 'load-check' && file.version === 2;
+  isObject(file) && file.app === 'load-check' && file.version === 2 &&
+  (!Object.hasOwn(file, 'gearLibrary') || !!decodeLibrary(file.gearLibrary));
 
 export function browserYouServices(now: () => Date = () => new Date(), usePlanner = withBagPlanner): YouServices {
   const trip = browserTripServices(now);
@@ -296,6 +328,7 @@ export function browserYouServices(now: () => Date = () => new Date(), usePlanne
       // Read what is here first, so this window may write over it (the store's rule).
       await Promise.all([readProfile(), readSettings(), readRides(), readTrip()]).catch(() => undefined);
       const before = localStorage.getItem(SETTINGS_KEY);
+      if (isObject(bags) && !fileProblem(file)) alignPassports(file as ExportFile, bags, readJson('loadcheck:bikeProfiles'), randomId);
       const result = await importAll(file);
       const bagResult: Awaited<ReturnType<BagBackup['importData']>> | null = result.ok && bags !== undefined
         ? await usePlanner((planner) => planner.importData(JSON.stringify(bags), readLocalSettings().settings.toolBike)).catch(() => ({ complete: false }))

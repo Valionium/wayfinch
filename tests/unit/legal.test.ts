@@ -263,6 +263,36 @@ describe('the legal pages on a phone: only markup and style changed', () => {
         ['de', 'Wayfinch speichert deine Kilometerstände und Wartungserinnerungen pro Fahrrad in diesem Browser. Sie sind in deiner Wayfinch-Datensicherung enthalten. Die App zeigt Erinnerungen anhand deiner Angaben und des Datums an.'],
       ] : []);
       maintenance.forEach((p) => p.remove());
+      const meals = [...doc.querySelectorAll('p[data-meals-disclosure]')];
+      expect(meals.map((p) => [p.closest('section')?.lang, p.textContent])).toEqual(name === 'privacy' ? [
+        ['en', 'Food preferences, quantities, costs and shopping stops are saved in this browser and in your unencrypted backup. Trip proposals omit the shopping list and these settings.'],
+        ['de', 'Ernährungswünsche, Mengen, Kosten und Einkaufsstopps bleiben in diesem Browser und in deiner unverschlüsselten Sicherung. Tourvorschläge enthalten weder die Einkaufsliste noch diese Einstellungen.'],
+      ] : []);
+      meals.forEach((p) => p.remove());
+      const battery = [...doc.querySelectorAll('p[data-battery-disclosure]')];
+      expect(battery.map((p) => [p.closest('section')?.lang, p.textContent])).toEqual(name === 'privacy' ? [
+        ['en', 'Your battery plan includes the combined weight of bike and rider, luggage and charging stops. It stays in this browser and your unencrypted backup. Trip proposals omit it.'],
+        ['de', 'Der Akkuplan enthält das gemeinsame Gewicht von Rad und Fahrer, Gepäck und Ladepausen. Er bleibt in diesem Browser und in deiner unverschlüsselten Sicherung. Tourvorschläge enthalten ihn nicht.'],
+      ] : []);
+      battery.forEach((p) => p.remove());
+      const pace = [...doc.querySelectorAll('p[data-pace-disclosure]')];
+      expect(pace.map((p) => [p.closest('section')?.lang, p.textContent])).toEqual(name === 'privacy' ? [
+        ['en', 'Your personal riding times stay in this browser and in your unencrypted backup. They are kept across trips. You can delete them in the riding time estimate. Shared trips leave them out.'],
+        ['de', 'Deine persönlichen Fahrzeiten bleiben in diesem Browser und in deiner unverschlüsselten Sicherung. Sie gelten für alle Touren. Du kannst sie in der Fahrzeitprognose löschen. Beim Teilen einer Tour bleiben sie privat.'],
+      ] : []);
+      pace.forEach((p) => p.remove());
+      const groups = [...doc.querySelectorAll('p[data-group-disclosure]')];
+      expect(groups.map((p) => [p.closest('section')?.lang, p.textContent])).toEqual(name === 'privacy' ? [
+        ['en', 'Group planning stores names, bikes, speeds, free capacity, shared items, meeting notes and payments in this browser and in your backup. Only a group proposal includes this list with the GPS track. Review it before you share the unencrypted file.'],
+        ['de', 'Namen, Fahrräder, Tempo, freier Platz, Gruppengepäck, Treffpunkte und Zahlungen bleiben in diesem Browser und in deiner Sicherung. Nur der Gruppenvorschlag enthält diese Angaben zusammen mit der GPS-Strecke. Prüfe die Vorschau, bevor du die unverschlüsselte Datei teilst.'],
+      ] : []);
+      groups.forEach((p) => p.remove());
+      const passes = [...doc.querySelectorAll('p[data-pass-disclosure]')];
+      expect(passes.map((p) => [p.closest('section')?.lang, p.textContent])).toEqual(name === 'privacy' ? [
+        ['en', 'Your bike passports stay in this browser. Your unencrypted backup includes frame numbers, photos, purchase receipts, components and maintenance costs. Shared trips leave them out. You can delete each passport in Bike care.'],
+        ['de', 'Deine Fahrradpässe bleiben in diesem Browser. Die unverschlüsselte Sicherung enthält Rahmennummern, Fotos, Kaufbelege, Bauteile und Wartungskosten. Beim Teilen einer Tour bleiben diese Daten privat. Du kannst jeden Pass in der Fahrradpflege löschen.'],
+      ] : []);
+      passes.forEach((p) => p.remove());
       const journal = [...doc.querySelectorAll('p[data-journal-disclosure]')];
       expect(journal.map((p) => [p.closest('section')?.lang, p.textContent])).toEqual(name === 'privacy' ? [
         ['en', 'Your travel journal stays in this browser. It saves your notes, ride details and smaller copies of the photos you choose. Your backup includes the active journal. Shared day plans leave it out.'],

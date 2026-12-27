@@ -19,11 +19,11 @@ export function Service({ bike, now, suggestions, say, lang }: Props) {
   const [notice, setNotice] = useState('');
   const format = (day: string) => new Date(day + 'T12:00:00').toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB');
   const reset = () => { setDraft(undefined); setConfirm(undefined); setMeter(undefined); setError(''); setNotice(''); };
-  async function save(before: Log | null, km: number, tasks: Reminder[], message: string) {
+  async function save(before: Log | null, km: number, tasks: Reminder[], message: string, completed?: number) {
     if (busy) return;
     setBusy(true);
     try {
-      saved(await saveLog(before, { bike, km, tasks }));
+      saved(await saveLog(before, { bike, km, tasks }, completed));
       reset();
       setNotice(message);
     } catch (e) {
@@ -87,7 +87,7 @@ export function Service({ bike, now, suggestions, say, lang }: Props) {
                 <button class={ready ? 'btn btn-primary' : 'btn'} disabled={busy} onClick={() => {
                   const tasks = log.tasks.slice();
                   tasks[index] = { ...item, date: today, km: log.km };
-                  void save(log, log.km, tasks, say('Service recorded at %1 km.', log.km));
+                  void save(log, log.km, tasks, say('Service recorded at %1 km.', log.km), index);
                 }}>{say('Done today')}</button>
                 <button class="btn" onClick={() => edit(log, index)}>{say('Edit')}</button>
                 <button class="btn linky" onClick={() => setConfirm(item)}>{say('Remove')}</button>

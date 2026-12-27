@@ -1,0 +1,16 @@
+.battery fieldset { gap: 10px; }
+.battery .journal-length { align-items: end; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.6rem), 1fr)); margin: 0; }
+.battery .eb-modes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,4.65rem),1fr)); gap:6px; }
+.battery .eb-modes .btn { display:grid; align-content:center; padding:8px 3px; font-size: .96rem; }
+.battery .eb-modes span { font-size:.94rem; font-variant-numeric:tabular-nums; }
+.battery .eb-card { background:var(--ground); border:1px solid var(--line); padding:12px; border-radius:12px; }
+.battery .eb-low { border-color:var(--ink); }
+.battery .eb-low dd:first-of-type, .battery .eb-low > b { color:var(--ink); }
+.battery dl { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.battery dl > div { background:none; padding:0; border:none; }
+.battery small { color:var(--muted); font-size:.94rem; }
+.battery .muted { font-size:.94rem; margin-bottom:0; }
+.battery details :is(label,.journal-length,svg) { margin-block:8px; }
+.battery select, .battery svg { width:100%; min-width:0; }
+.battery input[type=range] { margin:0; padding:0; accent-color:var(--sage); }
+.eb-row { border-top:1px solid var(--line); padding-block:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; }

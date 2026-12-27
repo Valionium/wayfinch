@@ -8,6 +8,7 @@ import { candidatesNear, closedThatNight } from '../core/engines/day-beds.ts';
 import type { BedChoice } from '../core/engines/day-beds.ts';
 import { chooseStops, planAround, plannedEnds, sameKms, stagesEndingAt, stopsHold, withStops } from '../core/route/day-stops.ts';
 import type { Around } from '../core/route/day-stops.ts';
+import { redistribute } from '../core/route/replan.ts';
 import { sampleGrid } from '../core/route/grid.ts';
 import { planStages } from '../core/route/stages.ts';
 import type { ScreenInputs, Stage, Trip, TripStop, TripStops } from '../core/types.ts';
@@ -67,10 +68,12 @@ function judged(held: TripStops, fresh: TripStops | null, inputs: ScreenInputs):
   const byId = new Map(inputs.places.map((p) => [p.id, p]));
   const matched = new Set(inputs.matches.map((m) => m.placeId));
   const days = held.days.map((d, i): TripStop => {
+    if (i < (held.fixedThrough ?? 0)) return d;
     const now = fresh?.days[i] ?? { placeId: null, km: held.basis[i]!, name: null, town: null, by: 'auto' as const };
     if (d.by === 'auto') return d.was && now.placeId === d.placeId ? { ...now, was: d.was } : now;
     if (d.placeId === null) return d;
     const place = byId.get(d.placeId);
+    if (held.fixedThrough && (!place || !matched.has(d.placeId))) return d;
     if (!place || !matched.has(d.placeId)) return { ...now, ...(d.name ? { was: d.name } : {}) };
     const { closed: _was, ...kept } = d;
     void _was;
@@ -125,10 +128,22 @@ export function plannedDays(inputs: ScreenInputs, change?: StopChange, nights?: 
   }
   // The nights are planned around the places the rider picked (the owner's rulings of 14 Nov 2026): those and the rider's No stop keep
   // their nights, judged as held ones; the other nights are chosen afresh. The line beside the nights names them (the same rule).
-  const { plan, around } = planOf(inputs, own, !!change && 'day' in change, nights);
+  let pick = !!change && 'day' in change;
+  // A later accommodation choice must never redistribute the days already ridden.
+  if (own?.fixedThrough && change && 'day' in change && own.days.length === route.stages.length - 1) {
+    const day = own.fixedThrough;
+    if (change.day < day) return { stages: route.stages, next: held ?? null };
+    const end = change.day === day && change.to ? change.to.km : own.basis[day - 1]!;
+    const split = redistribute({ ...trip, stops: own }, { day, distanceKm: end - route.stages[day - 1]!.startKm, extraDays: 0 });
+    if (typeof split === 'string') return { stages: route.stages, next: held ?? null };
+    own = split;
+    pick = false;
+  }
+  const { plan, around } = planOf(inputs, own, pick, nights);
   const fresh = plan.length > 1 && inputs.matches.length > 0 ? chooseStops(route, plan, inputs.places, inputs.matches, trip.stay, nightsOf(inputs)) : null;
   const base = own && stopsHold(own, route, plan) ? own : fresh && { ...fresh, days: fresh.days.map((d, i) => around?.days[i] ?? d) };
-  const next = change && 'restore' in change && !change.restore ? null : base && fresh ? judged(base, fresh, inputs) : fresh;
+  const next = change && 'restore' in change && !change.restore ? null
+    : base && (fresh || base.fixedThrough) ? judged(base, fresh, inputs) : fresh;
   const stages = withStops(route, plan, next, trip.flatKph);
   return { stages, next };
 }

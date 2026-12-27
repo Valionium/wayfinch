@@ -7,46 +7,10 @@ import { editChecklist, EXTRA_LIMIT, MAX_EXTRA, readChecklist, type Checklist, t
 import { readSupplyRates, type SupplyRates } from '../../store/stage-packing.ts';
 import { bikeSource } from '../bike/live.ts';
 import type { AppLanguage, Translate } from '../language.ts';
+import { names } from './pack-names.ts';
+import { LastReview, ReviewButton } from './review.tsx';
 import './packing-list.css';
 
-const names: Record<string, string> = {
-  helmet: 'Helmet',
-  phone: 'Phone and charging cable',
-  wallet: 'ID, money and keys',
-  water: 'Water and bottles',
-  food: 'Food for the ride',
-  lights: 'Front and rear lights',
-  lock: 'Bike lock',
-  firstAid: 'First aid kit',
-  filter: 'Water filter',
-  reservoir: 'Extra water container',
-  power: 'Power bank',
-  charger: 'E-bike charger',
-  rain: 'Rain jacket',
-  warm: 'Warm layer',
-  wind: 'Windbreaker',
-  sun: 'Sun protection',
-  socks: 'Spare socks',
-  change: 'Change of clothes',
-  pump: 'Pump and tyre levers',
-  tube: 'Matching spare tube and patches',
-  tools: 'Multi-tool',
-  plugs: 'Tubeless repair kit',
-  link: 'Matching chain link',
-  shift: 'Charger for electronic gears',
-  boot: 'Tyre boot',
-  wash: 'Wash kit and towel',
-  tent: 'Tent and pegs',
-  sleep: 'Sleeping bag',
-  mat: 'Sleeping mat',
-  stove: 'Stove, fuel and cookware',
-  booking: 'Accommodation details',
-  essentials: 'Essentials',
-  clothes: 'Clothes and weather',
-  bike: 'Bike and repairs',
-  night: 'Overnight',
-  personal: 'My extras',
-};
 const stays = { camping: 'Camping', mixed: 'Camping and indoors', accommodation: 'Indoors' };
 const missing = {
   undated: 'Set a date to include the weather.', stale: 'Forecast too old to use.',
@@ -173,6 +137,8 @@ export function PackingList({ trip, now, say, lang }: Props) {
       {bags ? <small>{bags.bags.count === 1 ? say('1 bag') : say('%1 bags', bags.bags.count)} · {say('Water capacity')} {number.format(bags.water.totalL)} L</small>
         : source.summary && !('empty' in source.summary) && <small>{say('No bag plan matches these details.')}</small>}
     </div>
+    <LastReview de={lang === 'de'} active={active.map(i => list.extra.find(x => x.id === i.id)?.name ?? say(names[i.id]!))}
+      add={name => save({ type: 'add', name })} disabled={adding || !!draft || list.extra.length >= MAX_EXTRA} />
     <Provisions stages={plan.stages} number={number} say={say} />
     <div class="pack-controls">
       <label><input type="checkbox" checked={onlyOpen} disabled={editing} onChange={(e) => filter(e.currentTarget.checked)} />{say('Only unpacked')}</label>
@@ -235,5 +201,6 @@ export function PackingList({ trip, now, say, lang }: Props) {
         <button type="submit" class="btn" disabled={!draft.trim() || adding} aria-label={say('Add')}>+</button>
       </div>
     </form>}
+    <ReviewButton trip={trip} lang={lang} say={say} />
   </div>;
 }

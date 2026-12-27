@@ -1,7 +1,7 @@
 import { addDaysIso } from '../core/answers/time.ts';
 import type { Route, Trip } from '../core/types.ts';
-import { NewerDataError, RefusedError, tracked } from './changed.ts';
-import { CURRENT, inTx, type Tx } from './db.ts';
+import { markChanged, NewerDataError, RefusedError, tracked } from './changed.ts';
+import { CURRENT, inExistingTx, inTx, type Tx } from './db.ts';
 import { resetTrip } from './remove-trip.ts';
 import { goodDate, settingProblem, tripProblem } from './rules.ts';
 import { readLocalSettings } from './settings-local.ts';
@@ -10,6 +10,12 @@ import { tripOf } from './trip-record.ts';
 import { inTurn } from './turn.ts';
 import { exportPacking, importPacking, type PackingBackup } from './stage-packing.ts';
 import type { Budget } from '../core/route/trip-budget.ts';
+import type { FoodPlan } from '../core/route/meals.ts';
+import { checkedFood, exportFood, importFood } from './trip-meals.ts';
+import type { BatteryPlan } from '../core/route/ebike.ts';
+import { checkedBattery, exportBattery, importBattery } from './trip-battery.ts';
+import type { Group } from '../core/route/group.ts';
+import { checkedGroup, exportGroup, importGroup } from './trip-group.ts';
 import { exportBudget, importBudget } from './trip-budget.ts';
 import { forgetJournal, keepJournal, linkedTourId, restoreJournal } from './journal.ts';
 
@@ -21,7 +27,7 @@ export type Track = Pick<Route, 'points' | 'climbs'>;
 type Plan = Omit<Trip, 'route'> & { route: Omit<Route, keyof Track> };
 export type Tour = {
   id: string; name: string; plan: Plan; nights: number | null; heights: boolean; saved: number;
-  packing?: PackingBackup; budget?: Budget; proposalNote?: string;
+  packing?: PackingBackup; budget?: Budget; meals?: FoodPlan; battery?: BatteryPlan; group?: Group; proposalNote?: string;
 };
 
 export function tourPeriod({ plan }: Tour, today: string) {
@@ -52,12 +58,12 @@ export { valid as validTour, snapshot as tourPlan, entries as storedTours };
 
 // Receiving a proposal must never run keep(): that copies personal data from
 // the active trip. Only this new entry and its verified track are written.
-export const saveProposedTour = (trip: Trip, note: string) => tracked(inTx(['meta'], 'readwrite', async (tx) => {
+export const saveProposedTour = (trip: Trip, note: string, group?: Group) => tracked(inTx(['meta'], 'readwrite', async (tx) => {
   const plan = snapshot(trip);
   const tour: Tour = { id: crypto.randomUUID(), name: trip.route.name, plan, nights: plan.route.stages.length - 1,
-    heights: false, saved: Date.now(), ...(note ? { proposalNote: note } : {}) };
+    heights: false, saved: Date.now(), ...(note ? { proposalNote: note } : {}), ...(group ? { group: checkedGroup(group) } : {}) };
   if (!valid(tour) || tripProblem(trip) || note.length > 500) throw new RefusedError();
-  if ((await entries(tx)).some((t) => equal(t.plan, plan))) throw new NewerDataError('trip');
+  if ((await entries(tx)).some((t) => equal(t.plan, plan) && (!group || equal(t.group, tour.group)))) throw new NewerDataError('trip');
   const meta = tx.objectStore('meta');
   const key = TRACK + trip.route.hash;
   const existing = await meta.get(key) as Track | undefined;
@@ -96,9 +102,12 @@ async function keep(tx: Tx, trip: Trip, nights: number | null, title?: string) {
   const name = (title ?? trip.route.name).trim();
   const packing = await exportPacking(tx, trip.route);
   const budget = await exportBudget(tx);
+  const meals = await exportFood(tx, trip.route.lengthKm);
+  const battery = await exportBattery(tx, trip.route.lengthKm);
+  const group = await exportGroup(tx);
   const tour: Tour = {
     id: crypto.randomUUID(), name, plan, nights, heights: heightsLookedUp(trip.route), saved: Date.now(),
-    ...(packing ? { packing } : {}), ...(budget ? { budget } : {}),
+    ...(meals ? { meals } : {}), ...(battery ? { battery } : {}), ...(packing ? { packing } : {}), ...(budget ? { budget } : {}), ...(group ? { group } : {}),
   };
   if (!valid(tour) || tripProblem(trip)) throw new RefusedError();
   await keepJournal(tx, old?.id ?? tour.id, trip);
@@ -110,7 +119,13 @@ async function keep(tx: Tx, trip: Trip, nights: number | null, title?: string) {
   }
   if (old) {
     if (title !== undefined && name !== old.name) throw new NewerDataError('trip');
-    if (!equal(old.packing, packing) || !equal(old.budget, budget)) {
+    if (!equal(old.packing, packing) || !equal(old.budget, budget) || !equal(old.group, group) || !equal(old.battery, battery) || !equal(old.meals, meals)) {
+      if (meals) old.meals = meals;
+      else delete old.meals;
+      if (battery) old.battery = battery;
+      else delete old.battery;
+      if (group) old.group = group;
+      else delete old.group;
       if (packing) old.packing = packing;
       else delete old.packing;
       if (budget) old.budget = budget;
@@ -161,7 +176,7 @@ export const openTour = (seen: Tour, expected: Trip | null, nights: number | nul
       const trip = { ...t.plan, departureDate: date, route: { ...t.plan.route, points: track.points, climbs: track.climbs } };
       if (tripProblem(trip)) throw new RefusedError();
       const outgoing = before ? await keep(tx, before, previousNights) : null;
-      const { packing, budget } = outgoing?.id === t.id ? outgoing : t;
+      const { packing, budget, group, battery, meals } = outgoing?.id === t.id ? outgoing : t;
       const copy = tripOf(trip);
       // Closure is for one specific night. Preparation will check the new date.
       if (date !== t.plan.departureDate) for (const stop of copy.stops?.days ?? []) delete stop.closed;
@@ -169,9 +184,64 @@ export const openTour = (seen: Tour, expected: Trip | null, nights: number | nul
       return { trip: copy, nights: t.nights, heights: t.heights,
         async restoreDetails() {
           await importPacking(tx, copy.route, packing);
+          await importFood(tx, copy.route.lengthKm, meals, date !== t.plan.departureDate);
+          await importBattery(tx, copy.route.lengthKm, date === t.plan.departureDate ? battery : undefined);
+          await importGroup(tx, group, date !== t.plan.departureDate);
           await importBudget(tx, budget, date !== t.plan.departureDate);
           if (date === t.plan.departureDate) await restoreJournal(tx, t.id, copy);
         },
       };
     },
   });
+
+async function activeDetails(tx: Tx, expected: Trip) {
+  const t = await tx.objectStore('trip').get(CURRENT) as Trip | undefined;
+  if (!t || t.route.hash !== expected.route.hash || t.route.id !== expected.route.id || t.departureDate !== expected.departureDate ||
+    t.startTime !== expected.startTime || JSON.stringify(t.route.stages) !== JSON.stringify(expected.route.stages)) throw new NewerDataError('trip');
+}
+
+// Keep the active copy and only the explicitly linked saved trip in step.
+function details<T>(read: (tx: Tx, km: number) => Promise<T | undefined>,
+  write: (tx: Tx, km: number, value?: T) => Promise<unknown>,
+  mirror: (saved: Tour, change: T | null) => void) {
+  const current = async (tx: Tx, trip: Trip) => {
+    await activeDetails(tx, trip);
+    return await read(tx, trip.route.lengthKm) ?? null;
+  };
+  const load = (t: Trip) => inTx(['trip', 'meta'], 'readonly', tx => current(tx, t), { existing: true });
+  const save = (t: Trip, before: T | null, change: T | null) => tracked(inExistingTx(['trip', 'meta'], async (tx) => {
+    if (JSON.stringify(await current(tx, t)) !== JSON.stringify(before)) throw new NewerDataError('trip');
+    await write(tx, t.route.lengthKm, change ?? undefined);
+    // An open, explicitly linked journey follows edits. Other journeys on the same GPX are independent.
+    const linked = await linkedTourId(tx);
+    if (!linked) return;
+    const meta = tx.objectStore('meta');
+    const saved = await meta.get(ENTRY + linked) as Tour | undefined;
+    if (saved && currentTour([saved], t, readLocalSettings().settings.nights)) {
+      mirror(saved, change);
+      await meta.put(saved, ENTRY + linked);
+    }
+  })).then(() => markChanged('trip'));
+  return [load, save] as const;
+}
+
+export const [readGroup, saveGroup] = details<Group>(exportGroup, (tx, _, g) => importGroup(tx, g), (saved, change) => {
+  if (change) saved.group = checkedGroup(change);
+  else delete saved.group;
+});
+
+const [loadBattery, storeBattery] = details<BatteryPlan>(exportBattery, importBattery, (saved, change) => {
+  if (change) saved.battery = checkedBattery(change, saved.plan.route.lengthKm);
+  else delete saved.battery;
+});
+export const readBattery = loadBattery;
+export const saveBattery = (t: Trip, before: BatteryPlan | null, change: BatteryPlan | null) =>
+  storeBattery(t, before && checkedBattery(before, t.route.lengthKm), change);
+
+const [loadFood, storeFood] = details<FoodPlan>(exportFood, importFood, (saved, change) => {
+  if (change) saved.meals = checkedFood(change, saved.plan.route.lengthKm);
+  else delete saved.meals;
+});
+export const readFood = loadFood;
+export const saveFood = (t: Trip, before: FoodPlan | null, change: FoodPlan | null) =>
+  storeFood(t, before && checkedFood(before, t.route.lengthKm), change);

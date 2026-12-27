@@ -1,0 +1,11 @@
+.meals fieldset { gap:10px; }
+.meals .journal-length { align-items:end; margin:0; }
+.meals .journal-length, .meals dl { grid-template-columns:repeat(auto-fit,minmax(min(100%,8.6rem),1fr)); }
+.meals select { color:var(--ink); background:var(--ground); padding:7px; border:1px solid var(--line); border-radius:10px; min-height:44px; width:100%; min-width:0; font:inherit; }
+.meals details label { margin-block:10px; }
+.meals small { color:var(--muted); font-size:.94rem; }
+.meals dl { margin-bottom:0; }
+.meals .food-item, .food-stop { grid-template-columns:auto minmax(0,1fr) auto; align-items:center; border-bottom:1px solid var(--line); padding-block:5px; min-height:46px; }
+.meals input[type=checkbox] { width:21px; height:21px; min-height:0; margin:0; accent-color:var(--sage); }
+.food-item:has(:checked) span { color:var(--muted); text-decoration:line-through; }
+.food-stop { display:flex; flex-wrap:wrap; justify-content:space-between; }

@@ -203,7 +203,11 @@ export type TripStop = {
  * The day ends chosen for one route and one plan: `basis` holds the planned ends (equal effort) they were chosen for, one per
  * night, and `days` the stop of each. Any other route or plan has none (core/route/day-stops.ts).
  */
-export type TripStops = { routeId: string; basis: Km[]; days: TripStop[] };
+export type TripStops = {
+  routeId: string; basis: Km[]; days: TripStop[];
+  /** A rider's replan keeps these day ends, even before places are available. */
+  fixedThrough?: number;
+};
 
 export type Trip = {
   route: Route; departureDate: string | null; startTime: string /* HH:MM */; flatKph: number; stay: Stay; campWaterL: number;

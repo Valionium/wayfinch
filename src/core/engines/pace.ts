@@ -54,9 +54,14 @@ function effortAt(route: Route, km: Km): number {
   return span > 0 ? es[lo]! + ((es[hi]! - es[lo]!) * (km - kms[lo]!)) / span : es[lo]!;
 }
 
+/** Share the same effort profile with comparisons that already account for the rider's load. */
+export function effortBetween(route: Route, fromKm: Km, toKm: Km): number {
+  return Math.abs(effortAt(route, toKm) - effortAt(route, fromKm));
+}
+
 /** Minutes in the saddle between two route kilometres, without breaks. A ride back takes as long as the ride out. */
 export function ridingMin(route: Route, fromKm: Km, toKm: Km, flatKph: number, r = 1): number {
-  return Math.abs(effortAt(route, toKm) - effortAt(route, fromKm)) * minutesPerKm(flatKph) * r;
+  return effortBetween(route, fromKm, toKm) * minutesPerKm(flatKph) * r;
 }
 
 /** Riding time with breaks: 15% of it, spread evenly. */

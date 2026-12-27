@@ -3,18 +3,21 @@ import { GPX_MAX_BYTES, GPX_MAX_POINTS, GPX_MAX_SECTIONS, type RawPoint } from '
 import { sampleGrid } from '../core/route/grid.ts';
 import { buildRoute } from '../core/route/profile.ts';
 import type { Trip } from '../core/types.ts';
+import type { Group } from '../core/route/group.ts';
+import { checkedGroup } from './trip-group.ts';
 import { goodDate, settingProblem, tripProblem, type Settings } from './rules.ts';
 
 export const PROPOSAL_LIMIT = GPX_MAX_BYTES;
-export type Proposal = { trip: Trip; note: string };
+export type Proposal = { trip: Trip; note: string; group?: Group };
 
 // A deliberate allowlist. No stored route name, stop names, journals, packing,
 // budget, device or rider record goes into a proposal.
-export function proposalText(trip: Trip, title: string, note: string): string {
+export function proposalText(trip: Trip, title: string, note: string, group?: Group): string {
   const { route, startTime, departureDate, flatKph, pace } = trip;
   if (!title.trim() || title.length > 100 || note.length > 500 || !route.stages.length || tripProblem(trip)) throw Error();
   const text = JSON.stringify({
     app: 'wayfinch', kind: 'trip-proposal', v: 1, title: title.trim(), note: note.trim(), startTime, departureDate, flatKph, pace,
+    ...(group ? { group: checkedGroup(group) } : {}),
     ends: route.stages.slice(0, -1).map((s) => s.endKm),
     points: route.points.map((p, i, list) => {
       const prev = list[i - 1];
@@ -61,5 +64,5 @@ export async function readProposal(text: string, settings: Settings): Promise<Pr
   const trip: Trip = { route, departureDate: p.departureDate, startTime: p.startTime, flatKph: p.flatKph,
     pace: p.pace ?? settings.pace, stay: settings.stay, campWaterL: settings.campWaterL };
   if (tripProblem(trip)) throw Error();
-  return { trip, note: p.note.trim() };
+  return { trip, note: p.note.trim(), ...(p.group !== undefined ? { group: checkedGroup(p.group) } : {}) };
 }

@@ -1,0 +1,152 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test, type Page } from '@playwright/test';
+import { blankItem, libraryKey, type Library } from '../../src/core/gear/library.ts';
+import { goOffline, loadApp, preparedTrip, removeBuilds, type LoadedApp } from './helpers.ts';
+
+let app: LoadedApp | undefined;
+test.afterEach(async () => { await app?.close(); app = undefined; });
+test.afterAll(() => removeBuilds());
+test.setTimeout(150_000);
+test.use({ actionTimeout: 18_000 });
+
+const records = (page: Page) => page.evaluate(key => JSON.parse(localStorage.getItem(key)!) as Library | null, libraryKey);
+async function checklist(page: Page) {
+  const bags = page.locator('[data-step=bags]');
+  await bags.waitFor();
+  if (!await bags.getAttribute('data-open')) await bags.locator('button').first().click();
+  const panel = bags.locator('[data-packlist]');
+  await panel.locator(':scope > summary').click();
+  await expect(panel.locator('[data-item=helmet]')).toBeVisible();
+  return panel;
+}
+
+test('[GEAR-REVIEW] offline journal and checklist, unchecked use stays unknown, missing item added only on request', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.clock.setFixedTime(new Date('2026-06-11T11:00:00Z'));
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  const trip = await preparedTrip(page, 'heidelberg-strasbourg', { departureDate: '2026-06-10', nights: 1 });
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await goOffline(page);
+  const list = await checklist(page);
+  await list.getByLabel('Helm', { exact: true }).check();
+  await expect(list.getByRole('status')).toContainText('1 von');
+  const journal = page.locator('[data-journal]');
+  await journal.locator('summary').click();
+  await journal.getByRole('button', { name: 'Ausrüstung nach der Tour auswerten' }).click();
+  const dialog = page.locator('#gearDialog');
+  await expect(dialog.getByLabel('Tourname')).toHaveValue(trip.route.name);
+  await expect(dialog.getByLabel('Tourdatum')).toHaveValue('2026-06-10');
+  await expect(dialog.getByRole('group', { name: 'Helm' })).toBeVisible();
+  await expect(dialog.locator('button[aria-pressed=true]')).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.getItem('wf:gear-review'))).toBeNull();
+  await dialog.getByLabel('Was hat gefehlt?').fill('Ersatzbrille');
+  await dialog.getByLabel('Fehlenden Gegenstand hinzufügen').click();
+  await dialog.getByLabel('Notiz fürs nächste Mal').fill('Private Testnotiz');
+  await dialog.getByText('Auswertung speichern').click();
+  await expect(dialog.locator('.gl-report')).toContainText('Ersatzbrille');
+  expect((await records(page))?.reviews?.[0]?.rows).toEqual([{ name: 'Ersatzbrille', outcome: 'missing', kg: null, litres: null, gearId: null }]);
+  expect(await page.evaluate(() => (window as Window & { exportData?: () => string }).exportData?.())).not.toContain('Private Testnotiz');
+  await dialog.getByLabel('Schließen').click();
+  await expect(page).toHaveURL(app.origin + '/#/trip');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const again = await checklist(page);
+  const hint = again.locator('[data-last-review]');
+  await hint.locator('summary').click();
+  await expect(again.getByRole('status')).toContainText('1 von');
+  await expect(again.getByLabel('Ersatzbrille', { exact: true })).toHaveCount(0);
+  await hint.getByRole('button', { name: 'Auf die Liste setzen Ersatzbrille' }).click();
+  await expect(again.getByLabel('Ersatzbrille', { exact: true })).not.toBeChecked();
+  await expect(hint).toContainText('Auf der Liste');
+  await page.goto(app.origin + '/#/you');
+  await page.getByRole('button', { name: 'Daten', exact: true }).click();
+  const downloaded = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Daten exportieren', exact: true }).click();
+  const path = await (await downloaded).path();
+  const file = JSON.parse(await readFile(path!, 'utf8'));
+  expect(file.bagPlanner.gearLibrary).toEqual(await records(page));
+  await page.evaluate(key => localStorage.removeItem(key), libraryKey);
+  await page.locator('#you-import').setInputFiles(path!);
+  const preview = page.locator('[data-import-preview]');
+  await expect(preview).toContainText('Persönliche Tourauswertungen');
+  await preview.getByRole('button', { name: 'Datei importieren', exact: true }).click();
+  const confirm = preview.getByRole('button', { name: 'Trotzdem ersetzen', exact: true });
+  if (await confirm.isVisible()) await confirm.click();
+  await expect(page.locator('[data-imported]')).toContainText('Daten importiert');
+  expect(await records(page)).toEqual(file.bagPlanner.gearLibrary);
+});
+
+test('[GEAR-REVIEW] real use, explicit savings, edits, missing data and removal never change a plan or manual log', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/#/tools' });
+  const initial: Library = { version: 1, items: [
+    { ...blankItem('seat'), name: 'Folding chair', kg: 0.85, litres: 4, actual: 3.2 },
+    { ...blankItem('kit'), name: 'First aid', kg: 0.38, litres: 1 },
+    { ...blankItem('light'), name: 'Head torch', uses: [{ date: '2025-01-03', trip: 'My first trip' }] },
+  ] };
+  await page.evaluate(({ key, value }) => localStorage.setItem(key, JSON.stringify(value)), { key: libraryKey, value: initial });
+  await page.locator('.tools-gear').click();
+  const dialog = page.locator('#gearDialog');
+  const button = (name: string) => dialog.getByRole('button', { name, exact: true });
+  await button('Review a trip').click();
+  await dialog.getByLabel('Trip name').fill('Coast');
+  await button('Save review').click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  const group = (name: string) => dialog.getByRole('group', { name, exact: true });
+  const rate = (name: string, value: string) => group(name).getByRole('button', { name: value, exact: true }).click();
+  await rate('Folding chair', 'Unused');
+  await group('Folding chair').getByRole('checkbox').check();
+  await rate('First aid', 'Unused');
+  await rate('Head torch', 'Used');
+  await button('Save review').click();
+  await expect(dialog.locator('.gl-recap')).toContainText('0.85 kg · 3.2 L');
+  await expect(dialog.locator('.gl-recap')).not.toContainText('First aid');
+  await expect(dialog.locator('summary')).toContainText('1 used · 2 unused');
+  expect((await records(page))?.items).toEqual(initial.items);
+  expect(await page.evaluate(() => localStorage.getItem('loadcheck:draft'))).toBeNull();
+  await button('Back').click();
+  await dialog.getByText('Head torch').click();
+  await expect(dialog.getByText('Actually used · 2')).toBeVisible();
+  await dialog.getByText('Actually used · 2').click();
+  await button('Review').click();
+  await button('Edit').click();
+  await rate('Head torch', 'Missing');
+  await button('Save review').click();
+  await expect(dialog.locator('.gl-recap')).toContainText('Head torch');
+  expect((await records(page))?.reviews).toHaveLength(1);
+  await button('Back').click();
+  await dialog.getByText('Folding chair').click();
+  await button('Delete').click();
+  await button('Delete').click();
+  const row = (await records(page))?.reviews?.[0]?.rows.find(r => r.name === 'Folding chair');
+  expect(row).toMatchObject({ gearId: null, kg: 0.85, litres: 3.2 });
+  await dialog.getByText('Trip reviews · 1').click();
+  await dialog.locator('summary').click();
+  await button('Delete').click();
+  await button('Delete').click();
+  expect((await records(page))?.reviews).toBeUndefined();
+  expect((await records(page))?.items).toEqual(initial.items.slice(1));
+  await button('Close').click();
+  await expect(page).toHaveURL(app.origin + '/#/tools');
+  expect(await page.evaluate(() => localStorage.getItem('loadcheck:draft'))).toBeNull();
+});
+
+test('[GEAR-REVIEW] manual ratings, partial savings and a duplicate trip without a library', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/tools/bags/#gear-review' });
+  const dialog = page.locator('#gearDialog');
+  await dialog.getByLabel('Trip name').fill('Canal');
+  await dialog.getByRole('searchbox').fill('Spare sandals');
+  await dialog.getByRole('button', { name: 'Unused', exact: true }).click();
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByText('Save review').click();
+  await expect(dialog.locator('.gl-recap')).toContainText('Items without measurements are excluded.');
+  await expect(dialog.locator('.gl-recap')).not.toContainText('0 kg');
+  await dialog.getByText('+ Review a trip').click();
+  await dialog.getByLabel('Trip name').fill(' canal ');
+  await dialog.getByLabel('What was missing?').fill('Small towel');
+  await dialog.getByLabel('Add missing item').click();
+  await dialog.getByText('Save review').click();
+  await expect(dialog.getByRole('alert')).toContainText('already has a review');
+  expect((await records(page))?.reviews).toHaveLength(1);
+});

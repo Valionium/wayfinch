@@ -1,5 +1,8 @@
 // Bike care (sub-project 12; design 3.1): a fixed, offline reference of what to do to the bike, how often and when, fitted to the chosen
 // bike. Browsing never changes the bike. Explicit reminders belong to Wayfinch's own database.
+import { passIds } from '../../store/bike-pass.ts';
+import { onChanged } from '../../store/changed.ts';
+import { PassportPanel } from './passport.tsx';
 import { Service } from './service.tsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { InfoHelp } from '../../ui/info-help.tsx';
@@ -30,8 +33,8 @@ import { cachedCareSearch, loadCareSearch } from './search-words.ts';
 import type { StepSource } from './steps.tsx';
 import './care.css';
 
-type Tab = 'care' | 'road';
-const TABS: { id: Tab; label: string }[] = [{ id: 'care', label: C.careTabCare }, { id: 'road', label: C.careTabRoad }];
+type Tab = 'care' | 'road' | 'passport';
+const TABS: { id: Tab; label: string }[] = [{ id: 'care', label: C.careTabCare }, { id: 'road', label: C.careTabRoad }, { id: 'passport', label: 'Bike passport' }];
 
 /** The chosen bike's full record (sub-project 11's choice, else the bike in use), or null for No bike or no saved bike. */
 function chosenBike(services: TyreServices): BikeRecord | null {
@@ -192,7 +195,7 @@ export function CareScreen({ services }: { services: TyreServices }) {
   const carryTitle = useRef<HTMLHeadingElement>(null);
   // Opening the screen puts the focus on its title (no Back button above it any more); asked for What to carry, on that heading.
   useEffect(() => { (carryAsked ? carryTitle : title).current?.focus(); }, []);
-  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ care: null, road: null });
+  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ care: null, road: null, passport: null });
 
   const bike = chosenBike(services);
   // Show all (the owner's wish of 14 November 2026): the list as with no bike; not stored, so the next visit fits the bike again
@@ -207,7 +210,20 @@ export function CareScreen({ services }: { services: TyreServices }) {
   const stepBike = (source: StepSource): BikeRecord | null => (all && !fitBike(source.item, own, ownRim).show ? null : bike);
   const type = riderType(bike ? resolveBikeSpec(bike, null) : null);
   // "Add your bike" in the bike view: only while no bike is saved (with bikes saved and none chosen, the rider chose that).
-  const addHref = savedBikeIds(services.storage).length === 0 ? bikeDetailsHref('new', 'care') : null;
+  const ids = savedBikeIds(services.storage);
+  const addHref = ids.length === 0 ? bikeDetailsHref('new', 'care') : null;
+  // With no bike keep the two reference tabs. A passport outlives a removed bike profile.
+  const [archive, setArchive] = useState(false);
+  useEffect(() => {
+    if (!addHref) return;
+    let active = true;
+    const check = () => { void passIds().then((keys) => { if (active) setArchive(keys.length > 0); }, () => {}); };
+    check();
+    const stop = onChanged((key) => { if (key === 'all' || key === 'profile') check(); });
+    return () => { active = false; stop(); };
+  }, [addHref, tab]);
+  const hasPass = !addHref || archive || tab === 'passport';
+  const tabs = hasPass ? TABS : TABS.slice(0, 2);
   const tell = bike ? tellUsLine(own) : null;
   const fit = fitted(CARE_TASK_INDEX, details, rim);
   const shown = searchCare(query, part ? fit.filter((t) => t.part === part) : fit,
@@ -240,11 +256,11 @@ export function CareScreen({ services }: { services: TyreServices }) {
 
   const choose = (next: Tab): void => { setTab(next); tabRefs.current[next]?.focus(); };
   const onTabKey = (e: KeyboardEvent, at: number): void => {
-    const last = TABS.length - 1;
+    const last = tabs.length - 1;
     const to = e.key === 'ArrowRight' ? (at === last ? 0 : at + 1) : e.key === 'ArrowLeft' ? (at === 0 ? last : at - 1) : e.key === 'Home' ? 0 : e.key === 'End' ? last : -1;
     if (to < 0) return;
     e.preventDefault();
-    choose(TABS[to]!.id);
+    choose(tabs[to]!.id);
   };
   const clearBoth = (): void => { setQuery(''); setPart(null); searchBox.current?.focus(); };
   const togglePeriod = (id: Section, open: boolean): void => {
@@ -264,9 +280,9 @@ export function CareScreen({ services }: { services: TyreServices }) {
       </div>
       {/* With no saved bike, the "fits better" line in the bike line's place (wish 17). */}
       <BikeLine services={services} tick={tick} words={words} none={<FitLine before={HN.hintFitCare} after={HN.hintFitCareAfter} back="care" say={say} />} />
-      {told.length > 0 ? <CareFit details={told} words={words} all={all} onToggle={() => setShowAll(!all)} /> : null}
-      <div class="care-tabs" role="tablist" aria-label={say(C.careTabsLabel)}>
-        {TABS.map((t, i) => (
+      {tab !== 'passport' && told.length > 0 ? <CareFit details={told} words={words} all={all} onToggle={() => setShowAll(!all)} /> : null}
+      <div class={hasPass ? 'care-tabs with-pass' : 'care-tabs'} role="tablist" aria-label={say(C.careTabsLabel)}>
+        {tabs.map((t, i) => (
           <button key={t.id} type="button" role="tab" id={`care-tab-${t.id}`} class="care-tab" aria-selected={tab === t.id} aria-controls={`care-panel-${t.id}`}
             ref={(el) => { tabRefs.current[t.id] = el; }} onClick={() => setTab(t.id)} onKeyDown={(e) => onTabKey(e as unknown as KeyboardEvent, i)}>{say(t.label)}</button>
         ))}
@@ -363,6 +379,14 @@ export function CareScreen({ services }: { services: TyreServices }) {
           </>
         ) : null}
       </div>
+      {hasPass && <div role="tabpanel" id="care-panel-passport" aria-labelledby="care-tab-passport" hidden={tab !== 'passport'}>
+        {tab === 'passport' && <PassportPanel key={bike?.id} bike={bike} ids={ids} now={services.now}
+          de={words.lang === 'de'} mileage={() => {
+            choose('care');
+            const meter = document.querySelector<HTMLDetailsElement>('.service-log');
+            if (meter) { meter.open = true; meter.querySelector('input')?.focus(); }
+          }} />}
+      </div>}
       {steps ? <StepView key={steps.item.id} source={steps} bike={stepBike(steps)} addHref={addHref} onClose={() => setSteps(null)} words={words} /> : null}
     </div>
   );

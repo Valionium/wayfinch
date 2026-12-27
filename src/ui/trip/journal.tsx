@@ -1,37 +1,14 @@
+import { smallPhoto } from '../small-photo.ts';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Trip } from '../../core/types.ts';
 import { NewerDataError, onChanged } from '../../store/changed.ts';
 import { journalStats, PHOTO_COUNT, PHOTO_SIZE, readJournal, writeDay, type JournalDay } from '../../store/journal.ts';
 import type { LocalizedWords } from '../language.ts';
+import { ReviewButton } from './review.tsx';
 import './journal.css';
 
 type Props = LocalizedWords & { trip: Trip; today: string };
 type Draft = Omit<JournalDay, 'km' | 'up'> & { km: string; up: string; before: JournalDay | null };
-
-// Redraw only the pixels. The original, its file name and its location tags stay out of the journal.
-async function smallPhoto(file: File) {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 25 * 1024 * 1024) throw Error();
-  const url = URL.createObjectURL(file);
-  const image = new Image();
-  try {
-    image.src = url;
-    await image.decode();
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    if (!ctx || !image.naturalWidth || !image.naturalHeight) throw Error();
-    for (const width of [1120, 880, 640, 480]) {
-      const ratio = Math.min(1, width / Math.max(image.naturalWidth, image.naturalHeight));
-      canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio));
-      canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio));
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const data = canvas.toDataURL('image/jpeg', 0.78);
-      if (data.startsWith('data:image/jpeg;') && data.length <= PHOTO_SIZE) return data;
-    }
-    throw Error();
-  } finally { URL.revokeObjectURL(url); }
-}
 
 export function Journal({ trip, today, say, lang }: Props) {
   const [days, setDays] = useState<JournalDay[]>();
@@ -93,7 +70,7 @@ export function Journal({ trip, today, say, lang }: Props) {
     setBusy(true); setError('');
     try {
       const additions: string[] = [];
-      for (const file of files) additions.push(await smallPhoto(file));
+      for (const file of files) additions.push(await smallPhoto(file, PHOTO_SIZE));
       setDraft((d) => d && ({ ...d, photos: [...d.photos, ...additions] }));
     } catch { setError(say('Could not add photos. Choose JPEG, PNG or WebP up to 25 MB each.')); }
     finally { setBusy(false); }
@@ -116,6 +93,7 @@ export function Journal({ trip, today, say, lang }: Props) {
         {hasKm && <div><dt>{say('Longest ride')}</dt><dd>{decimal(stats.longest)} km</dd></div>}
       </dl> : <p>{say('Keep a memory of each day, even offline. Only the distances you enter count.')}</p>}
       <button class="btn btn-primary" ref={newDay} onClick={() => start(null)}>{say('Add a day')}</button>
+      <ReviewButton trip={trip} lang={lang} say={say} />
       {note && <p role="status">{note}</p>}
       {days.map((day) => <article key={day.date} aria-label={display(day.date)}>
         <time dateTime={day.date}>{display(day.date)}</time>

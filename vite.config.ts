@@ -1,6 +1,7 @@
 // The app's build (sub-project 5). tools/build.mjs runs it only with the launch switch on, into a folder of its own.
 // `publicDir` is off on purpose: tools/build.mjs copies public/ itself, so nothing in it reaches a build by accident.
 import { defineConfig } from 'vite';
+import { tripWords } from './tools/trip-words.ts';
 import { holidayAsset } from './tools/holiday-asset.ts';
 
 export default defineConfig({
@@ -8,7 +9,7 @@ export default defineConfig({
   // glides in from the bag planner is revealed (spec section 9.8; the owner's device check of 5 November). Before it runs the page is
   // an empty #app, so the hold keeps back nothing a rider could see; a script that fails ends it (LC-GLIDE-OFF). Vite drops the
   // attribute from index.html's own tag, so it is put back on the built one here.
-  plugins: [holidayAsset, {
+  plugins: [holidayAsset, tripWords(), {
     name: 'wf-render-blocking-entry',
     transformIndexHtml: { order: 'post', handler: (html: string) => html.replace(/<script type="module"( crossorigin)? src="\/assets\//, (m) => m.replace('<script type="module"', '<script type="module" blocking="render"')) },
   }, {

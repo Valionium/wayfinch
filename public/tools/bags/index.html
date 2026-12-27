@@ -2167,6 +2167,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
 <!-- Wayfinch's own Source Sans 3 for the header and the step labels (the owner's ruling of 14 Nov 2026): the launch build writes the
      app's own @font-face rules into this file (tools/build.mjs, writePageFont), so the page draws the very files the app loads, precached. -->
 <link rel="stylesheet" href="/tools/bags/font.css">
+<link rel="stylesheet" href="/tools/bags/gear.css">
 <!-- Opened as the Gear advisor (#gear-advisor, Tools' card), the first frame waits for the page's script, which shows the advisor as its
      own page and draws the bike the glide from Tools lands on (the owner's preview check of 8 Nov, I). Any other visit renders as before. -->
 <script data-advisor-first-frame>if(/^#gear-advisor(&|$)/.test(location.hash)){const l=document.createElement('link');l.rel='expect';l.href='#advisorReady';l.setAttribute('blocking','render');document.head.appendChild(l);}</script>
@@ -2431,6 +2432,10 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
       </button>
     </div>
     <div class="bike-profile-card" id="bikeKitSummary"></div>
+    <button type="button" id="gearOpen" hidden aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 5V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1M5 21V10a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v11H5Zm3 0v-7h8v7M10 9h4"/></svg>
+      <span id="gearLabel"></span><span id="gearCount"></span><span aria-hidden="true">→</span>
+    </button>
     <div class="advbar">
       <div class="kit-size-controls"><button class="advtog" id="advBtn" aria-pressed="false">Set my own sizes</button><span data-info="How kit sizes are counted">Listed items start with typical packed volumes and weights. Choose <b>Set my own sizes</b> to select a size option or enter your gear's measurements. Packed volume is the space it occupies in a bag; rigid length matters for things that do not bend. New items ask for their size and category before being added.</span></div>
       <button class="advtog alt" id="onlyBtn" aria-pressed="false">Only what I'm taking</button>
@@ -2726,7 +2731,9 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
 
 <section id="printChecklist" class="print-checklist"></section>
 <!-- The bike drawing (spec 7.4): the same module as the app's, served beside this page and precached with it. -->
+<dialog id="gearDialog" aria-labelledby="gl-heading"></dialog>
 <script src="de-ui.js"></script>
+<script src="gear.js"></script>
 <script src="bike.js"></script>
 <script>
 /* ==== 00-regions.js ==== */
@@ -11964,7 +11971,7 @@ function renderKit(){
           <div class="kititem ${on?'on':'off'}" data-k="${htmlEsc(k.id)}">
             <button type="button" class="kit-toggle" data-toggle-kit="${htmlEsc(k.id)}" role="checkbox" aria-checked="${!!on}">
             <span class="kitbox" aria-hidden="true"></span>
-            <span class="kn">${htmlEsc(kitDisplayName(k))}${k.perDay?` <em class="dim">(${sayBag(foodDays()===1?'1 day':'%1 days',foodDays())}${resupplying()?sayBag(', then resupply'):''})</em>`:''}${kitSizeIsRiders(k)?' <em class="tag">${sayBag("yours")}</em>':''}${k.added?' <em class="atag">${sayBag("added")}</em>':k.comfort?' <em class="ctag">${sayBag("comfort")}</em>':''}</span>
+            <span class="kn">${htmlEsc(kitDisplayName(k))}${k.perDay?` <em class="dim">(${sayBag(foodDays()===1?'1 day':'%1 days',foodDays())}${resupplying()?sayBag(', then resupply'):''})</em>`:''}${kitSizeIsRiders(k)?` <em class="tag">${sayBag("yours")}</em>`:''}${k.added?` <em class="atag">${sayBag("added")}</em>`:k.comfort?` <em class="ctag">${sayBag("comfort")}</em>`:''}</span>
             </button>
             ${on && k.perDay && S.nights>0 ? `<span class="foodsel">${
               foodChoices.map(([v,lab]) =>
@@ -15011,6 +15018,11 @@ async function importAll(text, backup){
   if(typeof text !== 'string' || text.length > MAX_IMPORT_BYTES || importByteLength(text) > MAX_IMPORT_BYTES) return IMPORT_SIZE_MESSAGE;
   let d; try { d = JSON.parse(text); } catch(e){ return 'That did not parse as JSON.'; }
   if(!dataObject(d) || d.app !== undefined && d.app !== 'load-check') return 'That is not a Bag planner export.';
+  let gearLibrary;
+  if(backup && Object.hasOwn(d,'gearLibrary')){
+    gearLibrary=window.WayfinchGear?.decodeLibrary(d.gearLibrary);
+    if(!gearLibrary) return {complete:false};
+  }
   const rawSetups=Array.isArray(d.setups) ? d.setups : [], rawFeedback=Array.isArray(d.feedback) ? d.feedback : [],
     rawBikeProfiles=Array.isArray(d.bikeProfiles) ? d.bikeProfiles : [];
   const setups=rawSetups.slice(0,MAX_SAVED_SETUPS).map(s => normaliseSetup(s)).filter(Boolean);
@@ -15066,7 +15078,7 @@ async function importAll(text, backup){
   const invalid=Math.min(rawSetups.length,MAX_SAVED_SETUPS)-setups.length+rawFeedback.length-feedback.length+(d.draft && !draft ? 1 : 0)+
     Math.min(rawBikeProfiles.length,MAX_BIKE_PROFILES)-bikeProfiles.length;
   const bikeAtLimit=Math.max(0,rawBikeProfiles.length-MAX_BIKE_PROFILES)+bikeMerge.atLimit;
-  if(backup) return backup({draft,besideNote:readBesideNote(d.draft?.besideNote),settings,bikeIds:bikeMerge.remapped,
+  if(backup) return backup({draft,gearLibrary,besideNote:readBesideNote(d.draft?.besideNote),settings,bikeIds:bikeMerge.remapped,
     complete:setupsSaved && reportsSaved && bikesSaved && !invalid && !atLimit && !bikeAtLimit});
   IMPORTED_DRAFT = draft;
   IMPORTED_SETTINGS = settings;
@@ -16779,6 +16791,74 @@ window.feedbackData    = () => exportFeedback();
 window.calibration     = calibration;
 
 window.exportData = () => exportAll();
+// The planner owns this record. Only packing measurements cross into a plan.
+const gearStore={
+  writable:()=>!FREE_PLAY && !deletedSinceLoad() && !pendingBackupDelete(),
+  stamp:stampSaved,
+};
+function initialiseGear(){
+  const gear=window.WayfinchGear,button=$('gearOpen'),dialog=$('gearDialog');
+  if(!gear || !button || !dialog) return;
+  const de=!!window.WayfinchBagText;
+  $('gearLabel').textContent=de ? 'Meine Ausrüstung' : 'My gear';
+  const count=n=>{ $('gearCount').textContent=n ? String(n) : ''; };
+  const refresh=()=>{ try { count(gear.read().library.items.length); } catch { count(0); } };
+  refresh();
+  window.addEventListener('storage',e=>{ if(e.key===gear.libraryKey || e.key===null) refresh(); });
+  const blocked=k=>k.perDay ? (de ? 'Wähle für Tagesrationen einen anderen Namen.' : 'Use a different name for daily supplies.')
+    : k.camp && !camping() ? (de ? 'Wähle für diesen Gegenstand zuerst eine Tour mit Camping.' : 'Choose a camping trip for this item first.')
+    : lightDropped(k) ? (de ? 'Wähle zuerst den Komfortmodus, um diesen Gegenstand mitzunehmen.' : 'Switch to Comfortable mode for this item first.') : '';
+  button.hidden=false;
+  const openGear=startReview=>{
+    if(FREE_PLAY){ $('kitFindStatus').textContent=de ? 'Beende zuerst den Testmodus.' : 'Finish free play first.'; return; }
+    gear.open(dialog,{
+      ...gearStore,de,count,startReview,plans:SETUPS,bikes:[...new Set(BIKE_PROFILES.map(p=>p.name))],
+      defaults:KIT.filter(k=>!k.added && !k.perDay),
+      kit:KIT.map(k=>({id:k.id,name:kitDisplayName(k),original:k.name,cat:k.cat,added:!!k.added,
+        kg:baseKg(k),L:baseL(k),rigid:rigidOf(k),selected:!!S.kit[k.id],blocked:blocked(k)})),
+      apply(item,id){
+        if(!gearStore.writable() || DRAFT_FROZEN || !DRAFT_READY || foreignDraft()) return false;
+        const k=id && kitById(id);
+        if(k ? blocked(k) || k.cat!==item.cat : id || KIT.filter(k=>k.added).length>=400) return false;
+        if(S.step!==3) go(3);
+        if(k){
+          if(baseL(k)!==item.L || baseKg(k)!==item.kg || rigidOf(k)!==item.rigid){
+            S.custom[id]={L:item.L,kg:item.kg,rigid:item.rigid};
+            delete S.packed[id];
+          }
+          chooseKitItem(id,true);
+        } else {
+          id=addKitItem(item.name,item.cat,item.L,item.kg,item.rigid,false);
+          if(!id) return false;
+        }
+        queueDraftSave();
+        // Wait for the native dialog to release focus before showing the chosen row.
+        dialog.addEventListener('close',()=>{
+          revealKitItem(id); drawRig();
+          const name=kitDisplayName(kitById(id));
+          $('kitFindStatus').textContent=de ? name+' ist jetzt im Packplan.' : name+' is now in the plan.';
+        },{once:true});
+        return true;
+      },
+    });
+  };
+  button.onclick=()=>openGear(false);
+  const review=location.hash==='#gear-review';
+  if(review || location.hash==='#gear-library'){
+    history.replaceState(history.state,'',location.pathname+location.search);
+    // Opening a review is read-only. go(3) draws the rig and would save a
+    // working draft even for a rider who has never started a bag plan.
+    dialog.addEventListener('close',()=>{
+      if(dialog.returnValue==='review'){
+        if(document.referrer && new URL(document.referrer).origin===location.origin && history.length>1) history.back();
+        return;
+      }
+      if(!review && S.step!==3) go(3);
+      if(S.step===3) button.focus({preventScroll:true});
+    },{once:true});
+    openGear(review);
+  }
+}
 // routeCheck() in the console reports which routers answered and which did not
 window.routeCheck = () => {
   const log = routeDiagnostics();
@@ -16842,12 +16922,13 @@ window.applyCalibration = applyCalibration;
   initialiseDraftSaveStatus();
   renderPackingChecklist();
   initialiseOfflinePacking();
-  initialiseWalkthrough(recovered || SETUPS.length>0);
+  initialiseWalkthrough(recovered || SETUPS.length>0 || location.hash==='#gear-library' || location.hash==='#gear-review');
   const linked=openBikeDetailsFromLink();
   if(!linked) followBikeChoice();   // a visit through a Bike details link is a side trip: the plan keeps its bike
   if(!linked) openAdvisorFromLink();   // #gear-advisor: the Gear advisor, on the plan as restored and its bike as followed
   openFeedbackStep();
   receiveHandoff();
+  initialiseGear();
 })();
 
 // You uses the planner's own file readers and storage through a same-origin frame.
@@ -16857,7 +16938,10 @@ async function exportBackup(){
   const draft=normalisePlan(saved) || (bike ? {...captureDraft(),bikeProfile:bike} : null);
   const note=readBesideNote(saved?.besideNote);
   const packEff=dataNumber(await store.get('loadcheck:packEff'),0.7,1);
+  const gearLibrary=window.WayfinchGear?.read().library;
+  if(!gearLibrary && readLocalRaw('loadcheck:gear:v1')!==null) throw Error('Gear library unavailable');
   return JSON.stringify({app:'load-check',version:2,setups,
+    ...(gearLibrary?.items.length || gearLibrary?.reviews?.length ? {gearLibrary} : {}),
     bikeProfiles:Array.isArray(bikes) ? bikes.map(normaliseBikeProfile).filter(Boolean) : [],
     draft:draft && note ? {...draft,besideNote:note} : draft,settings:{packEff}});
 }
@@ -16868,8 +16952,9 @@ async function importBackup(text,chosenBike){
   FEEDBACK=Array.isArray(reports) ? reports.map(normaliseReport).filter(Boolean) : [];
   await loadBikeProfileData();
   await store.get(DRAFT_KEY);
-  const result=await importAll(text,async ({draft,besideNote,settings,bikeIds,complete})=>{
+  const result=await importAll(text,async ({draft,gearLibrary,besideNote,settings,bikeIds,complete})=>{
     if(foreignDraft() || deletedSinceLoad()) return {complete:false};
+    if(gearLibrary && !window.WayfinchGear.restore(gearStore,gearLibrary)) complete=false;
     const bikeId=bikeIds.get(chosenBike) ?? chosenBike;
     const savedSettings=!settings || !Object.hasOwn(settings,'packEff') || await store.set('loadcheck:packEff',settings.packEff);
     if(!draft) return {complete:complete && savedSettings,bikeId};
