@@ -224,7 +224,7 @@ export function PlanBags({ handOff, say, snap }: { handOff: TripServices['handOf
   return <>
     {trip && <details data-packlist onToggle={(e) => open(e.currentTarget.open)}>
       <summary class="btn linky">{say('Automatic packing list')}</summary>
-      {opened && <PackingList key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate}
+      {opened && <PackingList key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate + JSON.stringify(trip.journey)}
         trip={trip} now={snap.now} say={say} lang={german ? 'de' : 'en'} />}
     </details>}
     {handOff && <div data-handoff>

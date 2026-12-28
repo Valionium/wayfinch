@@ -11,7 +11,7 @@ import { OsmCredit } from './credit.tsx';
 import './navigation.css';
 
 type Props = {
-  route: Route; stops?: RouteStop[]; check?: TourCheck | null; say: Translate; km: (n: number) => string; review: number;
+  route: Route; number?: (stage: number) => number; stops?: RouteStop[]; check?: TourCheck | null; say: Translate; km: (n: number) => string; review: number;
 };
 
 export function download(name: string, text: string, type: string) {
@@ -27,7 +27,7 @@ export function download(name: string, text: string, type: string) {
 const PAGE = 20;
 const known = (stop: NavStop) => Number.isFinite(stop.km);
 
-export function Navigation({ route, stops, check, say, km, review }: Props) {
+export function Navigation({ route, number = n => n, stops, check, say, km, review }: Props) {
   const [day, changeDay] = useState(0);
   const [selected, select] = useState<string[]>([]);
   const [limit, setLimit] = useState(PAGE);
@@ -37,7 +37,7 @@ export function Navigation({ route, stops, check, say, km, review }: Props) {
   // The shortcut from the tour check must also work after inspecting another day.
   useEffect(() => { changeDay(0); setOpen(null); }, [review]);
   const stage = route.stages[day - 1];
-  const title = stage ? say('Day %1', day) : say('Whole trip');
+  const title = stage ? say('Day %1', number(day)) : say('Whole trip');
   const list = useMemo(() => navigationStops(route, stops ?? [], check, day, say), [route, stops, check, day, say]);
   const chosen = list.filter((s) => selected.includes(s.key));
   const tag = say('Tour check');
@@ -53,7 +53,7 @@ export function Navigation({ route, stops, check, say, km, review }: Props) {
     setBusy('');
   };
   const save = (gpx: boolean) => {
-    const file = 'Wayfinch' + (stage ? '-' + day : '');
+    const file = 'Wayfinch' + (stage ? '-' + number(day) : '');
     if (gpx) {
       const points = stage ? routePart(route, stage.startKm, stage.endKm) : route.points;
       download(file + '.gpx', navigatorGpx(stage ? title + ' · ' + route.name : route.name, points, chosen), 'application/gpx+xml');
@@ -66,12 +66,12 @@ export function Navigation({ route, stops, check, say, km, review }: Props) {
     }
   };
   return <div class="nav-plan">
-    {route.stages.length > 1 && <label>{say('Export range')}
+    {(route.stages.length > 1 || number(1) > 1) && <label>{say('Export range')}
       <select value={day} onChange={(e) => {
         changeDay(Number(e.currentTarget.value)); setOpen(null); setLimit(PAGE);
       }}>
         <option value="0">{say('Whole trip')}</option>
-        {route.stages.map((_, i) => <option key={i} value={i + 1}>{say('Day %1', i + 1)}</option>)}
+        {route.stages.map((_, i) => <option key={i} value={i + 1}>{say('Day %1', number(i + 1))}</option>)}
       </select>
     </label>}
     <div class="nav-save">

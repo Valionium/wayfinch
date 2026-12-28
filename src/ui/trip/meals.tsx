@@ -1,3 +1,4 @@
+import { travel } from '../../core/route/travel.ts';
 import { useEffect, useState } from 'preact/hooks';
 import { foodPlan, provisions, type FoodPlan } from '../../core/route/meals.ts';
 import { cents } from '../../core/route/trip-budget.ts';
@@ -38,7 +39,8 @@ export function Meals({ trip, stops, say, lang }: Props) {
   }, []);
   if (!draft) return error ? <p role="alert">{error}</p> : null;
   const d = draft;
-  const overnight = route.stages.length > 1;
+  const c = travel(trip);
+  const overnight = c.count > 1;
   const update = (patch: Partial<Draft>, reset = true) => {
     set({ ...d, ...(reset ? { checked: [] } : {}), ...patch });
     fail(''); tell(''); ask(false);
@@ -46,7 +48,7 @@ export function Meals({ trip, stops, say, lang }: Props) {
   const n = (s: string) => /^\d+$/.test(s) ? Number(s) : NaN;
   const plan = foodPlan({ ...d, people: n(d.people), interval: n(d.interval), fuel: n(d.fuel),
     own: cents(d.own), out: cents(d.out) }, route.lengthKm);
-  const result = plan && provisions(route, plan);
+  const result = plan && provisions(route, plan, trip.journey);
   const block = result?.blocks[active];
   const next = /^\d+([.,]\d+)?$/.test(km) ? Number(km.replace(',', '.')) : NaN;
   const possible = next > 0 && next < route.lengthKm && !d.shops.includes(next) && d.shops.length < 31;
@@ -112,7 +114,7 @@ export function Meals({ trip, stops, say, lang }: Props) {
       </details>
       {result && plan && block ? <>
         {d.shops.length ? <label>{say('Buy for this section')}<select name="section" value={String(active)} onChange={e => select(Number(e.currentTarget.value))}>
-          {result.blocks.map((b, i) => <option value={String(i)}>{distance(b.start)} – {distance(b.end)}</option>)}
+          {result.blocks.map((b, i) => <option value={String(i)}>{trip.journey?.days && [say('Day %1', b.day), c.date(b.day - 1)].filter(Boolean).join(' · ') + ' · '}{distance(b.start)} – {distance(b.end)}</option>)}
         </select></label> : <strong>{say('Shopping for the whole trip')}</strong>}
         <dl aria-live="polite">
           <div><dt>{say('Food weight')}</dt><dd>{decimal(Math.ceil(block.grams / 10) / 100)} kg</dd></div>
@@ -133,7 +135,7 @@ export function Meals({ trip, stops, say, lang }: Props) {
               : plan.dinner === 'cold' ? 'Dinner without a stove. Make a second portion of the lunch wraps.' : 'Dinner out. Check that the restaurant is open.')}</p>
             <p>{say('All dinners · self-catering %1 · eating out %2', price(result.own), price(result.out))}</p>
           </>}
-          {result.days.map(day => <p class="food-stop">{say('Day %1', day.day)} · {duration(day.minutes, say)} · {say(day.snacks === 1 ? '1 snack' : '%1 snacks', day.snacks)}</p>)}
+          {result.days.map(day => <p class="food-stop">{say('Day %1', day.day)} · {day.startKm === day.endKm ? say('No ride planned') : duration(day.minutes, say) + ' · ' + say(day.snacks === 1 ? '1 snack' : '%1 snacks', day.snacks)}</p>)}
           <small>{say('Snacks follow the planned riding time, including climbs where known.')}</small>
         </details>
       </> : <p role="alert">{say('Check the number of people, intervals and prices. Use up to €1000 and two decimal places.')}</p>}

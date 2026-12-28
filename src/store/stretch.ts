@@ -16,7 +16,7 @@ export type StretchRecord = { fromKm: Km; toKm: Km; date: string };
 export type StretchBatch = {
   fromKm: Km; toKm: Km; date: string; places: Place[]; matches: RouteMatch[]; roofs: Roof[]; rescuePoints: RescuePoint[]; hours: PlaceHours[]; holidays: Record<string, string[]>;
 };
-export type StretchState = { route: Route; departureDate: string | null; routeZones: ZoneSpan[] };
+export type StretchState = { route: Route; departureDate: string | null; journey?: import('../core/types.ts').Trip['journey']; routeZones: ZoneSpan[] };
 
 export async function readStretchState(): Promise<StretchState | null> {
   const local = readLocalSettings().settings;
@@ -25,7 +25,7 @@ export async function readStretchState(): Promise<StretchState | null> {
     zones: (await tx.objectStore('meta').get(ZONES_META)) as unknown,
   }));
   const trip = usableTrip(read.trip, local);
-  return trip ? { route: trip.route, departureDate: trip.departureDate, routeZones: zonesOrDevice(usableZones(read.zones)) } : null;
+  return trip ? { route: trip.route, departureDate: trip.departureDate, ...(trip.journey?.days ? { journey: trip.journey } : {}), routeZones: zonesOrDevice(usableZones(read.zones)) } : null;
 }
 
 /** The stored places among these ids. */

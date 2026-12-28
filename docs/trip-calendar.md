@@ -35,7 +35,11 @@ Expand a day to set transport at either end of the journey, change a riding day,
 
 `travel` maps a one-based stage to a zero-based day index, local date, start, end and the stages for today, tomorrow and the next ride. It is shared by the trip line, library, day plan, overnight opening dates, replanning, schedule and the no-position fallback. An explicitly non-riding day has no stage. En route keeps the position controls and emergency access and shows the next ride date when known. The day plan offers only ride stages for sharing. A position on an actual riding day still takes precedence over the date-based fallback.
 
-Full calendar support in the other recommendations, diary, packing handoff and exports is a separate step. A legacy consumer that reads only the stored departure date and stage count cannot infer the travel period.
+## Recommendations and records
+
+Opening hours and forecast requests use the full planned period. The request size depends on the plan and the current date alone. Each stage reads its riding date for the tour check, weather, daylight, shopping, estimated speed and overnight costs. A shop on a stage boundary is reached on arrival. Camp water includes repeated outdoor nights. A non-riding day adds lunch and the meals for its overnight stay, with no cycling snacks, riding water or battery use. A charge still needs a rider-selected charging point.
+
+The journal retains the entered date, photos and actual distances. It compares logged rides with planned stages. Variant switches move custom prices with the night id and retain payments on the original date. Unmatched payments remain in the total. The same transaction keeps detached night prices for undo. Exported riding stages use their travel-day number. Version 1 of the bag planner assumes consecutive cycling days and a single overnight policy. Incompatible trips keep their local checklist and never write a misleading handoff.
 
 ## Private storage and transfer
 

@@ -113,7 +113,7 @@ export function Library({ snap, opened, say, german, km }: Props) {
   };
   const show = (t: Tour) => {
     const { route, startTime } = t.plan;
-    const days = route.stages.length;
+    const days = t.plan.journey?.days?.length ?? route.stages.length;
     const p = selected?.tour.id === t.id ? selected : undefined;
     const same = active === t;
     return <li key={t.id}>
@@ -122,7 +122,7 @@ export function Library({ snap, opened, say, german, km }: Props) {
         if (!p) select({ tour: t, snap, date: t.plan.departureDate ?? '' });
       }}>
         <span>
-          {t.plan.departureDate && <time dateTime={t.plan.departureDate}>{calendar(t)}</time>}
+          {t.plan.departureDate && <time dateTime={travel(t.plan).start!}>{calendar(t)}</time>}
           <strong>{t.name}</strong>
           <span>{km(route.lengthKm)} km · {say(days === 1 ? '%1 day' : '%1 days', days)} · {say('%1 hrs', startTime)}</span>
           {t.group && <small>{say('Group & luggage')} · {t.group.riders.length}</small>}
@@ -187,7 +187,7 @@ export function Library({ snap, opened, say, german, km }: Props) {
       ? 'Save the route, dates and stages together to ride again later.' : 'Add a route first. You can then save your trip here.')}</p>}
     {(Object.keys(periods) as (keyof typeof periods)[]).map((period) => {
       const group = matches.filter((v) => tourPeriod(v, today) === period).sort((a, b) => {
-        const dates = (a.plan.departureDate ?? '').localeCompare(b.plan.departureDate ?? '');
+        const dates = (travel(a.plan).start ?? '').localeCompare(travel(b.plan).start ?? '');
         return (period === 'past' ? -dates : dates) || b.saved - a.saved;
       });
       return group.length > 0 && <section key={period} data-period={period}>

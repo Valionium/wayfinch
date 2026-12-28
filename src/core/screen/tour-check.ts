@@ -1,3 +1,4 @@
+import { travel } from '../route/travel.ts';
 import { formatHm, localIsoDate, roundedLeaveBy } from '../answers/time.ts';
 import { bindingPlace, placeWord, routeZoneAt, zoneOfPass, type LeaveBy, type LeaveFacts } from '../engines/leaveby.ts';
 import { pointAtRouteKm } from '../geo/project.ts';
@@ -79,6 +80,7 @@ export function tourCheck(now: Date) {
       partial = true;
       return;
     }
+    day = travel(trip).number(day);
     if (lb.dataNote || lb.setAside.length || lb.notCounted || !f.places.length || trip.route.ascentM === null) partial = true;
     const sun = (km: number) => {
       const p = pointAtRouteKm(trip.route, km);

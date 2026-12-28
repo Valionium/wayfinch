@@ -70,7 +70,7 @@ export function PackingList({ trip, now, say, lang }: Props) {
       const [inputs, rates, list] = await Promise.all([readInputs(now), readSupplyRates(trip.route.id), readChecklist(trip)]);
       if (!current) return;
       if (!inputs || inputs.trip.route.id !== trip.route.id || inputs.trip.route.hash !== trip.route.hash
-        || inputs.trip.departureDate !== trip.departureDate) { fail(true); return; }
+        || inputs.trip.departureDate !== trip.departureDate || JSON.stringify(inputs.trip.journey) !== JSON.stringify(trip.journey)) { fail(true); return; }
       fail(false);
       setData({ inputs, rates, list });
     };
@@ -124,7 +124,7 @@ export function PackingList({ trip, now, say, lang }: Props) {
   };
   const temperatures = [weather.min, weather.max].map((t) => t === null ? '' : number.format(Math.round(t)));
   const context = [
-    days === 1 ? say('Day ride') : say('%1 days', days), days > 1 && say(stays[trip.stay]),
+    days === 1 ? say('Day ride') : say('%1 days', days), days > 1 && !trip.journey?.days && say(stays[trip.stay]),
     weather.min !== null && [...new Set(temperatures)].join('–') + ' °C',
     weather.rain && say('Rain possible'), weather.wind && say('Windy'),
   ].filter(Boolean).join(' · ');

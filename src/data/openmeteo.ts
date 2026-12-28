@@ -1,3 +1,4 @@
+import { travel } from '../core/route/travel.ts';
 // The requests to Open-Meteo (spec sections 5 and 6.6). Each request is the same for every moment of a day: nothing here
 // knows where the rider is, only the route's fixed points. An answer is checked whole before anything is handed on, so a
 // refused or partial one can't take the place of a good forecast. The answer's shape was checked against the service's
@@ -136,14 +137,20 @@ const dayNumber = (iso: string): number => {
  * Forecast days: min(16, days to the end + 1). The end is the plan's, the departure date plus its stages, never a date
  * worked out from how far the rider has come: every request of a day stays the same (spec's privacy table, criterion 9).
  */
-export function forecastDaysFor(route: Route, departureDate: string | null, today: string): number {
+export function forecastDaysFor(route: Route | { count: number }, departureDate: string | null, today: string): number {
   if (departureDate === null) return MAX_FORECAST_DAYS;
-  const lastDay = route.stages.reduce((most, s) => Math.max(most, s.day), 1);
+  const lastDay = 'count' in route ? route.count : route.stages.reduce((most, s) => Math.max(most, s.day), 1);
   const left = dayNumber(addDaysIso(departureDate, lastDay - 1)) - dayNumber(today);
   if (!Number.isFinite(left)) return MAX_FORECAST_DAYS;
   // On and after the planned last day: today and tomorrow, so a rider behind the plan still has tomorrow (the coordinator's
   // ruling on spec 6.6's "end"). Never from reaching the route end, or the day's request would change mid-day and tell.
   return Math.min(MAX_FORECAST_DAYS, Math.max(2, left + 1));
+}
+
+// Project only planned dates into the weather request. No location, bookings or progress.
+export function tripForecastDays(plan: Pick<import('../core/types.ts').Trip, 'route' | 'departureDate' | 'journey'>, today: string) {
+  const { count, start } = travel(plan);
+  return forecastDaysFor(plan.journey?.days ? { count } : plan.route, start, today);
 }
 
 const forecastUrl = (grid: GridPoint[], days: number, with15: boolean): string => {

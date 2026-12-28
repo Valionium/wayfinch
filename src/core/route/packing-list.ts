@@ -1,4 +1,5 @@
-import { addDaysIso, instantAt } from '../answers/time.ts';
+import { legacyPacking, travel } from './travel.ts';
+import { instantAt } from '../answers/time.ts';
 import type { BikeRecord } from '../bike/normalise.ts';
 import type { BikeType } from '../bike/spec.ts';
 import { clockMin } from '../engines/pace.ts';
@@ -28,10 +29,11 @@ function conditions({ trip, now, forecast, routeZones }: PackContext): Condition
   if (isStale(forecast, now)) return { ...out, status: 'stale' };
   const grid = gridOf(routeForecast(forecast, route));
   const zone = zoneLookupOf(routeZones);
+  const c = travel(trip);
   let partial = false;
   for (const stage of route.stages) {
     const { startKm, endKm } = stage;
-    const date = addDaysIso(departureDate, stage.day - 1);
+    const date = c.date(c.index(stage.day))!;
     const start = instantAt(date, startTime, zone(startKm).timeZone).getTime();
     const points = grid.filter((p) => p.km >= startKm && p.km <= endKm);
     const expected = route.sampleGrid.filter((km) => km >= startKm && km <= endKm);
@@ -56,6 +58,7 @@ function dailySupplies({ trip, saved, rates }: PackContext) {
   const { route } = trip;
   // GPX names and overnight choices are never evidence of a refill or shop.
   const stops = saved ? sectionStops({ route: { ...route, gpxStops: [] } }, 0, route.lengthKm, saved).stops : [];
+  const c = travel(trip);
   return route.stages.map((s) => {
     const { gaps } = supplyGaps(route, stops, s.startKm, s.endKm, saved);
     const total = (rate?: number | null) => {
@@ -63,7 +66,7 @@ function dailySupplies({ trip, saved, rates }: PackContext) {
       return Number.isFinite(n) && n >= 0 ? n : null;
     };
     return {
-      day: s.day, food: total(rates?.food), water: total(rates?.water),
+      day: c.number(s.day), food: total(rates?.food), water: total(rates?.water),
       foodGap: gaps ? gaps.food.to - gaps.food.from : null,
       waterGap: gaps ? gaps.water.to - gaps.water.from : null,
     };
@@ -76,7 +79,7 @@ export type PackGroup = typeof groups[number];
 export type PackItem = { group: PackGroup; id: string; count?: number };
 
 function matchingBags(trip: Trip, bags: PackContext['bags'], bikeId: string | null) {
-  if (!bags || 'empty' in bags || bags.bikeId !== bikeId || bags.nights !== trip.route.stages.length - 1) return null;
+  if (!legacyPacking(trip) || !bags || 'empty' in bags || bags.bikeId !== bikeId || bags.nights !== trip.route.stages.length - 1) return null;
   if (bags.departureDate && bags.departureDate !== trip.departureDate) return null;
   if (!bags.departureDate && trip.departureDate && bags.month && bags.month !== Number(trip.departureDate.slice(5, 7))) return null;
   return bags;
@@ -84,8 +87,9 @@ function matchingBags(trip: Trip, bags: PackContext['bags'], bikeId: string | nu
 
 export function packingList(ctx: PackContext) {
   const { trip } = ctx;
-  const days = Math.max(1, trip.route.stages.length);
-  const camp = days > 1 && trip.stay !== 'accommodation';
+  const { count: days } = travel(trip);
+  const nights = trip.journey?.days?.slice(0, -1).map(d => d.night?.kind ?? trip.stay) ?? [trip.stay];
+  const camp = nights.some(k => k === 'camping' || k === 'mixed');
   const weather = conditions(ctx);
   const bags = matchingBags(trip, ctx.bags, ctx.bikeId ?? null);
   const stages = dailySupplies(ctx);
@@ -117,7 +121,7 @@ export function packingList(ctx: PackContext) {
       add('night', 'mat');
     }
     if (ctx.cook) add('night', 'stove');
-    if (trip.stay !== 'camping') add('night', 'booking');
+    if (nights.some(k => k !== 'camping')) add('night', 'booking');
   }
   return { days, weather, bags, stages, items };
 }

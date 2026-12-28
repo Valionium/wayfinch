@@ -1,3 +1,4 @@
+import { travel } from '../../core/route/travel.ts';
 import { useEffect, useState } from 'preact/hooks';
 import { decodeLibrary, libraryKey, normalName } from '../../core/gear/library.ts';
 import { newest, recap } from '../../core/gear/reviews.ts';
@@ -21,7 +22,7 @@ export function ReviewButton({ trip, lang, say }: LocalizedWords & { trip: Trip 
       const list = await readChecklist(trip);
       const checked = list.checked.filter(id => !list.skipped.includes(id)).map(id =>
         list.extra.find(x => x.id === id)?.name ?? (Object.hasOwn(names, id) ? say(names[id]!) : '')).filter(Boolean);
-      passReview({ trip: trip.route.name, date: trip.departureDate ?? '', checked });
+      passReview({ trip: trip.route.name, date: travel(trip).start ?? '', checked });
       location.assign('/tools/bags/#gear-review');
     } catch { setBusy(false); fail(true); }
   }

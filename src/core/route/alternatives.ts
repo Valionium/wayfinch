@@ -1,4 +1,5 @@
-import { addDaysIso, instantAt, localIsoDate } from '../answers/time.ts';
+import { travel } from './travel.ts';
+import { instantAt, localIsoDate } from '../answers/time.ts';
 import { coverOfSpot, hoursLookup, isCover, savedCovers, spotsOf, type StopFacts } from '../engines/covers.ts';
 import { usableFlatKph } from '../engines/pace.ts';
 import { rainPlans } from '../engines/rain-plans.ts';
@@ -27,10 +28,11 @@ export function alternatives(input: Facts, index: number) {
   const { startKm, endKm } = stage;
   const zone = zoneLookupOf(input.routeZones);
   const tz = zone(startKm).timeZone;
-  const date = departureDate ? addDaysIso(departureDate, index) : localIsoDate(now, tz);
+  const c = travel(trip);
+  const date = c.date(c.index(index + 1)) ?? localIsoDate(now, tz);
   const departure = instantAt(date, trip.startTime, tz);
   const ride: DayRide = {
-    date, departure, startKm, stopKm: endKm, tonightKm: endKm, tomorrowKm: route.stages[index + 1]?.endKm ?? null,
+    date, departure, startKm, stopKm: endKm, tonightKm: endKm, tomorrowKm: c.at(c.index(index + 1) + 1) ? route.stages[index + 1]?.endKm ?? null : null,
     phase: 'before-ride', r: 1, startOffRouteM: 0, behindFromKm: startKm, dayStartKm: startKm, nightKm: null,
     routeEndReachedOn: null, noRide: false, note: null, keepDayStart: null,
   };
@@ -76,7 +78,7 @@ export function alternatives(input: Facts, index: number) {
   const event = windows.find((w) => w.thunderKms.length) ?? windows.find((w) => w.cls === 'likely') ?? windows[0];
   if (fresh) {
     const { reasons, status } = weatherStatus(f, windows);
-    nightStorm = endKm < route.lengthKm && reasons.some((r) => r.kind === 'night-thunder');
+    nightStorm = c.number(index + 1) < c.count && reasons.some((r) => r.kind === 'night-thunder');
     if (event) weather = event.thunderKms.length ? 'thunder' : event.cls === 'likely' ? 'rain' : 'possible';
     else if (reasons.some((r) => r.kind === 'gusts')) weather = 'gusts';
     else if (ridePoints(fresh, schedule).some((p) => p.km <= endKm && hourAt(p.g.hours, p.t))) {

@@ -1,3 +1,4 @@
+import { travel } from '../route/travel.ts';
 // Trip prep: which "Before you leave" items show for a trip and a bike, and where in the app each is done (design of 15 November 2026).
 // The bike checks are Bike care's own tasks, by their names and conditions, fitted as Bike care fits them (a Not sure detail shows the
 // task, ruling R3 on PR 58); tests hold the names, the conditions and the fit equal to Bike care's. They are not imported from Bike care:
@@ -31,10 +32,11 @@ export const LONGER_TRIP: readonly { id: string; applies: Conditions }[] = [
 
 /** The facts of a trip and Trip's bike that the list depends on. `today`: the date in the route's start zone, as Trip's line reads it. */
 export function prepFacts(trip: Trip, bike: BikeRecord | null, today?: string): PrepFacts {
-  const stop = trip.route.stages.length > 1 ? dayStopOf(trip, 0) : null;
+  const c = travel(trip);
+  const stop = c.at(0) && c.count > 1 ? dayStopOf(trip, 0) : null;
   return {
-    days: trip.route.stages.length, bike: bike && { brakes: bike.brakes, drive: bike.drive },
-    ...(today !== undefined && trip.departureDate !== null && trip.departureDate <= today ? { started: true as const } : {}),
+    days: trip.journey?.days?.length ?? trip.route.stages.length, bike: bike && { brakes: bike.brakes, drive: bike.drive },
+    ...(today !== undefined && c.start !== null && c.start <= today ? { started: true as const } : {}),
     ...(stop?.placeId && stop.name ? { night: stop.name } : {}),
   };
 }

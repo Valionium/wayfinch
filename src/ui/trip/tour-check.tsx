@@ -1,4 +1,5 @@
-import { addDaysIso, localIsoDate } from '../../core/answers/time.ts';
+import { travel } from '../../core/route/travel.ts';
+import { localIsoDate } from '../../core/answers/time.ts';
 import type { TourCheck } from '../../core/screen/tour-check.ts';
 import type { Translate } from '../language.ts';
 import type { TripSnapshot } from './services.ts';
@@ -28,8 +29,8 @@ export function checkHeadline(snap: TripSnapshot, check: TourCheck, say: Transla
 
 export function TripCheck({ snap, check, ready, onEdit, onDetour, say, km }: Props) {
   const trip = snap.trip!;
-  const date = trip.departureDate;
-  const past = date && addDaysIso(date, trip.route.stages.length || 1) <= localIsoDate(snap.now, snap.zone);
+  const { start: date, end } = travel(trip);
+  const past = end && end < localIsoDate(snap.now, snap.zone);
   const title = say('Tour check');
   if (!date || past || !ready || !check) {
     const change = !date || past;

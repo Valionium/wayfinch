@@ -4,7 +4,7 @@
 import { addDaysIso, localIsoDate } from '../core/answers/time.ts';
 import { modelsForRoute } from '../core/engines/weather-classes.ts';
 import { zoneLookupOf } from '../core/engines/tripday.ts';
-import { hoursWindowDates, ridingDaysOf } from '../core/hours/window.ts';
+import { tripHours as windowDates } from '../core/hours/window.ts';
 import { haversineKm } from '../core/geo/haversine.ts';
 import type { LatLng } from '../core/geo/haversine.ts';
 import { buildSegmentIndex } from '../core/geo/index.ts';
@@ -24,7 +24,7 @@ import { RouteGoneError, readTrip } from '../store/trip.ts';
 import { checkConnectivity } from './connectivity.ts';
 import { downloadTiles, isStorageFull, STORAGE_FULL } from './packs/download.ts';
 import type { TileReport, TileStore } from './packs/download.ts';
-import { baselinePoints, forecastDaysFor, gridPoints } from './openmeteo.ts';
+import { baselinePoints, tripForecastDays, gridPoints } from './openmeteo.ts';
 import type { FetchLike, GridPoint, Retry } from './openmeteo.ts';
 import { withoutUnknownHolidays } from './overpass.ts';
 import { WEATHER_MODE } from './weather-mode.ts';
@@ -243,8 +243,6 @@ async function placesStep(deps: PrepareDeps, store: PreparedStore, online: boole
 
 const startZoneOf = (zones: ZoneSpan[]): string => zones[0]?.timeZone ?? 'UTC';
 
-const windowDates = (trip: Trip, today: string): ReturnType<typeof hoursWindowDates> =>
-  hoursWindowDates({ departureDate: trip.departureDate, ridingDays: ridingDaysOf(trip.route.stages), today });
 
 function nearStations(places: Place[]): (p: Place) => boolean {
   const stations = places.filter((p) => p.kind === 'station');
@@ -341,7 +339,7 @@ async function weatherStep(deps: PrepareDeps, store: PreparedStore, online: bool
     const runs = await runsFor(deps, route, zones);
     const today = localIsoDate(now, startZoneOf(zones));
     const forecast = await deps.fetchForecast(grid, {
-      days: forecastDaysFor(route, trip.departureDate, today), with15: deps.with15 ?? WEATHER_MODE === 'auto', fetch: deps.fetch, now: () => now, runs,
+      days: tripForecastDays(trip, today), with15: deps.with15 ?? WEATHER_MODE === 'auto', fetch: deps.fetch, now: () => now, runs,
       // Inside the turn reserved above: a minute's limit is waited out and the same request sent once more (9 Nov 2026).
       retry: (await heightsCode()).toldRetry(deps, startZoneOf(zones), ''),
     });

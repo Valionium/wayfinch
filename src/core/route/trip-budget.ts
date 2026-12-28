@@ -4,8 +4,8 @@ export type Currency = typeof currencies[number];
 export const categories = ['food', 'stay', 'travel', 'repair', 'other'] as const;
 export const fields = ['limit', 'food', 'night', 'daily', 'travel', 'extra'] as const;
 export type CostField = typeof fields[number];
-export type CostPlan = Record<CostField, number | null> & { currency: Currency; nights: (number | null)[] };
-export type Expense = { id: string; day: number; kind: typeof categories[number]; amount: number; note: string };
+export type CostPlan = Record<CostField, number | null> & { currency: Currency; nights: (number | null)[]; detached?: [string, number][] };
+export type Expense = { id: string; day: number; outside?: string; kind: typeof categories[number]; amount: number; note: string };
 export type Budget = { plan: CostPlan; expenses: Expense[] };
 export const emptyBudget = (): Budget => ({
   plan: { currency: 'EUR', limit: null, food: null, night: null, daily: null, travel: null, extra: null, nights: [] },
@@ -29,7 +29,7 @@ export function costsOf({ plan, expenses }: Budget, stages: number) {
   let spent = 0;
   let unassigned = 0;
   for (const expense of expenses) {
-    const day = days[expense.day - 1];
+    const day = !expense.outside && days[expense.day - 1];
     if (day) day.spent += expense.amount;
     else unassigned += expense.amount; // A shorter route must never erase a purchase.
     spent += expense.amount;

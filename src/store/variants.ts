@@ -1,3 +1,4 @@
+import { moveCosts } from './trip-budget.ts';
 import { journeyFields, validJourney } from '../core/route/journey-record.ts';
 import { stagesEndingAt } from '../core/route/day-stops.ts';
 import { sampleGrid } from '../core/route/grid.ts';
@@ -138,6 +139,7 @@ const activate = (expected: Trip, choice: Variant | (Plan & { id: null; autoNigh
           if (!valid(previous)) throw new RefusedError();
           await tx.objectStore('meta').add(previous, prefix + previous.id);
         }
+        await moveCosts(tx, trip, next);
         if (nights === undefined) return;
         if (readLocalSettings().settings.nights !== nights) throw new NewerDataError('settings');
         const count = choice.autoNights ? null : choice.stages.length - 1;

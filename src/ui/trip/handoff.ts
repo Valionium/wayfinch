@@ -1,3 +1,4 @@
+import { legacyPacking } from '../../core/route/travel.ts';
 // Contract 2, the trip handoff (co-pilot to bag planner, spec section 7.1). The co-pilot writes the route as GPX 1.1 into its own
 // database, one small envelope into `copilot:handoff:v1`, and opens `/tools/bags/#copilot-handoff=<id>`. It never writes or frees
 // a `loadcheck:*` key. The bag planner answers in `loadcheck:handoff-done`; the co-pilot then deletes its handoff, or after 24 hours.
@@ -51,12 +52,16 @@ export function settlementNear(places: readonly Place[], at: { lat: number; lon:
  * flat speed and the stay go only when the rider set them in the co-pilot, so a bag-planner rider's own are kept (re-check N1); so
  * does the date. The route's hash always travels.
  */
+// The v1 planner infers one ride per day and a single overnight policy.
+const calendarWarning = 'This planner assumes a ride every day and one type of stay. Use the packing list above for this trip.';
+
 export function tripAttributes(trip: Trip, settings: Settings, names: { start: string | null; end: string | null }): [string, string][] {
+  if (!legacyPacking(trip)) throw new RangeError(calendarWarning);
   const out: [string, string][] = [['v', '1']];
   // readSettings lays the trip's own speed and pace over the settings: what the co-pilot plans with
-  const nights = settings.nights ?? nightsFor(trip.route, settings.flatKph, settings.pace);
+  const nights = trip.journey?.days ? trip.route.stages.length - 1 : settings.nights ?? nightsFor(trip.route, settings.flatKph, settings.pace);
   out.push(['nights', String(nights)]);
-  if (settings.nights === null) out.push(['nightsFrom', 'suggested']);
+  if (!trip.journey?.days && settings.nights === null) out.push(['nightsFrom', 'suggested']);
   // Where each day ends, when the days end at places to sleep (owner, 9 Nov 2026): the bag planner ends its days there too. Also when
   // they are not the stage model's own (days still planned around a pick that has gone, none at a place), unnamed, so the bag planner
   // splits the days as Trip does (review of PRs 160-163, m-2).
@@ -135,6 +140,7 @@ export const handoffHref = (id: string): string => `/tools/bags/#copilot-handoff
  * localStorage is full, it says so and takes the record back; it never frees space by touching the bag planner's keys.
  */
 export async function handOffTrip(trip: Trip, settings: Settings, deps: HandoffDeps): Promise<HandoffOutcome> {
+  if (!legacyPacking(trip)) return { ok: false, reason: calendarWarning };
   const early = handoffRefusal(trip.route, null);
   if (early) return { ok: false, reason: early };
   const places = await deps.places().catch(() => [] as Place[]);

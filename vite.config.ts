@@ -10,6 +10,15 @@ export default defineConfig({
   // an empty #app, so the hold keeps back nothing a rider could see; a script that fails ends it (LC-GLIDE-OFF). Vite drops the
   // attribute from index.html's own tag, so it is put back on the built one here.
   plugins: [holidayAsset, tripWords(), {
+    name: 'preact-classic', enforce: 'pre',
+    transform(code, id) {
+      if (id.endsWith('.tsx')) return `/** @jsxRuntime classic */
+/** @jsx wfH */
+/** @jsxFrag wfFragment */
+import { h as wfH, Fragment as wfFragment } from 'preact';
+` + code;
+    },
+  }, {
     name: 'wf-render-blocking-entry',
     transformIndexHtml: { order: 'post', handler: (html: string) => html.replace(/<script type="module"( crossorigin)? src="\/assets\//, (m) => m.replace('<script type="module"', '<script type="module" blocking="render"')) },
   }, {

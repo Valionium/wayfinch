@@ -1,3 +1,5 @@
+import { travel } from '../route/travel.ts';
+import type { Trip } from '../types.ts';
 // The trip window of spec section 6.4, one for every place: Get ready's, Refresh this stretch's and the idle catch-up's.
 // From the departure day to the planned end + 3 days, whole, in each place's own zone. Pure: `today` comes in.
 import { addDaysIso } from '../answers/time.ts';
@@ -24,3 +26,8 @@ export function hoursWindowDates(o: { departureDate: string | null; ridingDays: 
 
 /** The riding days of a route's stages: the highest day number. */
 export const ridingDaysOf = (stages: { day: number }[]): number => stages.reduce((most, s) => Math.max(most, s.day), 1);
+
+export function tripHours(plan: Pick<Trip, 'route' | 'departureDate' | 'journey'>, today: string) {
+  const c = travel(plan);
+  return hoursWindowDates({ departureDate: c.start, ridingDays: plan.journey?.days ? c.count : ridingDaysOf(plan.route.stages), today });
+}

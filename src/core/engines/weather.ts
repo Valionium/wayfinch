@@ -1,3 +1,4 @@
+import { campNights } from '../route/travel.ts';
 // The Weather card (spec sections 6.6, 3.2 and 8): status, title, what it shows and its basis. Windows and plans come in
 // as arguments, so the screen computes each once. Whatever the forecast does not cover is named, never read as calm.
 import { formatAbout, formatRainEnd, makeAnswer } from '../answers/index.ts';
@@ -159,7 +160,7 @@ export function nightLow(f: WeatherFacts, ride: DayRide, baseline: Baseline | nu
   };
 }
 
-const outdoorStay = (f: WeatherFacts): boolean => f.trip.stay === 'camping' || f.trip.stay === 'mixed';
+const outdoorStay = (f: WeatherFacts): boolean => !!campNights(f.trip, f.ride.date, f.ride.phase === 'after-ride' && !f.ride.noRide ? -1 : 0);
 
 // ---- the status ----------------------------------------------------------------------------------------------------
 
