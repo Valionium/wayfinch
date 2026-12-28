@@ -4,7 +4,7 @@
 // rider picks (ruling of group 8; the check-in range and the stored forecast stay for a later refinement).
 import type { Profile } from '../types.ts';
 import { W } from '../wording/en.ts';
-import { LOAD_PENALTY } from '../route/stages.ts';
+import { LOAD_PENALTY } from '../route/effort.ts';
 import { drinkingAdvice, overDrinking } from './water-factors.ts';
 import type { Ride } from './water-base.ts';
 import { masses, riderPower, stopRate, sweatRate } from './water-model.ts';

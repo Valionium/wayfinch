@@ -16,7 +16,7 @@ import type { Translate } from '../language.ts';
 import { runningSignal } from './run-state.ts';
 import { TripBike } from './bike-hint.tsx';
 import type { RouteLead } from './add-route.tsx';
-import { lineKey, routeDoneLine, suggestedNights, tripLineOf } from './model.ts';
+import { lineKey, routeDoneLine, suggestedNights, tripLineOf } from './trip-info.ts';
 import { lazy } from '../lazy.tsx';
 import type { TripServices, TripSnapshot } from './services.ts';
 import './trip.css';

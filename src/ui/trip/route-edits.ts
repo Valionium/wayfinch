@@ -9,7 +9,7 @@ import { deviceZone, goodDate } from '../../store/rules.ts';
 import { prepareSavedRoutes } from '../../store/saved-routes.ts';
 import { readSettings, writeSettings } from '../../store/settings.ts';
 import { readTrip, replaceRoute, sameLine, saveTrip } from '../../store/trip.ts';
-import { planned } from './model.ts';
+import { planned } from '../../core/route/planned.ts';
 import type { Settings } from '../../store/rules.ts';
 import type { AddOutcome, RouteChoice, SettingsOutcome } from './services.ts';
 import { fingerprint, HEIGHTS_FLAG, reasonOf } from './services.ts';

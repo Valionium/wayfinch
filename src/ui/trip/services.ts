@@ -32,7 +32,7 @@ import { heightsLookedUp } from '../../store/trip-heights.ts';
 import { preparedStore } from '../../store/prepared.ts';
 import { inTurn } from '../../store/turn.ts';
 import type { PreparedStore } from '../../store/prepared.ts';
-import { planned, tripRuns } from './model.ts';
+import { tripRuns } from './trip-info.ts';
 
 /** The stops on the profile and the beds near each day's end: one chunk, one loader. */
 const stopsRead = () => import('./stops.ts');
@@ -209,6 +209,7 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
     prepareStore: (base) => ({
       ...base,
       saveTrip: (trip) => inTurn(async () => {
+        const { planned } = await import('../../core/route/planned.ts');
         const settings = await readSettings();
         const current = await readTrip();
         if (!current || !sameLine(current.route, trip.route)) throw new RouteGoneError();

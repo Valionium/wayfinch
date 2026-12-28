@@ -6,7 +6,7 @@
 // so every card, the forecast grid and the handoff read the same days.
 import { candidatesNear, closedThatNight } from '../core/engines/day-beds.ts';
 import type { BedChoice } from '../core/engines/day-beds.ts';
-import { chooseStops, planAround, plannedEnds, sameKms, stagesEndingAt, stopsHold, withStops } from '../core/route/day-stops.ts';
+import { aroundEnds, chooseStops, plannedEnds, sameKms, stagesEndingAt, stopsHold, withStops } from '../core/route/day-stops.ts';
 import type { Around } from '../core/route/day-stops.ts';
 import { redistribute } from '../core/route/replan.ts';
 import { sampleGrid } from '../core/route/grid.ts';
@@ -40,12 +40,13 @@ function planOf(inputs: ScreenInputs, own: TripStops | undefined, pick = false, 
   const pace = trip.pace ?? local.pace;
   const nights = requested ?? local.nights ?? nightsFor(route, trip.flatKph, pace);
   const even = [...planStages(route, { flatKph: trip.flatKph, pace, nights })];
-  const n = plannedEnds(even).length;
+  const basis = plannedEnds(even);
+  const n = basis.length;
   // the stage model's own stages when the ends are its own, so a plan that did not change is the very same
-  const ends = (to: number[]): Stage[] => (sameKms(to, plannedEnds(even)) ? even : stagesEndingAt(route, to, trip.flatKph));
+  const ends = (to: number[]): Stage[] => (sameKms(to, basis) ? even : stagesEndingAt(route, to, trip.flatKph));
   const same = own !== undefined && own.routeId === route.id && Array.isArray(own.days) && own.days.length === n;
   if (same && !pick && usableEnds(own.basis, n, route.lengthKm)) return { plan: ends(own.basis), around: null };
-  const around = planAround(own, route, n, same);
+  const around = aroundEnds(own, route, basis, same);
   return { plan: ends(around.basis), around };
 }
 const nightsOf = (inputs: ScreenInputs) => ({ departureDate: inputs.trip.departureDate, hours: inputs.hours });

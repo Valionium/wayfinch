@@ -172,6 +172,27 @@ test('[PERF-JS-LAZY] trip editors share one precached text file and the first sc
   expect(assets.filter(f => f.endsWith('.js') && text(on, f).includes('Battery plan saved for this trip.'))).toEqual([]);
 });
 
+test('[PERF-JS-LAZY] startup reads the effort profile without shipping the trip splitter', () => {
+  const splitters = files(on).filter(f => f.startsWith('assets/') && f.endsWith('.js') && text(on, f).includes('suggestedNights'));
+  expect(splitters).toHaveLength(1);
+  expect(measure(on).firstFiles).not.toContain(splitters[0]);
+});
+
+test('[PERF-JS-LAZY] trip editors stay on demand and a journal or pace lookup never imports the supplies editor', () => {
+  const scripts = files(on).filter(f => f.startsWith('assets/') && f.endsWith('.js'));
+  const first = measure(on).firstFiles;
+  for (const name of ['tour-supplies', 'tour-sharing']) {
+    const editors = scripts.filter(f => f.startsWith('assets/' + name + '-'));
+    expect(editors).toHaveLength(1);
+    const file = editors[0]!;
+    expect(first).not.toContain(file);
+    expect(text(on, 'offline-worker.js')).toContain(file);
+    for (const entry of scripts.filter(f => /^assets\/(journal|personal-pace|tour-records|ride-history|host)-/.test(f))) {
+      expect(text(on, entry), entry).not.toContain(file.slice('assets/'.length));
+    }
+  }
+});
+
 test('[PERF-BOUNDARY] the offline boundary decoder waits for a route', () => {
   const first = measure(on).firstFiles;
   const decoders = files(on).filter(f => f.startsWith('assets/') && f.endsWith('.js') && text(on, f).includes('polyline3'));

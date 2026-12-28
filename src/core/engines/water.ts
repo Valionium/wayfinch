@@ -9,7 +9,7 @@ import { openWaterWindow, stateAt } from '../hours/check.ts';
 import type { Answer, AnswerItem, DayRide, Km, Missing, Place, PlaceHours, RouteMatch, ScreenInputs, SunSource, Trip } from '../types.ts';
 import { shortMapDate, shortIsoDay, showKm, W } from '../wording/en.ts';
 import { fillText, type Translate } from '../wording/template.ts';
-import { LOAD_PENALTY } from '../route/stages.ts';
+import { LOAD_PENALTY } from '../route/effort.ts';
 import { newestMapDate } from './covers.ts';
 import { hoursIndex } from './place-index.ts';
 import { fetchedLabel } from './weather.ts';
@@ -632,10 +632,10 @@ const inputsUsable = (f: WaterFacts): boolean =>
   && f.trip.route.lengthKm >= 0 && f.trip.route.lengthKm < Infinity
   && validDate(f.now) && validDate(f.ride.departure) && Number.isFinite(f.ride.startKm);
 
-export function waterAnswer(f: WaterFacts, onHeadline?: (headline: WaterHeadline) => void): Answer {
+export function waterAnswer(f: WaterFacts, onHeadline?: (headline: WaterHeadline) => void, targets?: ReturnType<typeof findS1S2> | null): Answer {
   if (!inputsUsable(f)) return cantWorkOut(f);
 
-  const { s1, s2 } = findS1S2(f);
+  const { s1, s2 } = targets ?? findS1S2(f);
   const now = waterNow(f);
   const capacity = capacityOf(f);
   const wayS1 = wayOf(f, 'now', s1);

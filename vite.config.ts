@@ -61,6 +61,14 @@ export default defineConfig({
             { name: 'trip-stages', test: /[/\\]core[/\\](?:engines[/\\]day-beds|route[/\\]day-stops)\.ts$/ },
             // Trip always shows the tour check, climbs and packing with the route summary.
             { name: 'trip-route', test: /[/\\](?:ui[/\\](?:trip[/\\](?:run|getready|add-route|plan|read-gpx|route-edits|settings|summary|stops|personal-stops|tour-check|climb-check|stage-packing)|ahead[/\\]need-ready)\.tsx?|store[/\\]saved-routes\.ts|data[/\\](?:heights|openmeteo-prep)\.ts)$/ },
+            // Backup reads trip records without opening any editor. Keep gear and ride history
+            // independent too, so checking kit or opening a journal doesn't pull in other forms.
+            { name: 'gear-library', test: /[/\\]core[/\\]gear[/\\]library\.ts$/ },
+            { name: 'ride-history', test: /[/\\](?:store[/\\](?:journal|ride-times)\.ts|ui[/\\]trip[/\\]journal\.css)$/ },
+            { name: 'tour-records', test: /[/\\]store[/\\](?:trip-library|trip-budget|variants|trip-stops)\.ts$/ },
+            // Share editor code and compression within a task. Neither group is part of route import.
+            { name: 'tour-supplies', test: /[/\\]ui[/\\]trip[/\\](?:battery|meals|trip-budget)\.tsx$/ },
+            { name: 'tour-sharing', test: /[/\\]ui[/\\]trip[/\\](?:library|group|proposals|plans)\.tsx?$/ },
           ],
         },
       },

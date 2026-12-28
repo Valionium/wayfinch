@@ -354,7 +354,7 @@ export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string
   let weatherHeadline: WeatherHeadline = (words) => words.weatherCantWorkOut;
   let daylightHeadline: DaylightHeadline | null = null;
   const cards: Record<CardName, Answer> = {
-    water: part('water', () => waterAnswer(water, (heading) => { waterHeadline = heading; }), () => fallbackAnswer('water', W.waterCantWorkOut)),
+    water: part('water', () => waterAnswer(water, (heading) => { waterHeadline = heading; }, targets), () => fallbackAnswer('water', W.waterCantWorkOut)),
     food: part('food', () => {
       if (!ideas) throw new Error('no stop ideas');
       return foodAnswer(food, ideas);

@@ -13,8 +13,6 @@ import { ruleClassOf } from '../core/hours/rules.ts';
 import { CORRIDOR_KM, savedKmRanges, tileHolds, tileKey } from '../core/places/tiles.ts';
 import type { ManifestTile } from '../core/places/types.ts';
 import { matchPlaces, matchRoofs, rescuePointsNear } from '../core/route/matches.ts';
-import { sampleGrid } from '../core/route/grid.ts';
-import { nightsFor, planStages } from '../core/route/stages.ts';
 import type { Baseline, Km, ModelRun, Place, PlaceHours, Roof, Route, StoredForecast, Trip, ZoneSpan } from '../core/types.ts';
 import { showKm, W } from '../core/wording/en.ts';
 import { readPackRun } from '../store/packs.ts';
@@ -77,14 +75,6 @@ const noteFor = (e: unknown, otherwise: string): string => (isStorageFull(e) ? W
 
 // ---- heights -----------------------------------------------------------------------------------------------------------
 
-function withPlan(trip: Trip, route: Route): Route {
-  const local = readLocalSettings().settings;
-  const pace = trip.pace ?? local.pace;
-  const nights = local.nights ?? nightsFor(route, trip.flatKph, pace);
-  const stages = [...planStages(route, { flatKph: trip.flatKph, pace, nights })];
-  return { ...route, stages, sampleGrid: sampleGrid(route, route.climbs, stages) };
-}
-
 async function heightsStep(deps: PrepareDeps, store: PreparedStore, online: boolean, trip: Trip): Promise<{ report: StepReport; trip: Trip }> {
   const missing = trip.route.points.some((p) => p.ele === null);
   let route = trip.route;
@@ -106,16 +96,19 @@ async function heightsStep(deps: PrepareDeps, store: PreparedStore, online: bool
   }
   // Stages and the grid are fixed only now, with the heights final.
   if (route === trip.route && route.stages.length > 0 && route.sampleGrid.length > 0) return { report, trip };
-  const next: Trip = { ...trip, route: withPlan(trip, route) };
+  const planner = await import('../core/route/planned.ts').catch(() => null);
+  if (!planner) return { report: { step: 'heights', ok: false, note: W.appLazyFailed }, trip };
+  const local = readLocalSettings().settings;
+  const planned = planner.planned(route, { flatKph: trip.flatKph, pace: trip.pace ?? local.pace, nights: local.nights });
   const current = await store.readTrip();
   if (!current || current.route.id !== trip.route.id) throw new RouteGoneError();
   try {
-    await store.saveTrip({ ...current, route: next.route });
+    await store.saveTrip({ ...current, route: planned });
   } catch (e) {
     // Another window changed the trip, or there's no room: the next steps go on with the route that is stored.
     return { report: { step: 'heights', ok: false, note: noteFor(e, W.appPrepSaveFailed) }, trip: current };
   }
-  return { report, trip: { ...current, route: next.route } };
+  return { report, trip: { ...current, route: planned } };
 }
 
 // ---- places ------------------------------------------------------------------------------------------------------------

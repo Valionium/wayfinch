@@ -3,52 +3,15 @@
 // last ends at the saved sleep place that suits its planned end best (day-beds.ts chooses), or the rider's own choice, or at
 // the planned end when nothing is near or the rider chose "No stop". The days are then worked out as the stage model works out
 // its own: riding hours from the effort between the ends, climbing from the climbing between them.
-import { candidatesNear } from '../engines/day-beds.ts';
+import { bedSearch } from '../engines/day-beds.ts';
 import type { Nights } from '../engines/day-beds.ts';
 import type { Km, Place, Route, RouteMatch, Stage, Stay, TripStop, TripStops } from '../types.ts';
-import { effortProfile, LOAD_PENALTY, planStages } from './stages.ts';
+import { effortProfile, lineAt, planStages, stagesEndingAt } from './stages.ts';
+export { lineAt, stagesEndingAt };
 
 /** A stop closer than this to the day's start or the next end would leave a day of almost nothing: it is not taken. */
 export const MIN_DAY_KM = 1;
 const SAME_KM = 1e-6;
-
-type Point = { kmExact: number; upExact: number | null; effortExact: number };
-
-/** The stage model's line at a kilometre (`kmExact`) or at an effort (`effortExact`), each figure worked out between its samples. */
-export function lineAt(samples: Point[], key: 'kmExact' | 'effortExact', v: number): Point {
-  const last = samples[samples.length - 1]!;
-  if (v <= samples[0]![key]) return samples[0]!;
-  if (v >= last[key]) return last;
-  let lo = 0;
-  let hi = samples.length - 1;
-  while (lo + 1 < hi) {
-    const mid = (lo + hi) >> 1;
-    if (samples[mid]![key] < v) lo = mid; else hi = mid;
-  }
-  const a = samples[lo]!;
-  const b = samples[hi]!;
-  const span = b[key] - a[key];
-  const f = span > 0 ? (v - a[key]) / span : 0;
-  const along = (k: 'kmExact' | 'effortExact'): number => (k === key ? v : a[k] + (b[k] - a[k]) * f);
-  return { kmExact: along('kmExact'), upExact: a.upExact !== null && b.upExact !== null ? a.upExact + (b.upExact - a.upExact) * f : null, effortExact: along('effortExact') };
-}
-
-/** The stages ending at `ends` (one per night, in order), worked out as planStages works out its own. */
-export function stagesEndingAt(route: Route, ends: Km[], flatKph: number): Stage[] {
-  const loadedKph = flatKph * LOAD_PENALTY;
-  const { samples } = effortProfile(route);
-  if (samples.length === 0) return [];
-  const at = (km: Km): Point => lineAt(samples, 'kmExact', km);
-  const points = [samples[0]!, ...ends.map(at), samples[samples.length - 1]!];
-  return points.slice(1).map((here, i) => {
-    const previous = points[i]!;
-    return {
-      day: i + 1, startKm: previous.kmExact, endKm: here.kmExact,
-      ridingHours: Math.max(0, here.effortExact - previous.effortExact) / loadedKph,
-      ascentM: here.upExact === null ? null : previous.upExact === null ? 0 : Math.max(0, here.upExact - previous.upExact),
-    };
-  });
-}
 
 /** The same ends, to a millionth of a kilometre. */
 export const sameKms = (a: Km[], b: Km[]): boolean => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]!) <= SAME_KM);
@@ -78,8 +41,9 @@ export function endsOf(stops: TripStops, lengthKm: Km): Km[] {
 
 /** Each day's stop chosen afresh from the saved places: the best near each planned end, or none. */
 export function chooseStops(route: Route, plan: Stage[], places: Place[], matches: RouteMatch[], stay: Stay, nights?: Nights): TripStops {
+  const { choices } = bedSearch(places, matches, stay, nights);
   const days: TripStop[] = plan.slice(0, -1).map((s) => {
-    const best = candidatesNear(s, places, matches, stay, nights)[0];
+    const best = choices(s, true)[0];
     return best ? { placeId: best.placeId, km: best.km, name: best.name, town: best.town, by: 'auto' } : { placeId: null, km: s.endKm, name: null, town: null, by: 'auto' };
   });
   return { routeId: route.id, basis: plannedEnds(plan), days };
@@ -106,13 +70,19 @@ const SHORT_DAY = 0.5;
  * no place picked it is the stage model's own plan. Automatic stops anchor nothing; another route's stops, or none, neither.
  */
 export function planAround(stops: TripStops | undefined, route: Route, nights: number, keep = false): Around {
-  const n = Math.max(0, Math.trunc(Number.isFinite(nights) ? nights : 0));
-  const out: Around = { basis: plannedEnds([...planStages(route, { flatKph: 20, pace: 'sporting', nights: n })]), days: [], kept: [], dropped: [] };
-  const { samples } = effortProfile(route);
-  if (!stops || stops.routeId !== route.id || !Array.isArray(stops.days) || samples.length === 0) {
+  return aroundEnds(stops, route, plannedEnds(planStages(route, { flatKph: 20, pace: 'sporting', nights })), keep);
+}
+
+/** Reuse the equal-effort ends when the caller already has them. Only a rider choice can change that split. */
+export function aroundEnds(stops: TripStops | undefined, route: Route, basis: Km[], keep: boolean): Around {
+  const n = basis.length;
+  const out: Around = { basis, days: [], kept: [], dropped: [] };
+  if (!stops || stops.routeId !== route.id || !Array.isArray(stops.days) || !route.points.length
+    || !stops.days.some(d => d?.by === 'rider')) {
     out.days = out.basis.map(() => null);
     return out;
   }
+  const { samples } = effortProfile(route);
   const effort = (km: Km): number => lineAt(samples, 'kmExact', km).effortExact;
   const end = route.lengthKm;
   const anchors: { d: TripStop; was: number; km: Km }[] = [];

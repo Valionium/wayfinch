@@ -1,7 +1,7 @@
 // Pace and the one arrival function (spec sections 6.2 and 12.4). Every card, the strip, the chips and leave-by read
 // their arrivals from a Schedule, so a place has one unrounded arrival for one ride and departure.
 import { addDaysIso, instantAt, localIsoDate } from '../answers/time.ts';
-import { effortProfile, LOAD_PENALTY } from '../route/stages.ts';
+import { effortProfile, LOAD_PENALTY } from '../route/effort.ts';
 import type { Km, Position, Route, RouteMatch, Stage, Trip, ZoneLookup } from '../types.ts';
 import { rejoinKm } from './locate.ts';
 
