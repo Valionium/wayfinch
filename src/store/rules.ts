@@ -1,5 +1,6 @@
 // What the store accepts (spec section 3.3's settings table), in one place. A bad flat speed or start time must never reach
 // `screen()`: the time formatters throw on an Invalid Date, and an unusable speed reads as unknown.
+import { validJourney } from '../core/route/journey-record.ts';
 import { goodDate } from '../core/answers/time.ts';
 import { usablePosition } from '../core/engines/locate.ts';
 import { validStops } from '../core/route/personal-stops.ts';
@@ -91,6 +92,7 @@ export function routeProblem(route: unknown): string | null {
 export function tripProblem(trip: Trip): string | null {
   if (typeof trip !== 'object' || trip === null) return W.appStoreRouteNotReadable;
   return routeProblem(trip.route)
+    ?? (validJourney(trip, trip.route.stages.length) ? null : W.appStoreRouteNotReadable)
     ?? settingProblem('flatKph', trip.flatKph) ?? settingProblem('startTime', trip.startTime)
     ?? settingProblem('stay', trip.stay) ?? settingProblem('campWaterL', trip.campWaterL)
     ?? (trip.pace === undefined ? null : settingProblem('pace', trip.pace))
@@ -104,6 +106,7 @@ export function tripProblem(trip: Trip): string | null {
 export function usableTrip(raw: unknown, last: Settings): Trip | null {
   if (typeof raw !== 'object' || raw === null || routeProblem((raw as Trip).route) !== null) return null;
   const t = raw as Trip;
+  if (!validJourney(t, t.route.stages.length)) return null;
   const stay = settingProblem('stay', t.stay) === null ? t.stay : DEFAULT_SETTINGS.stay;
   const out: Trip = {
     ...t,

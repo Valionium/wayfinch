@@ -19,10 +19,40 @@ export async function previewReplan(inputs: ScreenInputs, request: Replan): Prom
   const { stages, next } = (await stopsCode()).plannedDays({ ...inputs, trip: { ...trip, stops: split } }, undefined, split.days.length);
   if (!next?.fixedThrough || stages.length !== split.days.length + 1) return 'route';
   if (sameKms(plannedEnds(stages), plannedEnds(route.stages))) return 'unchanged';
-  const revised = { ...trip, stops: next, route: { ...route, stages, sampleGrid: sampleGrid(route, route.climbs, stages) } };
+  const revised: Trip = { ...trip, stops: next, route: { ...route, stages, sampleGrid: sampleGrid(route, route.climbs, stages) } };
   for (let i = request.day; i < route.stages.length - 1; i++) {
     const held = dayStopOf(trip, i);
     if (held?.by === 'rider' && held.placeId !== null && dayStopOf(revised, i)?.placeId !== held.placeId) return 'stop';
+  }
+  const days = trip.journey?.days;
+  if (days) {
+    if (days.length + request.extraDays > 31) return 'day';
+    let index = -1;
+    let last = 0;
+    for (const [i, d] of days.entries()) {
+      if (d.ride) { index++; last = i; }
+      const n = d.night;
+      if (index < 0 || !n || (n.status !== 'booked' && !(n.by === 'rider' && n.placeId))) continue;
+      if (route.stages[index]!.endKm !== stages[index]!.endKm || (request.extraDays && index === route.stages.length - 1)) return 'stop';
+    }
+    if (request.extraDays) {
+      // Preview and confirmation must derive exactly the same new ids. Keep the
+      // return transfer at the finish, before any days already spent there.
+      const copy = [...days];
+      const { returnBy, night, ...ride } = copy[last]!;
+      const ids = new Set(days.map(d => d.id));
+      let seq = 0;
+      copy[last] = ride;
+      for (let i = 1; i <= request.extraDays; i++) {
+        let id;
+        do { id = 'extra-' + ++seq; } while (ids.has(id));
+        copy.splice(last + i, 0, { id, ride: true });
+      }
+      const finish = copy[last + request.extraDays]!;
+      if (returnBy) finish.returnBy = returnBy;
+      if (night) finish.night = night;
+      revised.journey = { id: trip.journey!.id, days: copy };
+    }
   }
   return { trip: revised, request };
 }

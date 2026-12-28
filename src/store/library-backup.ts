@@ -1,3 +1,4 @@
+import { journeyFields } from '../core/route/journey-record.ts';
 // An optional section of a private transfer file. Only named records travel.
 // Never copy the whole meta store (positions, preparation, links and caches).
 import { routeHash } from '../core/route/hash.ts';
@@ -68,7 +69,7 @@ function variantOf(v: Variant): Variant {
   check(validVariant(v) && (v.automatic === undefined || typeof v.automatic === 'boolean'));
   const { id, name, hash, lengthKm, routeName, ascentM, flatKph, startTime, departureDate, pace, automatic, autoNights } = v;
   const stops = v.stops && stopsOf({ route: { id: v.stops.routeId }, stops: v.stops });
-  return { id, name, hash, lengthKm, routeName, ascentM, flatKph, startTime, departureDate, pace, automatic, autoNights,
+  return { ...journeyFields(v), id, name, hash, lengthKm, routeName, ascentM, flatKph, startTime, departureDate, pace, automatic, autoNights,
     stops: stops ?? undefined, stages: v.stages.map(({ startKm, endKm, ridingHours }) => ({ startKm, endKm, ridingHours })) };
 }
 

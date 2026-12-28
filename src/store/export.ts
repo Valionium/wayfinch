@@ -10,7 +10,7 @@ import { IM } from '../core/wording/en-import.ts';
 import { Y } from '../core/wording/en-you.ts';
 import { IR } from '../core/wording/en-import-refuse.ts';
 import { exportTyres, importTyres } from '../tools/tyre/storage.ts';
-import { clearCopies, flushWrites, markChanged, noteCopy, tracked } from './changed.ts';
+import { clearCopies, flushWrites, markChanged, nextStamp, noteCopy, tracked } from './changed.ts';
 import { closeDb, CURRENT, DB_NAME, inTx } from './db.ts';
 import type { Tx } from './db.ts';
 import { DEFAULT_PROFILE, PROFILE_META, usableProfile } from './profile.ts';
@@ -49,7 +49,7 @@ export type ExportFile = {
   rideTimes?: RideDay[];
   service?: Log[];
   passports?: Passport[];
-  app: 'copilot'; kind: 'export'; v: 1;
+  app: 'copilot'; kind: 'export'; v: 1 | 2;
   profile: Stamped & Profile;
   trip: (Stamped & Trip & { packing?: PackingBackup; budget?: Budget; meals?: FoodPlan; battery?: BatteryPlan; group?: Group; journal?: JournalDay[] }) | null;
   settings: Stamped & Settings;
@@ -101,7 +101,7 @@ export async function exportAll(includeLibrary = false): Promise<ExportFile> {
       ...(rideTimes.length ? { rideTimes } : {}),
       ...(service.length ? { service } : {}),
       ...(passes.length ? { passports: passes } : {}),
-      app: 'copilot' as const, kind: 'export' as const, v: 1 as const,
+      app: 'copilot' as const, kind: 'export' as const, v: 1 as 1 | 2,
       profile: { updatedAt: await stamp(PROFILE_META), ...profileOf(usableProfile(await tx.objectStore('meta').get(PROFILE_META))) },
       trip: trip && { updatedAt: await stamp('trip'), ...tripOf(trip), ...(packing ? { packing } : {}), ...(budget ? { budget } : {}),
         ...(meals ? { meals } : {}), ...(battery ? { battery } : {}), ...(group ? { group } : {}), ...(days.length ? { journal: days } : {}) },
@@ -112,7 +112,17 @@ export async function exportAll(includeLibrary = false): Promise<ExportFile> {
     };
   });
   if (file.library) file.library = await checkedLibrary(file.library);
+  if (hasJourney(file)) file.v = 2;
   return file;
+}
+
+// A v1 reader must refuse a backup before it can silently strip calendar data.
+// Keep producing the original format for trips and libraries without journey records.
+function hasJourney(file: unknown): boolean {
+  const { trip, library } = file as ExportFile;
+  return trip?.journey !== undefined
+    || (Array.isArray(library?.tours) && library.tours.some(t => t?.plan?.journey !== undefined))
+    || (Array.isArray(library?.variants) && library.variants.some(v => v?.journey !== undefined));
 }
 
 // ---- Reading a file: everything is checked before anything is written -----------------------------------------------
@@ -149,8 +159,9 @@ const tyresRead = (t: unknown): boolean => isObject(t) && goodStamp(t.updatedAt)
 
 export function fileProblem(file: unknown): string | null {
   if (!isObject(file) || file.app !== 'copilot' || file.kind !== 'export') return IR.appStoreImportNotOurs;
-  if (typeof file.v === 'number' && file.v > 1) return IR.appStoreImportNewer;
-  if (file.v !== 1) return IR.appStoreImportNotOurs;
+  const version = hasJourney(file) ? 2 : 1;
+  if (typeof file.v === 'number' && file.v > version) return IR.appStoreImportNewer;
+  if (file.v !== version) return IR.appStoreImportNotOurs;
   if (!tripReads(file.trip)) return IM.appStoreImportTrip;
   if (isObject(file.trip) && file.trip.meals !== undefined && !foodPlan(file.trip.meals, (file.trip as Trip).route.lengthKm)) return IM.appStoreImportTrip;
   if (isObject(file.trip) && file.trip.battery !== undefined && !batteryPlan(file.trip.battery, (file.trip as Trip).route.lengthKm)) return IM.appStoreImportTrip;
@@ -200,6 +211,7 @@ async function importing(file: unknown, libraryOnly: boolean): Promise<ImportRes
   let merged: ImportResult['library'];
   const { updatedAt: tripStamp = null, ...tripFields } = f.trip ?? {};
   const trip = f.trip ? tripOf(tripFields as Trip) : null;
+  let restoredStamp = tripStamp as string | null;
 
   // Settings go first: this is the step the browser can refuse outright, and it can be put back.
   let settingsBefore = localStorage.getItem(SETTINGS_KEY);
@@ -229,6 +241,10 @@ async function importing(file: unknown, libraryOnly: boolean): Promise<ImportRes
       if (trip) {
         const before = (await tx.objectStore('trip').get(CURRENT)) as Trip | undefined;
         hadTrip = Boolean(before);
+        // Two devices can edit a journey at the same instant. An old open tab must
+        // still notice that restoring the other calendar replaced its copy.
+        if (before && JSON.stringify(before.journey) !== JSON.stringify(trip.journey)
+          && restoredStamp === await readStamp(tx, 'trip')) restoredStamp = nextStamp(restoredStamp);
         // A transfer starts with fresh ride data, even on a previously used line.
         routeChanged = !!library || !sameLine(before?.route, trip.route);
         if (routeChanged) await clearRouteData(tx);
@@ -262,7 +278,7 @@ async function importing(file: unknown, libraryOnly: boolean): Promise<ImportRes
             if (track && sameDistances(track.points, trip.route.points)) await restoreJournal(tx, matches[0]!.id, trip);
           }
         }
-        await putStamp(tx, 'trip', tripStamp as string | null);
+        await putStamp(tx, 'trip', restoredStamp);
       }
       if (bringProfile) {
         await meta.put(profileOf(usableProfile(f.profile)), PROFILE_META);
@@ -306,8 +322,8 @@ async function importing(file: unknown, libraryOnly: boolean): Promise<ImportRes
   }
 
   if (trip) {
-    noteCopy('trip', tripStamp as string | null);
-    noteCopy('trip-settings', tripStamp as string | null);
+    noteCopy('trip', restoredStamp);
+    noteCopy('trip-settings', restoredStamp);
   }
   if (bringSettings || settingsStamp !== null) noteCopy('settings', settingsStamp);
   if (bringProfile) noteCopy('profile', f.profile.updatedAt);

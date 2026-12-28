@@ -99,9 +99,10 @@ async function heightsStep(deps: PrepareDeps, store: PreparedStore, online: bool
   const planner = await import('../core/route/planned.ts').catch(() => null);
   if (!planner) return { report: { step: 'heights', ok: false, note: W.appLazyFailed }, trip };
   const local = readLocalSettings().settings;
-  const planned = planner.planned(route, { flatKph: trip.flatKph, pace: trip.pace ?? local.pace, nights: local.nights });
   const current = await store.readTrip();
-  if (!current || current.route.id !== trip.route.id) throw new RouteGoneError();
+  if (!current || current.journey?.id !== trip.journey?.id || current.route.id !== trip.route.id) throw new RouteGoneError();
+  const planned = planner.planned(route, { keepEnds: current.journey?.days ? current.route.stages : undefined,
+    flatKph: current.flatKph, pace: current.pace ?? local.pace, nights: local.nights });
   try {
     await store.saveTrip({ ...current, route: planned });
   } catch (e) {

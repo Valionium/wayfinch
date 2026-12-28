@@ -1,3 +1,4 @@
+import { journeyFields } from '../core/route/journey-record.ts';
 import type { Climb, Route, RoutePoint, Stage, Trip } from '../core/types.ts';
 import { stopsOf } from './trip-stops.ts';
 
@@ -15,7 +16,7 @@ export const routeOf = (r: Route): Route => ({
 export const tripOf = (t: Trip): Trip => {
   const stops = stopsOf(t);
   return {
-    route: routeOf(t.route), departureDate: t.departureDate, startTime: t.startTime, flatKph: t.flatKph, stay: t.stay, campWaterL: t.campWaterL,
+    ...journeyFields(t), route: routeOf(t.route), departureDate: t.departureDate, startTime: t.startTime, flatKph: t.flatKph, stay: t.stay, campWaterL: t.campWaterL,
     ...(t.pace === undefined ? {} : { pace: t.pace }), ...(stops ? { stops } : {}),
   };
 };

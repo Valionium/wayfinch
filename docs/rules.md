@@ -785,7 +785,9 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - progress per step; "1,214 places, weather to Friday, updated 2 h ago", storage used, Update; a failed step shows what's missing and a retry; nothing is hidden or disabled [TRIP-GETREADY]
 - no string on Trip says the trip is ready, safe or complete; "Prepare this route" is the only use of the word (banned list extended for these strings) [TRIP-NOT-READY-WORD]
 - iPhone user agent in a browser tab: before the first download, the ask to add to the home screen and download inside it. Not a block when the page can't tell [TRIP-IPHONE]
-- Android's beforeinstallprompt gives an Install button; none without it [TRIP-INSTALL]
+- A browser install offer gives a native Install button. No native prompt is requested without the offer [TRIP-INSTALL]
+- Trip offers installation beside the theme, with browser instructions in the absence of an offer. Hide the action in the installed app [TRIP-INSTALL-TOP]
+- Journey ids, ordered days and individual overnight choices survive active, saved and alternative plans, replanning and private backup. A backup with journey data requires a compatible reader. Calendar edits invalidate stale snapshots [TRIP-CALENDAR-STORE]
 - Licences reachable: Trip's Licences link opens the licences page /legal/licences/, offline too; "© OpenStreetMap contributors" with the pack date on Trip's summary [TRIP-ATTRIBUTION]
 
 ## App: Plan from A to B

@@ -38,7 +38,7 @@ function planOf(inputs: ScreenInputs, own: TripStops | undefined, pick = false, 
   const { route } = trip;
   const local = readLocalSettings().settings;
   const pace = trip.pace ?? local.pace;
-  const nights = requested ?? local.nights ?? nightsFor(route, trip.flatKph, pace);
+  const nights = requested ?? (trip.journey?.days ? route.stages.length - 1 : local.nights ?? nightsFor(route, trip.flatKph, pace));
   const even = [...planStages(route, { flatKph: trip.flatKph, pace, nights })];
   const basis = plannedEnds(even);
   const n = basis.length;
@@ -92,7 +92,7 @@ const STALE = 'NewerDataError';
 const isStale = (e: unknown): boolean => e instanceof Error && e.name === STALE;
 const stale = (): Error => Object.assign(new Error('The trip changed while its stops were settled.'), { name: STALE });
 
-const basisOf = (t: Trip): string => JSON.stringify([t.route.id, t.route.stages, t.stops ?? null, t.stay, t.departureDate, t.pace ?? null, t.flatKph]);
+const basisOf = (t: Trip): string => JSON.stringify([t.journey, t.route.id, t.route.stages, t.stops ?? null, t.stay, t.departureDate, t.pace ?? null, t.flatKph]);
 
 /**
  * Settles the stops of the stored trip, with the rider's change if any, and writes the trip when its days change. Resolves to the
@@ -119,6 +119,10 @@ export function plannedDays(inputs: ScreenInputs, change?: StopChange, nights?: 
   const { route } = trip;
   // The rider's own picks with this change: the stops held for this route with the day changed, or the stops brought back (Undo).
   const held = trip.stops?.routeId === route.id && Array.isArray(trip.stops.days) ? trip.stops : undefined;
+  // An explicit calendar owns its stage ends. Downloading local alternatives
+  // may refresh riding hours, but only a deliberate edit can move a night.
+  if (trip.journey?.days && !change && nights === undefined)
+    return { stages: stagesEndingAt(route, plannedEnds(route.stages), trip.flatKph), next: held ?? null };
   let own = change && 'restore' in change ? change.restore ?? undefined : held;
   if (own && change && 'day' in change && change.day >= 1 && change.day <= own.days.length) {
     const i = change.day - 1;

@@ -55,7 +55,7 @@ export async function acceptRoute(
     ? await prepareSavedRoutes(before?.route, route, savedId, now())
     : undefined;
   if (before) {
-    await replaceRoute(withDays, savedRoutes);
+    await replaceRoute(withDays, savedRoutes, crypto.randomUUID());
     // The route is replaced from here on. If only the date is refused, that is said as it is.
     try {
       const stored = await readTrip();
@@ -65,7 +65,7 @@ export async function acceptRoute(
       return { kind: 'replaced', name: route.name, dateNotSaved: true };
     }
   } else {
-    await saveTrip({ route: withDays, departureDate: today, startTime: settings.startTime, flatKph, stay: settings.stay, campWaterL: settings.campWaterL, pace }, savedRoutes);
+    await saveTrip({ journey: { id: crypto.randomUUID() }, route: withDays, departureDate: today, startTime: settings.startTime, flatKph, stay: settings.stay, campWaterL: settings.campWaterL, pace }, savedRoutes);
   }
   noteHeights(withDays, hadHeights);
   return { kind: before ? 'replaced' : 'added', name: route.name };

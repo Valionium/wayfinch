@@ -50,7 +50,7 @@ export async function importBudget(tx: Tx, raw: unknown, repeat = false) {
 
 async function current(tx: Tx, expected: Trip) {
   const trip = await tx.objectStore('trip').get(CURRENT) as Trip | undefined;
-  if (!trip || trip.route.id !== expected.route.id || trip.route.hash !== expected.route.hash
+  if (!trip || trip.journey?.id !== expected.journey?.id || trip.route.id !== expected.route.id || trip.route.hash !== expected.route.hash
     || trip.departureDate !== expected.departureDate || trip.route.stages.length !== expected.route.stages.length) throw new RouteGoneError();
   return await exportBudget(tx) ?? emptyBudget();
 }

@@ -38,7 +38,7 @@ export function validChecklist(raw: unknown): Checklist | null {
 
 async function current(tx: Tx, expected: Trip) {
   const trip = await tx.objectStore('trip').get(CURRENT) as Trip | undefined;
-  if (!trip || trip.route.id !== expected.route.id || trip.route.hash !== expected.route.hash
+  if (!trip || trip.journey?.id !== expected.journey?.id || trip.route.id !== expected.route.id || trip.route.hash !== expected.route.hash
     || trip.departureDate !== expected.departureDate) throw new RouteGoneError();
   return validChecklist(await tx.objectStore('meta').get(CHECKLIST_KEY)) ?? empty();
 }

@@ -1,0 +1,56 @@
+import { addDaysIso, goodDate } from '../answers/time.ts';
+import type { JourneyDay } from './journey.ts';
+
+/** The existing departureDate remains the first ride. The order fixes every other date. */
+export type SavedJourney = { id: string; days?: readonly JourneyDay[] };
+type Stored = { journey?: SavedJourney; departureDate: string | null };
+const key = (s: string) => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(s);
+const mode = (s?: string) => s === undefined || ['train', 'bus', 'car', 'ferry', 'other'].includes(s);
+
+export function validJourney(t: Stored, rides: number): boolean {
+  const j = t.journey;
+  if (j === undefined) return true;
+  if (!j || !key(j.id)) return false;
+  const days = j.days;
+  if (days === undefined) return true;
+  if (!Array.isArray(days) || !rides || days.length > 31) return false;
+  const ids = new Set<string>();
+  let count = 0;
+  for (const d of days) {
+    if (!d || !key(d.id) || ids.has(d.id) || typeof d.ride !== 'boolean' || !mode(d.arriveBy) || !mode(d.returnBy)) return false;
+    ids.add(d.id);
+    if (d.ride) count++;
+    const n = d.night;
+    if (n === undefined) continue;
+    if (!n || typeof n !== 'object' || Array.isArray(n) || d === days.at(-1)
+      || (n.kind !== undefined && !['camping', 'accommodation', 'private', 'in-transit'].includes(n.kind))
+      || (n.by !== undefined && n.by !== 'auto' && n.by !== 'rider')
+      || (n.status !== undefined && !['suggested', 'planned', 'booked'].includes(n.status))
+      || (n.placeId != null && (typeof n.placeId !== 'string' || !n.placeId.trim() || n.placeId.length > 256))) return false;
+  }
+  if (count !== rides) return false;
+  const date = t.departureDate;
+  const first = days.findIndex(d => d.ride);
+  return date === null || (goodDate(date) && goodDate(addDaysIso(date, -first)) && goodDate(addDaysIso(date, days.length - first - 1)));
+}
+
+/** Copy only plan fields, including inside the day and night. Preserve an explicit null place. */
+export function journeyFields({ journey }: Pick<Stored, 'journey'>): Pick<Stored, 'journey'> {
+  if (!journey) return {};
+  const out: SavedJourney = { id: journey.id };
+  if (journey.days) out.days = journey.days.map(({ id, ride, arriveBy, returnBy, night }) => {
+    const day: JourneyDay = { id, ride };
+    if (arriveBy) day.arriveBy = arriveBy;
+    if (returnBy) day.returnBy = returnBy;
+    if (night) {
+      const { kind, placeId, by, status } = night;
+      day.night = {};
+      if (kind) day.night.kind = kind;
+      if (placeId !== undefined) day.night.placeId = placeId;
+      if (by) day.night.by = by;
+      if (status) day.night.status = status;
+    }
+    return day;
+  });
+  return { journey: out };
+}

@@ -1,3 +1,4 @@
+import { validJourney } from '../core/route/journey-record.ts';
 import { addDaysIso } from '../core/answers/time.ts';
 import type { Route, Trip } from '../core/types.ts';
 import { markChanged, NewerDataError, RefusedError, tracked } from './changed.ts';
@@ -35,15 +36,17 @@ export type Tour = {
 export function tourPeriod({ plan }: Tour, today: string) {
   const date = plan.departureDate;
   if (!date) return 'undated';
-  if (date > today) return 'upcoming';
-  return addDaysIso(date, Math.max(0, plan.route.stages.length - 1)) < today ? 'past' : 'current';
+  const days = plan.journey?.days;
+  const start = days ? addDaysIso(date, -days.findIndex(d => d.ride)) : date;
+  if (start > today) return 'upcoming';
+  return addDaysIso(start, Math.max(0, (days ?? plan.route.stages).length - 1)) < today ? 'past' : 'current';
 }
 
 function valid(t: Tour): boolean {
   const r = t?.plan?.route;
   return !!r && typeof t.id === 'string' && !!t.id && typeof t.name === 'string' && !!t.name.trim()
     && typeof r.name === 'string' && typeof r.hash === 'string' && !!r.hash && Number.isFinite(r.lengthKm)
-    && Array.isArray(r.stages) && typeof t.plan.startTime === 'string' && Number.isFinite(t.saved)
+    && Array.isArray(r.stages) && validJourney(t.plan, r.stages.length) && typeof t.plan.startTime === 'string' && Number.isFinite(t.saved)
     && (t.plan.departureDate === null || goodDate(t.plan.departureDate)) && !settingProblem('nights', t.nights);
 }
 
@@ -199,6 +202,11 @@ export function openTour(seen: Tour, expected: Trip | null, nights: number | nul
       const outgoing = before ? await keep(tx, before, previousNights, await savedId!) : null;
       const { packing, budget, group, battery, meals } = outgoing?.id === t.id ? outgoing : t;
       const copy = tripOf(trip);
+      if (copy.journey && date !== t.plan.departureDate) {
+        copy.journey.id = crypto.randomUUID();
+        // Another journey on this track can reuse a place, never a reservation.
+        for (const day of copy.journey.days ?? []) if (day.night?.status === 'booked') day.night.status = 'planned';
+      }
       // Closure is for one specific night. Preparation will check the new date.
       if (date !== t.plan.departureDate) for (const stop of copy.stops?.days ?? []) delete stop.closed;
       if (date !== t.plan.departureDate && packing?.checklist) packing.checklist.checked = [];
@@ -219,7 +227,7 @@ export function openTour(seen: Tour, expected: Trip | null, nights: number | nul
 async function activeDetails(tx: Tx, expected: Trip) {
   const t = await tx.objectStore('trip').get(CURRENT) as Trip | undefined;
   if (!t || t.route.hash !== expected.route.hash || t.route.id !== expected.route.id || t.departureDate !== expected.departureDate ||
-    t.startTime !== expected.startTime || JSON.stringify(t.route.stages) !== JSON.stringify(expected.route.stages) ||
+    !equal(t.journey, expected.journey) || t.startTime !== expected.startTime || JSON.stringify(t.route.stages) !== JSON.stringify(expected.route.stages) ||
     !sameDistances(t.route.points, expected.route.points)) throw new NewerDataError('trip');
 }
 

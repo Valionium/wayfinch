@@ -55,7 +55,7 @@ async function entries(tx: Tx, key: string) {
 export const exportJournal = (tx: Tx) => entries(tx, KEY);
 export const savedJournal = (tx: Tx, id: string) => entries(tx, saved(id));
 export const addSavedJournal = (tx: Tx, id: string, days: JournalDay[]) => tx.objectStore('meta').add(days, saved(id));
-type Link = { id: string; hash: string; date: string | null };
+type Link = { id: string; journeyId?: string; hash: string; date: string | null };
 export const linkedTourId = async (tx: Tx) => (await tx.objectStore('meta').get(LINK) as Link | undefined)?.id ?? null;
 export const unlinkJournal = (tx: Tx) => tx.objectStore('meta').delete(LINK);
 async function store(tx: Tx, key: string, days: JournalDay[]) {
@@ -68,11 +68,11 @@ async function store(tx: Tx, key: string, days: JournalDay[]) {
 // share edits until a different journey is started on that route.
 export async function keepJournal(tx: Tx, id: string, trip: Trip) {
   await store(tx, saved(id), await exportJournal(tx));
-  await tx.objectStore('meta').put({ id, hash: trip.route.hash, date: trip.departureDate }, LINK);
+  await tx.objectStore('meta').put({ id, journeyId: trip.journey?.id, hash: trip.route.hash, date: trip.departureDate }, LINK);
 }
 export async function restoreJournal(tx: Tx, id: string, trip: Trip) {
   await store(tx, KEY, await entries(tx, saved(id)));
-  await tx.objectStore('meta').put({ id, hash: trip.route.hash, date: trip.departureDate }, LINK);
+  await tx.objectStore('meta').put({ id, journeyId: trip.journey?.id, hash: trip.route.hash, date: trip.departureDate }, LINK);
 }
 export async function forgetJournal(tx: Tx, id: string) {
   const meta = tx.objectStore('meta');
@@ -84,13 +84,13 @@ export async function importJournal(tx: Tx, trip: Trip, raw: unknown) {
   if (!days) throw new RefusedError();
   await store(tx, KEY, days);
   const link = await tx.objectStore('meta').get(LINK) as Link | undefined;
-  if (link?.hash === trip.route.hash && link.date === trip.departureDate) await store(tx, saved(link.id), days);
+  if (link?.hash === trip.route.hash && link.journeyId === trip.journey?.id && link.date === trip.departureDate) await store(tx, saved(link.id), days);
   return days;
 }
 
 async function current(tx: Tx, expected: Trip) {
   const active = await tx.objectStore('trip').get(CURRENT) as Trip | undefined;
-  if (!active || active.route.id !== expected.route.id || active.route.hash !== expected.route.hash ||
+  if (!active || active.journey?.id !== expected.journey?.id || active.route.id !== expected.route.id || active.route.hash !== expected.route.hash ||
       active.departureDate !== expected.departureDate || !sameLine(active.route, expected.route)) throw new RouteGoneError();
   return exportJournal(tx);
 }

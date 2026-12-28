@@ -9,9 +9,9 @@ import { onChanged } from '../../store/changed.ts';
 import { bikeSource } from '../bike/live.ts';
 import { DEPARTURE_CHECKLIST_HREF, incomingGpx, type IncomingGpx } from '../nav.ts';
 import { degradedSignal, noteTripFacts } from '../degraded.ts';
-import { installOffer, promptInstall } from '../install.ts';
 import { InfoHelp } from '../info-help.tsx';
-import { fillText, germanTripText, useGermanTripText } from '../language.ts';
+import { installedHere, installOffer, promptInstall, type DeviceFacts } from '../install.ts';
+import { fillText, germanTripText, language, useGermanTripText } from '../language.ts';
 import type { Translate } from '../language.ts';
 import { runningSignal } from './run-state.ts';
 import { TripBike } from './bike-hint.tsx';
@@ -20,6 +20,32 @@ import { lineKey, routeDoneLine, suggestedNights, tripLineOf } from './trip-info
 import { lazy } from '../lazy.tsx';
 import type { TripServices, TripSnapshot } from './services.ts';
 import './trip.css';
+
+const InstallAdvice = lazy(() => import('../tab-top.tsx').then(m => m.InstallAdvice));
+
+/** Keep the install action in the same position while the browser decides whether to offer a prompt. */
+function TripInstall({ env }: { env: DeviceFacts }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const de = language.value === 'de';
+  const offer = installOffer.value;
+  if (env.standalone || installedHere.value || document.referrer.startsWith('android-app://')) return null;
+  const title = de ? 'App installieren' : offer ? W.appTripInstall : 'Install app';
+  return (
+    <>
+      <button type="button" class="btn trip-install" lang={language.value} aria-haspopup={offer ? undefined : 'dialog'}
+        onClick={() => offer ? void promptInstall() : dialog.current?.showModal()}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+        </svg>
+        {title}
+      </button>
+      <dialog ref={dialog} class="info-help-dialog" lang={language.value} aria-label={title}>
+        <InstallAdvice env={env} />
+        <button type="button" class="btn" onClick={() => dialog.current?.close()}>{de ? 'Schließen' : W.appAheadClose}</button>
+      </dialog>
+    </>
+  );
+}
 
 // Add a route (the file picker, the replace question, Plan from A to B) is a chunk of its own, with the GPX reading: it shows only in
 // the open Route step (TRIP-GUIDED-FIRST).
@@ -141,7 +167,6 @@ export function TripScreen({ services }: { services: TripServices }) {
   }, [reload]);
 
   const bike = bikeSource.value;
-  const offer = installOffer.value;
   const trip = snap?.trip;
   const activeLine = trip ? lineKey(trip.route) : undefined;
   const hasTrip = !!trip;
@@ -162,7 +187,7 @@ export function TripScreen({ services }: { services: TripServices }) {
   };
   const line = snap ? tripLineOf(snap.trip, localIsoDate(snap.now, snap.zone), german?.calendar) : null;
   const goLink = <p><a class="btn btn-primary" href="#/ahead">{say(W.appTripOpenAhead)}</a></p>;
-  return (
+  const panes = (
     <div class="trip" aria-busy={!snap || undefined} data-trip-loaded={snap ? 'true' : undefined} data-trip-drop ref={zone}>
       {/* Two panes on a wide screen: the bike, the trip line and the steps; then the route's summary (design §2.2). */}
       <div class="trip-main" lang={german ? 'de' : 'en'}>
@@ -225,7 +250,6 @@ export function TripScreen({ services }: { services: TripServices }) {
             {goLink}
           </Step>
         </ol> : null}
-        {offer ? <button type="button" class="btn gap" onClick={() => void promptInstall()}>{say(W.appTripInstall)}</button> : null}
       </div>
       <div class="trip-side">
         {snap ? <RouteSummary key={activeLine} snap={snap} stops={services.stops} beds={services.dayBeds}
@@ -233,4 +257,6 @@ export function TripScreen({ services }: { services: TripServices }) {
       </div>
     </div>
   );
+  // Keep the content in flow below the subtitle while the header controls load.
+  return <div><TripInstall env={services.env} />{panes}</div>;
 }

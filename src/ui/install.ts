@@ -1,12 +1,13 @@
-// Installing the app (spec section 9.4): Android's Install button where the browser offers one, and the iPhone's ask to add the app
-// to the home screen first. Both only say so; neither blocks anything.
+// The Trip header can show the browser prompt or explain how to install from the menu.
+// The iPhone reminder before an offline download remains optional.
 import { signal } from '@preact/signals';
 
 type InstallEvent = Event & { prompt: () => Promise<unknown> };
 
-/** The browser's offer to install, kept until it is used. Null without one: then there is no Install button. */
+/** Keep the browser's one-use offer until the rider asks for it. */
 export const installOffer = signal<InstallEvent | null>(null);
 
+export const installedHere = signal(false);
 let listening = false;
 /** Once per page, early: the browser fires `beforeinstallprompt` once, soon after the page loads. */
 export function listenForInstall(target: Pick<Window, 'addEventListener'> = window): void {
@@ -16,7 +17,10 @@ export function listenForInstall(target: Pick<Window, 'addEventListener'> = wind
     event.preventDefault();
     installOffer.value = event as InstallEvent;
   });
-  target.addEventListener('appinstalled', () => { installOffer.value = null; });
+  target.addEventListener('appinstalled', () => {
+    installedHere.value = true;
+    installOffer.value = null;
+  });
 }
 
 /** Shows the browser's own install question. The offer is used up either way. */

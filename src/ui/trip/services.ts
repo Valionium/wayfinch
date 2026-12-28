@@ -212,9 +212,10 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
         const { planned } = await import('../../core/route/planned.ts');
         const settings = await readSettings();
         const current = await readTrip();
-        if (!current || !sameLine(current.route, trip.route)) throw new RouteGoneError();
+        if (!current || current.journey?.id !== trip.journey?.id || !sameLine(current.route, trip.route)) throw new RouteGoneError();
         // Planned again with the settings as they are now: the last word is the rider's current pace, speed and nights.
-        const route = planned(trip.route, { flatKph: current.flatKph, pace: current.pace ?? settings.pace, nights: settings.nights });
+        const route = planned(trip.route, { keepEnds: current.journey?.days ? current.route.stages : undefined,
+          flatKph: current.flatKph, pace: current.pace ?? settings.pace, nights: settings.nights });
         // The rider may have updated only the GPX stops since this preparation started.
         if (current.route.gpxStops) route.gpxStops = current.route.gpxStops;
         await base.saveTrip({ ...current, route });

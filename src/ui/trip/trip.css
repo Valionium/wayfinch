@@ -1,5 +1,17 @@
 /* Trip (spec section 3.3). The bike comes first and stays at most 120 px tall with its caption (section 3.3). */
-.screen[data-screen='trip'] > .app-feedback-link { color: var(--muted); }
+/* The empty subtitle reserves the same space. Keep the two 44 px tap rows apart. */
+.screen[data-screen='trip'] > .tab-sub { margin-block: 16px 14px; }
+.tab-sub[data-tab-sub="trip"] .app-feedback-link {
+  position: static; color: var(--muted); margin-block: -10px -12px; margin-inline-start: auto;
+}
+.btn.trip-install {
+  position: absolute; top: 8px; right: 60px; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; margin-bottom: 12px; padding: 6px 10px; font-size: .9375rem; color: var(--blaze);
+}
+@media (max-width: 22rem) {
+  .btn.trip-install { font-size: .875rem; padding-inline: 8px; }
+  .tab-sub[data-tab-sub="trip"] .app-feedback-link { font-size: .875rem; }
+}
 .tab-sub[data-tab-sub="trip"] { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .trip-language {
   font: inherit; background: transparent; color: var(--blaze); border: 0;
@@ -197,7 +209,6 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-jump { display: flex; gap: 8px; align-items: center; padding: 0; }
 .trip-jump::before { content: ''; width: 20px; height: 20px; background: currentColor; mask: url('./profile.svg') center / contain no-repeat; flex: none; }
 @media (min-width: 840px) { .trip-jump { display: none; } }
-.trip-main > .gap { margin: 0 0 12px; }
 /* Remove this trip, in the done Route row after Change: its wrapper adds no box, so the button is a flex item of the row and its
    confirm step (and any problem) takes a full row of its own below. A quieter look than Change: muted, not the accent. */
 .trip-step-head h2 { flex: 1 1 auto; }

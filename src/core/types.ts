@@ -211,6 +211,7 @@ export type TripStops = {
 };
 
 export type Trip = {
+  journey?: import('./route/journey-record.ts').SavedJourney;
   route: Route; departureDate: string | null; startTime: string /* HH:MM */; flatKph: number; stay: Stay; campWaterL: number;
   pace?: 'steady' | 'sporting' | 'hard'; // only the basis line names it (section 6.12)
   /** Where the days end, once places are saved (owner, 9 Nov 2026). The route's stages already end there. */

@@ -2,6 +2,7 @@
 // the day before it, even at the start or finish of the route. No store or clock is involved.
 import { addDaysIso, goodDate } from '../answers/time.ts';
 import type { Route, Stage, Trip } from '../types.ts';
+import { journeyFields, validJourney } from './journey-record.ts';
 import { MAX_RIDING_DAYS, planRidingStages, stagesEndingAt, type RidingPace } from './stages.ts';
 
 type Transfer = 'train' | 'bus' | 'car' | 'ferry' | 'other';
@@ -54,7 +55,11 @@ export function calendarOf(journey: Journey) {
 }
 
 /** Read the old format once. Derive stable ids here only, never renumber an edited journey. */
-export function journeyOf({ departureDate, route, stops }: Trip): Journey {
+export function journeyOf({ departureDate, route, stops, journey }: Trip): Journey {
+  if (journey?.days) {
+    const { days } = journey;
+    return { startDate: dateAt(departureDate, -days.findIndex(d => d.ride)), days };
+  }
   const held = stops?.routeId === route.id && stops.days.length === route.stages.length - 1 ? stops.days : [];
   const days = route.stages.map((_, i): JourneyDay => {
     const day: JourneyDay = { id: 'stage-' + (i + 1), ride: true };
@@ -65,6 +70,14 @@ export function journeyOf({ departureDate, route, stops }: Trip): Journey {
     return day;
   });
   return { startDate: departureDate, days };
+}
+
+/** Assign a new id once at the storage boundary. A subsequent edit keeps the trip's id. */
+export function withJourney(trip: Trip, draft: Journey, id = trip.journey?.id): Trip {
+  const first = calendarOf(draft).rides[0]!;
+  const proposed = { ...trip, departureDate: first.date, journey: { id: id ?? '', days: draft.days } };
+  if (!validJourney(proposed, trip.route.stages.length)) throw new RangeError('journey');
+  return { ...proposed, ...journeyFields(proposed) };
 }
 
 /** Existing stage ends include hand-picked stops. Keep them on calendar-only edits, including a change of speed. */
