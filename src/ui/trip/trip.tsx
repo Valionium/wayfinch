@@ -121,7 +121,7 @@ export function TripScreen({ services }: { services: TripServices }) {
   const [snap, setSnap] = useState<TripSnapshot | null>(null);
   // The step the rider opened; null: the one the trip suggests.
   const [chosen, setChosen] = useState<StepName | null>(() =>
-    globalThis.location?.hash === DEPARTURE_CHECKLIST_HREF ? 'getready' : null);
+    globalThis.location?.hash === DEPARTURE_CHECKLIST_HREF ? 'getready' : globalThis.location?.hash === '#/trip?kit' ? 'bags' : null);
   // The message after a route was added, which goes on to Get ready offline.
   const [added, setAdded] = useState<RouteLead | null>(null);
   // A GPX dropped anywhere on Trip (spec 3.8) goes to the Route step, which asks before it replaces a route (review of PR 73, I3).
@@ -173,10 +173,10 @@ export function TripScreen({ services }: { services: TripServices }) {
   const hasTrip = !!trip;
   // Get ready offline is done once a run ended with every step through; one with a step missing stays the step to do.
   const readyDone = !!snap?.prepared?.steps.every((x) => x.ok);
-  // Bags is done once the bag planner holds a plan for this trip's nights (sweep of 14 Nov 2026, #5; review M3): its line is the
-  // Tools card's. A plan made for other nights is not this trip's.
+  // Only legacy records lack a trip link. The general bike drawing remains available
+  // independently of whether that older plan can complete this trip's Bags step.
   const nights = snap?.trip ? trip?.journey?.days ? trip.journey.days.length - 1 : snap.settings.nights ?? suggestedNights(snap.trip) : null;
-  const plan = trip && legacyPacking(trip) && nights !== null && bike.summary && !('empty' in bike.summary) && bike.summary.nights === nights ? bike.summary : null;
+  const plan = snap?.kit !== undefined ? snap.kit : trip && legacyPacking(trip) && nights !== null && bike.summary && !('empty' in bike.summary) && bike.summary.nights === nights ? bike.summary : null;
   const suggested: StepName = snap?.running && trip ? 'go' : !trip ? 'route' : !readyDone ? 'getready' : plan ? 'go' : 'bags';
   // Only Get ready offline and Bags need a route (design §2.2).
   const openStep: StepName = chosen && (hasTrip || chosen === 'route' || chosen === 'go') ? chosen : suggested;
@@ -192,7 +192,7 @@ export function TripScreen({ services }: { services: TripServices }) {
     <div class="trip" aria-busy={!snap || undefined} data-trip-loaded={snap ? 'true' : undefined} data-trip-drop ref={zone}>
       {/* Two panes on a wide screen: the bike, the trip line and the steps; then the route's summary (design §2.2). */}
       <div class="trip-main" lang={german ? 'de' : 'en'}>
-        <TripBike bike={bike} trip={snap ? hasTrip : null} say={say} />
+        <TripBike bike={snap?.kit ? { ...bike, summary: snap.kit } : bike} trip={snap ? hasTrip : null} say={say} />
         {trip && line ? <p class="trip-line" data-trip-line><strong>{line.name}</strong><span>{line.when}</span>
           <button type="button" class="trip-step-change" onClick={() => setDetails({ date: ++asks })}>{say(W.appTripChangeDate)}</button></p> : null}
         {/* The shell says it already when the browser refuses storage outright; once is enough. */}

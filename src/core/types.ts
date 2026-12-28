@@ -227,6 +227,8 @@ export type Profile = {
 
 /** The load summary of Contract 1 (bag planner to co-pilot), as Load Check writes it. */
 export type LoadSummaryFull = {
+  packing?: { v: number; stamp: string; revision: string; rider?: number };
+  routeHash?: string;
   app: 'load-check'; kind: 'load-summary'; v: 1; at: string; planUpdatedAt: string;
   nights: number; month: number; departureDate: string | null; mode: string; foodDays: number; bikeId: string | null;
   bags: {

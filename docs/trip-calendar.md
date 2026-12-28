@@ -57,7 +57,7 @@ The night can keep a local name (160 characters), note (300 characters), checked
 
 `calculatePacking(input, geometry)` operates on a private copy. Pass the planner's bicycle geometry functions so a frame bag and a bottle share space exactly as drawn. A suggestion starts from the rider's bags and proposes bags only when no gear bags were supplied. A fresh calculation keeps the chosen kit and pins. A current calculation can also preserve compatible saved placements. The planner owns the cache, Apply, Undo, packing ticks and storage.
 
-`previewPacking` loads the calculation on request. Only the test build exposes this entry point to browser tests at this step. The visible Trip preview and the versioned handoff to Kit belong to step 8. The returned input is a calculation snapshot and carries no permission to replace a draft.
+`previewPacking` loads the calculation on request. The visible Trip preview uses this entry point. Test hooks are available only in the test build. The returned input is a calculation snapshot and carries no permission to replace a draft.
 
 ### Mapping Trip to Kit
 
@@ -73,6 +73,25 @@ The night can keep a local name (160 characters), note (300 characters), checked
 Seven fixed examples capture pre-extraction results from `54207e6`. The tests compare exact placements, quantities, dimensions and weights, including unused mounts, pockets, decks and overflow. The protected fixtures and both frozen rule fingerprints are unchanged. The live page and its extracted script each have a checksum. The offline browser test uses the same script in Trip and the full planner and checks that no planner data changes during the preview.
 
 Compared with step 6, the launch build adds one cached file and 10,509 bytes across the offline copy. The planner page and script together are 480,008 bytes compressed with gzip level 9, up from 474,893. Startup JavaScript stays at 140,599 bytes (140,501 masked). The existing on-demand app chunks stay at 259,165 bytes. The separately served planner script accounts for 28,543 compressed bytes and is included in the planner comparison above.
+
+## Trip preview and Kit (step 8)
+
+In the Bags section of Trip, the first tap loads the shared packing calculation. It reads the current bike, the preferred general setup with bags for that bike or the compatible draft, the library, the checklist, any shared cargo and the local forecast. The preview creates no draft or handoff. A rider can select who is carrying shared items. For a day ride the existing temperature rule uses the coldest riding hour and mean when available. No request for new weather is made.
+
+The drawing and the text use the selected physical bags. Rated litres are measured before the packing factor. The two-decimal display subtracts kit litres from usable capacity. The planner still rounds its own spare figure to one decimal. When placement fails the preview gives the actual unpacked volume and the affected items. A bottle in its cage is separate. An unmatched library entry only prompts a check.
+
+### Opening and returning
+
+- Edit kit compares the current proposal and its storage inputs again. The co-pilot owns the IndexedDB handoff and `copilot:handoff:v2`. The two-part fragment identifies a Kit request and cannot be consumed as a version 1 route handoff. The older route-only button still works for compatible trips.
+- The proposal includes the journey or route ID, route hash, timing, stage boundaries, riding days and overnight types, bike, packing inputs and unresolved items. No reservation names, contacts or notes are included. A SHA-256 digest identifies the proposal. Storage changes are checked separately so ordinary edits to a trip copy can be reopened.
+- Only the planner writes `loadcheck:kit-copy:<revision>` and `loadcheck:trip-kit:<id>`. It compares storage again under a browser lock, checks the restored plan against the proposed placement and weight, and opens step 3 even for a day ride. If the link cannot be written it removes the just-created, unchanged copy. Undo is available for a new copy until it changes. Returning to `#/trip?kit` opens Bags with the preview. The app removes the temporary handoff after acknowledgement or expiry.
+- The general draft remains independent. Each different proposal can use more browser storage. These working copies are local to the same origin and browser. The existing general-plan backup remains unchanged. Older summaries without a journey ID or route hash can only be compared using the fields they contain.
+
+### Offline delivery
+
+The launch build places longer descriptions and static reference tables in content-addressed JSON files for the screens that use them. The service worker precaches these files. The initial script has no dependency on them. The build tests check that the roadside repair and carry tables survive unchanged and that every text file is listed in the offline build.
+
+The local step 8 launch build precaches 196 files. Startup JavaScript is 140,671 bytes gzipped (140,572 masked). On-demand JavaScript is 259,011 bytes gzipped. The tightest checks have 134 and 989 bytes left respectively.
 
 ## Private storage and transfer
 

@@ -3116,6 +3116,7 @@ const CATALOGUE = [
 /* ---- State, constants and the wiring that binds the DOM ---- */
 
 /* ================= STATE ================= */
+
 const S = {
   region:'rhein', place:null, place2:null, flatKph:25, pace:'sporting', nightsAuto:false, gpx:null, theme:'dark', month:5, departureDate:null, nights:0, nightsOpen:0, sleep:'camp',
   bags:[],
@@ -3310,6 +3311,7 @@ function maxWeightLabel(m){
   return (m.u==='lb' ? `${m.v} lb (${round1(m.v*LB_TO_KG).toFixed(1)} kg)` : `${m.v} kg`)+', '+incl;
 }
 function persistBikeProfileSelection(){
+  if(S.kitLink) return Promise.resolve(true);
   if(FREE_PLAY) return Promise.resolve(true);   // free play's bike is in free play only (FP-NO-WRITE)
   const snapshot=normaliseBikeProfile(S.bikeProfile);
   BIKE_PROFILE_WRITES=BIKE_PROFILE_WRITES.catch(()=>false).then(()=>bikeStoreSet(BIKE_PROFILE_CURRENT_KEY,snapshot));
@@ -4600,6 +4602,7 @@ function shortDayPutOn(){
   return {gloves:c.nightCold != null && dayRideTemp(c) < 5 && !carrying('gloves'),sun:sunMonth >= 3 && sunMonth <= 8 && !carrying('sun')};
 }
 function dayRideHours(){
+  if(S.kitLink && S.gpx?.copilotRoute===S.kitLink.route) return S.kitLink.hours;
   const r=typeof planRoute==='function' ? planRoute() : null;
   const h=r ? r.effectiveExact / r.loadedKph : NaN;   // the whole route in one day, whatever nights the plan has now
   return Number.isFinite(h) ? h : PACE[S.pace || 'sporting'].hours;
@@ -6966,6 +6969,7 @@ async function fetchNormals(lat, lon, month){
 
 // Kick off a fetch if we do not have it. Re-renders once when it lands.
 function ensureClimate(place, month){
+  if(S.kitLink && S.gpx?.copilotRoute===S.kitLink.route) return;
   if(!place) return;
   const k = climateKey(place.lat, place.lon, month);
   if(CLIMATE[k] || CLIMATE_PENDING[k]) return;
@@ -7163,6 +7167,7 @@ async function fetchForecastPoint(place,today,signal,force=false){
   return {...value,place};
 }
 function ensureForecast(force=false){
+  if(!force && S.kitLink && S.gpx?.copilotRoute===S.kitLink.route) return;
   const plan=forecastPlan();
   const expired=FORECAST.entries.some(e => e.fetchedAt && Date.now()-e.fetchedAt >= FORECAST_TTL);
   if(!force && FORECAST.key === plan.key && !expired) return;
@@ -7644,7 +7649,8 @@ function planRoute(){
   // number and the route is cut into that many days instead of being argued with.
   const suggestedDays  = Math.max(1, Math.ceil(effective / perDay));
   const suggestedNights = Math.max(0, suggestedDays - 1);
-  const ridingDays = Math.max(1, Math.min(31, Math.trunc(+S.nights || 0) + 1));
+  const ridingDays = S.kitLink && S.gpx?.copilotRoute===S.kitLink.route && S.nights+1===S.kitLink.calendar.days.length
+    ? S.kitLink.calendar.stages.length : Math.max(1, Math.min(31, Math.trunc(+S.nights || 0) + 1));
   const kmDay   = Math.round(stageIndex.distance / ridingDays);
   const effDay  = effective / ridingDays;
   const hoursDay = effDay / loaded;
@@ -8483,6 +8489,8 @@ let INSPECT = {};        // key -> { label, box, pos, geom } for the step-4 bag 
 
 // One trip may cross two places; pack for whichever is harsher.
 function tripClimate(){
+  if(S.kitLink && S.gpx?.copilotRoute===S.kitLink.route)
+    return {source:'unknown',nightMean:null,nightCold:null,dayMean:null,dayHot:null,rainDays:null,wetChance:0,place:null,...S.kitLink.climate};
   const a = climateAt(S.place, S.month);
   const b = S.place2 ? climateAt(S.place2, S.month) : null;
   const known = x => x && x.nightCold != null;
@@ -8698,7 +8706,7 @@ function planBagView(shape = false){ return packingRules.planBagView(shape, S.st
 const SUMMARY_POSITIONS = ['fork','bar','top','frame','bottle','seat','rack','pack'];
 function loadSummary(now = new Date()){
   const at = now.toISOString();
-  if(!S.bags.length) return { app:'load-check', kind:'load-summary', v:1, at, empty:true };
+  if(!S.bags.length && !S.kitLink) return { app:'load-check', kind:'load-summary', v:1, at, empty:true };
   const A = currentPlan(), r2 = n => +(+n).toFixed(2);
   const fillOf = s => s && s.cap > 0 ? +Math.min(1, Math.max(0, (s.cap - s.left) / s.cap)).toFixed(3) : 0;
   const items = [], positions = [];
@@ -8726,6 +8734,8 @@ function loadSummary(now = new Date()){
   const bike = normaliseBikeProfile(S.bikeProfile), bagsOwn = normaliseTyrePressure(S.tyrePressure).bagKg;
   const filterNames = /\bwater filter\b/i;
   return { app:'load-check', kind:'load-summary', v:1, at, planUpdatedAt:DRAFT_VERSION || at,
+    ...(S.gpx?.copilotRoute ? {routeHash:S.gpx.copilotRoute} : {}),
+    ...(S.kitLink ? {packing:{v:2,stamp:S.kitLink.stamp,revision:S.kitLink.revision,rider:S.kitLink.rider}} : {}),
     nights:S.nights, month:S.month + 1, departureDate:S.departureDate || null, mode:S.mode, foodDays:foodDays(), bikeId:bike ? bike.id : null,
     bags:{ count:positions.length, positions, items },
     decks:{ bar:deck('bar'), rack:deck('rack') },
@@ -8737,6 +8747,7 @@ function loadSummary(now = new Date()){
 }
 // The stored summary, unless it says the same as this one; true when written.
 function writeLoadSummary(always = false){
+  if(S.kitLink && (DRAFT_FROZEN || readLocalJson(SUMMARY_KEY)?.packing?.revision!==S.kitLink.revision)) return false;
   if(!DRAFT_READY || deletedSinceLoad() || FREE_PLAY) return false;   // Tools and Trip read the trip's plan, never free play (FP-NO-WRITE)
   // during a trial, the plan without the trial bag (decision 7; review of PR 68, C1): Wayfinch reads this summary in Tools, the tyre tool and Ahead
   let next; try { next = withoutTrial(() => loadSummary()); } catch(e){ return false; }
@@ -12159,7 +12170,7 @@ function storageNote(){
 const DELETE_REQUEST_KEY='copilot:delete-request:v1',DELETE_APPLIED_KEY='loadcheck:delete-applied',SAVED_AT_KEY='loadcheck:saved-at:v1';
 // one stamp per item; a setup's is under loadcheck:setups whichever of the two lists holds it (stampSetups, review of PR 80, m-1)
 const SAVED_ITEM_KEYS=['loadcheck:setups','loadcheck:bikeProfiles'];
-const SUMMARY_KEY='loadcheck:summary:v1';
+let SUMMARY_KEY='loadcheck:summary:v1';
 let DELETED_ELSEWHERE=false;   // another tab applied a delete request: this one never writes its plan back
 const DELETING_KEY='loadcheck:delete-applying';   // written before the first removal, so other tabs stop at once (review M3)
 // What this tab last knew of the deletes; read at load and after its own apply. A tab that was frozen or in the back/forward
@@ -12336,7 +12347,7 @@ function validHandoff(e){
     typeof e.createdAt === 'string' && Number.isFinite(Date.parse(e.createdAt)) ? e : null;
 }
 // Never opens a database that does not exist: it is looked up first, and an open that would make one is undone.
-async function readHandoffGpx(id){
+async function readHandoffGpx(id,record=false){
   const idb=window.indexedDB;
   if(!idb || typeof idb.databases !== 'function') return null;
   let names; try { names=(await idb.databases()).map(d => d && d.name); } catch(e){ return null; }
@@ -12350,7 +12361,7 @@ async function readHandoffGpx(id){
       try {
         if(!db.objectStoreNames.contains(HANDOFF_STORE)){ db.close(); resolve(null); return; }
         const get=db.transaction(HANDOFF_STORE,'readonly').objectStore(HANDOFF_STORE).get(id);
-        get.onsuccess=() => { db.close(); const r=get.result; resolve(r && typeof r === 'object' && typeof r.gpx === 'string' ? r.gpx : null); };
+        get.onsuccess=() => { db.close(); const r=get.result; resolve(r && typeof r === 'object' && typeof r.gpx === 'string' ? (record ? r : r.gpx) : null); };
         get.onerror=() => { db.close(); resolve(null); };
       } catch(e){ db.close(); resolve(null); }
     };
@@ -12416,6 +12427,150 @@ function showHandoffBar(text,{apply=false,undo=false,plan=false,reuse=false,more
 // After a tap that hides the bar's buttons (Undo), the focus goes to its line, never to the page (review of PR 173, I3).
 function handoffLineFocus(){ const t=$('handoffText'); if(!t) return; t.setAttribute('tabindex','-1'); t.focus({preventScroll:true}); }
 // True when a handoff waits for the rider's answer.
+// Contract 2, version 2. A tour's Kit has a separate working copy. A handoff
+// never writes the general draft, its summary or the rider's saved setups.
+const KIT_REQUEST_KEY='copilot:handoff:v2';
+const kitRequest=()=>/^#copilot-handoff=([0-9a-f]{32})&kit=2$/.exec(location.hash);
+const kitResume=()=>/^#kit=([0-9a-f]{64})$/.exec(location.hash);
+let KIT_UNDO=null;
+function kitSourceValues(id, revision){
+  return WayfinchPacking.kitSourceKeys(id,revision)
+    .map(key=>localStorage.getItem('loadcheck:'+key));
+}
+async function kitDigest(value){
+  const bytes=new TextEncoder().encode(JSON.stringify(value));
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+}
+function kitCheck(ok){ if(!ok) throw Error('Kit changed or unavailable'); }
+
+async function kitRequestData(id){
+  const e=readLocalJson(KIT_REQUEST_KEY),now=Date.now();
+  kitCheck(e && e.v===2 && e.kind==='kit' && e.app==='copilot' && e.id===id &&
+    now-Date.parse(e.createdAt)>=-60000 && now-Date.parse(e.createdAt)<86400000 &&
+    readLocalJson(HANDOFF_DONE_KEY)?.id!==id);
+  const rec=await readHandoffGpx(id,true);
+  kitCheck(rec && rec.id===id && rec.kind===e.kind && rec.app===e.app && rec.v===2 && rec.createdAt===e.createdAt &&
+    typeof rec.gpx==='string' && rec.gpx.length<=20*1024*1024 && rec.proposal?.v===2 &&
+    /^[a-f0-9]{64}$/.test(rec.revision) && await kitDigest(rec.proposal)===rec.revision);
+  const {input,calendar,stamp,id:journey}=rec.proposal;
+  const route=input.state.gpx?.copilotRoute, days=calendar.days, stages=calendar.stages;
+  kitCheck(/^[a-zA-Z0-9_-]{1,128}$/.test(journey) && /^[a-f0-9]{64}$/.test(route) &&
+    typeof stamp==='string' && stamp.length<24000 && JSON.parse(stamp)[0]===journey && JSON.parse(stamp)[1]===route &&
+    Array.isArray(days) && days.length===input.state.nights+1 && days.every(d=>typeof d.ride==='boolean') &&
+    Array.isArray(stages) && stages.length>0 && stages.length===days.filter(d=>d.ride).length &&
+    stages.every((s,i)=>s.day===i+1 && Number.isFinite(s.startKm) && Number.isFinite(s.endKm) && s.endKm>=s.startKm &&
+      s.startKm===(i?stages[i-1].endKm:0) && Number.isFinite(s.ridingHours) && s.ridingHours>=0));
+  return rec;
+}
+
+async function proposalPlan(p){
+  const {input,calendar,bike,departureDate,pace,flatKph}=p.proposal;
+  const parsed=parseGPX(p.gpx);
+  kitCheck(parsed && !parsed.error);
+  const gpx=await gpxProfileFrom(parsed,null,{noLookup:true});
+  kitCheck(gpx);
+  gpx.file='Wayfinch';
+  gpx.copilotRoute=input.state.gpx.copilotRoute;
+  gpx.copilotStops=calendar.stages.slice(0,-1).map(s=>({km:s.endKm,name:null}));
+  const r=WayfinchPacking.calculatePacking(input,bikeModule()),s=input.state;
+  const plan={...s,trip:{nights:s.nights,sleep:s.sleep,month:s.month,departureDate,pace,flatKph},
+    gpx,bikeProfile:bike,bags:r.bags,kit:r.kit,qty:r.qty,custom:r.custom,kitTouched:r.kitTouched,
+    pockets:r.pocketsEnabled,addedKit:input.addedKit,settings:{packEff:s.packEff??null},step:3};
+  return {plan,expected:r};
+}
+
+function kitFits(plan,link){
+  return plan && plan.gpx?.copilotRoute===link.route && plan.trip?.nights===link.calendar.days.length-1 &&
+    (plan.trip.departureDate||null)===link.date && (plan.bikeProfile?.id||null)===link.bikeId;
+}
+function kitLoad(draft,link){
+  kitCheck(link && link.v===2 && /^[a-f0-9]{64}$/.test(link.revision) && /^[a-zA-Z0-9_-]{1,128}$/.test(link.id)
+    && kitFits(draft,link) && validPlan(draft));
+  S.kitLink=link;
+  DRAFT_KEY='loadcheck:kit-copy:'+link.revision;
+  DRAFT_BROWSER_META_KEY=DRAFT_KEY+':local-meta';
+  SUMMARY_KEY='loadcheck:trip-kit:'+link.id;
+  DRAFT_READ_KIND='browser';
+  DRAFT_VERSION=draftVersionOf(draft);
+  S.packEff=dataNumber(draft.settings?.packEff,0.7,1);
+  kitCheck(restorePlan({...draft,step:3},true,false));
+  kitCheck(S.gpx && S.gpx.copilotRoute===link.route && S.step===3);
+}
+async function startTripKit(){
+  const req=kitRequest(), resume=kitResume();
+  setWayfinchBack('/#/trip?kit');
+  try {
+    kitCheck(!window.storage && (req || resume) && !deletedSinceLoad());
+    if(resume){
+      const draft=readLocalJson('loadcheck:kit-copy:'+resume[1]);
+      kitCheck(draft?.kitLink?.revision===resume[1]);
+      kitLoad(draft,draft.kitLink);
+      return true;
+    }
+    const rec=await kitRequestData(req[1]),{revision,proposal}=rec;
+    const {id,stamp,calendar,input,rider}=proposal;
+    const link={v:2,id,stamp,revision,calendar,rider,route:input.state.gpx.copilotRoute,date:proposal.departureDate,
+      bikeId:proposal.bike?.id||null,hours:input.hours,climate:input.climate};
+    const values=kitSourceValues(id,revision), prior=values.at(-2), saved=values.at(-1);
+    kitCheck(await kitDigest(values)===rec.guard);
+    const {plan,expected}=saved===null ? await proposalPlan(rec) : {plan:JSON.parse(saved)};
+    if(saved!==null) kitCheck(plan.kitLink?.revision===revision && plan.kitLink?.stamp===stamp);
+    kitCheck(navigator.locks);
+    await navigator.locks.request('wayfinch-kit-'+id,()=>{
+      kitCheck(!deletedSinceLoad() && readLocalJson(KIT_REQUEST_KEY)?.id===req[1] &&
+        JSON.stringify(values)===JSON.stringify(kitSourceValues(id,revision)));
+      kitLoad(plan,link);
+      const built=currentPlan();
+      if(expected){
+        for(const field of ['items','food','summary','overflow','byPositionKg','carriedKg','unplacedKg'])
+          kitCheck(JSON.stringify(built[field])===JSON.stringify(expected.plan[field]));
+      }
+      const serial=JSON.stringify(captureDraft());
+      const value=saved===null ? draftValue(serial) : plan;
+      const body=saved===null ? JSON.stringify(value) : saved;
+      const summary=JSON.stringify(loadSummary());
+      // Guard the write again after normalisation and rendering. Leave every
+      // earlier copy intact if the browser cannot fit both the copy and link.
+      kitCheck(JSON.stringify(values)===JSON.stringify(kitSourceValues(id,revision)));
+      if(saved===null) localStorage.setItem(DRAFT_KEY,body);
+      try {
+        kitCheck(localStorage.getItem(DRAFT_KEY)===body && localStorage.getItem(SUMMARY_KEY)===prior);
+        localStorage.setItem(SUMMARY_KEY,summary);
+      } catch(error){
+        if(saved===null && localStorage.getItem(DRAFT_KEY)===body) localStorage.removeItem(DRAFT_KEY);
+        throw error;
+      }
+      DRAFT_VERSION=draftVersionOf(value);
+      if(saved===null) KIT_UNDO={prior,body,serial};
+    });
+    try { localStorage.setItem(HANDOFF_DONE_KEY,JSON.stringify({app:'load-check',kind:'handoff-done',v:2,
+      id:req[1],outcome:'applied',revision,at:new Date().toISOString()})); } catch(e){}
+    history.replaceState(null,'','#kit='+revision);
+    showHandoffBar(saved===null?'Trip copy saved. Your other plan is unchanged.':'Your saved kit for this trip.',{undo:!!KIT_UNDO});
+    return true;
+  } catch(e){
+    DRAFT_FROZEN=true;
+    showHandoffBar('Could not open this kit. Go back to Trip and refresh the suggestion. Check free space if this happens again. Your original plan is safe.');
+    handoffLineFocus();
+    return false;
+  }
+}
+function undoTripKit(){
+  const u=KIT_UNDO;
+  if(!u) return;
+  if(u.body!==localStorage.getItem(DRAFT_KEY) || JSON.stringify(captureDraft())!==u.serial ||
+    readLocalJson(SUMMARY_KEY)?.packing?.revision!==S.kitLink.revision){
+    showHandoffBar('Your copy changed. It has been kept.');
+    return;
+  }
+  try{
+    if(u.prior===null) localStorage.removeItem(SUMMARY_KEY); else localStorage.setItem(SUMMARY_KEY,u.prior);
+    localStorage.removeItem(DRAFT_KEY);
+    DRAFT_READY=false; DRAFT_FROZEN=true;
+    location.replace('/#/trip?kit');
+  }catch(e){ showHandoffBar('Could not undo. Your original plan is safe.'); }
+}
+
 async function receiveHandoff(){
   const id=handoffFragmentId();
   if(!id){ dropHandoffFragment(); return false; }
@@ -12646,9 +12801,7 @@ function tripSetupFor(hash){ return hash ? SETUPS.find(s => setupKind(s) === 'tr
 const setupHasBags=s => !!s && (s.bags || []).some(b => POSITIONS[b.pos] && !isBottle(b.pos));
 function tripFoundationOf(withBags){
   const bike=S.bikeProfile ? S.bikeProfile.id : null;
-  const mine=SETUPS.filter(s => setupKind(s) === 'general' && (s.bikeProfile ? s.bikeProfile.id : null) === bike && (!withBags || setupHasBags(s)));
-  const when=s => String(s.updated || s.saved || '');
-  return mine.find(s => s.isDefault) || mine.slice().sort((a,b) => when(b).localeCompare(when(a)))[0] || null;
+  return WayfinchPacking.packingSetup(SETUPS,bike,withBags && setupHasBags);
 }
 function tripFoundation(){ return tripFoundationOf(true); }
 // The general setup that would have been the foundation but has no bags; null when none was passed over.
@@ -12862,15 +13015,15 @@ $('handoffApply').onclick=() => { applyHandoff(); };
 $('handoffPlan').onclick=() => { planTripBags(); };
 $('handoffReuse').onclick=() => { reuseTripSetup(); };
 $('handoffCancel').onclick=cancelHandoff;
-$('handoffUndo').onclick=() => { if(TRIP_BAGS.undo) undoTripBags(); else undoHandoff(); };
+$('handoffUndo').onclick=() => { if(S.kitLink) undoTripKit(); else if(TRIP_BAGS.undo) undoTripBags(); else undoHandoff(); };
 // Another bag-planner tab applied a request: this tab discards its plan in memory and never writes it back.
 function followDeleteElsewhere(event){
   if(![DELETE_APPLIED_KEY,DELETING_KEY].includes(event.key) || !event.newValue || event.newValue === event.oldValue) return;
   dropForDelete();
 }
 
-const DRAFT_KEY = 'loadcheck:draft';
-const DRAFT_BROWSER_META_KEY = 'loadcheck:draft:local-meta';
+let DRAFT_KEY = 'loadcheck:draft';
+let DRAFT_BROWSER_META_KEY = 'loadcheck:draft:local-meta';
 let DRAFT_READY = false, DRAFT_TIMER = null, DRAFT_SIGNATURE = null;
 // Two open tabs (design 8.5): the draft's updatedAt is its version. A tab remembers the version it last
 // read or wrote, and writes only while the stored version is still that one.
@@ -12923,6 +13076,7 @@ function capturePlan(){
 // During a trial (decision 7) the draft is the plan without the trial bag, wherever it is read: a save, an export, another tab's check.
 function captureDraft(){
   return withoutTrial(() => { const d = { ...capturePlan(), settings:draftSettings(),
+    ...(S.kitLink ? {kitLink:S.kitLink} : {}),
     pendingSaveName:S.pendingSaveName, pendingSaveNote:S.pendingSaveNote };
     // the frame bag's note, until the packing check has shown it (LC-FRAME-FITS-OLD); older pages ignore it
     return BESIDE_NOTE ? { ...d, besideNote:{ out:BESIDE_NOTE.out.map(x => x.slice()), in:BESIDE_NOTE.in.slice(), packed:BESIDE_NOTE.packed.slice() } } : d; });
@@ -13022,6 +13176,7 @@ function bikeFollowedAt(){
 // When the page opens (not through a Bike details link): a newer choice made in Wayfinch, of a bike saved here, not followed before,
 // becomes the plan's bike. Writes no record of its own. A plan-only bike stays: Undo lives in memory, so after a reload it would be gone.
 function followBikeChoice(){
+  if(S.kitLink) return false;
   // nor while a trial bag is tried (review of PR 68, M4): the record is not marked seen, so the follow waits for the page's next open after
   // Keep or Remove (TB-PAGE-FOLLOWS: only at start-up and on a return from the back/forward cache, never under the rider's fingers)
   if(!DRAFT_READY || DRAFT_FROZEN || TRIAL || FREE_PLAY || BIKE_PROFILE_BUSY || DELETED_ELSEWHERE || !$('bikeDetailsBox').classList.contains('hidden')) return false;
@@ -15715,12 +15870,14 @@ window.applyCalibration = applyCalibration;
   const eff = await store.get('loadcheck:packEff');
   if(dataNumber(eff,0.7,1) !== null) S.packEff = dataNumber(eff,0.7,1);
   renderRecall();                     // saved setups arrive after first paint
-  const savedDraft = await store.get(DRAFT_KEY);
-  const recovered=validPlan(savedDraft);
-  if(recovered){
+  const kitLink=/^#(?:copilot-handoff=.*&kit=|kit=)/.test(location.hash);
+  if(kitLink && !await startTripKit()) return;
+  const savedDraft = kitLink ? null : await store.get(DRAFT_KEY);
+  const recovered=kitLink || validPlan(savedDraft);
+  if(recovered && !kitLink){
     restorePlan(savedDraft, true);
     showRecoveredDraft();
-  } else {
+  } else if(!kitLink){
     if(S.step === 4) renderResult();
     drawRig();   // the first drawing came before the bike was read: draw the plan's bike now (found 7 Nov 2026)
   }
@@ -15743,7 +15900,7 @@ window.applyCalibration = applyCalibration;
   if(!linked) followBikeChoice();   // a visit through a Bike details link is a side trip: the plan keeps its bike
   if(!linked) openAdvisorFromLink();   // #gear-advisor: the Gear advisor, on the plan as restored and its bike as followed
   openFeedbackStep();
-  receiveHandoff();
+  if(!kitLink) receiveHandoff();
   initialiseGear();
 })();
 

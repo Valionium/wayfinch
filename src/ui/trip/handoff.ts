@@ -1,4 +1,6 @@
 import { legacyPacking } from '../../core/route/travel.ts';
+import { tripKitSummary } from '../../core/packing/transfer.ts';
+import { readBike, readLoadSummary } from '../../store/loadcheck-read.ts';
 // Contract 2, the trip handoff (co-pilot to bag planner, spec section 7.1). The co-pilot writes the route as GPX 1.1 into its own
 // database, one small envelope into `copilot:handoff:v1`, and opens `/tools/bags/#copilot-handoff=<id>`. It never writes or frees
 // a `loadcheck:*` key. The bag planner answers in `loadcheck:handoff-done`; the co-pilot then deletes its handoff, or after 24 hours.
@@ -15,6 +17,15 @@ import type { Settings } from '../../store/rules.ts';
 import { inExistingTx, inTx, openExisting } from '../../store/db.ts';
 
 export const HANDOFF_KEY = 'copilot:handoff:v1';
+const KIT_KEY = 'copilot:handoff:v2';
+export function savedKit(t: Trip) {
+  const saved = readLoadSummary('loadcheck:trip-kit:' + (t.journey?.id ?? t.route.id));
+  if (saved) return tripKitSummary(t, saved, readBike()?.id ?? null);
+  const old = readLoadSummary();
+  if (old && !('empty' in old) && (old.routeHash && old.routeHash !== t.route.hash ||
+    old.bikeId !== (readBike()?.id ?? null) || t.departureDate && old.departureDate && old.departureDate !== t.departureDate)) return null;
+  return undefined;
+}
 export const HANDOFF_DONE_KEY = 'loadcheck:handoff-done';
 export const HANDOFF_STORE = 'handoffs';
 /** The namespace of the one extension element, `<cp:trip>`. Readers that don't know it ignore it (Contract rule 3). */
@@ -198,7 +209,19 @@ export async function cleanupHandoff(deps: Pick<HandoffDeps, 'now' | 'deleteReco
   }
   const records = deps.listRecords ? await deps.listRecords().catch(() => []) : [];
   const now = deps.now().getTime();
+  const kit = readJson(deps.storage, KIT_KEY);
+  const kitId = isObject(kit) && kit.v === 2 && kit.kind === 'kit' && typeof kit.id === 'string'
+    && /^[a-f0-9]{32}$/.test(kit.id) && typeof kit.createdAt === 'string' ? kit.id : null;
+  const done = readJson(deps.storage, HANDOFF_DONE_KEY);
+  if (kitId && isObject(kit) && (now - Date.parse(String(kit.createdAt)) > HANDOFF_TTL_MS ||
+    isObject(done) && done.id === kitId && done.v === 2)) {
+    try {
+      await deps.deleteRecord(kitId);
+      if ((readJson(deps.storage, KIT_KEY) as { id?: string } | null)?.id === kitId) deps.storage.removeItem(KIT_KEY);
+    } catch { /* Retry cleanup on the next visit. */ }
+  }
   for (const r of records) {
+    if (r.id === kitId) continue;
     const young = now - Date.parse(r.createdAt) < HANDOFF_FRESH_MS;
     if (r.id !== envelope?.id && !young) await deps.deleteRecord(r.id).catch(() => undefined);
   }
@@ -208,7 +231,7 @@ export async function cleanupHandoff(deps: Pick<HandoffDeps, 'now' | 'deleteReco
 /** At start-up: the handoff goes once the bag planner has answered for it, or after 24 hours. Only ever deletes. */
 export async function cleanupStoredHandoff(): Promise<void> {
   // No envelope, nothing handed off since the last cleanup (each handoff cleans before it writes): the database is not touched.
-  try { if (localStorage.getItem(HANDOFF_KEY) === null) return; } catch { return; }
+  try { if (localStorage.getItem(HANDOFF_KEY) === null && localStorage.getItem(KIT_KEY) === null) return; } catch { return; }
   const { inExistingTx } = await import('../../store/db.ts');
   await cleanupHandoff({
     now: () => new Date(),

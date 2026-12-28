@@ -169,7 +169,10 @@ export function packForTrip(request: TripPacking, engine: PackingEngine, geometr
     southernHemisphere: (trip.route.points[0]?.lat ?? 0) < 0, gpx: { copilotRoute: trip.route.hash || trip.route.id },
   };
   const hours = trip.route.stages.reduce((n, stage) => n + stage.ridingHours, 0);
-  const input: PackingInput = structuredClone({ state, hours, climate: request.climate ?? {}, addedKit });
+  const { min, ridingMean, wetChance } = list.weather;
+  // The day-ride rule uses the coldest riding hour and mean. No overnight low is inferred.
+  const climate = request.climate ?? (count === 1 && min !== null ? { nightCold: min, dayMean: ridingMean, wetChance } : {});
+  const input: PackingInput = structuredClone({ state, hours, climate, addedKit });
   const result = engine.calculatePacking(input, geometry);
   return { input, result, byChecklist, sources, unresolved, missing, groupOpen };
 }

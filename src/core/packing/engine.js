@@ -1452,8 +1452,16 @@ function calculatePacking(input, bike){
   const items = KIT.filter(k => S.kit[k.id] && (!k.camp || rules.camping()) && !rules.lightDropped(k)).map(k => ({
     id:k.id, count:k.perDay ? rules.foodDays() : rules.qtyOf(k), litres:rules.itemL(k), kg:rules.itemKg(k),
   }));
+  const view = createPlanner({ ...S, step:3 }, sources, KIT).planBagView(false,plan);
+  view.items = view.items.filter(item => {
+    const used = plan.slots.filter(s => s.pos === item.pos && (!item.slot || item.slot === s.slot));
+    if(!used.length) return false;
+    item.L = rules.ratedL(used[0]);
+    if(item.pair && used.length === 1){ item.pair = false; item.fill = item.fill[used[0].idx]; }
+    return true;
+  });
   return {
-    bags:S.bags, kit:S.kit, qty:S.qty, custom:S.custom, kitTouched:S.kitTouched,
+    view, bags:S.bags, kit:S.kit, qty:S.qty, custom:S.custom, kitTouched:S.kitTouched,
     plan, items, pockets, deck, proposal:suggested?.proposal ?? null,
     kitKg:rules.kitKg(), kitL:rules.kitL(), packEff:rules.packEff(),
     ratedL:+plan.chosen.reduce((sum,b) => sum + rules.ratedL(b),0).toFixed(2),
@@ -1462,4 +1470,20 @@ function calculatePacking(input, bike){
   };
 }
 
-export { createPlanner, calculatePacking, packingCatalogue, dataObject, dataNumber };
+// General setups belong to one bike. An older planner might have rewritten
+// the list without its marks. The companion record wins in that case.
+function packingSetup(sets, bike, hasBags, record){
+  const marks = record?.app === 'load-check' && record.kind === 'setup-marks' && record.v === 1 ? record.marks : null;
+  const flags = s => marks && Object.hasOwn(marks,s.id) && dataObject(marks[s.id]) ? marks[s.id] : s;
+  const choices = sets.filter(s => dataObject(s) && flags(s).kind === 'general' &&
+    (s.bikeProfile?.id ?? null) === bike && (!hasBags || hasBags(s)));
+  const when = s => String(s.updated || s.saved || '');
+  return choices.find(s => flags(s).isDefault) || choices.sort((a,b) => when(b).localeCompare(when(a)))[0] || null;
+}
+
+// Keep the link and its copy last. The planner checks both before committing.
+function kitSourceKeys(id,revision){
+  return ['draft','bikeProfile','setups','setups-more:v1','setup-marks:v1','gear:v1','packEff','trip-kit:'+id,'kit-copy:'+revision];
+}
+
+export { createPlanner, calculatePacking, packingCatalogue, dataObject, dataNumber, packingSetup, kitSourceKeys };

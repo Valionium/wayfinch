@@ -2,6 +2,7 @@
 // `publicDir` is off on purpose: tools/build.mjs copies public/ itself, so nothing in it reaches a build by accident.
 import { defineConfig } from 'vite';
 import { tripWords } from './tools/trip-words.ts';
+import { screenWords } from './tools/screen-words.ts';
 import { holidayAsset } from './tools/holiday-asset.ts';
 
 export default defineConfig({
@@ -9,7 +10,7 @@ export default defineConfig({
   // glides in from the bag planner is revealed (spec section 9.8; the owner's device check of 5 November). Before it runs the page is
   // an empty #app, so the hold keeps back nothing a rider could see; a script that fails ends it (LC-GLIDE-OFF). Vite drops the
   // attribute from index.html's own tag, so it is put back on the built one here.
-  plugins: [holidayAsset, tripWords(), {
+  plugins: [holidayAsset, tripWords(), screenWords(), {
     name: 'preact-classic', enforce: 'pre',
     transform(code, id) {
       if (id.endsWith('.tsx')) return `/** @jsxRuntime classic */
@@ -66,15 +67,13 @@ import { h as wfH, Fragment as wfFragment } from 'preact';
             { name: 'opening-hours', test: /[/\\]core[/\\]hours[/\\](?:spans|holidays)\.ts$/ },
             // Load the editors only after a rider opens a form, including Share progress.
             { name: 'ride-forms', test: /[/\\](?:ui[/\\]ahead[/\\](?:manual-picker|progress-share|water-question)|core[/\\]wording[/\\]en-position-picker)\.tsx?$/ },
-            // The route summary and the stop planner both use the overnight search and stage boundaries.
-            { name: 'trip-stages', test: /[/\\]core[/\\](?:engines[/\\]day-beds|route[/\\](?:stays|day-stops))\.ts$/ },
             // Trip always shows the tour check, climbs and packing with the route summary.
             { name: 'trip-route', test: /[/\\](?:ui[/\\](?:trip[/\\](?:run|getready|add-route|plan|read-gpx|route-edits|settings|summary|stops|personal-stops|tour-check|climb-check|stage-packing)|ahead[/\\]need-ready)\.tsx?|store[/\\]saved-routes\.ts|data[/\\](?:heights|openmeteo-prep)\.ts)$/ },
             // Backup reads trip records without opening any editor. Keep gear and ride history
             // independent too, so checking kit or opening a journal doesn't pull in other forms.
             { name: 'gear-library', test: /[/\\]core[/\\]gear[/\\]library\.ts$/ },
             { name: 'ride-history', test: /[/\\](?:store[/\\](?:journal|ride-times)\.ts|ui[/\\]trip[/\\]journal\.css)$/ },
-            { name: 'tour-records', test: /[/\\]store[/\\](?:trip-library|trip-budget|variants|trip-stops)\.ts$/ },
+            { name: 'tour-records', test: /[/\\](?:store[/\\](?:trip-library|trip-budget|variants|trip-stops)|core[/\\](?:engines[/\\]day-beds|route[/\\](?:stays|day-stops)))\.ts$/ },
             // The journal reads equipment reviews and the map reads route stops independently of packing.
             { name: 'review', test: /[/\\]ui[/\\]trip[/\\]review\.tsx$/ },
             { name: 'trip-map', test: /[/\\]core[/\\]route[/\\]trip-map\.ts$/ },

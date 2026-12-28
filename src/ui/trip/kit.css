@@ -1,0 +1,25 @@
+.trip-kit {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 12px;
+  padding: clamp(10px, 3vw, 16px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--ground);
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.trip-kit > * { min-width: 0; }
+.trip-kit strong { font-size: 1.14rem; }
+.trip-kit figure { margin: 0; text-align: center; }
+.trip-kit svg { display: block; width: 100%; max-height: 180px; }
+.trip-kit figcaption, .trip-kit small { color: var(--muted); font-size: .92rem; }
+.trip-kit ul { padding: 0; margin: 6px 0 0; list-style: none; }
+.trip-kit li, .trip-kit label { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+.trip-kit select { max-width: 100%; }
+.kit-meter { margin: 7px 0 2px; border-radius: 6px; height: 7px; background: var(--line); overflow: hidden; }
+.kit-meter i { display: block; height: 100%; background: var(--sage); }
+.trip-kit .kit-gap, .trip-kit summary { color: var(--blaze); }
+.trip-kit summary { padding: 11px 0; cursor: pointer; min-height: 44px; }
+.trip-kit > b { color: var(--sage); }
+.trip-kit .btn { margin-top: 6px; width: 100%; white-space: normal; }

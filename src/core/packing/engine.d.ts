@@ -47,6 +47,7 @@ export type PackingPlan = Placement & {
   reach: { outOfReach: string[]; noBag: string[]; rainKitOut: boolean };
 };
 export type PackingResult = {
+  view: import('../bike/spec.ts').BagView;
   plan: PackingPlan; bags: Bag[]; kit: Flags; kitTouched: Flags; custom: Record<string, Measurements>; qty: Record<string, number>;
   items: { id: string; count: number; litres: number; kg: number }[];
   pockets: Record<string, string>; deck: string[]; pocketsEnabled?: Pockets;
@@ -55,4 +56,7 @@ export type PackingResult = {
 };
 export function packingCatalogue(): (Kit & { camp?: boolean; qtyable?: boolean; perDay?: boolean })[];
 export function calculatePacking(input: PackingInput, bike: BikeGeometry): PackingResult;
-export type PackingEngine = { packingCatalogue: typeof packingCatalogue; calculatePacking: typeof calculatePacking };
+export function packingSetup<T>(sets: T[], bike: string | null, hasBags?: (setup: T) => boolean, marks?: unknown): T | null;
+export function kitSourceKeys(id: string, revision: string): string[];
+export type PackingEngine = { packingCatalogue: typeof packingCatalogue; calculatePacking: typeof calculatePacking;
+  packingSetup: typeof packingSetup; kitSourceKeys: typeof kitSourceKeys };

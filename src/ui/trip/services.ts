@@ -39,6 +39,7 @@ import { tripRuns } from './trip-info.ts';
 const stopsRead = () => import('./stops.ts');
 
 export type TripSnapshot = {
+  kit?: import('../../core/types.ts').LoadSummaryFull | null;
   now: Date;
   /** False when the browser would not open the database: nothing can be read or kept. */
   available: boolean;
@@ -188,6 +189,7 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
       }
       return {
         now: at, available: true, trip, settings, prepared, places, offline, forecastTo, forecastFetchedAt, zone, storageMb: await storageMb(), day1LeaveBy,
+        kit: await import('./handoff.ts').then(m => m.savedKit(trip), () => null),
         heightsLookedUp: heightsLookedUp(trip.route), nothingSaved,
         running: tripRuns({ prepared: prepared !== null, departureDate: start, days: count, today, lastPositionAt, now: at }),
       };

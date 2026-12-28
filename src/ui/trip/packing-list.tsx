@@ -3,6 +3,7 @@ import { resolveBikeSpec } from '../../core/bike/index.ts';
 import { groups, packingList, type PackItem } from '../../core/route/packing-list.ts';
 import type { ScreenInputs, Trip } from '../../core/types.ts';
 import { readInputs } from '../../store/inputs.ts';
+import { readLoadSummary } from '../../store/loadcheck-read.ts';
 import { editChecklist, EXTRA_LIMIT, MAX_EXTRA, readChecklist, type Checklist, type ListEdit } from '../../store/packing-list.ts';
 import { readSupplyRates, type SupplyRates } from '../../store/stage-packing.ts';
 import { bikeSource } from '../bike/live.ts';
@@ -87,7 +88,7 @@ export function PackingList({ trip, now, say, lang }: Props) {
       trip, now, forecast: inputs.forecast, routeZones: inputs.routeZones, saved: inputs, rates, cold, cook,
       bikeId: bike?.id, bikeType: bike ? resolveBikeSpec(bike, null).type.value : undefined,
       tyres: bike?.tyres, drive: bike?.drive, shifting: bike?.shifting,
-      ebike: bike?.look?.ebike ?? inputs.profile.ebike, bags: summary,
+      ebike: bike?.look?.ebike ?? inputs.profile.ebike, bags: readLoadSummary('loadcheck:trip-kit:' + (trip.journey?.id ?? trip.route.id)) ?? summary,
     });
   }, [inputs, rates, cold, cook, source, trip, now]);
   const number = useMemo(() => new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }), [lang]);

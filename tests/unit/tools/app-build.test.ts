@@ -5,6 +5,7 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { Plugin } from 'vite';
+import { ROAD_CARD_INDEX, CARRY } from '../../../src/core/wording/en-care.ts';
 import { buildDist, runVite } from '../../../tools/build.mjs';
 import { gzipBytes, measure } from '../../../tools/size-budget.mjs';
 
@@ -155,6 +156,29 @@ test('[PERF-JS-LAZY] all lazy chunks together sit under 260 KB gzipped (260,000 
   expect(figures.lazyJsGzip).toBeGreaterThan(10_000);
   console.log(`PERF-JS-LAZY: ${figures.lazyJsGzip} bytes gzipped in ${lazy.length} chunks`);
   expect(figures.lazyJsGzip).toBeLessThanOrEqual(260_000);
+});
+
+test('[TRIP-KIT] screen descriptions and tables are complete, local, precached and outside startup', () => {
+  const assets = files(on).filter(f => f.startsWith('assets/'));
+  const scripts = assets.filter(f => f.endsWith('.js')).map(f => text(on, f)).join('\n');
+  expect(scripts).not.toContain('__screenText');
+  const first = measure(on).firstFiles.map(f => text(on, f)).join('');
+  const words = assets.filter(f => /^assets\/screen-[a-f0-9]+\.json$/.test(f)).flatMap(file => {
+    const data = text(on, file);
+    expect(file).toBe('assets/screen-' + sha256(data).slice(0, 12) + '.json');
+    expect(buildJson(on).files['/' + file]).toBe(sha256(data));
+    expect(text(on, 'offline-worker.js')).toContain(file);
+    expect(scripts).toContain(file);
+    expect(first).not.toContain(file);
+    const list = JSON.parse(data) as string[];
+    expect(list.every(v => typeof v === 'string')).toBe(true);
+    expect(new Set(list).size).toBe(list.length);
+    return list;
+  });
+  expect(words).toContain('Edit kit');
+  expect(words).toContain('Ausrüstung anpassen');
+  expect(words).toContain(JSON.stringify(ROAD_CARD_INDEX));
+  expect(words).toContain(JSON.stringify(CARRY));
 });
 
 test('[PERF-JS-LAZY] trip editors share one precached text file and the first screen never asks for it', () => {
