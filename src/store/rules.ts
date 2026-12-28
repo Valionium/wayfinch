@@ -1,5 +1,6 @@
 // What the store accepts (spec section 3.3's settings table), in one place. A bad flat speed or start time must never reach
 // `screen()`: the time formatters throw on an Invalid Date, and an unusable speed reads as unknown.
+import { goodDate } from '../core/answers/time.ts';
 import { usablePosition } from '../core/engines/locate.ts';
 import { validStops } from '../core/route/personal-stops.ts';
 import { usableFlatKph } from '../core/engines/pace.ts';
@@ -30,12 +31,7 @@ const goodStartTime = (x: unknown): boolean => typeof x === 'string' && /^([01]\
 
 export const goodFlatKph = (x: unknown): x is number => typeof x === 'number' && usableFlatKph(x);
 
-/** A real calendar date: `2026-02-30` is none. */
-export function goodDate(x: unknown): x is string {
-  if (typeof x !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(x)) return false;
-  const d = new Date(`${x}T00:00:00Z`);
-  return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === x;
-}
+export { goodDate };
 
 const CHECKS: { [K in keyof Settings]: (value: unknown) => string | null } = {
   theme: (x) => (isIn(x, ['auto', 'light', 'dark'] as const) ? null : W.appStoreThemeChoice),

@@ -79,6 +79,13 @@ export function zoneOffsetMin(t: Date, tz: string): number {
   return quarterOffsetMin(ms, tz);
 }
 
+/** A real calendar date: `2026-02-30` is none. */
+export function goodDate(x: unknown): x is string {
+  if (typeof x !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(x)) return false;
+  const d = new Date(`${x}T00:00:00Z`);
+  return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === x;
+}
+
 /** The ISO date (YYYY-MM-DD) of instant `t` in zone `tz`. */
 export function localIsoDate(t: Date, tz: string): string {
   const w = wallClock(t, tz);
@@ -102,8 +109,9 @@ export function instantAt(date: string, hm: string, tz: string): Date {
 
 /** The ISO date `n` days after `date`. */
 export function addDaysIso(date: string, n: number): string {
-  const [y, mo, d] = date.split('-').map(Number) as [number, number, number];
-  return new Date(Date.UTC(y, mo - 1, d + n)).toISOString().slice(0, 10);
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + n);
+  return day.toISOString().slice(0, 10);
 }
 
 type Rounding = 'nearest' | 'down' | 'up';

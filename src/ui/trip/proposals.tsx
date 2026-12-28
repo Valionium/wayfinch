@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { MIN_FLAT_KPH } from '../../core/engines/pace.ts';
-import { planStages, nightsFor } from '../../core/route/stages.ts';
+import { planRidingStages, ridingDaysFor } from '../../core/route/stages.ts';
 import { GroupPlanner, GroupView, slowest } from './group.tsx';
 import type { Group } from '../../core/route/group.ts';
 import type { Trip } from '../../core/types.ts';
@@ -44,7 +44,7 @@ export function Proposals({ trip, settings, say, km, saved }: Props) {
   }, [planning, incoming, !!draft]);
   const route = useMemo(() => {
     if (!base || !count || base.route.stages.length === count) return base?.route;
-    const stages = planStages(base.route, { nights: count - 1, flatKph: base.flatKph, pace: base.pace ?? settings.pace });
+    const stages = planRidingStages(base.route, { ridingDays: count, flatKph: base.flatKph, pace: base.pace ?? settings.pace });
     return { ...base.route, stages };
   }, [base, count, settings.pace]);
   async function load(file: File) {
@@ -99,7 +99,7 @@ export function Proposals({ trip, settings, say, km, saved }: Props) {
   const source = offer ?? trip;
   const openGroup = () => { report(''); fail(''); plan(true); };
   const pace = settings.pace;
-  const days = draft?.group && base ? nightsFor(base.route, slowest(draft.group), base.pace ?? pace) + 1 : 0;
+  const days = draft?.group && base ? ridingDaysFor(base.route, slowest(draft.group), base.pace ?? pace) : 0;
   return <fieldset ref={panel} tabIndex={-1} disabled={busy} aria-label={say('Trip proposal')}>
       {planning && source && <div hidden={!!draft}><GroupPlanner saved={saved} trip={source} pace={pace} say={say} received={incoming?.group}
         propose={(g) => make(source, g)} close={() => plan(false)} /></div>}
