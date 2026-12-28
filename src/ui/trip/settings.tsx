@@ -17,6 +17,8 @@ import type { AppLanguage, Translate } from '../language.ts';
 import { useGermanTrip } from './gpx-words.ts';
 import { RemoveTrip } from './remove.tsx';
 import { lineKey, suggestedNights } from './model.ts';
+import { editor } from './editor.ts';
+import { durationLine } from './calendar-line.ts';
 // The day stops' loader is the route summary's own: one copy in the lazy part. The summary's chunk comes with this one (on Trip it is
 // loaded already; You's screens, which import from this file, load it with it).
 import { stopsCode } from '../../data/trip-stops-code.ts';
@@ -129,7 +131,7 @@ export function Choice({ name, legend, value, options, onPick }: { name: string;
 }
 
 type Props = {
-  services: TripServices; snap: TripSnapshot; reload: () => Promise<void>; part: 'when' | 'details' | 'remove';
+  services: TripServices; snap: TripSnapshot; reload: () => Promise<void>; part: 'when' | 'details' | 'remove' | 'calendar';
   /** A request to focus this part's date or start time field. Each tap is answered once. */
   focusField?: number;
   settle?: Settle;
@@ -138,6 +140,26 @@ type Props = {
 // The last focus request answered: a part that mounts again (a new route, Trip details opened by its own button, a
 // trip added in another window) does not take the focus for a tap already answered (review of PR 177, m-3).
 let answered = 0;
+
+const Calendar = editor(() => import('./calendar.tsx').then(m => m.Calendar));
+function CalendarFold({ snap, focusField, reload }: Props) {
+  const german = useGermanTrip();
+  const say = german?.tripText ?? fillText;
+  const [open, show] = useState(false);
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (focusField && ref.current) {
+      ref.current.open = true;
+      ref.current.querySelector('summary')?.focus();
+    }
+  }, [focusField]);
+  const trip = snap.trip!;
+  if (!trip.route.stages.length) return null;
+  return <details data-calendar ref={ref} onToggle={e => show(e.currentTarget.open)}>
+    <summary class="btn linky">{open ? say('Plan travel days') : durationLine(trip, say)}</summary>
+    {open && <Calendar trip={trip} nights={snap.settings.nights} reload={reload} say={say} de={!!german} />}
+  </details>;
+}
 
 /**
  * The two parts of Trip details, folded under the Route step (guided Trip design §2.2; the owner's ruling A of 15 Nov 2026,
@@ -148,6 +170,7 @@ let answered = 0;
  */
 export function TripSettings(props: Props) {
   const { snap, reload } = props;
+  if (props.part === 'calendar') return <CalendarFold key={snap.trip?.route.id} {...props} />;
   return props.part === 'remove' ? <RemoveTrip snap={snap} reload={reload} /> : <Part key={snap.trip ? lineKey(snap.trip.route) : ''} {...props} />;
 }
 

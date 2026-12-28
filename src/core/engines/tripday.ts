@@ -2,6 +2,7 @@
 // phase is derived from the positions, the clock, the Plan tomorrow choice and the stored route-end date, never stored.
 import { addDaysIso, instantAt, localIsoDate } from '../answers/time.ts';
 import { pointAtRouteKm } from '../geo/project.ts';
+import { travel } from '../route/travel.ts';
 import type { Status, DayPhase, DayRide, DayNote, DayStart, Km, PlanTomorrow, Position, SunSource, Trip, ZoneLookup, ZoneSpan } from '../types.ts';
 import { W } from '../wording/en.ts';
 import { arrivalStatus, fineLimit } from './daylight.ts';
@@ -88,7 +89,8 @@ function readDay(tripAsSet: Trip, positions: Position[], now: Date, env: DayEnv,
     const farToday = farPositions.find((p) => dateOf(p) === today);
     if (farToday) dayStartKm = farToday.km;
     else {
-      const n = departureDate === null ? 1 : Math.round((Date.parse(today) - Date.parse(departureDate)) / 86_400_000) + 1;
+      const { stage, current } = travel(trip, today);
+      const n = stage || current + 1;
       dayStartKm = route.stages[Math.min(n, route.stages.length) - 1]?.startKm ?? 0;
       fromStage = true;
     }
@@ -252,6 +254,23 @@ export function dayRide(trip: Trip, positions: Position[], planTomorrow: PlanTom
   const d = readDay(trip, positions, now, env, dayStarts);
   const dailyStart = (date: string, km: Km): Date => instantAt(date, startTime, d.zone(km).timeZone);
   const stopAfter = (km: Km): Km => stopRule(route.stages, km, length);
+  const calendar = trip.journey?.days && departureDate ? travel(trip, d.today) : null;
+  const pause = (tomorrow: boolean, km: number): DayRide => {
+    const c = calendar!;
+    const day = trip.journey!.days![c.current + Number(tomorrow)];
+    return {
+      phase: tomorrow ? 'after-ride' : 'before-ride', date: d.today, startKm: km, stopKm: km, startOffRouteM: 0,
+      tonightKm: km, tomorrowKm: c.tomorrow ? route.stages[c.tomorrow - 1]!.endKm : null,
+      dayStartKm: km, behindFromKm: km, departure: now, r: 1, nightKm: d.nightKm, keepDayStart: null,
+      noRide: true, note: null, routeEndReachedOn: routeEndDateOf(d, routeEndDate),
+      pause: { kind: !day ? 'ended' : day.arriveBy ? 'arrival' : day.returnBy ? 'return' : 'rest',
+        next: c.next ? c.date(c.index(c.next)) : null, tomorrow },
+    };
+  };
+  if (calendar && !calendar.stage && calendar.current >= 0 && (calendar.current < calendar.count || !d.todayPositions.length)) {
+    const km = calendar.next ? route.stages[calendar.next - 1]!.startKm : length;
+    return pause(false, d.nightKm ?? km);
+  }
 
   // Before the trip. Without a departure date there are no trip days, and the same plan is made from now.
   if (departureDate === null || d.today < departureDate) {
@@ -284,8 +303,9 @@ export function dayRide(trip: Trip, positions: Position[], planTomorrow: PlanTom
   // After the day's ride: tomorrow's ride.
   if (rideEnded(d, planTomorrow)) {
     const tonightKm = d.nightKm ?? stop;
+    if (calendar && !calendar.tomorrow && calendar.current + 1 < calendar.count) return pause(true, tonightKm);
     const base = { phase: 'after-ride' as DayPhase, tonightKm, ...common, routeEndReachedOn: reachedOn };
-    if (tonightKm >= length) {
+    if (tonightKm >= length || (calendar && !calendar.tomorrow)) {
       return {
         ...base, date: d.today, startKm: tonightKm, startOffRouteM: 0, departure: now, stopKm: tonightKm, tomorrowKm: null,
         behindFromKm: tonightKm, noRide: true, note: { kind: 'tonight-route-end', km: tonightKm },
@@ -305,8 +325,10 @@ export function dayRide(trip: Trip, positions: Position[], planTomorrow: PlanTom
   // Before the day's ride, or riding.
   const moved = movedBy(d, now);
   const phase: DayPhase = moved ? 'riding' : 'before-ride';
-  const tomorrowKm = stop >= length ? null : stopAfter(stop);
-  const base = { phase, date: d.today, stopKm: stop, tonightKm: stop, tomorrowKm, ...common, noRide: false, routeEndReachedOn: reachedOn };
+  const breakTomorrow = calendar && !calendar.tomorrow;
+  const tomorrowKm = stop >= length || breakTomorrow ? null : stopAfter(stop);
+  const base = { phase, date: d.today, stopKm: stop, tonightKm: stop, tomorrowKm, ...common, noRide: false, routeEndReachedOn: reachedOn,
+    ...(breakTomorrow ? { breakTomorrow: true } : {}) };
   const isDayOne = d.today === departureDate;
 
   if (!moved && isDayOne) {
@@ -385,6 +407,11 @@ export function daylightAt(s: Schedule, km: Km, trip: Trip, env: DayEnv): { stat
  * arrival there. After the day's ride the ride already is tomorrow's. With no tomorrow, the result has `noRide`.
  */
 export function tomorrowRide(ride: DayRide, trip: Trip, env: DayEnv): DayRide {
+  if (ride.breakTomorrow || ride.pause) {
+    if (ride.pause && ride.tomorrowKm !== null)
+      return dayRide(trip, [], null, null, instantAt(addDaysIso(ride.date, 1), trip.startTime, zoneLookupOf(env.routeZones)(0).timeZone), env);
+    return { ...ride, noRide: true, tomorrowKm: null };
+  }
   if (ride.phase === 'after-ride') return ride;
   const { route, startTime } = trip;
   const from = ride.tonightKm ?? ride.stopKm;
@@ -416,4 +443,4 @@ export function noteFor(ride: DayRide): string | null {
 export const cardNoteFor = (ride: DayRide): string | null => (ride.note?.kind === 'tonight-route-end' ? null : noteFor(ride));
 
 /** Plan tomorrow is offered before and while riding. */
-export const offersPlanTomorrow = (ride: DayRide): boolean => ride.phase === 'before-ride' || ride.phase === 'riding';
+export const offersPlanTomorrow = (ride: DayRide): boolean => !ride.breakTomorrow && !ride.noRide && (ride.phase === 'before-ride' || ride.phase === 'riding');

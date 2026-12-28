@@ -19,6 +19,7 @@ import { railSignal } from '../wide/wide.ts';
 import './ahead.css';
 
 // The top card's button and progress before Get ready offline: a chunk only a rider without it loads (AH-BEFORE-READY).
+const Pause = lazy(() => import('../tab-top.tsx').then(m => m.Pause));
 const NeedReady = lazy(() => import('./need-ready.tsx').then((m) => m.NeedReady));
 const PersonalStops = lazy(() => import('../trip/personal-stops.tsx').then((m) => m.PersonalStops));
 const ProgressShare = lazy(() => import('./progress-share.tsx').then((m) => m.ProgressShare));
@@ -160,7 +161,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   return (
     <div class="ahead" data-ahead="answers" onKeyDown={onKeyDown}>
       <RideHeader emergency={say(W.appAheadChipEmergency)} onOpen={() => { actions.freshen(); setChip('emergency'); }} />
-      {topic('weather')}
+      {s.ride.pause ? <Pause ride={s.ride} /> : topic('weather')}
       <div class="ah-main">
         {v.beforeReady ? need : null}
         {notice ? <p class="notice" role="status" lang={lang}>{notice}<ActionNotice text={notice} error /></p> : null}
@@ -177,17 +178,17 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
         {s.notes.length > 0 ? <ul id="ah-notes" class="ah-notes notice" tabIndex={-1}>{s.notes.map((n, i) => <li key={i}>{n}</li>)}</ul> : null}
         {backOffered ? <p id="ah-back-today" data-back-today><button type="button" class="btn" lang={lang} onClick={() => void dayActions.backToToday()}>{say(W.daylightBackToToday)}</button></p> : null}
         {v.badSpeed ? <p class="notice"><a href="#/trip">{W.appAheadSpeedLink}</a></p> : null}
-        <RouteStrip strip={s.strip} bike={v.bike} onOpen={openCard} onSetPosition={rail ? (km) => void actions.setManual(km) : undefined} stopsLater={v.beforeReady} unconfirmed={!v.confirmed} />
+        {!s.ride.pause && <RouteStrip strip={s.strip} bike={v.bike} onOpen={openCard} onSetPosition={rail ? (km) => void actions.setManual(km) : undefined} stopsLater={v.beforeReady} unconfirmed={!v.confirmed} />}
         {/* Before preparing the route, only Emergency can answer without saved places. */}
         <ChipRow copy={copy} shown={v.beforeReady ? ['emergency'] : CHIP_ORDER} open={chip} onOpen={openChip} />
         {chip ? <ChipPanel chip={chip} copy={copy} screen={s} canShare={v.canShare} actions={actions} onClose={closeChip} position={v.position} /> : null}
         {v.beforeReady ? null : need}
       </div>
       {v.stopRoute ? <PersonalStops {...v.stopRoute} say={say} german={!!german} /> : null}
-      <details class="ah-cards" ref={details} onToggle={(event) => { if (event.currentTarget.open) setWaterReady(true); }}>
+      {!s.ride.pause && <details class="ah-cards" ref={details} onToggle={(event) => { if (event.currentTarget.open) setWaterReady(true); }}>
         <summary class="btn" aria-controls="ah-ride-details" lang={lang}>{say(W.appAheadRideDetails)}</summary>
         <div id="ah-ride-details">{RIDE_DETAILS.map(topic)}</div>
-      </details>
+      </details>}
     </div>
   );
 }

@@ -69,6 +69,8 @@ export default defineConfig({
             // Share editor code and compression within a task. Neither group is part of route import.
             { name: 'tour-supplies', test: /[/\\]ui[/\\]trip[/\\](?:battery|meals|trip-budget)\.tsx$/ },
             { name: 'tour-sharing', test: /[/\\]ui[/\\]trip[/\\](?:library|group|proposals|plans)\.tsx?$/ },
+            // Both the calendar and stage changes preview the same plan and undo through the variant store.
+            { name: 'tour-calendar', test: /[/\\](?:ui[/\\]trip[/\\](?:calendar|replan)\.tsx|data[/\\]replan\.ts|core[/\\]route[/\\](?:calendar-edit|journey)\.ts)$/ },
           ],
         },
       },

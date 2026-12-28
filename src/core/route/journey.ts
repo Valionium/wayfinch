@@ -132,7 +132,12 @@ function insert(journey: Journey, index: number, day: JourneyDay): Journey {
 
 /** Add the previous evening while keeping the first ride on its original date. */
 export function arriveEarlier(journey: Journey, id: string, arriveBy: Transfer): Journey {
-  return insert({ ...journey, startDate: dateAt(journey.startDate, -1) }, 0, { id, ride: false, arriveBy });
+  const days = [...journey.days];
+  if (days[0]?.arriveBy) {
+    days[0] = { ...days[0] };
+    delete days[0].arriveBy;
+  }
+  return insert({ days, startDate: dateAt(journey.startDate, -1) }, 0, { id, ride: false, arriveBy });
 }
 
 /** An extra night is its own suggestion. Never extend a booking. */

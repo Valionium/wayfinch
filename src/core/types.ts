@@ -111,6 +111,8 @@ export type DayStart = { day: string; km: Km };
 /** Derived, never stored (section 6.2a). */
 export type DayPhase = 'before-trip' | 'before-ride' | 'riding' | 'after-ride' | 'route-end';
 export type DayRide = {
+  pause?: { kind: 'arrival' | 'return' | 'rest' | 'ended'; next: string | null; tomorrow: boolean };
+  breakTomorrow?: boolean;
   phase: DayPhase; date: string; // the ride the cards plan, and its riding date (ISO)
   startKm: Km; startOffRouteM: number; // its start point; the rejoin leg is 1.3 x startOffRouteM (section 6.1)
   departure: Date; stopKm: Km; // its departure and the day's stop

@@ -1,8 +1,9 @@
 // The stops on Trip's height profile (guided Trip design §6): Ahead's strip icon rule run for each day of the stage plan, on the
 // morning of that day at its start, and the days joined, so every icon on the profile is one Ahead's strip would show that day.
 // Pure: the inputs are the very ScreenInputs Ahead reads, and the clock is theirs.
-import { addDaysIso, instantAt, localIsoDate } from '../answers/time.ts';
+import { instantAt, localIsoDate } from '../answers/time.ts';
 import { zoneLookupOf } from '../engines/tripday.ts';
+import { travel } from '../route/travel.ts';
 import type { ScreenInputs } from '../types.ts';
 import { buildScreen } from './screen.ts';
 import type { StripIcon } from './screen.ts';
@@ -18,6 +19,7 @@ export function routeStops(i: ScreenInputs, report?: (check: TourCheck | null) =
   const { trip } = i;
   const zone = zoneLookupOf(i.routeZones);
   const first = trip.departureDate ?? localIsoDate(i.now, zone(0).timeZone);
+  const calendar = travel({ ...trip, departureDate: first });
   const stages = trip.route.stages.length > 0 ? trip.route.stages : [{ startKm: 0 }];
   const out: RouteStop[] = [];
   const byId = new Map(i.places.map((p) => [p.id, p]));
@@ -34,7 +36,7 @@ export function routeStops(i: ScreenInputs, report?: (check: TourCheck | null) =
   };
   stages.forEach((stage, k) => {
     if (onlyDay !== undefined && k + 1 !== onlyDay) return;
-    const date = addDaysIso(first, k);
+    const date = calendar.date(calendar.index(k + 1))!;
     // The morning of that day, an hour before the daily start, with no position: the day the stage plan gives, from its start.
     const now = new Date(instantAt(date, trip.startTime, zone(stage.startKm).timeZone).getTime() - HOUR_MS);
     const { screen, parts } = buildScreen({

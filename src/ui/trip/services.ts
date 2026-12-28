@@ -4,6 +4,7 @@
 // The store's rule for a window that writes: read what you are about to change first (`readTrip` before `saveTrip`, `readSettings`
 // before `writeSettings`), and read the trip again after `writeSettings`, or the write is refused as older than another window's.
 import { addDaysIso, formatLeaveBy, localIsoDate } from '../../core/answers/time.ts';
+import { travel } from '../../core/route/travel.ts';
 import { zoneLookupOf } from '../../core/engines/tripday.ts';
 import { savedCovers } from '../../core/engines/covers.ts';
 import type { XmlDocLike } from '../../core/route/gpx.ts';
@@ -178,6 +179,7 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
       const zone = zoneLookupOf(zonesOrDevice(await readStoredZones()))(0).timeZone;
       const { places, offline, forecastTo, forecastFetchedAt, lastPositionAt, nothingSaved } = await counts(trip.route.lengthKm);
       const today = localIsoDate(at, zone);
+      const { start, count } = travel(trip);
       let day1LeaveBy: string | null = null;
       if (trip.departureDate !== null && addDaysIso(today, 1) === trip.departureDate) {
         const inputs = await readInputs(at);
@@ -187,7 +189,7 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
       return {
         now: at, available: true, trip, settings, prepared, places, offline, forecastTo, forecastFetchedAt, zone, storageMb: await storageMb(), day1LeaveBy,
         heightsLookedUp: heightsLookedUp(trip.route), nothingSaved,
-        running: tripRuns({ prepared: prepared !== null, departureDate: trip.departureDate, days: trip.route.stages.length || 1, today, lastPositionAt, now: at }),
+        running: tripRuns({ prepared: prepared !== null, departureDate: start, days: count, today, lastPositionAt, now: at }),
       };
     } catch {
       return { ...nothing(at, settings, true), trip };

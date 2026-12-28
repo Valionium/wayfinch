@@ -1,5 +1,6 @@
 // What sits at the top of Ahead, Trip and Tools (and nothing on You) beside the heading, in one chunk loaded after the first screen: the colour mode button
 // (theme-button.tsx, the same corner of all three) and, on Trip and Ahead, the line saying what the tab is for (its words, en-subtitles.ts).
+import type { DayRide } from '../core/types.ts';
 import type { FunctionComponent } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { SKIP, SUB } from '../core/wording/en-subtitles.ts';
@@ -71,4 +72,17 @@ export function InstallAdvice({ env }: { env: DeviceFacts }) {
         'Open Wayfinch from the new icon and prepare your route offline there.'}</p>
     </>
   );
+}
+
+export function Pause({ ride }: { ride: DayRide }) {
+  const de = language.value === 'de';
+  const { kind, next, tomorrow } = ride.pause!;
+  const label = kind === 'ended' ? de ? 'Reisezeitraum vorbei' : 'Past the planned end'
+    : kind === 'arrival' ? de ? 'Anreise' : 'Arrival' : kind === 'return' ? de ? 'Heimreise' : 'Return' : de ? 'Ruhetag' : 'Rest day';
+  return <section class="card" data-pause lang={language.value}>
+    <h2>{tomorrow ? de ? 'Morgen' : 'Tomorrow' : de ? 'Heute' : 'Today'} · {label}</h2>
+    <p>{de ? 'Keine Radetappe geplant' : 'No ride planned'}{kind !== 'ended' && ' · km ' + Math.round(ride.startKm)}</p>
+    {next && <p>{de ? 'Nächste Etappe' : 'Next ride'} · {new Date(next).toLocaleDateString(de ? 'de-DE' : 'en-GB', { dateStyle: 'medium', timeZone: 'UTC' })}</p>}
+    <a class="btn" href="#/trip">{de ? 'Zur Tour' : 'View trip'}</a>
+  </section>;
 }

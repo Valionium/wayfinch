@@ -53,7 +53,7 @@ export const windowKm = (dayKm: Km): Km => Math.min(BED_WINDOW_KM, Math.max(MIN_
  * The night each day ends on, to judge its beds as the Sleep card judges them (review of PR 98, I1): a place closed that night,
  * for the season or by its prepared hours, is no place to end the day. Unknown stays allowed, as on the card. No date: no judging.
  */
-export type Nights = { departureDate: string | null; hours: PlaceHours[] };
+export type Nights = { departureDate: string | null; hours: PlaceHours[]; dates?: (string | null)[] };
 const NO_NIGHTS: Nights = { departureDate: null, hours: [] };
 
 /** A sleep place near a day's planned end, as the rider may choose it. */
@@ -83,7 +83,7 @@ export function closedThatNight(place: Place, day: number, nights: Nights): bool
 function openOn(nights: Nights, day: number): (place: Place) => boolean {
   if (nights.departureDate === null) return () => true;
   const hoursOf = hoursIndex(nights);
-  const date = addDaysIso(nights.departureDate, day - 1);
+  const date = nights.dates?.[day - 1] ?? addDaysIso(nights.departureDate, day - 1);
   return (place) => nightOf(place, hoursOf(place.id), date, place.timeZone).state !== 'closed';
 }
 

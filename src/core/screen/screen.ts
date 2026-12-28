@@ -141,6 +141,7 @@ function notesOf(i: ScreenInputs, ride: DayRide, p: Position | null): string[] {
 // ---- the strip -----------------------------------------------------------------------------------------------------
 
 function labelOf(ride: DayRide): string {
+  if (ride.pause) return ride.pause.tomorrow ? W.routeStripTomorrow('') : W.routeStripToday;
   if (ride.phase === 'route-end' || ride.noRide) return W.routeStripEnd;
   if (ride.phase === 'before-trip') return W.routeStripDayOne;
   if (ride.phase === 'after-ride') return W.routeStripTomorrow(shortIsoDay(ride.date) ?? '');
@@ -148,6 +149,7 @@ function labelOf(ride: DayRide): string {
 }
 
 function endTextOf(i: ScreenInputs, ride: DayRide, schedule: Schedule): string {
+  if (ride.pause) return 'No ride planned';
   const distance = ride.stopKm - ride.startKm + rejoinKm(ride.startOffRouteM);
   if (ride.noRide || ride.phase === 'route-end' || !(distance > 0)) return W.routeStripAtEnd;
   const km = W.routeStripKm(showKm(distance));

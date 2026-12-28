@@ -1,6 +1,7 @@
 // What Trip shows of a route, as plain data (spec sections 3.1 and 3.3). Nothing here works out an answer: the days are the stage
 // model's, the leave-by time comes from the engines through the services, and the words are the wording file's.
 import { addDaysIso } from '../../core/answers/time.ts';
+import { travel } from '../../core/route/travel.ts';
 import { trackParts } from '../../core/route/sections.ts';
 import { nightsFor } from '../../core/route/effort.ts';
 import type { Route, Trip } from '../../core/types.ts';
@@ -66,11 +67,10 @@ const daysApart = (from: string, to: string): number => Math.round((Date.parse(`
  */
 export function tripLineOf(trip: Trip | null, today: string, { words, day }: TripCalendar = { words: W, day: shortIsoDay }): { name: string; when: string | null } {
   if (!trip) return { name: words.appTripNoTrip, when: null };
-  const { departureDate } = trip;
+  const { start: departureDate, count: days, end } = travel(trip);
   if (departureDate === null) return { name: trip.route.name, when: words.appTripLineNoDate };
-  const days = Math.max(1, trip.route.stages.length);
   const apart = daysApart(today, departureDate);
-  const lastDay = addDaysIso(departureDate, days - 1);
+  const lastDay = end!;
   const when = apart >= 0 ? words.appTripLineStarts(day(departureDate) ?? departureDate, apart)
     : today <= lastDay ? words.appTripLineDay(1 - apart, days)
       : words.appTripLineEnded(day(lastDay) ?? lastDay);
@@ -79,5 +79,5 @@ export function tripLineOf(trip: Trip | null, today: string, { words, day }: Tri
 
 /** The Route step's folded line: "165 km · 1,240 m up · 2 days". */
 export const routeDoneLine = (trip: Trip): string => W.appTripRouteDone(
-  showKm(trip.route.lengthKm), trip.route.ascentM === null ? null : thousands(trip.route.ascentM), Math.max(1, trip.route.stages.length),
+  showKm(trip.route.lengthKm), trip.route.ascentM === null ? null : thousands(trip.route.ascentM), travel(trip).count,
 );

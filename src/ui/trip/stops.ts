@@ -1,5 +1,6 @@
 // The stops on Trip's height profile (TRIP-STOPS), read from the store: the very inputs Ahead reads, through routeStops. A chunk of
 // its own, loaded once the route summary shows a route Get ready offline has saved places for.
+import { rideDates } from '../../core/route/travel.ts';
 import { routeStops } from '../../core/screen/route-stops.ts';
 import type { TourCheck } from '../../core/screen/tour-check.ts';
 import type { RouteStop } from '../../core/screen/route-stops.ts';
@@ -40,5 +41,5 @@ export async function readDayBeds(at: Date): Promise<TripBeds | null> {
   for (const place of places) {
     if (place.contact?.website) websites.set(place.id, place.contact.website);
   }
-  return { days: dayBeds(trip.route, places, matches, trip.stay, { departureDate: trip.departureDate, hours }), websites };
+  return { days: dayBeds(trip.route, places, matches, trip.stay, { departureDate: trip.departureDate, hours, dates: rideDates(trip) }), websites };
 }

@@ -787,6 +787,8 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - iPhone user agent in a browser tab: before the first download, the ask to add to the home screen and download inside it. Not a block when the page can't tell [TRIP-IPHONE]
 - A browser install offer gives a native Install button. No native prompt is requested without the offer [TRIP-INSTALL]
 - Trip offers installation beside the theme, with browser instructions in the absence of an offer. Hide the action in the installed app [TRIP-INSTALL-TOP]
+- The calendar previews length, dates and affected stops before saving. Undo restores the previous plan and stale edits are refused [TRIP-CALENDAR-EDIT]
+- Travel days and stages keep separate numbers. Arrival, rest and return do not advance the riding plan in Trip, En route or replanning [TRIP-CALENDAR-NOW]
 - Journey ids, ordered days and individual overnight choices survive active, saved and alternative plans, replanning and private backup. A backup with journey data requires a compatible reader. Calendar edits invalidate stale snapshots [TRIP-CALENDAR-STORE]
 - Licences reachable: Trip's Licences link opens the licences page /legal/licences/, offline too; "© OpenStreetMap contributors" with the pack date on Trip's summary [TRIP-ATTRIBUTION]
 

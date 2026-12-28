@@ -1,4 +1,5 @@
 // The profile, daily rows and stop positions are only used by the lazy summary and map.
+import { travel } from '../../core/route/travel.ts';
 import { isSectionBreak, trackParts } from '../../core/route/sections.ts';
 import { shownAscentM } from '../../core/route/stages.ts';
 import type { Route, Trip } from '../../core/types.ts';
@@ -78,6 +79,7 @@ export type Summary = {
 export function summaryOf(trip: Trip, options: { day1LeaveBy: string | null; km?: typeof showKm; say?: Translate; lang?: AppLanguage; words: typeof TRIP_SUMMARY_WORDS }): Summary {
   const { words, day1LeaveBy, km = showKm, say = fillText, lang = 'en' } = options;
   const { route } = trip;
+  const c = travel(trip);
   const german = lang === 'de';
   const count = german ? (value: number) => thousands(value).replaceAll(',', '.') : thousands;
   return {
@@ -86,7 +88,7 @@ export function summaryOf(trip: Trip, options: { day1LeaveBy: string | null; km?
     climbing: route.ascentM === null ? say(words.appTripClimbingUnknown) : say(words.appTripClimbing, count(route.ascentM)),
     profile: profileOf(route),
     stages: route.stages.map((stage) => {
-      const row = say(words.appTripDayRow, stage.day, km(stage.endKm - stage.startKm));
+      const row = say(words.appTripDayRow, c.index(stage.day) + 1, km(stage.endKm - stage.startKm));
       const hours = (Math.round(stage.ridingHours * 10) / 10).toFixed(1);
       const time = german ? hours.replace('.', ',') : hours;
       const detail = stage.ascentM === null ? say(words.appTripDayDetail, time) : say(words.appTripDayDetailUp, time, count(shownAscentM(stage.ascentM)));

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { addDaysIso, localIsoDate } from '../../core/answers/time.ts';
+import { travel } from '../../core/route/travel.ts';
+import { localIsoDate } from '../../core/answers/time.ts';
 import { appTripSectionConflict } from '../../core/wording/en-trip.ts';
 import { currentTour, forgetTour, readLibrary, openTour, renameTour, saveTour, SectionConflictError, tourPeriod, type Tour } from '../../store/trip-library.ts';
 import type { Translate } from '../language.ts';
@@ -74,9 +75,8 @@ export function Library({ snap, opened, say, german, km }: Props) {
   const active = useMemo(() => library && trip && currentTour(library.tours.filter((t) => t.id === library.linked), trip, settings.nights), [library, trip, settings.nights]);
   const date = new Intl.DateTimeFormat(german ? 'de-DE' : 'en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
   const calendar = (t: Tour) => {
-    const start = t.plan.departureDate;
-    if (!start) return '';
-    const end = addDaysIso(start, Math.max(0, t.plan.route.stages.length - 1));
+    const { start, end } = travel(t.plan);
+    if (!start || !end) return '';
     return date.formatRange(new Date(start), new Date(end));
   };
   const failed = () => { setMessage(say('Could not update your trips. Reopen My trips and try again.')); setError(true); };
@@ -150,7 +150,7 @@ export function Library({ snap, opened, say, german, km }: Props) {
             if (runningSignal.peek() || (same && p.date === (t.plan.departureDate ?? ''))) return;
             void change(() => openTour(p.tour, p.snap.trip, p.snap.settings.nights, p.date || null));
           }}>
-            <div class="field"><label for="library-date">{say('Departure date')}</label>
+            <div class="field"><label for="library-date">{say(t.plan.journey?.days ? 'First riding date' : 'Departure date')}</label>
               <input id="library-date" type="date" value={p.date} onInput={(e) => select({ ...p, date: e.currentTarget.value })} />
             </div>
             <p class="muted">{say('A new date leaves the saved trip unchanged.')}</p>

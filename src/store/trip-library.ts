@@ -1,5 +1,5 @@
 import { validJourney } from '../core/route/journey-record.ts';
-import { addDaysIso } from '../core/answers/time.ts';
+import { travel } from '../core/route/travel.ts';
 import type { Route, Trip } from '../core/types.ts';
 import { markChanged, NewerDataError, RefusedError, tracked } from './changed.ts';
 import { CURRENT, inExistingTx, inTx, type Tx } from './db.ts';
@@ -34,12 +34,10 @@ export type Tour = {
 };
 
 export function tourPeriod({ plan }: Tour, today: string) {
-  const date = plan.departureDate;
-  if (!date) return 'undated';
-  const days = plan.journey?.days;
-  const start = days ? addDaysIso(date, -days.findIndex(d => d.ride)) : date;
+  const { start, end } = travel(plan);
+  if (!start) return 'undated';
   if (start > today) return 'upcoming';
-  return addDaysIso(start, Math.max(0, (days ?? plan.route.stages).length - 1)) < today ? 'past' : 'current';
+  return end! < today ? 'past' : 'current';
 }
 
 function valid(t: Tour): boolean {
