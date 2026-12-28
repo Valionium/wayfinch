@@ -51,6 +51,29 @@ The night can keep a local name (160 characters), note (300 characters), checked
 
 **Booked** records an existing commitment locally. Wayfinch does not reserve, change or cancel accommodation. When a booked night moves, the rider must review the change. The new date is marked planned with the original reservation date shown when known. A second night at the same place is a separate suggestion without the private note or confirmation. Undo can restore the earlier calendar and its booking status.
 
+## Shared packing calculation (step 7)
+
+`src/core/packing/engine.js` contains the catalogue, starting kit, bicycle and mount checks, physical bag selection, placement and overflow. `engine.d.ts` describes its inputs and results. The classic planner and Trip use one copy of the source. `tools/packing-script.cjs` wraps its exports without rewriting the protected functions. The launch build includes that script in the offline cache. The frozen root and its build remain unchanged.
+
+`calculatePacking(input, geometry)` operates on a private copy. Pass the planner's bicycle geometry functions so a frame bag and a bottle share space exactly as drawn. A suggestion starts from the rider's bags and proposes bags only when no gear bags were supplied. A fresh calculation keeps the chosen kit and pins. A current calculation can also preserve compatible saved placements. The planner owns the cache, Apply, Undo, packing ticks and storage.
+
+`previewPacking` loads the calculation on request. Only the test build exposes this entry point to browser tests at this step. The visible Trip preview and the versioned handoff to Kit belong to step 8. The returned input is a calculation snapshot and carries no permission to replace a draft.
+
+### Mapping Trip to Kit
+
+- `packForTrip` uses the full calendar for the starting month and number of nights. It adds riding hours only for stages. A camping night anywhere on the trip calls for sleeping equipment. Without dates the month comes from the supplied UTC instant. The hemisphere suffices for seasonal kit. No route coordinates, reservations or rider notes are needed.
+- The checklist reads the supplied forecast. The engine can also receive explicit climate figures. A lack of forecast coverage leaves the climate unknown. A preview never fetches weather or starts the planner in a hidden frame.
+- Checklist IDs map to one or more kit IDs. The existing day ride rules still decide what is worn, pocketed or packed. One catalogue unit of socks represents two pairs. The cooking choice selects the camping cookware. Explicit kit choices survive checklist suggestions and skips. A tick records packing progress only.
+- Manual measurements and saved custom kit take priority. Next use an explicit library link or a unique origin, with measured volume preferred over stated volume. A named extra can match one exact normalised name. Ambiguity stays open. Use the catalogue estimate when available. A missing library record never proves that an item is missing. Only explicitly reported checklist IDs enter `missing`. An unmeasured extra has no invented weight or volume.
+- Shared loads use the specified carrier, grams and millilitres once. A recognised shared tent replaces the personal tent for that calculation. No one is assumed to be rider zero. Use `groupLinks` for names without an unambiguous match. Open assignments and loads outside planner limits stay in `groupOpen`.
+- Use `bagCount` for selected physical bags, `bottles` and `waterL` for usable bottle mounts and their contents. `ratedL` covers the chosen bags before the packing factor. `plan.summary.mountedL` accounts for fit, bottle clearance and the default 88% or the recorded factor. `plan.overflow` identifies actual pieces left over, including length conflicts even when another bag has space.
+
+### Verification
+
+Seven fixed examples capture pre-extraction results from `54207e6`. The tests compare exact placements, quantities, dimensions and weights, including unused mounts, pockets, decks and overflow. The protected fixtures and both frozen rule fingerprints are unchanged. The live page and its extracted script each have a checksum. The offline browser test uses the same script in Trip and the full planner and checks that no planner data changes during the preview.
+
+Compared with step 6, the launch build adds one cached file and 10,509 bytes across the offline copy. The planner page and script together are 480,008 bytes compressed with gzip level 9, up from 474,893. Startup JavaScript stays at 140,599 bytes (140,501 masked). The existing on-demand app chunks stay at 259,165 bytes. The separately served planner script accounts for 28,543 compressed bytes and is included in the planner comparison above.
+
 ## Private storage and transfer
 
 New active routes receive a private journey id. A route hash identifies the geographic line, so repeating the same route can create a different journey. A new copy opened on a different date gets a new id. Locations can carry over as plans. Confirmed bookings belong to the original dates.

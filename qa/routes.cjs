@@ -14,8 +14,10 @@ function section(start,end){
   assert(a>=0 && b>a,`Missing source section: ${start}`);return html.slice(a,b);
 }
 const context=vm.createContext({assert,console,setTimeout,clearTimeout,AbortController,DOMException});
+vm.runInContext(require('../tools/packing-script.cjs').packingScript(),context,{filename:'packing.js'});
 vm.runInContext(`
 const S={place:null,place2:null,gpx:null,month:5,nights:6,flatKph:25,pace:'sporting'};
+const {PACE}=WayfinchPacking.createPlanner(S,{});
 const REGIONS=[];
 const climateAt=()=>null,placeLabel=p=>p?.name||'',placeCountry=()=>'';
 const ensureClimate=()=>{},renderClimate=()=>{},renderResult=()=>{},drawRig=()=>{};

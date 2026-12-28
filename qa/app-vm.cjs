@@ -36,6 +36,8 @@ function appVM(options={}){
   if(options.bike!==false)vm.runInContext(require('../tools/bike-script.cjs').bikeScriptSync(),context,{filename:'bike.js'});
   // The Gear advisor's search (/tools/bags/advisor.js), which the page loads when the advisor opens; here it is there from the start.
   if(options.advisor!==false)vm.runInContext(require('../tools/bike-script.cjs').advisorScriptSync(),context,{filename:'advisor.js'});
+  // New planner pages share their calculation script with Trip. Old copies keep their inline rules.
+  if(html.includes('<script src="packing.js"></script>'))vm.runInContext(require('../tools/packing-script.cjs').packingScript(),context,{filename:'packing.js'});
   vm.runInContext(script.slice(0,script.indexOf('/* ==== 95-init.js ==== */')),context,{filename:'index.html'});
   const run=code=>vm.runInContext(code,context);
   // Rendering is tested separately through the markup-producing functions.

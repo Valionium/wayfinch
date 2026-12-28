@@ -19,11 +19,14 @@ test('[LC-PLAN-01] two currentPlan() calls with no change work the plan out once
 });
 test('[LC-PLAN-02] ticking and printing run no selection',()=>{
   const kit=planKit().setPlan(SETUP),runs=counted(kit);
-  kit.vm.run('currentPlan();');
+  kit.vm.run('packingSources.onSelect=()=>__selections++;currentPlan();');
   const before=runs();
+  assert.equal(before,1,'the counter sees the first fresh plan');
   kit.step({tick:'tent'});
   kit.vm.run('getChecklistModel();renderPrintableChecklist();');
   assert.equal(runs(),before,'tick and print read the cache');
+  kit.vm.run('freshPlan()');
+  assert.equal(runs(),before+1,'the counter sees an isolated fresh plan too');
 });
 test('[LC-PLAN-02] the hover, drawing and bag pop-up readers take the plan from currentPlan()',()=>{
   const html=fs.readFileSync(require('./paths.cjs').page,'utf8');
