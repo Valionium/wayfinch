@@ -193,11 +193,11 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-details .field { margin-bottom: 8px; }
 [data-calendar] > summary.btn { padding-inline: 10px; text-align: left; font-weight: 600; white-space: normal; }
 [data-calendar] > summary::marker { color: var(--blaze); }
-.cal { display: grid; gap: 8px; min-inline-size: 0; padding: 8px 0 16px; border: 0; margin: 0; }
+.cal { display: grid; overflow-wrap: anywhere; gap: 8px; min-inline-size: 0; padding: 8px 0 16px; border: 0; margin: 0; }
 .cal-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; }
 .cal-fields > div { display: grid; gap: 4px; }
 .cal label:not(.choice-option) { display: grid; gap: 4px; font-size: .94rem; font-weight: 600; }
-.cal :is(input[type="date"], select) { box-sizing: border-box; margin: 0; width: 100%; min-width: 0; min-height: 44px; font: inherit; font-size: 1rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--panel); }
+.cal :is(input[type="date"], input[type="text"], select) { box-sizing: border-box; margin: 0; width: 100%; min-width: 0; min-height: 44px; font: inherit; font-size: 1rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--panel); }
 .cal .btn { margin: 0; white-space: normal; }
 .cal-overview { display: grid; gap: 4px; padding: 12px; background: var(--panel); border-inline-start: 3px solid var(--blaze); }
 .cal small { display: block; color: var(--muted); font-weight: 400; }
@@ -209,6 +209,17 @@ progress { width: 100%; accent-color: var(--blaze); }
 .cal details > :not(summary) { margin-bottom: 8px; width: 100%; }
 .cal .choice-option { align-items: center; display: flex; gap: 8px; min-height: 44px; }
 .cal .choice-option input { flex: 0 0 auto; }
+.cal-places, .cal [data-bed] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.cal details > button.btn { margin-block-end: 8px; }
+.cal-places { border-radius: 8px; padding: 12px; box-sizing: border-box; background: var(--panel); }
+.cal [data-bed] { padding-top: 12px; border-top: 1px solid var(--line); }
+.cal [data-bed] small { margin-top: -6px; }
+@media (min-width: 580px) {
+  .cal-places { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .cal-places > :is([data-bed], .call-ask, small) { grid-column: 1 / -1; }
+  .cal [data-bed] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cal [data-bed] :is(strong, small) { grid-column: 1 / -1; }
+}
 .trip-details .field > .choice-option { display: inline-flex; font-weight: 400; }
 .trip-details .choice-option input { margin-inline: 0; }
 .trip-step[data-open='true'] { margin-bottom: 12px; border-radius: 12px; padding: 4px 12px 0 8px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }

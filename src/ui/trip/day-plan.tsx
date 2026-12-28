@@ -53,9 +53,11 @@ function DayMessage({ snap, tick, stops, say, km, german, day }: Props & { day: 
   const { route, startTime } = trip;
   const stage = route.stages[day - 1]!;
   const bed = dayStopOf(trip, day - 1);
-  const night = bed?.placeId && bed.by === 'rider' ? bed.name || bed.town : null;
   const c = travel(trip);
   const number = c.index(day) + 1;
+  const chosen = trip.journey?.days?.[number - 1]?.night;
+  const night = chosen?.name ?? (bed?.placeId && bed.by === 'rider' ? bed.name || bed.town : null);
+  const closed = bed?.closed && (!chosen?.name || chosen.placeId === bed.placeId);
   const date = c.date(number - 1);
   const [review, setReview] = useState<Review>();
   const [personal, setPersonal] = useState(false);
@@ -104,8 +106,8 @@ function DayMessage({ snap, tick, stops, say, km, german, day }: Props & { day: 
     const where = say('km %1', [p.km, ...(p.other ?? [])].map(position).join(' / '));
     return [where, p.source, p.name !== p.source && clean(p.name)].filter(Boolean).join(' · ');
   }));
-  if (includeNight && night) add(bed?.closed ? 'warning' : 'night',
-    say(bed?.closed ? 'Overnight stop closed · %1' : 'Overnight stop · %1', clean(night)));
+  if (includeNight && night) add(closed ? 'warning' : 'night',
+    say(closed ? 'Overnight stop closed · %1' : 'Overnight stop · %1', clean(night)));
   if (note.trim()) add('note', note.trim());
   if (route.source === 'planned' || check || publicStops.length || (includeNight && night)) {
     add('credit', '© OpenStreetMap contributors', OSM_COPYRIGHT);

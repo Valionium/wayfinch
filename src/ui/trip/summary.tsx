@@ -417,6 +417,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
             const held = dayStopOf(trip, i);
             const stop = !ready && trip.stops?.fixedThrough && !held?.placeId ? null
               : dayEndWords(trip, i, stage.text, near?.town ?? null, say, km);
+            const night = trip.journey?.days?.[travel(trip).index(i + 1)]?.night;
             const suggested = trip.journey?.days && held?.by === 'auto' && !held.placeId && near?.bed;
             const bed = (!stop || suggested) && day ? bedLine(near, day.endKm - day.startKm, say, km) : null;
             const site = stop && !suggested ? held : near?.bed;
@@ -426,10 +427,11 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
               <li key={i}>
                 <span>{stop ? stop.text : stage.text}</span>
                 <span class="muted trip-day-detail">{stage.detail}</span>
-                {stop?.below && !suggested ? <span class="muted trip-day-detail" data-day-stop>{stop.below}</span> : null}
-                {bed ? <span class="muted trip-day-detail" data-day-bed>{bed}</span> : null}
-                {href && site?.name ? <a class="btn linky" href={href} target="_blank" rel="noopener noreferrer" aria-label={`${say(BD.appTripBedWebsite)} · ${site.name}`}>{say(BD.appTripBedWebsite)}</a> : null}
-                {stop && trip.journey?.days?.[travel(trip).index(n)]?.night?.status !== 'booked' && n >= (trip.stops?.fixedThrough ?? 1) ? (
+                {night?.name && night.name !== held?.name && <span class="muted trip-day-detail">{say('Overnight stay')} · {night.name}</span>}
+                {stop?.below && !suggested && (!night?.name || held?.closed || held?.was) ? <span class="muted trip-day-detail" data-day-stop>{stop.below}</span> : null}
+                {bed && !night?.name ? <span class="muted trip-day-detail" data-day-bed>{bed}</span> : null}
+                {href && site?.name && (!night?.name || night.placeId === site.placeId) ? <a class="btn linky" href={href} target="_blank" rel="noopener noreferrer" aria-label={`${say(BD.appTripBedWebsite)} · ${site.name}`}>{say(BD.appTripBedWebsite)}</a> : null}
+                {stop && night?.status !== 'booked' && n >= (trip.stops?.fixedThrough ?? 1) ? (
                   <span class="trip-stop-actions">
                     <button type="button" class="btn linky" data-stop-change={n} aria-expanded={open?.day === n} aria-controls={open?.day === n ? `trip-stop-choices-${n}` : undefined}
                       aria-label={say(BD.appTripStopChangeLabel('%1', held?.placeId ? '%2' : null), travel(trip).index(n) + 1, held?.name ?? '')}

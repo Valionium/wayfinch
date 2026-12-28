@@ -84,7 +84,7 @@ function PlanForm({ data, count, trip, say, lang, save, close }: Editor) {
   const inputs = Object.fromEntries(fields.map((k) => [k, field(k, say(labels[k]))]));
   const nights = Array.from({ length: count - 1 }, (_, i) => {
     const stop = dayStopOf(trip, travel(trip).at(i) - 1);
-    const place = stop?.name || stop?.town;
+    const place = trip.journey?.days?.[i]?.night?.name || stop?.name || stop?.town;
     return field(i, say('Night %1', i + 1) + (place ? ' · ' + place : ''));
   });
   while (plan.nights.length && plan.nights.at(-1) === null) plan.nights.pop();

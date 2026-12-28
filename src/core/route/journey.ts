@@ -12,6 +12,10 @@ export type NightChoice = {
   placeId?: string | null;
   by?: 'auto' | 'rider';
   status?: 'suggested' | 'planned' | 'booked';
+  /** Private snapshot. The contact stays available after an offline place update. */
+  name?: string; note?: string; contact?: { phone?: string; website?: string };
+  /** A reservation on another date still needs attention. */
+  bookedFor?: string;
 };
 export type JourneyDay = {
   id: string;
@@ -19,6 +23,8 @@ export type JourneyDay = {
   arriveBy?: Transfer;
   returnBy?: Transfer;
   night?: NightChoice;
+  /** Preview only. Saving materialises this boundary in stages and stops. */
+  endHere?: number;
 };
 export type Journey = { startDate: string | null; days: readonly JourneyDay[] };
 type Night = { dayId: string; date: string | null; afterStage: number; choice: NightChoice | undefined };
@@ -105,7 +111,7 @@ function reviewNights(old: Calendar, next: Calendar): string[] {
     const changedSplit = old.rides.length !== next.rides.length && afterStage > 0;
     const proposed = night?.choice;
     if (!night || date !== night.date || afterStage !== night.afterStage || changedSplit || !proposed ||
-      choice.kind !== proposed.kind || choice.placeId !== proposed.placeId ||
+      choice.name !== proposed.name || choice.kind !== proposed.kind || choice.placeId !== proposed.placeId ||
       choice.by !== proposed.by || choice.status !== proposed.status) review.push(dayId);
   }
   return review;
@@ -146,6 +152,10 @@ export function stayLonger(journey: Journey, afterId: string, id: string): Journ
   if (index < 0 || index === journey.days.length - 1) throw new RangeError('afterId');
   const previous = journey.days[index]!.night;
   const day: JourneyDay = { id, ride: false };
-  if (previous && previous.kind !== 'in-transit') day.night = { ...previous, status: 'suggested', by: 'auto' };
+  if (previous && previous.kind !== 'in-transit') {
+    day.night = { ...previous, status: 'suggested', by: 'auto' };
+    delete day.night.bookedFor;
+    delete day.night.note;
+  }
   return insert(journey, index + 1, day);
 }

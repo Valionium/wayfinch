@@ -18,7 +18,7 @@ const GAP_PX = 24;
 /** For a screen reader, after the number as shown (its name still holds the words on the button): digit by digit in its own groups ("+ 4 9, 7 2 2 1, 1 2 3 4 5 6"), never one big number. */
 const spoken = (n: string): string => n.trim().split(/\s+/).map((g) => [...g].join(' ')).join(', ');
 
-export function CallButton({ href, who, shown, cls, describedBy }: { href: string; who: string; shown: string; cls: string; describedBy?: string | undefined }) {
+export function CallButton({ href, who, shown, cls, describedBy, de }: { de?: boolean; href: string; who: string; shown: string; cls: string; describedBy?: string | undefined }) {
   const [asking, setAsking] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const question = useRef<HTMLSpanElement>(null);
@@ -48,14 +48,16 @@ export function CallButton({ href, who, shown, cls, describedBy }: { href: strin
   }
   // The number as the button showed it, so it can be checked by eye; the link dials exactly the digits of href.
   const number = /[\d+][\d\s/().-]*$/.exec(shown)?.[0].trim() ?? href.slice(4);
+  const digits = de ? ' Ziffern ' + spoken(number) : W.callDigits(spoken(number));
+  const now = de ? number + ' jetzt anrufen' : W.callNow(number);
   return (
     <span class="call-ask" role="alertdialog" aria-labelledby={id} data-call-ask onKeyDown={(e) => { if (e.key === 'Escape') setAsking(false); }}>
       <span class="call-ask-q" id={id} tabIndex={-1} ref={question}>
-        <strong>{W.callAsk(number)}</strong><span class="visually-hidden">{W.callDigits(spoken(number))}</span> {who}
+        <strong>{de ? number + ' anrufen?' : W.callAsk(number)}</strong><span class="visually-hidden">{digits}</span> {who}
       </span>
-      <a class="btn btn-primary call-now" ref={link} href={href} aria-label={W.callNow(number) + W.callDigits(spoken(number))}
-        onClick={(e) => { if (performance.now() - openedAt.current < GUARD_MS) e.preventDefault(); }}>{W.callNow(number)}</a>
-      <button type="button" class="btn" onClick={() => setAsking(false)}>{W.callCancel}</button>
+      <a class="btn btn-primary call-now" ref={link} href={href} aria-label={now + digits}
+        onClick={(e) => { if (performance.now() - openedAt.current < GUARD_MS) e.preventDefault(); }}>{now}</a>
+      <button type="button" class="btn" onClick={() => setAsking(false)}>{de ? 'Abbrechen' : W.callCancel}</button>
     </span>
   );
 }

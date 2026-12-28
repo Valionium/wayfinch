@@ -41,6 +41,16 @@ Opening hours and forecast requests use the full planned period. The request siz
 
 The journal retains the entered date, photos and actual distances. It compares logged rides with planned stages. Variant switches move custom prices with the night id and retain payments on the original date. Unmatched payments remain in the total. The same transaction keeps detached night prices for undo. Exported riding stages use their travel-day number. Version 1 of the bag planner assumes consecutive cycling days and a single overnight policy. Incompatible trips keep their local checklist and never write a misleading handoff.
 
+## Overnight stops and reservations (step 6)
+
+In the travel calendar, expand a day and open **Where to stay**. Leave the place open, type a name and optional note, or select a suggestion. The first four matches from the existing bed search use the actual night, local opening hours and the chosen type of stay. A place known to be closed is excluded. No live availability is implied. The kit preview and the checklist use the same overnight choices, falling back to the trip preference for an open night.
+
+**Stay here** associates a place with a night. **End stage here** also moves a riding boundary. The adjacent distances appear in the preview before applying the plan. Neither a fixed boundary nor the route finish can move. Only an explicit edit changes an existing calendar. New days get fresh ids in the editor so a removed night's costs cannot silently attach to the next day created.
+
+The night can keep a local name (160 characters), note (300 characters), checked website and first callable number. The contact remains usable if saved map data disappears. A call requires the shared confirmation dialog, including its tap guard and Cancel. A private backup carries those details. Proposals omit them. A rider can explicitly include the accommodation name in a shared day plan. Its note, phone and booking details remain private.
+
+**Booked** records an existing commitment locally. Wayfinch does not reserve, change or cancel accommodation. When a booked night moves, the rider must review the change. The new date is marked planned with the original reservation date shown when known. A second night at the same place is a separate suggestion without the private note or confirmation. Undo can restore the earlier calendar and its booking status.
+
 ## Private storage and transfer
 
 New active routes receive a private journey id. A route hash identifies the geographic line, so repeating the same route can create a different journey. A new copy opened on a different date gets a new id. Locations can carry over as plans. Confirmed bookings belong to the original dates.
@@ -68,4 +78,12 @@ With the editor and day mapping in step 4, startup is 140,542 bytes (140,436 mas
 
 The launch build precaches 189 files, down from 199. Related editors share compressed chunks. Opening an individual editor can load more code for that task. The first screen, journal and personal pace do not need either editor group. The route splitter now loads separately from the effort profile. The earlier route-summary draft (#295) overlaps with summary wording and bike-care data already on main. Its older view was left out.
 
+After steps 5 and 6, the launch build precaches 189 files. Startup JavaScript is 140,599 bytes (140,501 masked) and on-demand JavaScript is 259,165 bytes. The two measured groups together are 399,764 bytes gzipped. The tightest startup check has 205 bytes left and the on-demand limit has 835. The production build uses Preact's classic JSX transform. Packing, meals, the battery and the budget share a download. Equipment reviews and the map keep their independent modules so the journal and the map can open without loading the supplies editors.
+
 Use the 165 km and 800 km browser fixtures together with the CPU control in `app-budgets.spec.ts`. The control must pass for the phone emulation to be meaningful. Check stop selection separately in `app-trip-stops.spec.ts`. The deterministic work test in `trip-work.test.ts` checks how often a 30-night plan reads its input lists, independently of machine speed.
+
+### Local checks after step 6
+
+The changed-file run passed 4,567 tests in 308 files, the simulator ran 100 scenarios, and the 51 selected functional Chromium cases passed. The 165 km offline overview took 850 ms. Preparing the 800 km local fixture took 12,243 ms with 3,998 places. The CPU throttle check passed.
+
+The 165 km screen calculation remains variable on this Windows ARM machine. The standard test reported medians of 316, 397, 364 and 270 ms against 300 ms. A separate alternating comparison of the two screen implementations on the same fixture in fresh Chromium contexts yielded overall medians of 376 ms at step 4 and 277.5 ms at step 6, with 12 timed calculations per version. The standalone comparison does not satisfy the standard timing check. Keep that check open for CI and repeat on devices.

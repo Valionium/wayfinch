@@ -67,7 +67,7 @@ import { h as wfH, Fragment as wfFragment } from 'preact';
             // Load the editors only after a rider opens a form, including Share progress.
             { name: 'ride-forms', test: /[/\\](?:ui[/\\]ahead[/\\](?:manual-picker|progress-share|water-question)|core[/\\]wording[/\\]en-position-picker)\.tsx?$/ },
             // The route summary and the stop planner both use the overnight search and stage boundaries.
-            { name: 'trip-stages', test: /[/\\]core[/\\](?:engines[/\\]day-beds|route[/\\]day-stops)\.ts$/ },
+            { name: 'trip-stages', test: /[/\\]core[/\\](?:engines[/\\]day-beds|route[/\\](?:stays|day-stops))\.ts$/ },
             // Trip always shows the tour check, climbs and packing with the route summary.
             { name: 'trip-route', test: /[/\\](?:ui[/\\](?:trip[/\\](?:run|getready|add-route|plan|read-gpx|route-edits|settings|summary|stops|personal-stops|tour-check|climb-check|stage-packing)|ahead[/\\]need-ready)\.tsx?|store[/\\]saved-routes\.ts|data[/\\](?:heights|openmeteo-prep)\.ts)$/ },
             // Backup reads trip records without opening any editor. Keep gear and ride history
@@ -75,11 +75,14 @@ import { h as wfH, Fragment as wfFragment } from 'preact';
             { name: 'gear-library', test: /[/\\]core[/\\]gear[/\\]library\.ts$/ },
             { name: 'ride-history', test: /[/\\](?:store[/\\](?:journal|ride-times)\.ts|ui[/\\]trip[/\\]journal\.css)$/ },
             { name: 'tour-records', test: /[/\\]store[/\\](?:trip-library|trip-budget|variants|trip-stops)\.ts$/ },
+            // The journal reads equipment reviews and the map reads route stops independently of packing.
+            { name: 'review', test: /[/\\]ui[/\\]trip[/\\]review\.tsx$/ },
+            { name: 'trip-map', test: /[/\\]core[/\\]route[/\\]trip-map\.ts$/ },
             // Share editor code and compression within a task. Neither group is part of route import.
-            { name: 'tour-supplies', test: /[/\\]ui[/\\]trip[/\\](?:battery|meals|trip-budget)\.tsx$/ },
+            { name: 'tour-supplies', test: /[/\\]ui[/\\]trip[/\\](?:battery|meals|packing-list|trip-budget)\.tsx$/ },
             { name: 'tour-sharing', test: /[/\\]ui[/\\]trip[/\\](?:library|group|proposals|plans)\.tsx?$/ },
             // Both the calendar and stage changes preview the same plan and undo through the variant store.
-            { name: 'tour-calendar', test: /[/\\](?:ui[/\\]trip[/\\](?:calendar|replan)\.tsx|data[/\\]replan\.ts|core[/\\]route[/\\](?:calendar-edit|journey)\.ts)$/ },
+            { name: 'tour-calendar', test: /[/\\](?:ui[/\\]trip[/\\](?:calendar|night|replan)\.tsx|data[/\\]replan\.ts|core[/\\]route[/\\](?:calendar-edit|journey)\.ts)$/ },
           ],
         },
       },

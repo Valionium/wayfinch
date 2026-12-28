@@ -1,3 +1,4 @@
+import { overnightKit } from './stays.ts';
 import { legacyPacking, travel } from './travel.ts';
 import { instantAt } from '../answers/time.ts';
 import type { BikeRecord } from '../bike/normalise.ts';
@@ -88,8 +89,7 @@ function matchingBags(trip: Trip, bags: PackContext['bags'], bikeId: string | nu
 export function packingList(ctx: PackContext) {
   const { trip } = ctx;
   const { count: days } = travel(trip);
-  const nights = trip.journey?.days?.slice(0, -1).map(d => d.night?.kind ?? trip.stay) ?? [trip.stay];
-  const camp = nights.some(k => k === 'camping' || k === 'mixed');
+  const { camp, booking } = overnightKit(trip);
   const weather = conditions(ctx);
   const bags = matchingBags(trip, ctx.bags, ctx.bikeId ?? null);
   const stages = dailySupplies(ctx);
@@ -121,7 +121,7 @@ export function packingList(ctx: PackContext) {
       add('night', 'mat');
     }
     if (ctx.cook) add('night', 'stove');
-    if (nights.some(k => k !== 'camping')) add('night', 'booking');
+    if (booking) add('night', 'booking');
   }
   return { days, weather, bags, stages, items };
 }

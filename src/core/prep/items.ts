@@ -34,10 +34,11 @@ export const LONGER_TRIP: readonly { id: string; applies: Conditions }[] = [
 export function prepFacts(trip: Trip, bike: BikeRecord | null, today?: string): PrepFacts {
   const c = travel(trip);
   const stop = c.at(0) && c.count > 1 ? dayStopOf(trip, 0) : null;
+  const night = trip.journey?.days?.[0]?.night?.name ?? (stop?.placeId && stop.name);
   return {
     days: trip.journey?.days?.length ?? trip.route.stages.length, bike: bike && { brakes: bike.brakes, drive: bike.drive },
     ...(today !== undefined && c.start !== null && c.start <= today ? { started: true as const } : {}),
-    ...(stop?.placeId && stop.name ? { night: stop.name } : {}),
+    ...(night ? { night } : {}),
   };
 }
 

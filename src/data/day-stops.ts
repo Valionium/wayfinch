@@ -197,6 +197,7 @@ async function settling(now: Date, change: StopChange | undefined, o: { announce
       const was = stored.stops?.days[stage];
       if (!stop || (stop.placeId === was?.placeId && stop.by === was.by)) return d;
       if (d.night?.status === 'booked') throw stale();
+      if (d.night?.name) return d;
       const night = { ...d.night, by: stop.by, placeId: stop.placeId,
         status: stop.by === 'rider' ? 'planned' as const : 'suggested' as const };
       return { ...d, night };

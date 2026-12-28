@@ -8,7 +8,7 @@ import { normalizePath, type Plugin } from 'vite';
 // their English phrases (also the German lookup keys), like the lesson data.
 // Source, type checking and translations still use readable say('…') calls.
 const panels = ['alternatives', 'battery', 'calendar', 'day-plan', 'group', 'journal', 'library', 'meals',
-  'navigation', 'packing-list', 'personal-pace', 'proposals', 'replan', 'route-map', 'trip-budget', 'variants'];
+  'navigation', 'night', 'packing-list', 'personal-pace', 'proposals', 'replan', 'route-map', 'trip-budget', 'variants'];
 const binding = '__wfTripWords';
 
 export function phrases(name: string, code: string) {
