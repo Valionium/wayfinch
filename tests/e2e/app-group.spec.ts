@@ -119,7 +119,7 @@ test('[TRIP-GROUP] two offline riders distribute gear, mark it packed and exchan
     await a.press('Abbrechen');
     await a.panel.locator('input[type=file]').setInputFiles(reply.path);
     await expect(a.panel).toContainText('1 noch offen');
-    await a.press('In „Meine Touren“ speichern');
+    await a.press('In „Gespeicherte Reisen“ speichern');
     await expect(page.locator('.tour-entry').filter({ hasText: 'River' })).toHaveCount(1);
     await expect(page.locator('[data-summary]')).toContainText('Heilbronn');
     await a.press('Gruppe & Gepäck');

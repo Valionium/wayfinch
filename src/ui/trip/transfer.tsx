@@ -20,7 +20,7 @@ export function Transfer({ snap, de, added }: { snap: TripSnapshot; de: boolean;
   const [busy, wait] = useState(false);
   const [note, tell] = useState('');
   const trip = snap.trip;
-  const same = t('Already saved in My trips.', 'Bereits in Meine Touren gespeichert.');
+  const same = t('Already saved in Saved trips.', 'Bereits in Gespeicherte Reisen gespeichert.');
   const failed = t('Cannot read or save this copy. Check file version and storage.', 'Kopie nicht lesbar oder speicherbar. Version und Speicher prüfen.');
   async function run(action: () => Promise<void>) {
     if (busy) return;
@@ -95,8 +95,8 @@ export function Transfer({ snap, de, added }: { snap: TripSnapshot; de: boolean;
             await saveCopy(p);
             added();
             show(undefined);
-            tell(t('Copy saved. Open it in My trips and prepare offline on this device.',
-              'Kopie gespeichert. Unter Meine Touren öffnen und auf diesem Gerät offline vorbereiten.'));
+            tell(t('Copy saved. Open it in Saved trips and prepare offline on this device.',
+              'Kopie gespeichert. Unter Gespeicherte Reisen öffnen und auf diesem Gerät offline vorbereiten.'));
           })}>{t('Add as a copy', 'Als Kopie hinzufügen')}</button>
         </>}
         <button class="btn linky" disabled={busy} onClick={() => { show(undefined); tell(''); }}>{t('Cancel', 'Abbrechen')}</button>

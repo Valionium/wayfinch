@@ -282,8 +282,11 @@ test('[BC-SCREEN] using the screen writes nothing: tabs, filters, search and ope
   await stepsOf(tasks()[0]!);
   await key(tab(C.careTabCare), 'ArrowRight');
   expect(mem.writes).toEqual([]);
-  // no Back button above the title (owner, 9 Nov 2026: the bottom bar's Tools goes back); the title is the screen's h2
-  expect(host.querySelector('a[href="#/tools"]')).toBeNull();
+  // The shared return bar is the first row. A standalone visit returns to Tools.
+  const bar = host.querySelector('.care')!.firstElementChild!;
+  expect(bar.classList.contains('wf-bar')).toBe(true);
+  expect(host.querySelectorAll('a[href="#/tools"]')).toHaveLength(1);
+  expect(bar.querySelector('a[href="#/tools"]')!.textContent).toBe('← Tools');
   expect(host.querySelector('h2')!.textContent).toBe(C.careTitle);
 });
 

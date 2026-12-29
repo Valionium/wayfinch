@@ -36,7 +36,7 @@ export const TR = {
   appTripGpxRideWithGps: 'Ride with GPS app → your route → three-dot menu → Export GPX.',
   appTripGpxFind: 'Check Downloads in your Files app. On iPhone: Save to Files.',
   appTripGpxImport: 'Tap Choose a GPX file, then Files if prompted.',
-  appTripSavedRoutes: 'Saved routes',
+  appTripSavedRoutes: 'Imported GPX tracks',
   appTripSavedRoutesEmpty: 'Imported GPX routes appear here.',
   appTripSavedRoutesFailed: 'Routes unavailable. Reopen the list to retry.',
   appTripSavedRouteMissing: 'This saved route is unavailable.',

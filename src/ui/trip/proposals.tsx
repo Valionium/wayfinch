@@ -71,7 +71,7 @@ export function Proposals({ trip, settings, say, km, saved }: Props) {
         await navigator.share({ files });
       } else {
         download(fileName, text, 'application/json');
-        report(say('Send the file to your companions. They can open it under My trips → Plan together.'));
+        report(say('Send the file to your companions. They can open it under Saved trips → Plan together.'));
       }
     } catch (e) {
       if ((e as Error).name !== 'AbortError') fail(say('Could not share. Try saving the proposal as a file.'));
@@ -84,10 +84,10 @@ export function Proposals({ trip, settings, say, km, saved }: Props) {
       else await saveProposedTour(p.trip, p.note, p.group);
       clear();
       saved();
-      report(say(variant ? 'Saved for comparison. Open Compare trip variants on this route.' : 'Saved in My trips. Your current trip is unchanged.'));
+      report(say(variant ? 'Saved for comparison. Open Compare trip variants on this route.' : 'Saved in Saved trips. Your current trip is unchanged.'));
     } catch (e) {
       if (e instanceof SectionConflictError) fail(say(appTripSectionConflict));
-      else fail(say(e instanceof NewerDataError ? 'Plan already saved or route changed. Check My trips.' : 'Could not save this proposal. Try again.'));
+      else fail(say(e instanceof NewerDataError ? 'Plan already saved or route changed. Check Saved trips.' : 'Could not save this proposal. Try again.'));
     } finally { setBusy(false); }
   }
   const offer = incoming?.trip;
@@ -124,7 +124,7 @@ export function Proposals({ trip, settings, say, km, saved }: Props) {
         </div>
         {trip && <p>{say('Your current plan')} · {details(trip)}</p>}
         {same && !incoming.group && <button class="btn" type="button" onClick={() => void keep(incoming, true)}>{say('Save as a variant')}</button>}
-        <button class="btn" type="button" onClick={() => void keep(incoming, false)}>{say('Save in My trips')}</button>
+        <button class="btn" type="button" onClick={() => void keep(incoming, false)}>{say('Save in Saved trips')}</button>
         {incoming.group ? <button class="btn" type="button" onClick={openGroup}>{say('Edit group reply')}</button> :
           <button class="btn" type="button" onClick={() => make(offer)}>{say('Suggest a change')}</button>}
         <button class="btn linky" type="button" onClick={clear}>{say('Close proposal')}</button>

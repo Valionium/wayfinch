@@ -17,7 +17,7 @@ async function openLibrary(page: Page, german = false) {
   });
   await expect(page.locator('[data-summary]')).toContainText('Riverside');
   const lib = page.locator('[data-library]');
-  await lib.getByRole('button', { name: german ? 'Meine Touren' : 'My trips', exact: true }).press('Enter');
+  await lib.getByRole('button', { name: german ? 'Gespeicherte Reisen' : 'Saved trips', exact: true }).press('Enter');
   return lib;
 }
 
@@ -27,7 +27,7 @@ test('[TRIP-LIBRARY] a second Enter cannot confirm deletion, Escape and Cancel r
   await save.press('Enter');
   await lib.getByLabel('Trip name').press('Enter');
   await lib.locator('.tour-entry').press('Enter');
-  const remove = lib.getByRole('button', { name: 'Remove from My trips' });
+  const remove = lib.getByRole('button', { name: 'Remove from Saved trips' });
   await remove.press('Enter');
   await page.keyboard.press('Enter');
   const confirm = lib.getByRole('button', { name: 'Remove saved copy' });
@@ -71,10 +71,10 @@ test('[TRIP-LIBRARY] a double tap where the confirmation appears does not delete
   await lib.getByLabel('Name der Tour').fill('N'.repeat(100));
   await lib.getByLabel('Name der Tour').press('Enter');
   await lib.locator('.tour-entry').press('Enter');
-  const remove = lib.getByRole('button', { name: 'Aus „Meine Touren“ entfernen' });
+  const remove = lib.getByRole('button', { name: 'Aus „Gespeicherte Reisen“ entfernen' });
   await remove.dblclick({ position: { x: 100, y: 8 } });
   await expect(lib.getByRole('button', { name: 'Kopie löschen' })).toBeVisible();
   await page.reload();
-  await lib.getByRole('button', { name: 'Meine Touren', exact: true }).click();
+  await lib.getByRole('button', { name: 'Gespeicherte Reisen', exact: true }).click();
   await expect(lib.locator('.tour-entry')).toContainText('N'.repeat(100));
 });

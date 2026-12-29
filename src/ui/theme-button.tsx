@@ -4,6 +4,7 @@
 // nothing moves when it arrives.
 import { useEffect, useState } from 'preact/hooks';
 import { TH } from '../core/wording/en-theme.ts';
+import { language } from './language.ts';
 import { readSettings, writeSettings } from '../store/settings.ts';
 import { applyTheme, themeChoice } from './theme-apply.ts';
 import { noteThemeChoice, themeNow } from './theme-choice.ts';
@@ -37,9 +38,13 @@ function useDark(): boolean {
 
 export function ThemeButton() {
   const dark = useDark();
+  const de = language.value === 'de';
+  const label = de ? (dark ? 'Zum hellen Modus wechseln' : 'Zum dunklen Modus wechseln') : dark ? TH.toLight : TH.toDark;
+  const auto = themeChoice.value === 'auto';
   return (
     <button
-      type="button" class="theme-btn" aria-label={dark ? TH.toLight : TH.toDark} title={TH.hint(dark, themeChoice.value === 'auto')}
+      type="button" class="theme-btn" aria-label={label}
+      title={de ? label + (auto ? ' · Automatik aktiv' : '') + '. Automatik unter Du → Einstellungen.' : TH.hint(dark, auto)}
       onClick={() => { void setTheme(dark ? 'light' : 'dark'); }}
     >
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">

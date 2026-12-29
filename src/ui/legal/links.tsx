@@ -5,18 +5,21 @@ import { Card } from '../card.tsx';
 import { language } from '../language.ts';
 
 export const LEGAL_PAGES = [
-  { href: '/legal/imprint/', label: Y.youImprint },
-  { href: '/legal/privacy/', label: Y.youPrivacy },
-  { href: '/legal/licences/', label: Y.youLicences },
+  { href: '/legal/imprint/', label: 'Imprint (German)', de: 'Impressum' },
+  { href: '/legal/privacy/', label: Y.youPrivacy, de: 'Datenschutz', anchor: '#de' },
+  { href: '/legal/licences/', label: Y.youLicences, de: 'Lizenzen und Daten (Englisch)' },
 ] as const;
 
 export function LegalLinks() {
+  const de = language.value === 'de';
   return (
-    <Card title={Y.youLegalTitle}>
+    <Card title={de ? 'Rechtliches' : Y.youLegalTitle}>
       <ul class="you-legal" data-legal-links>
-        {LEGAL_PAGES.map((page) => <li key={page.href}><a class="btn" href={language.value === 'de' && page.href === '/legal/privacy/' ? `${page.href}#de` : page.href}>{page.label}</a></li>)}
+        {LEGAL_PAGES.map(page => <li key={page.href}>
+          <a class="btn" href={page.href + (de && 'anchor' in page ? page.anchor : '')}>{de ? page.de : page.label}</a>
+        </li>)}
       </ul>
-      <p class="muted">{Y.youLegalNote}</p>
+      <p class="muted">{de ? 'Wayfinch hilft bei der Planung. Wasserbedarf, Wetter und Reifendruck sind Schätzungen.' : Y.youLegalNote}</p>
     </Card>
   );
 }

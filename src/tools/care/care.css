@@ -1,11 +1,5 @@
 /* Bike care's own chunk. All icons carry the same meaning as the adjacent text. */
-.screen[data-screen='tools/care'] { padding-top: 8px; max-width: 50rem; container: care-page / inline-size; }
-/* Once the tool has loaded, keep the parent heading for navigation and give the tool the top line. */
-.screen[data-screen='tools/care']:has(> .care) > h1 {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; margin: 0;
-}
-.screen[data-screen='tools/care'] > .app-feedback-link { right: 16px; color: var(--muted); }
-.care > .with-info { padding-right: 5rem; }
+.screen[data-screen='tools/care'] { max-width: 50rem; container: care-page / inline-size; }
 .care { overflow-wrap: anywhere; max-width: 48rem; }
 .care-title { font-size: 1.65rem; }
 .care-title:focus { outline: none; } /* Programmatic focus on arrival, outside the tab order. */
@@ -35,7 +29,7 @@
   border: 1px solid var(--line); border-radius: 11px; background: var(--panel); color: var(--ink); font: inherit;
 }
 .care-search::placeholder { color: var(--muted); opacity: 1; }
-#care-search { flex-basis: 11rem; }
+#care-search { flex-basis: 14rem; }
 .care-bar .btn { flex: 0 1 auto; display: flex; align-items: center; gap: 6px; justify-content: center; padding: 6px 11px; font-weight: 600; }
 .care-bar::before { position: absolute; left: 10px; top: 13px; color: var(--muted); pointer-events: none; }
 .care-filters:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -102,7 +96,6 @@
 }
 /* Size against the rider's text setting as well as the viewport. */
 @container care-page (max-width: 16rem) {
-  .care > .with-info { padding: 1.5rem 0 0; }
   .care-period { grid-template-columns: 24px minmax(0, 1fr) 12px; row-gap: 0; }
   .care-period::before { grid-row: 1 / 3; }
   .care-period::after { grid-area: 1 / 3 / 3 / 4; }

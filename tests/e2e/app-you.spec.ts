@@ -257,9 +257,9 @@ test('[YOU-EXPORT-UI] [YOU-DELETE-UI] German backup preview, import and deletion
   await preview.getByRole('button', { name: 'Datei importieren', exact: true }).click();
   await expect(page.locator('[data-imported]')).toHaveText('Daten importiert.');
 
-  const remove = page.getByRole('button', { name: 'Wayfinch-Daten von diesem Handy löschen' });
+  const remove = page.getByRole('button', { name: 'Wayfinch-Daten von diesem Gerät löschen' });
   await remove.click();
-  const confirmation = page.getByRole('alertdialog', { name: 'Daten von diesem Handy löschen?' });
+  const confirmation = page.getByRole('alertdialog', { name: 'Daten von diesem Gerät löschen?' });
   await expect(confirmation.locator('#del-ask')).toBeFocused();
   await confirmation.getByRole('checkbox', { name: 'Auch Daten des Gepäckplaners löschen' }).check();
   await expect(confirmation).toContainText('gespeicherte Gepäckkonfigurationen und Fahrräder');
@@ -270,7 +270,7 @@ test('[YOU-EXPORT-UI] [YOU-DELETE-UI] German backup preview, import and deletion
   await confirmation.getByRole('button', { name: 'Jetzt löschen' }).click();
   const deleted = page.locator('[data-delete] [role=status]');
   await expect(deleted).toHaveAttribute('lang', 'de');
-  await expect(deleted).toHaveText('Daten auf diesem Handy gelöscht.');
+  await expect(deleted).toHaveText('Daten auf diesem Gerät gelöscht.');
   await expect(page).toHaveURL(/#\/you$/);
 });
 
@@ -445,9 +445,9 @@ test('[YOU-DELETE-UI] after Delete now and a reload, no empty database comes bac
   await saved();
   await page.getByRole('button', { name: 'Delete Wayfinch data from this phone' }).click();
   await page.getByRole('button', { name: 'Delete now' }).click();
-  await expect(page.getByText('Deleted from this phone.')).toBeVisible();
+  await expect(page.getByText('Deleted from this device.')).toBeVisible();
   const notice = page.locator('[data-delete] .action-notice');
-  await expect(notice).toHaveAttribute('data-notice', 'Deleted from this phone.');
+  await expect(notice).toHaveAttribute('data-notice', 'Deleted from this device.');
   await expect(notice).toBeInViewport();
   await expect(page).toHaveURL(/#\/you$/);
   await page.reload({ waitUntil: 'domcontentloaded' });

@@ -164,7 +164,7 @@ describe('Trip\'s words say what they mean (sweep #6, #7, #10)', () => {
   test('[TRIP-CLEAR-WORDS] the nights suggestion also shows riding days, the storage line counts the whole app', () => {
     expect(TF.appTripNightsSuggested(0)).toBe('Suggested: 1 day · 0 nights');
     expect(TF.appTripNightsSuggested(1)).toBe('Suggested: 2 days · 1 night');
-    expect(TF.appTripStorage('4.2')).toBe('Wayfinch uses 4.2 MB on this phone (all trips).');
+    expect(TF.appTripStorage('4.2')).toBe('Wayfinch uses 4.2 MB on this device (all trips).');
   });
 
   test('[TRIP-CLEAR-WORDS] the planned start reads "start 08:30", apart from the latest "leave by"; climbing is "m up" everywhere', async () => {

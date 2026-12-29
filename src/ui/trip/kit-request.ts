@@ -88,6 +88,6 @@ export async function openKit(trip: Trip, preview: Preview) {
     await deps.deleteRecord(id).catch(() => undefined);
     throw e;
   }
-  history.replaceState(history.state, '', '#/trip?kit');
+  history.replaceState({ ...history.state, wfTarget: { href: 'kit', y: window.scrollY } }, '', '#/trip?kit');
   deps.go('/tools/bags/#copilot-handoff=' + id + '&kit=2');
 }

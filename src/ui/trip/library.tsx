@@ -10,7 +10,7 @@ import { reveal, watchInteraction } from '../section-focus.ts';
 import { lineKey } from './model.ts';
 import type { TripSnapshot } from './services.ts';
 
-type Props = { snap: TripSnapshot; opened: () => void; german: boolean; say: Translate; km: (n: number) => string };
+type Props = { snap: TripSnapshot; together?: number; opened: () => void; german: boolean; say: Translate; km: (n: number) => string };
 type Selection = { tour: Tour; snap: TripSnapshot; date: string; deleting?: boolean; renaming?: boolean };
 const periods = { current: 'Includes today', upcoming: 'Upcoming', undated: 'No date yet', past: 'Past dates' } as const;
 const Proposals = lazy(() => import('./proposals.tsx').then((m) => m.Proposals));
@@ -41,12 +41,21 @@ function NameForm({ initial, save, cancel, say }: {
   </form>;
 }
 
-export function Library({ snap, opened, say, german, km }: Props) {
+export function Library({ snap, together, opened, say, german, km }: Props) {
   const { trip, settings } = snap;
   const [library, setLibrary] = useState<Awaited<ReturnType<typeof readLibrary>>>();
   const tours = library?.tours;
   const [query, setQuery] = useState('');
   const [planning, setPlanning] = useState(false);
+  const proposals = useRef<HTMLDetailsElement>(null);
+  useLayoutEffect(() => {
+    const panel = proposals.current;
+    if (!together || !panel) return;
+    panel.open = true;
+    const summary = panel.querySelector('summary')!;
+    summary.focus({ preventScroll: true });
+    summary.scrollIntoView({ block: 'start' });
+  }, [together]);
   const [editing, setEditing] = useState<TripSnapshot>();
   const [selected, select] = useState<Selection>();
   const [busy, setBusy] = useState(false);
@@ -79,7 +88,7 @@ export function Library({ snap, opened, say, german, km }: Props) {
     if (!start || !end) return '';
     return date.formatRange(new Date(start), new Date(end));
   };
-  const failed = () => { setMessage(say('Could not update your trips. Reopen My trips and try again.')); setError(true); };
+  const failed = () => { setMessage(say('Could not update your trips. Reopen Saved trips and try again.')); setError(true); };
   useEffect(() => { void readLibrary().then(setLibrary, failed); }, []);
   const clear = () => { setEditing(undefined); select(undefined); setMessage(''); setError(false); };
   const cancelEdit = (p: Selection) => {
@@ -133,15 +142,15 @@ export function Library({ snap, opened, say, german, km }: Props) {
       {p && <div class="tour-actions" ref={actions}>
         {t.proposalNote && <p>{t.proposalNote}</p>}
         {p.renaming ? <NameForm initial={t.name} say={say} cancel={() => cancelEdit(p)}
-          save={(name) => void change(() => renameTour(t, name), say('Saved in My trips.'))} /> : p.deleting ? <div
+          save={(name) => void change(() => renameTour(t, name), say('Saved in Saved trips.'))} /> : p.deleting ? <div
           role="alertdialog" aria-labelledby="library-remove-question"
           onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); cancelEdit(p); } }}>
-          <p id="library-remove-question" ref={question} tabIndex={-1}>{say('Remove “%1” from My trips? Your active trip stays as it is.', t.name)}</p>
+          <p id="library-remove-question" ref={question} tabIndex={-1}>{say('Remove “%1” from Saved trips? Your active trip stays as it is.', t.name)}</p>
           <div class="row">
             <button type="button" class="btn" onClick={() => cancelEdit(p)}>{say('Cancel')}</button>
             <button type="button" class="btn" onClick={(e) => {
               // At phone widths the new button can sit under a double tap on Remove.
-              if (e.detail <= 1) void change(() => forgetTour(t), say('Trip removed from My trips.'));
+              if (e.detail <= 1) void change(() => forgetTour(t), say('Trip removed from Saved trips.'));
             }}>{say('Remove saved copy')}</button>
           </div>
         </div> : <>
@@ -163,22 +172,22 @@ export function Library({ snap, opened, say, german, km }: Props) {
           </form>
           <div class="row">
             <button type="button" class="btn linky" ref={renameButton} onClick={() => select({ ...p, renaming: true })}>{say('Rename saved trip')}</button>
-            <button type="button" class="btn linky" ref={removeButton} onClick={() => select({ ...p, deleting: true })}>{say('Remove from My trips')}</button>
+            <button type="button" class="btn linky" ref={removeButton} onClick={() => select({ ...p, deleting: true })}>{say('Remove from Saved trips')}</button>
           </div>
         </>}
       </div>}
     </li>;
   };
   const matches = (tours ?? []).filter((t) => [t.name, t.plan.route.name].some((s) => s.toLowerCase().includes(query.trim().toLowerCase())));
-  return <fieldset aria-label={say('My trips')} disabled={busy}>
+  return <fieldset aria-label={say('Saved trips')} disabled={busy}>
     <p ref={status} role={error ? 'alert' : 'status'} tabIndex={-1}>{message}</p>
-    <details class="proposals" onToggle={(e) => setPlanning(e.currentTarget.open)}>
+    <details ref={proposals} class="proposals" onToggle={(e) => setPlanning(e.currentTarget.open)}>
       <summary>{say('Plan together')}</summary>
       {planning && <Proposals key={[trip?.route.hash, trip && lineKey(trip.route), trip?.route.id, trip?.departureDate, trip?.startTime].join(':')} trip={trip} settings={settings} say={say} km={km}
         saved={() => { clear(); setQuery(''); void readLibrary().then(setLibrary, failed); }} />}
     </details>
     {trip && tours && !active && (editing ? <NameForm initial={editing.trip!.route.name} say={say} cancel={() => { restore.current = saveButton; clear(); }}
-      save={(name) => void change(() => saveTour(editing.trip!, name, editing.settings.nights), say('Saved in My trips.'))} />
+      save={(name) => void change(() => saveTour(editing.trip!, name, editing.settings.nights), say('Saved in Saved trips.'))} />
       : <button class="btn" type="button" ref={saveButton} onClick={() => { clear(); setEditing(snap); }}>{say('Save current trip')}</button>)}
     {tours && tours.length > 3 && <div class="field">
       <label for="library-search">{say('Find a trip or route')}</label>

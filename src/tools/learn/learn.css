@@ -1,12 +1,6 @@
-/* Keep the Tools heading available to navigation. Let the lesson use the first row. */
-.screen[data-screen='tools']:has(> .bl) { padding-top: 8px; }
-.screen[data-screen='tools']:has(> .bl) > h1 {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; margin: 0;
-}
-.screen[data-screen='tools']:has(> .bl) > .app-feedback-link { color: var(--muted); }
 .screen[data-screen='tools'] > .bl { grid-column: 1 / -1; }
 .bl { overflow-wrap: anywhere; max-width: 64rem; container-type: inline-size; }
-.bl > .with-info { padding-right: calc(44px + 4.5rem); gap: 0; }
+.bl > .with-info { gap: 0; }
 .bl-title { font-size: clamp(1.25rem, 6cqi, 1.65rem); line-height: 1.15; }
 .bl-title:focus { outline: none; }
 .bl button, .bl select, .bl .bl-does, .bl .bl-name { scroll-margin-block: 10px; }
@@ -165,7 +159,6 @@
 }
 @container (max-width: 19rem) {
   .bl-modes .bl-mode { padding-inline: 5px; }
-  .bl > .with-info { padding-right: 0; padding-top: max(44px, 1.4rem); }
 }
 @container (max-width: 16rem) {
   .bl-group button[aria-expanded] { grid-template-columns: 22px minmax(0,1fr) 12px; row-gap: 0; }

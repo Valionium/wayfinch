@@ -4,6 +4,9 @@
   try { saved = localStorage.getItem('copilot:language:v1'); } catch { /* Use the browser language. */ }
   if (saved === 'en' || (saved !== 'de' && !/^de(-|$)/i.test(navigator.language))) return;
   const words = {
+    "My bike": "Mein Fahrrad",
+    "No details yet": "Noch keine Angaben",
+    "No details yet. Choose a size or enter a bike detail first.": "Noch keine Angaben. Wähle eine Größe oder gib zuerst ein Fahrradmerkmal ein.",
     "Trip copy saved. Your other plan is unchanged.": "Kopie für diese Tour gespeichert. Dein anderer Plan bleibt unverändert.",
     "Your saved kit for this trip.": "Deine gespeicherte Ausrüstung für diese Tour.",
     "Your copy changed. It has been kept.": "Die Kopie wurde geändert und bleibt erhalten.",

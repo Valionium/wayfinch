@@ -180,6 +180,16 @@ export function TripScreen({ services }: { services: TripServices }) {
 
   const bike = bikeSource.value;
   const trip = snap?.trip;
+  const today = snap && localIsoDate(snap.now, snap.zone);
+  useEffect(() => {
+    if (!trip || !snap) return;
+    const update = () => {
+      if (!document.hidden && localIsoDate(services.now(), snap.zone) !== today) void reload();
+    };
+    const timer = setInterval(update, 60_000);
+    document.addEventListener('visibilitychange', update);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', update); };
+  }, [trip, snap?.zone, today, services, reload]);
   const activeLine = trip ? lineKey(trip.route) : undefined;
   const hasTrip = !!trip;
   // Get ready offline is done once a run ended with every step through; one with a step missing stays the step to do.

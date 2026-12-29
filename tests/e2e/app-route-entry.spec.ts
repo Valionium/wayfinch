@@ -127,7 +127,7 @@ test('[TRIP-ROUTE-CHOICE] German route choices and the first opened result clear
   await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
   await page.setViewportSize({ width: 360, height: 640 });
   app = await loadApp(page);
-  const saved = page.getByRole('button', { name: 'Gespeicherte Strecken' });
+  const saved = page.getByRole('button', { name: 'Importierte GPX-Strecken' });
   await expect(saved).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   for (const width of [320, 340, 360]) {
@@ -185,7 +185,7 @@ test('[TRIP-REPLACE-ASKS] the same coordinates with a gap have a different ride 
   await page.reload();
   await expect(page.locator('[data-summary]')).toContainText('Split');
   const lib = page.locator('[data-library]');
-  await lib.getByRole('button', { name: 'My trips', exact: true }).click();
+  await lib.getByRole('button', { name: 'Saved trips', exact: true }).click();
   await lib.getByRole('button', { name: 'Save current trip' }).click();
   await lib.getByLabel('Trip name').press('Enter');
   await expect(lib.getByRole('alert')).toContainText('A saved GPX or trip');

@@ -30,6 +30,7 @@ import { browserTripServices } from '../../../src/ui/trip/services.ts';
 import type { TripServices } from '../../../src/ui/trip/services.ts';
 import { TripScreen } from '../../../src/ui/trip/trip.tsx';
 import { DayPlan } from '../../../src/ui/trip/day-plan.tsx';
+import { TripCheck } from '../../../src/ui/trip/tour-check.tsx';
 import { fillText } from '../../../src/ui/language.ts';
 import { testTrip } from '../../fixtures/build.ts';
 import { fixtureGpx } from '../../fixtures/gpx.ts';
@@ -474,6 +475,29 @@ describe('The message after a route is added (owner\'s item 2)', () => {
     expect(host.querySelector('[data-added]')!.textContent).toContain(`${TF.appTripReplaced(name)} ${TF.appTripNextGetReady}`);
     expect(openSteps()).toEqual(['getready']);
   });
+});
+
+test('[TRIP-TOUR-CHECK] arrival and rest days change the date but never renumber the riding stages', async () => {
+  const trip = testTrip({ departureDate: '2026-12-31' });
+  const snap = { ...await services().load(), trip, zone: 'Europe/Berlin' };
+  const show = async (now: string, day: number) => {
+    await act(async () => render(<TripCheck ready snap={{ ...snap, now: new Date(now + 'T09:00:00Z') }}
+      check={{ day, kind: 'daylight', time: '10:15', partial: false }} say={fillText} km={showKm} />, host));
+  };
+  const today = () => host.querySelector('[data-today-stage]')?.textContent;
+  const limit = () => host.querySelector('[data-limiting-stage]');
+  await show('2026-12-31', 2);
+  expect(today()).toBe('Today · Stage 1');
+  expect(limit()?.querySelector('time')?.dateTime).toBe('2027-01-01');
+  trip.journey = { id: 'travel', days: [false, true, false, ...trip.route.stages.slice(1).map(() => true)]
+    .map((ride, i) => ({ id: 'd' + i, ride })) };
+  await show('2027-01-01', 4);
+  expect(today()).toBe('Today · No riding stage');
+  expect(limit()?.textContent).toContain('Least time to spare · Stage 2');
+  expect(limit()?.querySelector('time')?.dateTime).toBe('2027-01-02');
+  await show('2027-01-02', 4);
+  expect(today()).toBe('Today · Stage 2');
+  expect(limit()?.querySelector('time')).toBeNull();
 });
 
 test('[TRIP-TOUR-CHECK] a check appears with the route, then highlights a closing shop and opens the start time without changing it', async () => {

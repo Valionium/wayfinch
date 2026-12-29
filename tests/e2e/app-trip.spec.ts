@@ -124,7 +124,7 @@ test('[TRIP-ROUTE-CHOICE] first visit on a short phone: all three ways to add a 
     const tabs = (await page.locator('nav.tabs').boundingBox())!;
     const hint = (await choice.boundingBox())!;
     expect(hint.y + hint.height).toBeLessThan((await plan.boundingBox())!.y);
-    for (const target of [add.locator('label.file-pick'), plan, add.getByRole('button', { name: 'Saved routes' })]) {
+    for (const target of [add.locator('label.file-pick'), plan, add.getByRole('button', { name: 'Imported GPX tracks' })]) {
       const box = (await target.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.y).toBeGreaterThan(0);
@@ -970,7 +970,7 @@ test('[TRIP-GPX] a real GPX file becomes the route: figures, profile and days sh
   await expect(page.locator('[data-choose-hint]')).toBeHidden();
   await expect(page.locator('.trip-route-or')).toHaveText('or sketch a route between towns');
   const plan = page.getByRole('button', { name: 'Plan from A to B', exact: true });
-  const saved = page.getByRole('button', { name: 'Saved routes', exact: true });
+  const saved = page.getByRole('button', { name: 'Imported GPX tracks', exact: true });
   await expect(saved).toBeVisible();
   await expect(saved).toHaveAttribute('aria-expanded', 'false');
   await expect(plan).toHaveAttribute('aria-expanded', 'false');
@@ -1357,7 +1357,7 @@ test('[YOU-TRANSFER] a private backup moves a saved GPX trip between offline bro
     await expect(variants.getByRole('table')).toContainText('09:15');
     await page.goto(app.origin + '/#/you');
     const data = page.locator('[data-export-import]');
-    await data.getByLabel('Gespeicherte Touren, GPX-Strecken und Varianten mitsichern').check();
+    await data.getByLabel('Gespeicherte Reisen, GPX-Strecken und Varianten mitsichern').check();
     await expect(data).toContainText('unverschlüsselt');
     await expect(data).toContainText('Du → Daten');
     const download = page.waitForEvent('download');
@@ -1455,7 +1455,7 @@ test('[TRIP-PROPOSAL] two separate browsers exchange a proposal and a revised st
     await expect(sender.getByRole('status')).toContainText('Zum Vergleich gespeichert');
     await expect(page.locator('[data-summary]')).toContainText('Heilbronn loop');
     await receiver.getByRole('button', { name: 'Cancel' }).click();
-    await receiver.getByRole('button', { name: 'Save in My trips' }).click();
+    await receiver.getByRole('button', { name: 'Save in Saved trips' }).click();
     await expect(other.locator('.tour-entry')).toContainText('Neckar');
     await expect(other.locator('[data-summary]')).toHaveCount(0);
   } finally { await companion.close(); }
@@ -1467,7 +1467,7 @@ test('[TRIP-LIBRARY] reopen a past trip offline on a new date without losing the
   if (test.info().project.name !== 'app-laptop') await page.setViewportSize({ width: 320, height: 680 });
   app = await loadApp(page);
   const lib = page.locator('[data-library]');
-  const toggle = lib.getByRole('button', { name: 'Meine Touren', exact: true });
+  const toggle = lib.getByRole('button', { name: 'Gespeicherte Reisen', exact: true });
   const summary = page.locator('[data-summary]');
   const save = async (name: string) => {
     await toggle.click();
@@ -1530,7 +1530,7 @@ test('[TRIP-LIBRARY] rename and recover a stored plan after removing the active 
   app = await loadApp(page);
   await page.locator('input[type=file]').setInputFiles(await gpx('alpine-pass'));
   const lib = page.locator('[data-library]');
-  const toggle = lib.getByRole('button', { name: 'My trips', exact: true });
+  const toggle = lib.getByRole('button', { name: 'Saved trips', exact: true });
   await expect(page.locator('[data-summary]')).toContainText('Gotthard');
   await toggle.click();
   await lib.getByRole('button', { name: 'Save current trip' }).click();
@@ -1557,8 +1557,8 @@ test('[TRIP-SAVED-ROUTES] accepted GPX routes reopen after a reload and removing
   const file = page.locator('input[type=file]');
   const summary = page.locator('[data-summary]');
   const change = page.locator('[data-step="route"]').getByRole('button', { name: 'Change: Route' });
-  const open = page.getByRole('button', { name: 'Saved routes', exact: true });
-  const saved = page.getByRole('list', { name: 'Saved routes' });
+  const open = page.getByRole('button', { name: 'Imported GPX tracks', exact: true });
+  const saved = page.getByRole('list', { name: 'Imported GPX tracks' });
   const ask = page.locator('[data-replace]');
   const first = saved.getByRole('button', { name: /Heilbronn loop/ });
 

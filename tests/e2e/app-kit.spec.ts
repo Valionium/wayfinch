@@ -81,6 +81,8 @@ for (const nights of [0, 2]) test(`[TRIP-KIT] ${nights} nights, offline preview 
   await page.evaluate('S.packed.phone=true;flushDraft()');
   await page.locator('#backToWayfinch').click();
   await expect(card).toBeVisible();
+  await expect(edit).toBeFocused();
+  await expect(edit).toBeInViewport();
   await expect(page.locator('[data-step=bags]')).toHaveAttribute('data-state', 'done');
   await edit.click();
   await expect(page.locator('#s3')).toBeVisible();

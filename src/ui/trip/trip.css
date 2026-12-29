@@ -61,6 +61,7 @@
   background: var(--ground); border: 1px solid var(--line); border-inline-start: 4px solid var(--blaze); border-radius: 10px;
 }
 .trip-check .check-day { color: var(--blaze); font-weight: 650; font-size: .9375rem; }
+.trip-check .check-day time { display: block; }
 .card .trip-check h3 { margin: 4px 0; line-height: 1.2; font-size: 1.3rem; text-wrap: balance; }
 .trip-check p { margin: 3px 0; }
 .trip-check .muted { font-size: .9375rem; }
@@ -309,6 +310,9 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-ab-toggle::before { content: ''; width: 20px; height: 20px; flex: none; background: currentColor; mask: url('./waypoints.svg') center / contain no-repeat; }
 .trip-saved-routes .trip-ab-toggle::before, .trip-library .trip-ab-toggle::before { mask-image: url('./bookmark.svg'); }
 .trip-library { margin: 0 0 12px; overflow-wrap: anywhere; }
+.trip-library > [data-together] { width: 100%; margin-block: 4px; text-align: left; }
+.trip-library .proposals > summary { scroll-margin-block-start: 16px; }
+.trip-check [data-today-stage] { font-size: .94rem; margin-block: 2px 6px; }
 .trip-library fieldset {
   border: 1px solid var(--line); background: var(--ground); border-radius: 12px;
   padding: 12px; min-width: 0; margin: 8px 0 0;

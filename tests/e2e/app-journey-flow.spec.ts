@@ -113,7 +113,7 @@ test('[TRIP-COPY] two isolated browsers copy one trip offline, cancel, deduplica
     await receive(phone, path);
     await expect(panel(phone)).toContainText('Already saved');
     await panel(phone).getByRole('button', { name: 'Cancel' }).click();
-    await phone.getByRole('button', { name: 'My trips', exact: true }).click();
+    await phone.getByRole('button', { name: 'Saved trips', exact: true }).click();
     await expect(phone.locator('.tour-entry')).toHaveCount(1);
     await phone.locator('.tour-entry').click();
     await phone.getByRole('button', { name: 'Open trip' }).click();
@@ -131,7 +131,7 @@ test('[TRIP-COPY] two isolated browsers copy one trip offline, cancel, deduplica
     await expect(panel(page)).toContainText('Keep both versions');
     await panel(page).getByRole('button', { name: 'Add as a copy' }).click();
     await expect(panel(page)).toContainText('Copy saved');
-    await page.getByRole('button', { name: 'My trips', exact: true }).click();
+    await page.getByRole('button', { name: 'Saved trips', exact: true }).click();
     await expect(page.locator('.tour-entry')).toHaveCount(1);
   } finally { await target.close(); }
 });

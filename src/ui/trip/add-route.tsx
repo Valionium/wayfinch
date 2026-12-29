@@ -111,7 +111,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
       reveal(asking.current?.parentElement ?? null);
     }
   }, [pending]);
-  // The temporary notice can cover the picker after Saved routes was closed.
+  // The temporary notice can cover the picker after Imported GPX tracks was closed.
   useLayoutEffect(() => {
     if ((!error && !said) || !follow.current()) return;
     const button = opener.current?.closest('.file-pick')?.getBoundingClientRect();

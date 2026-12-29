@@ -111,7 +111,7 @@ function ExportImport({ hasTrip, services, reload, copy: { say, lang, importCopy
             <li><a href="https://load-check.valentin-hopstein.workers.dev/#/you?transfer" target="_blank" rel="noopener noreferrer">
               {lang === 'de' ? 'Bisherige App öffnen' : 'Open the previous app'}
             </a>{lang === 'de' ? 'Nutze den Browser oder die installierte App mit deinen Touren.' : 'Use the browser or installed app that holds your trips.'}</li>
-            <li>{lang === 'de' ? 'Gespeicherte Touren einschließen und Daten exportieren. Bewahre die unverschlüsselte Datei privat auf.' : 'Include saved trips and export your data. Keep the unencrypted file private.'}</li>
+            <li>{lang === 'de' ? 'Gespeicherte Reisen einschließen und Daten exportieren. Bewahre die unverschlüsselte Datei privat auf.' : 'Include saved trips and export your data. Keep the unencrypted file private.'}</li>
             <li>{lang === 'de' ? 'Hier unten die Datei wählen und die Vorschau prüfen. Falls hier schon Daten liegen, sichere sie vor dem Import.' : 'Choose the file below and review the preview. Back up any data already here before importing.'}</li>
           </ol>
         </details>}

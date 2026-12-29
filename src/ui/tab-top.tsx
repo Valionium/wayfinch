@@ -10,6 +10,7 @@ import { feedbackLink, tabOf } from './nav.ts';
 import type { ScreenName } from './nav.ts';
 import { askForHomeScreen, type DeviceFacts } from './install.ts';
 import { ThemeButton } from './theme-button.tsx';
+import './tool-return.ts';
 
 // En route can show its help as soon as the subtitle arrives, with no second download.
 export { EmptyHelp } from './ahead/empty.tsx';

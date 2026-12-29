@@ -1,3 +1,4 @@
+import { ToolBack } from '../../ui/back-bar/back-bar.tsx';
 // Bike care (sub-project 12; design 3.1): a fixed, offline reference of what to do to the bike, how often and when, fitted to the chosen
 // bike. Browsing never changes the bike. Explicit reminders belong to Wayfinch's own database.
 import { passIds } from '../../store/bike-pass.ts';
@@ -273,7 +274,7 @@ export function CareScreen({ services }: { services: TyreServices }) {
 
   return (
     <div class="care" data-tick={tick} lang={words.lang}>
-      {/* No Back button here (owner, 9 Nov 2026): the bottom bar's Tools goes back. The title takes the focus as the screen opens. */}
+      <ToolBack />
       <div class="with-info">
         <h2 class="care-title" tabIndex={-1} ref={title}>{say(C.careTitle)}</h2>
         <InfoHelp title={say(C.careTitle)} closeLabel={say(C.careStepsClose)}>{say(C.careIntro)}</InfoHelp>

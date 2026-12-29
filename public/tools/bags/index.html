@@ -3682,13 +3682,15 @@ function maxWeightIssue(maxWeight){
   if(!['bike','no-bike','unsure'].includes(maxWeight.includes))return BIKE_WORDING.weightIncludes.text;
   return '';
 }
+let bikeNameSuggestion='';
 function fillBikeProfileForm(value){
   BIKE_FORM_DIRTY=false;
   const p=normaliseBikeProfile(value);
   LOOK_NEW=null;   // a look chosen for an earlier new bike never carries over to the next
   BIKE_PROFILE_EDITOR_ID=p?.id || '';
-  let newName='My bike',suffix=2;
-  while(BIKE_PROFILES.some(b=>b.name===newName))newName='My bike '+suffix++;
+  const base=sayBag('My bike');let newName=base,suffix=2;
+  while(BIKE_PROFILES.some(b=>b.name===newName))newName=base+' '+suffix++;
+  bikeNameSuggestion=newName;
   for(const [key,id] of Object.entries(BIKE_PROFILE_INPUTS))$(id).value=p ? p[key] ?? 'unknown' : key==='name' ? newName : BIKE_PROFILE_LABELS[key] ? 'unknown' : '';
   $(BIKE_WEIGHT_INPUT).value=normalisePressureBike(p?.pressure).bikeKg ?? '';
   fillFitFields(p);
@@ -3772,7 +3774,7 @@ function renderBikeProfiles(force=false){
   $('bikeClear').hidden=!canDetach;
   $('bikeClear').disabled=!ready || !canDetach;
   ['bikeRemoveConfirm','bikeRemoveCancel'].forEach(id=>$(id).disabled=!ready);
-  $('bikeProfileStatus').textContent=sayBag(BIKE_PROFILE_MESSAGE);
+  $('bikeProfileStatus').textContent=sayBag(BIKE_PROFILE_MESSAGE || (!BIKE_PROFILE_EDITOR_ID && !LOOK_NEW && !BIKE_FORM_DIRTY ? 'No details yet' : ''));
   const swap=liveBikeSwap(),follow=!!swap && swap.from==='tools';
   $('bikeSwapNote').textContent=follow ? followLine() : swap ? bikeWord('swapNote',{name:swap.prev.name}) : '';
   $('bikeSwapNote').classList.toggle('hidden',!swap);
@@ -3845,6 +3847,13 @@ async function saveBikeProfile(event){
   if(!$('bikeName').value.trim()){BIKE_PROFILE_MESSAGE='Give this bike a name before saving.';renderBikeProfiles();openBikeTile('bikeLibraryPanel',false);$('bikeName').focus();return false;}
   const issue=bikeEditorIssue();if(issue){BIKE_PROFILE_MESSAGE=issue;renderBikeProfiles();showBikeIssue(issue);return false;}
   const p=readBikeProfileEditor();if(!p)return false;
+  // Compare the normalized form so editing and clearing a field cannot create an empty bike.
+  if(!BIKE_PROFILE_EDITOR_ID && p.name===bikeNameSuggestion && JSON.stringify(p)===JSON.stringify(normaliseBikeProfile({id:p.id,name:p.name}))){
+    BIKE_PROFILE_MESSAGE='No details yet. Choose a size or enter a bike detail first.';
+    renderBikeProfiles();
+    $('bikeProfileStatus').scrollIntoView?.({block:'nearest'});
+    return false;
+  }
   const index=BIKE_PROFILES.findIndex(b=>b.id===p.id);
   if(index<0 && BIKE_PROFILES.length>=MAX_BIKE_PROFILES){BIKE_PROFILE_MESSAGE='You have 20 saved bikes. Update or remove one before adding another.';renderBikeProfiles();return false;}
   const panel=activeBikeTile();
@@ -6814,7 +6823,7 @@ function nightsTyped(text){
 }
 const nightsField = () => { $('nights').value = nightsOpenNow() ? '' : S.nights; };
 // Litres for a sentence: one decimal, but two when one would show a small overflow as 0.0.
-function litresText(v){ return Math.abs(v) >= 0.1 ? v.toFixed(1) : v.toFixed(2); }
+function litresText(v){ return bagNumber(v.toFixed(Math.abs(v) >= 0.1 ? 1 : 2)); }
 function fixSuggestion(){
   const base = currentPlan();
   if(!base.spill.length) return null;
@@ -15898,7 +15907,8 @@ function initialiseGear(){
     // Opening a review is read-only. go(3) draws the rig and would save a
     // working draft even for a rider who has never started a bag plan.
     dialog.addEventListener('close',()=>{
-      if(dialog.returnValue==='review'){
+      // Native Escape can clear returnValue before close.
+      if(review || dialog.returnValue==='review'){
         if(document.referrer && new URL(document.referrer).origin===location.origin && history.length>1) history.back();
         return;
       }
@@ -15950,7 +15960,18 @@ window.applyCalibration = applyCalibration;
   renderRecall();                     // saved setups arrive after first paint
   // A new visit from Tools starts on Ride. Consume the link once so reloading resumes the working step.
   const startOnRide=location.hash==='#ride';
-  if(startOnRide) history.replaceState(history.state,'',location.pathname+location.search);
+  if(startOnRide){
+    history.replaceState(history.state,'',location.pathname+location.search);
+    $('backToWayfinch').textContent=sayBag('← Tools');
+  }
+  if(startOnRide || document.documentElement.classList.contains('opening-kit')){
+    window.addEventListener('keydown',event=>{
+      if(event.key!=='Escape' || event.defaultPrevented || event.repeat || DIALOGS.length || ADVISOR.open ||
+        document.querySelector('dialog[open]') || event.target.closest?.('input,textarea,select,[contenteditable]'))return;
+      event.preventDefault();
+      $('backToWayfinch').click();
+    });
+  }
   const kitLink=document.documentElement.classList.contains('opening-kit');
   if(kitLink){
     const opened=await startTripKit();

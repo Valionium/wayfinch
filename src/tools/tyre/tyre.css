@@ -1,11 +1,5 @@
 /* Tyre pressure uses the same controls for a saved bike and a one-off estimate. */
-.screen[data-screen='tools/tyre']:has(> .tyre) { padding-top: 0; max-width: 46rem; }
-.screen[data-screen='tools/tyre']:has(> .tyre) > h1 {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; margin: 0;
-}
-.screen[data-screen='tools/tyre']:has(> .tyre) > .app-feedback-link {
-  z-index: 6; top: env(safe-area-inset-top); right: calc(16px + env(safe-area-inset-right)); color: var(--muted);
-}
+.screen[data-screen='tools/tyre']:has(> .tyre) { max-width: 46rem; }
 .tyre { container: pressure / inline-size; overflow-wrap: anywhere; }
 .tyre > .with-info { gap: 4px; margin-top: -8px; }
 .tyre-title { font-size: 1.65rem; }
@@ -24,9 +18,12 @@
 }
 .tyre-picker, .tyre-from, .tyre-input, .tyre-ask { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; }
 .tyre-picker { margin: 2px 0 12px; }
-.tyre-picker .tyre-input { position: relative; flex: 1 1 10rem; min-width: 0; }
+.tyre-picker .tyre-input { position: relative; flex: 1 1 11rem; min-width: 0; }
+.tyre-picker [data-active-bike] { flex-basis: 100%; overflow-wrap: anywhere; }
+.tyre-needed .tyre-help { margin: 4px 0 10px; }
+.tyre-help summary { color: var(--blaze); min-height: 44px; padding-block: 10px; cursor: pointer; }
 .tyre-picker .fit-line { margin: 0; font-size: 1rem; }
-.tyre .tyre-picker select { width: 100%; padding-left: 38px; background: var(--panel); border-color: var(--line); }
+.tyre .tyre-picker select { width: 100%; padding-left: 38px; background: var(--panel); border-color: var(--line); text-overflow: ellipsis; }
 .tyre-picker .tyre-input::before { position: absolute; left: 10px; pointer-events: none; }
 .tyre-input input, .tyre-input select {
   min-height: 44px; min-width: 0; width: 8rem; max-width: 100%; padding: 6px 10px; border: 1px solid var(--muted); border-radius: 10px;

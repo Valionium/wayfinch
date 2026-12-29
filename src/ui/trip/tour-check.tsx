@@ -1,4 +1,5 @@
 import { travel } from '../../core/route/travel.ts';
+import { shortIsoDay } from '../../core/wording/en.ts';
 import { localIsoDate } from '../../core/answers/time.ts';
 import type { TourCheck } from '../../core/screen/tour-check.ts';
 import type { Translate } from '../language.ts';
@@ -13,6 +14,7 @@ export function duration(minutes: number, say: Translate) {
 
 type Props = {
   snap: TripSnapshot; check?: TourCheck | null; ready: boolean;
+  dayName?: typeof shortIsoDay;
   onDetour?: () => void;
   onEdit?: EditPlan; say: Translate; km: (n: number) => string;
 };
@@ -27,10 +29,12 @@ export function checkHeadline(snap: TripSnapshot, check: TourCheck, say: Transla
   return { partial, heading };
 }
 
-export function TripCheck({ snap, check, ready, onEdit, onDetour, say, km }: Props) {
+export function TripCheck({ snap, check, ready, onEdit, onDetour, say, km, dayName = shortIsoDay }: Props) {
   const trip = snap.trip!;
-  const { start: date, end } = travel(trip);
-  const past = end && end < localIsoDate(snap.now, snap.zone);
+  const today = localIsoDate(snap.now, snap.zone);
+  const calendar = travel(trip, today);
+  const { start: date, end } = calendar;
+  const past = end && end < today;
   const title = say('Tour check');
   if (!date || past || !ready || !check) {
     const change = !date || past;
@@ -48,6 +52,10 @@ export function TripCheck({ snap, check, ready, onEdit, onDetour, say, km }: Pro
   }
   const { kind, day, at, sunset, passed, beforeDawn, time, window, later } = check;
   const shorten = kind === 'shorten';
+  // The check stores a calendar day. Arrival and rest days have no stage number.
+  const stage = calendar.at(day - 1);
+  const checkedDate = calendar.date(day - 1)!;
+  const label = trip.route.stages.length === 1 ? title : shorten ? say('Too little daylight') : say('Least time to spare');
   const review = shorten || passed || beforeDawn;
   const { partial, heading } = checkHeadline(snap, check, say);
   const reason = shorten ? say('The stage needs more daylight at your pace.')
@@ -56,7 +64,12 @@ export function TripCheck({ snap, check, ready, onEdit, onDetour, say, km }: Pro
     : say('The stops and daylight limit your start.');
   return (
     <section class="trip-check" data-tour-check={kind} aria-labelledby="check-heading" aria-live="polite">
-      <div class="check-day">{title} · {say('Day %1', day)}</div>
+      {trip.route.stages.length > 1 && <strong>{title}</strong>}
+      {calendar.current >= 0 && calendar.count > 1 && <div data-today-stage>{calendar.stage
+        ? say('Today · Stage %1', calendar.stage) : say('Today · No riding stage')}</div>}
+      <div class="check-day" data-limiting-stage>{label} · {say('Stage %1', stage)}
+        {checkedDate !== today && <time dateTime={checkedDate}>{dayName(checkedDate)}</time>}
+      </div>
       <h3 id="check-heading">{heading}</h3>
       <p>{kind === 'water' ? say('Water stop') + ' · ' : kind === 'food' ? say('Food stop') + ' · ' : ''}{reason}</p>
       {!shorten && <p class="muted">{say('Planned start %1', trip.startTime)}{review || window ? ' · ' + say('latest about %1', time!) : ''}</p>}

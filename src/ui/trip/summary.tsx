@@ -30,7 +30,7 @@ import { Glyph, ICON_WORD, slotsOf, useStripWidth } from '../ahead/strip.tsx';
 import { bikeSource } from '../bike/live.ts';
 import { Card } from '../card.tsx';
 import { InfoHelp } from '../info-help.tsx';
-import { fillText } from '../language.ts';
+import { fillText, useGermanTripText } from '../language.ts';
 import type { Translate } from '../language.ts';
 import { lazy } from '../lazy.tsx';
 import { editor } from './editor.ts';
@@ -67,10 +67,14 @@ export function MyTrips({ snap, opened }: { snap: TripSnapshot; opened: () => vo
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
   const [transfer, select] = useState(false);
+  const [together, ask] = useState(0);
   const button = useRef<HTMLButtonElement>(null);
   return <section class="trip-library" data-library>
     <button ref={button} class="btn trip-ab-toggle" type="button" aria-expanded={open}
-      onClick={() => { setOpen(!open); setNote(''); }}>{say('My trips')}</button>
+      onClick={() => { setOpen(!open); setNote(''); ask(0); }}>{say('Saved trips')}</button>
+    {snap.trip && <button class="btn" type="button" data-together onClick={() => {
+      setOpen(true); setNote(''); ask(n => n + 1);
+    }}>{say('Plan together')}</button>}
     <details data-private-trip class={!snap.trip && !open && !transfer ? 'receive-trip' : ''} onToggle={e => select(e.currentTarget.open)}>
       <summary class="btn linky">{snap.trip ? german ? 'Tour auf anderes Gerät kopieren' : 'Copy a trip between devices'
         : german ? 'Tour empfangen' : 'Receive trip'}</summary>
@@ -79,7 +83,7 @@ export function MyTrips({ snap, opened }: { snap: TripSnapshot; opened: () => vo
     {note && <p role="status">{note}</p>}
     {open && typeof location !== 'undefined' && location.hostname === 'app.wayfinch.app' &&
       <a class="btn" href="#/you?transfer">{german ? 'Touren von der alten Adresse holen' : 'Get trips from the old address'}</a>}
-    {open && <Library snap={snap} say={say} german={!!german} km={german ? localizedKm : showKm} opened={() => {
+    {open && <Library snap={snap} together={together} say={say} german={!!german} km={german ? localizedKm : showKm} opened={() => {
       setOpen(false);
       setNote(say('Trip opened. Prepare it for offline use.'));
       opened();
@@ -276,8 +280,8 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
   snap: TripSnapshot; stops: TripServices['stops']; beds?: TripServices['dayBeds'];
   settle?: (change?: StopChange) => Promise<TripStops | null>; choices?: (day: number) => Promise<BedChoice[]>;
 }) {
-  const german = useGermanTrip();
-  const say = german?.tripText ?? fillText;
+  const german = useGermanTripText();
+  const say = german?.say ?? fillText;
   const km = german ? localizedKm : showKm;
   const { trip } = snap;
   const nav = useRef<HTMLDetailsElement>(null);
@@ -384,7 +388,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
       <div data-summary>
         <p class="tool-line"><strong>{s.name}</strong></p>
         <p class="tool-line">{s.distance} · {s.climbing}</p>
-        <TripCheck snap={snap} ready={ready} check={current?.check} onEdit={onEdit} onDetour={showStop} say={say} km={km} />
+        <TripCheck snap={snap} ready={ready} check={current?.check} dayName={german?.calendar.day} onEdit={onEdit} onDetour={showStop} say={say} km={km} />
         <details data-alternatives onToggle={(e) => explore(e.currentTarget.open)}>
           <summary class="btn linky">{say('Plan B · Weather and help')}</summary>
           {alternatives && <Alternatives key={trip.route.id + calendarKey} trip={trip} now={snap.now} tick={key} say={say} km={km}

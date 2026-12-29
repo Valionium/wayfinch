@@ -8,12 +8,22 @@
 /* Wayfinch's tools (the tyre tool, Bike care): a solid bar clear of the notch, a 44 px link; a jump or a focused field lands below it. */
 html:has(.wf-bar-app) { scroll-padding-top: calc(var(--wf-bar-h, 3.5rem) + 69px); }
 /* Across the whole screen, with the screen's own side padding inside it, so nothing scrolls past beside it. */
+/* Keep the tab's feedback link and colour switch reachable above the solid bar. */
+.screen:has(.wf-bar-app) { padding-top: 0; }
+.screen:has(.wf-bar-app) > h1 {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; margin: 0;
+}
+.screen:has(.wf-bar-app) > :is(.theme-btn,.app-feedback-link) { z-index: 6; top: env(safe-area-inset-top); }
+.screen:has(.wf-bar-app) > .app-feedback-link { color: var(--muted); }
+.screen:has(.wf-bar-app):not(:has(.theme-btn)) > .app-feedback-link { right: calc(16px + env(safe-area-inset-right)); }
 .wf-bar-app {
   z-index: 5; margin: 0 -16px 12px; padding: env(safe-area-inset-top) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));
   background: var(--ground); border-bottom: 1px solid var(--line);
 }
 @media (min-width: 840px) { .wf-bar-app { margin-inline: -32px; padding-inline: 32px; } }
 .wf-bar-app a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0 8px 0 0; color: var(--ink); font-weight: 600; text-underline-offset: 3px; }
+.wf-bar-app a { max-width: calc(100% - 4.6rem); overflow-wrap: anywhere; }
+.screen:has(.theme-btn) .wf-bar-app a { max-width: calc(100% - 4.6rem - 48px); }
 
 /* While the update bar is up it sticks above this bar: this one sticks just below it, at the bar's measured height (app.tsx sets
    --wf-update-h; the note makes it taller, the notch adds to it; 61 px is the one-line bar before the first measure). A jump or a focused

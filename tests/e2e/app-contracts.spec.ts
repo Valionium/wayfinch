@@ -126,7 +126,7 @@ test('[YOU-EXPORT-UI] You backs up and restores bike details, saved setups and t
   await page.getByRole('button', { name: 'Delete Wayfinch data from this phone' }).click();
   await page.getByRole('checkbox', { name: 'Also delete bag planner data' }).check();
   await page.getByRole('button', { name: 'Delete now', exact: true }).click();
-  await expect(page.getByText('Deleted from this phone.')).toBeVisible();
+  await expect(page.getByText('Deleted from this device.')).toBeVisible();
   await expect(page).toHaveURL(/#\/you$/);
   expect(await page.evaluate(() => localStorage.getItem('loadcheck:bikeProfiles'))).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('loadcheck:draft'))).toBeNull();

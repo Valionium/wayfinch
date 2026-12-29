@@ -56,7 +56,8 @@ export function Kit({ trip, now, german, say, revision, onPreview }: {
     return () => { serial.current++; window.removeEventListener('storage', update); };
   }, [trip, revision]);
   useEffect(() => {
-    if (preview && location.hash === '#/trip?kit') box.current?.scrollIntoView({ block: 'nearest' });
+    if (preview && location.hash === '#/trip?kit' && !history.state?.wfTarget && !box.current?.contains(document.activeElement))
+      box.current?.scrollIntoView({ block: 'nearest' });
   }, [!!preview]);
 
   if (error) return <div role="alert">
