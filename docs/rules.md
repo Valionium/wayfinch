@@ -820,6 +820,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - With denied or failing watchPosition, the picker by strip, kilometre or town works, including offline on its first opening. German follows the chosen language for the controls, permission errors and picker and accepts a decimal comma for the route kilometre [AH-MANUAL]
 - Update position and the picker are always there; with no position the answers count from the route start and say so (AH-FROM-START, the owner's finding K of 8 Nov 2026, in place of "no answers until a position exists"), while screen()'s before-trip answers appear once a day-1 plan applies [AH-FIRST-USE]
 - Under En route, on the prepared route's departure date in its start time zone and before a position is set, the Departure checklist link opens and focuses Trip's existing Before you leave list. The link leaves the position controls available and works offline [AH-DEPARTURE-CHECKLIST]
+- Before a prepared riding day, En route brings together the stage, weather and relevant stops offline. A suggested departure must fit the known limits. Start day reveals the ride controls without taking a position or changing the plan and the next riding day opens afresh [AH-DAY-BRIEF]
 - "Add a route to see what's ahead"; no Try the demo [AH-NO-ROUTE]
 - reopened later: answers from the last position, "as of 14:20, 40 min ago", prominent Update position [AH-RETURN]
 

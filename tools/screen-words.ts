@@ -27,13 +27,27 @@ const pages = ['you', 'care', 'tyre', 'tyre-calc', 'tyre-notes', 'trip', 'trip-f
   'care-pictures', 'beds', 'hint', 'remove', 'tyre-card', 'tools'];
 export function screenWords(): Plugin {
   const phrases: string[] = [];
+  // All lazy catalogues use the same check. Keep its module out of the shell
+  // and give it a content hash like the catalogues themselves.
+  const reader = `export async function read(url,size){
+    const response=await fetch(url);
+    if(!response.ok)throw Error('Screen text unavailable');
+    const words=await response.json();
+    if(!Array.isArray(words)||words.length!==size||words.some(w=>typeof w!=='string'))throw Error('Invalid screen text');
+    return words;
+  }`;
+  const moduleName = 'catalogue-' + createHash('sha256').update(reader).digest('hex').slice(0, 12) + '.js';
   return {
     name: 'wf-screen-words', enforce: 'pre', apply: 'build',
+    buildStart() {
+      this.emitFile({ type: 'asset', source: reader, fileName: 'assets/' + moduleName });
+    },
     transform(code, id) {
       const path = normalizePath(id);
       const match = /\/src\/core\/wording\/en-([a-z-]+)\.ts$/.exec(path);
       const panel = /\/src\/ui\/trip\/(summary|tour-check|stage-packing|personal-stops|add-route|stops|getready|offline-status|climb-check|settings|stage-supply-estimate)\.tsx$/.test(path)
-        || /\/src\/tools\/care\/service\.tsx$/.test(path);
+        || /\/src\/tools\/care\/service\.tsx$/.test(path)
+        || path.endsWith('/src/ui/ahead/day-brief.tsx');
       // The backup panel and its preview already load alongside the profile's offline text.
       if (panel || /\/src\/ui\/you\/(data\.tsx|services\.ts)$/.test(path)) {
         for (const { start, end, text } of tripPhrases(id, code))
@@ -44,10 +58,13 @@ export function screenWords(): Plugin {
         path.endsWith('/core/parts/guide.ts') ? { name: 'GUIDE', data: GUIDE } :
         path.endsWith('/core/care/pictures.ts') ? { name: 'STEP_PICTURES', data: STEP_PICTURES } : undefined;
       const bilingual = /\/src\/(ui\/trip\/(kit|departure|transfer)|tools\/care\/(passport|pass-editor))\.tsx$/.test(path);
-      const nameTable = path.endsWith('/src/core/wording/de-kit.ts') ? 'kitNamesDE' :
-        path.endsWith('/src/ui/trip/pack-names.ts') ? 'names' :
-        path.endsWith('/src/ui/trip/departure.tsx') ? 'words' : undefined;
-      if (!table && !bilingual && !nameTable && (!match || !pages.includes(match[1]!))) return;
+      const tables = path.endsWith('/src/core/wording/de-kit.ts') ? ['kitNamesDE'] :
+        path.endsWith('/src/ui/trip/pack-names.ts') ? ['names'] :
+        path.endsWith('/src/ui/trip/departure.tsx') ? ['words'] :
+        path.endsWith('/src/core/parts/learn.ts') ? ['EDGES', 'CLASS_STEP', 'TAGS'] :
+        path.endsWith('/src/core/parts/works.ts') ? ['WORK_STEPS'] :
+        path.endsWith('/src/core/wording/en-part-names.ts') ? ['PART_SHORT'] : undefined;
+      if (!table && !bilingual && !tables && (!match || !pages.includes(match[1]!))) return;
       const file = ts.createSourceFile(id, code, ts.ScriptTarget.Latest, false, bilingual ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
       const uses: { start: number; end: number; text: string; template?: boolean; table?: boolean }[] = [];
       const templateText = (part: ts.TemplateLiteralLikeNode) => {
@@ -65,7 +82,7 @@ export function screenWords(): Plugin {
           match?.[1] === 'care' && ['ROAD_CARD_INDEX', 'CARRY'].includes(node.name.text) ||
           match?.[1] === 'learn' && ['NAMES', 'GROUP_NAMES', 'STEP_NAMES', 'KIND_NAMES'].includes(node.name.text) ||
           match?.[1] === 'finder' && ['FN_QUESTIONS', 'FN_ANSWERS', 'FN_TYPES'].includes(node.name.text) ||
-          node.name.text === nameTable)) {
+          tables?.includes(node.name.text))) {
           uses.push({ start: node.initializer.getStart(file), end: node.initializer.end, text: JSON.stringify(literal(node.initializer)), table: true });
           return;
         }
@@ -122,8 +139,8 @@ export function screenWords(): Plugin {
       const hash = createHash('sha256').update(source).digest('hex').slice(0, 12);
       const fileName = 'assets/screen-' + hash + '.json';
       this.emitFile({ type: 'asset', source, fileName });
-      return `const __wording=await (await fetch('/${fileName}')).json();
-        if(!Array.isArray(__wording)||__wording.length!==${words.length}||__wording.some(w=>typeof w!=='string'))throw Error('Screen text unavailable');
+      return `import {read as __read} from './${moduleName}';
+        const __wording=await __read('/${fileName}',${words.length});
         ` + script;
     },
   };

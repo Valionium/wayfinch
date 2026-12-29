@@ -175,7 +175,7 @@ type Candidate = { place: Place; match: RouteMatch };
 
 /** Water-giving places by route kilometre, one entry per pass; broken matches are left out. */
 const candidateCache = new WeakMap<RouteMatch[], { places: Place[]; list: Candidate[] }>();
-function candidatesOf(f: WaterFacts): Candidate[] {
+export function candidatesOf(f: WaterFacts): readonly Candidate[] {
   const cached = candidateCache.get(f.matches);
   if (cached?.places === f.places) return cached.list;
   const byId = new Map(f.places.filter(mayGiveWater).map((p) => [p.id, p]));
@@ -206,7 +206,7 @@ function arrivalNow(f: WaterFacts, c: Candidate): { arrival: Date; back: boolean
 const TONIGHT_KM = 1;
 
 /** After the day's ride: the nearest reliable source within 1 km of tonight's stop, ahead or behind, timed for riding there now. */
-function tonightsWater(f: WaterFacts, list: Candidate[]): Target | null {
+function tonightsWater(f: WaterFacts, list: readonly Candidate[]): Target | null {
   const tonight = f.ride.tonightKm;
   if (tonight === null) return null;
   const distance = (c: Candidate): number => Math.abs(c.match.km - tonight);

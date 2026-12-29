@@ -27,6 +27,7 @@ const ProgressShare = lazy(() => import('./progress-share.tsx').then((m) => m.Pr
 // The subtitle and empty-state help load with the tab heading. Neither blocks the route or emergency actions.
 const AheadSubtitle = lazy(() => import('../tab-top.tsx').then((m) => m.AheadSubtitle), () => null);
 const EmptyHelp = lazy(() => import('../tab-top.tsx').then((m) => m.EmptyHelp), () => null);
+const DayBrief = lazy(() => import('./day-brief.tsx').then(m => m.DayBrief), ({ weather }) => weather);
 
 /** Scrolls `view` (else `id`) to the top and focuses `id`'s button; with no `id`, `view` itself takes the focus. */
 function focusShown(id: string, view?: string): void {
@@ -161,7 +162,9 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   return (
     <div class="ahead" data-ahead="answers" onKeyDown={onKeyDown}>
       <RideHeader emergency={say(W.appAheadChipEmergency)} onOpen={() => { actions.freshen(); setChip('emergency'); }} />
-      {s.ride.pause ? <Pause ride={s.ride} /> : topic('weather')}
+      {s.ride.pause ? <Pause ride={s.ride} /> : v.brief
+        ? <DayBrief screen={s} parts={v.brief} copy={copy} weather={topic('weather')} open={openCard} />
+        : topic('weather')}
       <div class="ah-main">
         {v.beforeReady ? need : null}
         {notice ? <p class="notice" role="status" lang={lang}>{notice}<ActionNotice text={notice} error /></p> : null}

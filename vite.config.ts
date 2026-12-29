@@ -71,16 +71,11 @@ import { h as wfH, Fragment as wfFragment } from 'preact';
             { name: 'opening-hours', test: /[/\\]core[/\\]hours[/\\](?:spans|holidays)\.ts$/ },
             // Load the editors only after a rider opens a form, including Share progress.
             { name: 'ride-forms', test: /[/\\](?:ui[/\\]ahead[/\\](?:manual-picker|progress-share|water-question)|core[/\\]wording[/\\]en-position-picker)\.tsx?$/ },
-            // Trip always shows the tour check, climbs and packing with the route summary.
-            { name: 'trip-route', test: /[/\\](?:ui[/\\](?:trip[/\\](?:run|getready|add-route|plan|read-gpx|route-edits|settings|summary|stops|personal-stops|tour-check|climb-check|stage-packing)|ahead[/\\]need-ready)\.tsx?|store[/\\]saved-routes\.ts|data[/\\](?:heights|openmeteo-prep)\.ts)$/ },
-            // Backup reads trip records without opening any editor. Keep gear and ride history
-            // independent too, so checking kit or opening a journal doesn't pull in other forms.
+            // Route summary, saved day ends, reviews and map data share the same trip records.
+            { name: 'trip-route', test: /[/\\](?:ui[/\\](?:trip[/\\](?:run|getready|add-route|plan|read-gpx|route-edits|settings|summary|stops|personal-stops|tour-check|climb-check|stage-packing|review)|ahead[/\\]need-ready)\.tsx?|store[/\\](?:saved-routes|trip-library|trip-budget|variants|trip-stops)\.ts|core[/\\](?:engines[/\\]day-beds|route[/\\](?:stays|day-stops|trip-map))\.ts|data[/\\](?:heights|openmeteo-prep)\.ts)$/ },
+            // The gear library and ride history can also be opened independently.
             { name: 'gear-library', test: /[/\\]core[/\\]gear[/\\]library\.ts$/ },
             { name: 'ride-history', test: /[/\\](?:store[/\\](?:journal|ride-times)\.ts|ui[/\\]trip[/\\]journal\.css)$/ },
-            { name: 'tour-records', test: /[/\\](?:store[/\\](?:trip-library|trip-budget|variants|trip-stops)|core[/\\](?:engines[/\\]day-beds|route[/\\](?:stays|day-stops)))\.ts$/ },
-            // The journal reads equipment reviews and the map reads route stops independently of packing.
-            { name: 'review', test: /[/\\]ui[/\\]trip[/\\]review\.tsx$/ },
-            { name: 'trip-map', test: /[/\\]core[/\\]route[/\\]trip-map\.ts$/ },
             // Share editor code and compression within a task. Neither group is part of route import.
             { name: 'tour-supplies', test: /[/\\]ui[/\\]trip[/\\](?:battery|meals|packing-list|trip-budget)\.tsx$/ },
             { name: 'tour-sharing', test: /[/\\]ui[/\\]trip[/\\](?:library|group|proposals|plans|transfer)\.tsx?$/ },

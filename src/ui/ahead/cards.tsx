@@ -55,7 +55,7 @@ export function TopicCard({ name, open, onToggle, later, v, actions, onShelter, 
         <p class="ah-topic" lang={lang}>{say(TOPIC[name])}</p>
         <p class="ah-meta">
           <StatusBadge status={answer.status} copy={copy} />
-          {stamp ? <span class="ah-stamp">{stamp}</span> : null}
+          {stamp ? <span class="ah-stamp" lang={lang}>{stamp.replace(W.routeStampHere, say(W.routeStampHere))}</span> : null}
         </p>
       </div>
       <h2 class="ah-card-title">

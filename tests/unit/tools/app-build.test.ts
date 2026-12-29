@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { Plugin } from 'vite';
 import { STEP_PARTS } from '../../../src/core/parts/links.ts';
+import { EDGES } from '../../../src/core/parts/learn.ts';
+import { WORK_STEPS } from '../../../src/core/parts/works.ts';
 import { STEP_PICTURES } from '../../../src/core/care/pictures.ts';
 import { GUIDE } from '../../../src/core/parts/guide.ts';
 import { ROAD_CARD_INDEX, CARRY } from '../../../src/core/wording/en-care.ts';
@@ -185,6 +187,12 @@ test('[TRIP-KIT] screen descriptions and tables are complete, local, precached a
   expect(words).toContain(JSON.stringify(STEP_PARTS));
   expect(words).toContain(JSON.stringify(STEP_PICTURES));
   expect(words).toContain(JSON.stringify(GUIDE));
+  expect(words).toContain(JSON.stringify(EDGES));
+  expect(words).toContain(JSON.stringify(WORK_STEPS));
+  const readers = assets.filter(f => f.endsWith('.js') && text(on, f).includes('Screen text unavailable'));
+  expect(readers).toHaveLength(1);
+  expect(text(on, 'offline-worker.js')).toContain(readers[0]!);
+  expect(measure(on).firstFiles).not.toContain(readers[0]);
 });
 
 test('[PERF-JS-LAZY] trip editors share one precached text file and the first screen never asks for it', () => {
