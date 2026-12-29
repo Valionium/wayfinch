@@ -5,6 +5,9 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { Plugin } from 'vite';
+import { STEP_PARTS } from '../../../src/core/parts/links.ts';
+import { STEP_PICTURES } from '../../../src/core/care/pictures.ts';
+import { GUIDE } from '../../../src/core/parts/guide.ts';
 import { ROAD_CARD_INDEX, CARRY } from '../../../src/core/wording/en-care.ts';
 import { buildDist, runVite } from '../../../tools/build.mjs';
 import { gzipBytes, measure } from '../../../tools/size-budget.mjs';
@@ -179,6 +182,9 @@ test('[TRIP-KIT] screen descriptions and tables are complete, local, precached a
   expect(words).toContain('Ausrüstung anpassen');
   expect(words).toContain(JSON.stringify(ROAD_CARD_INDEX));
   expect(words).toContain(JSON.stringify(CARRY));
+  expect(words).toContain(JSON.stringify(STEP_PARTS));
+  expect(words).toContain(JSON.stringify(STEP_PICTURES));
+  expect(words).toContain(JSON.stringify(GUIDE));
 });
 
 test('[PERF-JS-LAZY] trip editors share one precached text file and the first screen never asks for it', () => {

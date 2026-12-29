@@ -1,6 +1,7 @@
 // The app's build (sub-project 5). tools/build.mjs runs it only with the launch switch on, into a folder of its own.
 // `publicDir` is off on purpose: tools/build.mjs copies public/ itself, so nothing in it reaches a build by accident.
 import { defineConfig } from 'vite';
+import { wordKeys } from './tools/word-keys.ts';
 import { tripWords } from './tools/trip-words.ts';
 import { screenWords } from './tools/screen-words.ts';
 import { holidayAsset } from './tools/holiday-asset.ts';
@@ -10,7 +11,7 @@ export default defineConfig({
   // glides in from the bag planner is revealed (spec section 9.8; the owner's device check of 5 November). Before it runs the page is
   // an empty #app, so the hold keeps back nothing a rider could see; a script that fails ends it (LC-GLIDE-OFF). Vite drops the
   // attribute from index.html's own tag, so it is put back on the built one here.
-  plugins: [holidayAsset, tripWords(), screenWords(), {
+  plugins: [wordKeys(), holidayAsset, tripWords(), screenWords(), {
     name: 'preact-classic', enforce: 'pre',
     transform(code, id) {
       if (id.endsWith('.tsx')) return `/** @jsxRuntime classic */
@@ -79,7 +80,9 @@ import { h as wfH, Fragment as wfFragment } from 'preact';
             { name: 'trip-map', test: /[/\\]core[/\\]route[/\\]trip-map\.ts$/ },
             // Share editor code and compression within a task. Neither group is part of route import.
             { name: 'tour-supplies', test: /[/\\]ui[/\\]trip[/\\](?:battery|meals|packing-list|trip-budget)\.tsx$/ },
-            { name: 'tour-sharing', test: /[/\\]ui[/\\]trip[/\\](?:library|group|proposals|plans)\.tsx?$/ },
+            { name: 'tour-sharing', test: /[/\\]ui[/\\]trip[/\\](?:library|group|proposals|plans|transfer)\.tsx?$/ },
+            // The same lookup and packing calculation serve the preview and the physical check.
+            { name: 'tour-kit', test: /[/\\]ui[/\\]trip[/\\](?:departure|kit|kit-request|manifest|packing-preview|pack-names)\.tsx?$/ },
             // Both the calendar and stage changes preview the same plan and undo through the variant store.
             { name: 'tour-calendar', test: /[/\\](?:ui[/\\]trip[/\\](?:calendar|night|replan)\.tsx|data[/\\]replan\.ts|core[/\\]route[/\\](?:calendar-edit|journey)\.ts)$/ },
           ],

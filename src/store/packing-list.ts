@@ -1,3 +1,4 @@
+import { checkPiece, quantity, readPieces, readManifest, type Piece, type Manifest } from '../core/packing/departure.ts';
 import type { Trip } from '../core/types.ts';
 import { markChanged, RefusedError, tracked } from './changed.ts';
 import { CURRENT, inExistingTx, inTx, ROUTE_META_PREFIX, type Tx } from './db.ts';
@@ -8,13 +9,14 @@ export const EXTRA_LIMIT = 80;
 export const MAX_EXTRA = 100;
 export type Checklist = {
   checked: string[]; skipped: string[]; extra: { id: string; name: string }[];
-  cold: boolean; cook: boolean;
+  cold: boolean; cook: boolean; pieces?: Piece[]; manifest?: Manifest;
 };
 export type ListEdit =
   | { type: 'tick' | 'skip'; id: string; value: boolean }
   | { type: 'add'; name: string }
   | { type: 'remove'; id: string }
   | { type: 'cold' | 'cook'; value: boolean }
+  | { type: 'piece'; item: Manifest['rows'][number]; rows: Manifest['rows']; n: number; before: number; missing?: boolean; wasMissing?: boolean }
   | { type: 'reset' };
 
 const empty = (): Checklist => ({ checked: [], skipped: [], extra: [], cold: false, cook: false });
@@ -33,14 +35,21 @@ export function validChecklist(raw: unknown): Checklist | null {
       || extra.some((i) => i.id === item.id)) return null;
     extra.push({ id: item.id, name: nameOf(item.name) });
   }
-  return { checked: [...new Set(v.checked)], skipped: [...new Set(v.skipped)], extra, cold: v.cold, cook: v.cook };
+  try {
+    return { checked: [...new Set(v.checked)], skipped: [...new Set(v.skipped)], extra, cold: v.cold, cook: v.cook,
+      ...(v.pieces === undefined ? {} : { pieces: readPieces(v.pieces) }),
+      ...(v.manifest === undefined ? {} : { manifest: readManifest(v.manifest) }) };
+  } catch { return null; }
 }
 
 async function current(tx: Tx, expected: Trip) {
   const trip = await tx.objectStore('trip').get(CURRENT) as Trip | undefined;
   if (!trip || trip.journey?.id !== expected.journey?.id || trip.route.id !== expected.route.id || trip.route.hash !== expected.route.hash
     || trip.departureDate !== expected.departureDate) throw new RouteGoneError();
-  return validChecklist(await tx.objectStore('meta').get(CHECKLIST_KEY)) ?? empty();
+  const raw = await tx.objectStore('meta').get(CHECKLIST_KEY);
+  const list = validChecklist(raw);
+  if (!list && (raw?.pieces || raw?.manifest)) throw new RefusedError();
+  return list ?? empty();
 }
 
 export const readChecklist = (trip: Trip) =>
@@ -59,7 +68,14 @@ export function editChecklist(trip: Trip, edit: ListEdit): Promise<Checklist> {
     if ('id' in edit && (!key(edit.id) || (edit.id.startsWith('own-') && !next.extra.some((x) => x.id === edit.id)))) {
       throw new RefusedError();
     }
+    if ('id' in edit && next.pieces) next.pieces = next.pieces.filter(p => p.row !== edit.id);
     switch (edit.type) {
+      case 'piece':
+        if (quantity(next, edit.item) !== edit.before ||
+          !!next.pieces?.find(p => p.id === edit.item.id)?.missing !== !!edit.wasMissing) throw new RefusedError();
+        checkPiece(next, edit.item, edit.n, edit.rows, edit.missing);
+        if (!validChecklist(next)) throw new RefusedError();
+        break;
       case 'tick': next.checked = change(next.checked, edit.id, edit.value); break;
       case 'skip':
         next.skipped = change(next.skipped, edit.id, edit.value);
@@ -78,7 +94,7 @@ export function editChecklist(trip: Trip, edit: ListEdit): Promise<Checklist> {
         next.checked = change(next.checked, edit.id, false);
         next.skipped = change(next.skipped, edit.id, false);
         break;
-      case 'reset': next.checked = []; break;
+      case 'reset': delete next.pieces; next.checked = []; break;
     }
     await tx.objectStore('meta').put(next, CHECKLIST_KEY);
     return next;

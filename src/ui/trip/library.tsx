@@ -124,6 +124,7 @@ export function Library({ snap, opened, say, german, km }: Props) {
         <span>
           {t.plan.departureDate && <time dateTime={travel(t.plan).start!}>{calendar(t)}</time>}
           <strong>{t.name}</strong>
+          {t.copiedAt && <small>{german ? 'Kopie vom ' : 'Copy from '}{new Date(t.copiedAt).toLocaleString(german ? 'de' : 'en')}</small>}
           <span>{km(route.lengthKm)} km · {say(days === 1 ? '%1 day' : '%1 days', days)} · {say('%1 hrs', startTime)}</span>
           {t.group && <small>{say('Group & luggage')} · {t.group.riders.length}</small>}
           {same && <small>{say('Current plan')}</small>}

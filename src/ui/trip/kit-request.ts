@@ -11,6 +11,7 @@ import { browserHandoff, handoffGpx, handoffRefusal } from './handoff.ts';
 import { loadPacking, previewPacking, replay } from './packing-preview.ts';
 
 type Saved = Setup & {
+  packed?: Record<string, boolean>;
   id?: string; kind?: string; saved?: string; updated?: string; isDefault?: boolean;
   bikeProfile?: { id: string } | null; addedKit?: AddedKit[]; settings?: Pick<Setup, 'packEff'>;
   placements?: PackingInput['state']['placements']; updatedAt?: string;
@@ -58,8 +59,9 @@ export async function makePreview(trip: Trip, now: Date, member?: number) {
     p.result = replay(engine, { ...p.input, mode: 'current', addedKit, state: { ...p.input.state, bags, kit, kitTouched, pinned,
       carried, mode, pockets, custom, qty, foodMode, decks, placements, packEff: settings?.packEff } });
   }
-  const labels = new Map([...engine.packingCatalogue(), ...(copy?.addedKit ?? p.input.addedKit ?? []), ...checklist.extra].map(k => [k.id, k.name]));
-  return { ...p, bike, group, rider, revision, proposal, labels, guard: await digest(current),
+  const catalog = [...engine.packingCatalogue(), ...(copy?.addedKit ?? p.input.addedKit ?? [])];
+  const labels = new Map([...catalog, ...checklist.extra].map(k => [k.id, k.name]));
+  return { ...p, bike, group, rider, revision, proposal, labels, catalog, checklist, packed: copy?.packed, guard: await digest(current),
     changed: !!summary && associated?.packing?.revision !== revision };
 }
 

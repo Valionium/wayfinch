@@ -30,7 +30,7 @@ export class SectionConflictError extends RefusedError {}
 type Plan = Omit<Trip, 'route'> & { route: Omit<Route, keyof Track> };
 export type Tour = {
   id: string; name: string; plan: Plan; nights: number | null; heights: boolean; saved: number;
-  packing?: PackingBackup; budget?: Budget; meals?: FoodPlan; battery?: BatteryPlan; group?: Group; proposalNote?: string;
+  copiedAt?: string; packing?: PackingBackup; budget?: Budget; meals?: FoodPlan; battery?: BatteryPlan; group?: Group; proposalNote?: string;
 };
 
 export function tourPeriod({ plan }: Tour, today: string) {
@@ -71,13 +71,24 @@ async function compatibleTrack(tx: Tx, route: Route, savedId: string) {
 export const saveProposedTour = (trip: Trip, note: string, group?: Group) => tracked(
   savedRouteId(trip.route.points).then((id) => saveProposal(trip, note, id, group)));
 
-const saveProposal = (trip: Trip, note: string, savedId: string, group?: Group) => inTx(['meta'], 'readwrite', async (tx) => {
+type Copy = import('./trip-copy.ts').TripCopy;
+export const saveCopy = (copy: Copy) => inTurn(() => tracked(savedRouteId(copy.trip.route.points)
+  .then(id => saveProposal(copy.trip, '', id, undefined, copy))));
+
+const saveProposal = (trip: Trip, note: string, savedId: string, group?: Group, copy?: Copy) => inTx(['meta'], 'readwrite', async (tx) => {
   const plan = snapshot(trip);
   const tour: Tour = { id: crypto.randomUUID(), name: trip.route.name, plan, nights: plan.route.stages.length - 1,
     heights: false, saved: Date.now(), ...(note ? { proposalNote: note } : {}), ...(group ? { group: checkedGroup(group) } : {}) };
+  if (copy) {
+    tour.copiedAt = copy.at;
+    tour.packing = { notes: [], rates: { food: null, water: null }, checklist: copy.checklist };
+    if (copy.meals) tour.meals = copy.meals;
+    if (copy.battery) tour.battery = copy.battery;
+  }
   if (!valid(tour) || tripProblem(trip) || note.length > 500) throw new RefusedError();
   const existing = await compatibleTrack(tx, trip.route, savedId);
-  if ((await entries(tx)).some((t) => equal(t.plan, plan) && (!group || equal(t.group, tour.group)))) throw new NewerDataError('trip');
+  if ((await entries(tx)).some((t) => copy ? t.plan.journey?.id === plan.journey?.id :
+    equal(t.plan, plan) && (!group || equal(t.group, tour.group)))) throw new NewerDataError('trip');
   const meta = tx.objectStore('meta');
   const { points, climbs } = tripOf(trip).route;
   if (existing && !equal(existing.points, points)) throw new RefusedError();
@@ -207,7 +218,11 @@ export function openTour(seen: Tour, expected: Trip | null, nights: number | nul
       }
       // Closure is for one specific night. Preparation will check the new date.
       if (date !== t.plan.departureDate) for (const stop of copy.stops?.days ?? []) delete stop.closed;
-      if (date !== t.plan.departureDate && packing?.checklist) packing.checklist.checked = [];
+      if (date !== t.plan.departureDate && packing?.checklist) {
+        packing.checklist.checked = [];
+        delete packing.checklist.pieces;
+        delete packing.checklist.manifest;
+      }
       return { trip: copy, nights: t.nights, heights: t.heights,
         async restoreDetails() {
           await importPacking(tx, copy.route, packing);

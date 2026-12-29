@@ -163,7 +163,7 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
   const ask = askForHomeScreen({ userAgent: services.env.userAgent, maxTouchPoints: services.env.maxTouchPoints, platform: services.env.platform, standalone: services.env.standalone })
     && snap.prepared === null && snap.places === 0;
   const verb = snap.prepared === null && reports === null ? W.appTripGetReadyButton : failed.length > 0 ? W.appTripRetryButton : W.appTripUpdateButton;
-  const button = <button ref={prepareButton} type="button" class="btn btn-primary" onClick={go} aria-busy={progress ? 'true' : undefined}>{say(verb)}</button>;
+  const button = <button ref={prepareButton} type="button" class={result && dismissed !== reports ? 'btn' : 'btn btn-primary'} onClick={go} aria-busy={progress ? 'true' : undefined}>{say(verb)}</button>;
   const leading = lead !== null && !progress && reports === null && (!run.failure || run.failure === W.appPrepRouteReplaced);
   useLayoutEffect(() => {
     if (!leading || !lead?.follow()) return;

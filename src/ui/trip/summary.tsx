@@ -54,6 +54,7 @@ const PersonalPace = editor(() => import('./personal-pace.tsx').then(m => m.Pers
 const ReplanDays = editor(() => import('./replan.tsx').then(m => m.ReplanDays));
 const Variants = editor(() => plans().then((m) => m.Variants));
 const DayPlan = editor(() => plans().then((m) => m.DayPlan));
+const Transfer = editor(() => import('./transfer.tsx').then(m => m.Transfer));
 const Library = editor(() => import('./library.tsx').then((m) => m.Library));
 const RouteMap = editor(() => import('./route-map.tsx').then((m) => m.RouteMap));
 const Alternatives = editor(() => import('./alternatives.tsx').then((m) => m.Alternatives));
@@ -65,10 +66,16 @@ export function MyTrips({ snap, opened }: { snap: TripSnapshot; opened: () => vo
   const say = german?.tripText ?? fillText;
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
+  const [transfer, select] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   return <section class="trip-library" data-library>
     <button ref={button} class="btn trip-ab-toggle" type="button" aria-expanded={open}
       onClick={() => { setOpen(!open); setNote(''); }}>{say('My trips')}</button>
+    <details data-private-trip class={!snap.trip && !open && !transfer ? 'receive-trip' : ''} onToggle={e => select(e.currentTarget.open)}>
+      <summary class="btn linky">{snap.trip ? german ? 'Tour auf anderes Gerät kopieren' : 'Copy a trip between devices'
+        : german ? 'Tour empfangen' : 'Receive trip'}</summary>
+      {transfer && <Transfer key={snap.trip?.journey?.id ?? snap.trip?.route.id} snap={snap} de={!!german} added={() => setOpen(false)} />}
+    </details>
     {note && <p role="status">{note}</p>}
     {open && typeof location !== 'undefined' && location.hostname === 'app.wayfinch.app' &&
       <a class="btn" href="#/you?transfer">{german ? 'Touren von der alten Adresse holen' : 'Get trips from the old address'}</a>}

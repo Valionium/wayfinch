@@ -96,6 +96,26 @@ test('[TRIP-KIT] Undo removes only the untouched new copy', async ({ page }) => 
   expect(await copies(page)).toEqual([]);
 });
 
+test('[TRIP-LEAVE] inherit an explicit Kit check from this trip and let the rider clear it offline', async ({ page }) => {
+  const { card } = await preview(page, 2);
+  await card.getByRole('button', { name: 'Edit kit' }).click();
+  await expect(page.locator('#s3')).toBeVisible();
+  await page.evaluate('S.packed.phone=true;flushDraft()');
+  await page.locator('#backToWayfinch').click();
+  await expect(card).toBeVisible();
+  await page.locator('[data-step=go] h2 button').click();
+  const row = page.locator('[data-load-item=phone]');
+  const group = page.locator('[data-load-group]').filter({ has: row });
+  await group.locator('summary').click();
+  await expect(row.locator('input')).toBeChecked();
+  await row.locator('input').uncheck();
+  await expect(row.locator('input')).toBeEnabled();
+  await page.reload();
+  await expect(page.locator('[data-step=go]')).toHaveAttribute('data-open', 'true');
+  await group.locator('summary').click();
+  await expect(row.locator('input')).not.toBeChecked();
+});
+
 test('[TRIP-KIT] a failed summary write leaves the original intact and no orphan copy', async ({ page }) => {
   const { before, card } = await preview(page, 2);
   await page.addInitScript(() => {

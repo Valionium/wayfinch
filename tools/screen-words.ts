@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 import { normalizePath, type Plugin } from 'vite';
 import ts from 'typescript';
+import { STEP_PARTS } from '../src/core/parts/links.ts';
+import { GUIDE } from '../src/core/parts/guide.ts';
+import { STEP_PICTURES } from '../src/core/care/pictures.ts';
 import { phrases as tripPhrases } from './trip-words.ts';
 
 // A data table can join the same translation file. Accept only literals and
@@ -33,9 +36,12 @@ export function screenWords(): Plugin {
           code = code.slice(0, start) + '__screenText(' + (phrases.push(text) - 1) + ')' + code.slice(end);
         return code;
       }
-      const kit = path.endsWith('/src/ui/trip/kit.tsx');
+      const table = path.endsWith('/core/parts/links.ts') ? { name: 'STEP_PARTS', data: STEP_PARTS } :
+        path.endsWith('/core/parts/guide.ts') ? { name: 'GUIDE', data: GUIDE } :
+        path.endsWith('/core/care/pictures.ts') ? { name: 'STEP_PICTURES', data: STEP_PICTURES } : undefined;
+      const kit = /\/src\/ui\/trip\/(kit|departure|transfer)\.tsx$/.test(path);
       const germanKit = path.endsWith('/src/core/wording/de-kit.ts');
-      if (!kit && !germanKit && (!match || !pages.includes(match[1]!))) return;
+      if (!table && !kit && !germanKit && (!match || !pages.includes(match[1]!))) return;
       const file = ts.createSourceFile(id, code, ts.ScriptTarget.Latest, false, kit ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
       const uses: { start: number; end: number; text: string; template?: boolean; table?: boolean }[] = [];
       const templateText = (part: ts.TemplateLiteralLikeNode) => {
@@ -45,6 +51,10 @@ export function screenWords(): Plugin {
         uses.push({ start, end, text: part.text, template: true });
       };
       const visit = (node: ts.Node) => {
+        if (table && ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === table.name && node.initializer) {
+          uses.push({ start: node.initializer.getStart(file), end: node.initializer.end, text: JSON.stringify(table.data), table: true });
+          return;
+        }
         if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && (
           match?.[1] === 'care' && ['ROAD_CARD_INDEX', 'CARRY'].includes(node.name.text) ||
           germanKit && node.name.text === 'kitNamesDE')) {

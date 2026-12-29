@@ -129,3 +129,29 @@ Use the 165 km and 800 km browser fixtures together with the CPU control in `app
 The changed-file run passed 4,567 tests in 308 files, the simulator ran 100 scenarios, and the 51 selected functional Chromium cases passed. The 165 km offline overview took 850 ms. Preparing the 800 km local fixture took 12,243 ms with 3,998 places. The CPU throttle check passed.
 
 The 165 km screen calculation remains variable on this Windows ARM machine. The standard test reported medians of 316, 397, 364 and 270 ms against 300 ms. A separate alternating comparison of the two screen implementations on the same fixture in fresh Chromium contexts yielded overall medians of 376 ms at step 4 and 277.5 ms at step 6, with 12 timed calculations per version. The standalone comparison does not satisfy the standard timing check. Keep that check open for CI and repeat on devices.
+
+## Preparing one journey (steps 9 and 10)
+
+Once a route is present, Trip offers five steps. The rider can change route and dates, prepare places and stays, plan bags, review the bike and pack before leaving. A day ride omits the overnight prompt. The route picker also works before the rider has a route. Existing links to individual tools and En route stay available.
+
+The guide keeps a device-local record for each journey. Later leaves the step open for review. A change to the forecast can ask for another look at the load without clearing a bike check. A new departure date finishes the current route edit. The Kit return address opens the preview once and yields to the next step the rider selects.
+
+The bike review combines service intervals, current distance, the length of the trip and its end date. A physical inspection is a separate confirmation tied to this bike, journey and local day. Completing the review does not check the brakes or mark any item packed.
+
+The departure screen groups one checklist by bag position or category. A planned quantity alone contributes zero to the packed count. Existing explicit checks in the matching Kit copy can supply an initial count. A specific count in the journey takes priority, including zero. The same row can refer to multiple pieces. Progress follows the item through a change in bag or recommendation. Each write compares the prior count and missing flag within the storage transaction. A refused write asks the rider to reload.
+
+## Copying one private trip (step 11)
+
+The private file is unencrypted and includes the exact route. Preview it before saving or sharing it. The default includes the plan, overnight choices, stops, a reduced snapshot of the load by position and packing progress. Accommodation text, contacts, GPX stops and personal item names require an explicit choice. Shopping and charging plans have their own opt-in. The file omits the device's offline status, location, diary, receipts, payments and the rest of the library.
+
+The receiving device validates the route and itinerary before offering to save a separate entry in My trips. Canceling the preview writes nothing. Re-importing the same plan with another export time produces the same content identifier. A different plan can coexist with the original. Opening the entry is a separate action. A different departure starts with fresh packing checks.
+
+Each device keeps its own changes. To return edits, export the updated trip again. On the receiving bike, check the fit of the copied load. Prepare local information on the device taken on the ride and reopen the app in flight mode.
+
+## Technical acceptance and field work (step 12)
+
+The launch build precaches 197 files. Its startup JavaScript measures 138,230 bytes gzipped (138,090 with filenames masked). On-demand JavaScript measures 258,676 bytes gzipped. The output directory totals 4,118,425 uncompressed bytes. These figures measure different parts of the web build. None sets a store download limit.
+
+The automated journey checks use independent browser storage, offline reloads, a refused write, a second import and a return transfer. The layout check covers the bike, packing and transfer views at 320, 360, 390, 768 and 1,280 pixels, in German and English, light and dark, at 100% and 200% text size with reduced motion. Check keyboard access and run automated accessibility checks on each view.
+
+Physical Android and iOS checks remain open for the browser and the installed app, as do screen reader use and the Wahoo device comparison. Observe new riders separately. Ask them to plan an arrival by train and four rides, add a rest day without losing a booking, inspect the bag proposal and return from Kit, transfer to another device with a trip already open, and resume a partially packed load before opening the day plan. Record their first wrong turn, repeat entries and unclear terms, and ask where they expect an edit to appear.

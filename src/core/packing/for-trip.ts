@@ -174,5 +174,5 @@ export function packForTrip(request: TripPacking, engine: PackingEngine, geometr
   const climate = request.climate ?? (count === 1 && min !== null ? { nightCold: min, dayMean: ridingMean, wetChance } : {});
   const input: PackingInput = structuredClone({ state, hours, climate, addedKit });
   const result = engine.calculatePacking(input, geometry);
-  return { input, result, byChecklist, sources, unresolved, missing, groupOpen };
+  return { input, result, byChecklist, sources, unresolved, missing, groupOpen, required: list.items };
 }
