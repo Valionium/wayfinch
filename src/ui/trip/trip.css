@@ -384,3 +384,8 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-library:has(.receive-trip) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .trip-library:has(.receive-trip) > .trip-ab-toggle { width: auto; flex: 1 1 auto; }
 .receive-trip summary { padding-inline: 5px; }
+@media (max-width: 359px) {
+  .trip-library:has(.receive-trip) > .trip-ab-toggle { padding-inline: 6px; gap: 5px; }
+  .trip-library:has(.receive-trip) > .trip-ab-toggle, .receive-trip summary { font-size: .9375rem; }
+  .trip-step-next[data-step='route'] .trip-route-or { margin: 0 0 2px; }
+}

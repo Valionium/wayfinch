@@ -9,6 +9,7 @@ import { onChanged } from '../../store/changed.ts';
 import { bikeSource } from '../bike/live.ts';
 import { DEPARTURE_CHECKLIST_HREF, incomingGpx, type IncomingGpx } from '../nav.ts';
 import { degradedSignal, noteTripFacts } from '../degraded.ts';
+import { Card } from '../card.tsx';
 import { InfoHelp } from '../info-help.tsx';
 import { installedHere, installOffer, promptInstall, type DeviceFacts } from '../install.ts';
 import { fillText, germanTripText, language, useGermanTripText } from '../language.ts';
@@ -58,7 +59,8 @@ const preparation = () => import('./getready.tsx');
 const GetReady = lazy(() => preparation().then((m) => m.GetReady));
 const PlanBags = lazy(() => preparation().then((m) => m.PlanBags), () => null);
 // The route's summary, with its profile and the stops on it, is its own chunk as well.
-const RouteSummary = lazy(() => import('./summary.tsx').then((m) => m.RouteSummary));
+const RouteSummary = lazy(() => import('./summary.tsx').then((m) => m.RouteSummary),
+  ({ snap }) => snap.trip ? <Card title={snap.trip.route.name}><p class="muted" aria-busy="true">{W.appLazyLoading}</p></Card> : null);
 const MyTrips = lazy(() => import('./summary.tsx').then((m) => m.MyTrips), () => null);
 
 
@@ -279,7 +281,11 @@ export function TripScreen({ services }: { services: TripServices }) {
             below={action('bags')} line={plan ? W.tyreBagCardLine(plan.bags.count, plan.weight.carriedKg) : W.appTripBagsLater}
           >
             <PlanBags handOff={services.handOff} say={say} snap={snap} />
-            <p><a class="btn" href="/tools/bags/">{say(W.appTripOpenBagPlanner)}</a></p>
+            <p><a class="btn" href="/tools/bags/" onClick={() => {
+              // This leaves the journey for the independent planner. Return to
+              // the next suggested step, keeping all the rider's marks.
+              if (guide) warn(!saveGuide(guide, undefined));
+            }}>{say(W.appTripOpenBagPlanner)}</a></p>
           </Step>
           {trip && <Step name="bike" n={4} canOpen say={say} title={t('Prepare your bike', 'Fahrrad vorbereiten')}
             state={stateOf('bike', guide?.marks.bike === 'checked')} open={openStep === 'bike'} onOpen={choose('bike')}

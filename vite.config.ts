@@ -60,6 +60,9 @@ import { h as wfH, Fragment as wfFragment } from 'preact';
         codeSplitting: {
           groups: [
             { name: 'shell', tags: ['$initial'] },
+            // The Kit illustration also uses this renderer. Keep the optional
+            // paint features separate from the planning and packing panels.
+            { name: 'paint', test: /[/\\]core[/\\]bike[/\\]paint\.ts$/ },
             // The tools overview and bike picker share the saved bike choice and tyre settings.
             { name: 'tools', test: /[/\\](?:ui[/\\](?:tools[/\\](?:tools|bike-(?:choice|line|link))|trip[/\\]colour-dots|bike[/\\](?:fit-line|hint-seen))|tools[/\\]tyre[/\\](?:storage|choice)|core[/\\]wording[/\\]en-(?:care-link|tools))\.tsx?$/ },
             // Trip, You and En route share the bottle selector and numeric inputs without opening the ride forms.

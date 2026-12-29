@@ -21,6 +21,20 @@ test('[TRIP-GUIDE] follow a journey across reloads, do not mistake Later for a c
   localStorage.clear();
 });
 
+test('[TRIP-GUIDE] a route edit is local to its tab and leaving for the standalone planner keeps reviewed steps', () => {
+  const trip = testTrip({ journey: { id: 'tab' } });
+  const guide = () => guideFor(trip, 'road');
+  expect(saveGuide(guide(), 'route', undefined, 'bike')).toBe(true);
+  expect(guide().last).toBe('route');
+  sessionStorage.clear();
+  expect(guide().last).toBeUndefined();
+  expect(saveGuide(guide(), 'bags')).toBe(true);
+  expect(saveGuide(guide(), undefined)).toBe(true);
+  expect(guide().last).toBeUndefined();
+  expect(guide().marks.bike).toBe('checked');
+  localStorage.clear();
+});
+
 test('[TRIP-GUIDE] a new forecast asks for a gear review without resetting a reviewed bike', () => {
   const trip = testTrip({ journey: { id: 'weather' } });
   const first = () => guideFor(trip, 'road', 'current', 123);

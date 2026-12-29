@@ -134,7 +134,7 @@ The 165 km screen calculation remains variable on this Windows ARM machine. The 
 
 Once a route is present, Trip offers five steps. The rider can change route and dates, prepare places and stays, plan bags, review the bike and pack before leaving. A day ride omits the overnight prompt. The route picker also works before the rider has a route. Existing links to individual tools and En route stay available.
 
-The guide keeps a device-local record for each journey. Later leaves the step open for review. A change to the forecast can ask for another look at the load without clearing a bike check. A new departure date finishes the current route edit. The Kit return address opens the preview once and yields to the next step the rider selects.
+The guide keeps a device-local record for each journey. Later leaves the step open for review. A change to the forecast can ask for another look at the load without clearing a bike check. A new departure date finishes the current route edit. An unfinished route edit can resume on a reload in its own tab. Opening a second tab keeps its route replacement independent. The Kit return address opens the preview once and yields to the next step the rider selects. Leaving for the independent planner returns to the suggested step and preserves review marks.
 
 The bike review combines service intervals, current distance, the length of the trip and its end date. A physical inspection is a separate confirmation tied to this bike, journey and local day. Completing the review does not check the brakes or mark any item packed.
 
@@ -150,7 +150,7 @@ Each device keeps its own changes. To return edits, export the updated trip agai
 
 ## Technical acceptance and field work (step 12)
 
-The launch build precaches 197 files. Its startup JavaScript measures 138,230 bytes gzipped (138,090 with filenames masked). On-demand JavaScript measures 258,676 bytes gzipped. The output directory totals 4,118,425 uncompressed bytes. These figures measure different parts of the web build. None sets a store download limit.
+The launch build precaches 198 files. Its startup JavaScript measures 138,339 bytes gzipped (138,185 with filenames masked). On-demand JavaScript measures 259,027 bytes gzipped. The output directory totals 4,118,896 uncompressed bytes. These figures measure different parts of the web build. None sets a store download limit.
 
 The automated journey checks use independent browser storage, offline reloads, a refused write, a second import and a return transfer. The layout check covers the bike, packing and transfer views at 320, 360, 390, 768 and 1,280 pixels, in German and English, light and dark, at 100% and 200% text size with reduced motion. Check keyboard access and run automated accessibility checks on each view.
 

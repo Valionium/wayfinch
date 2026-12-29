@@ -4,7 +4,8 @@ import { tripStamp } from '../core/packing/transfer.ts';
 export const steps = ['route', 'getready', 'bags', 'bike', 'go'] as const;
 export type StepName = typeof steps[number];
 type Stamps = Partial<Record<StepName, string>>;
-type Saved = { v: 1; last: StepName; route?: string; stamps: Stamps };
+const routeEditor = 'copilot:route-editor:v1';
+type Saved = { v: 1; last?: StepName; route?: string; stamps: Stamps };
 type Guide = {
   key: string; raw: string | null; last?: StepName; stamps: Stamps; basis: Stamps;
   marks: Partial<Record<StepName, 'checked' | 'later' | 'review'>>;
@@ -22,7 +23,7 @@ export function guideFor(t: Trip, bike: string | null, revision?: string, foreca
     out.raw = localStorage.getItem(key);
     if (out.raw === null) return out;
     const saved: Saved = JSON.parse(out.raw);
-    if (saved.v !== 1 || !steps.includes(saved.last) || !saved.stamps) throw Error();
+    if (saved.v !== 1 || saved.last !== undefined && !steps.includes(saved.last) || !saved.stamps) throw Error();
     for (const step of steps) {
       const value = saved.stamps[step];
       if (typeof value !== 'string') continue;
@@ -31,18 +32,21 @@ export function guideFor(t: Trip, bike: string | null, revision?: string, foreca
     }
     // A changed route or date finishes the current edit. Resume the next
     // pending step when the rider returns to the revised itinerary.
-    if (saved.last !== 'route' || saved.route === route) out.last = saved.last;
+    // Opening the route editor in one tab must never open a replacement
+    // workflow in a second tab. A reload in this tab can still resume it.
+    if (saved.last !== 'route' || saved.route === route && sessionStorage.getItem(routeEditor) === key) out.last = saved.last;
   } catch { out.key = ''; }
   return out;
 }
 
-export function saveGuide(g: Guide, last: StepName, later?: StepName, checked?: StepName) {
+export function saveGuide(g: Guide, last: StepName | undefined, later?: StepName, checked?: StepName) {
   try {
     if (!g.key || localStorage.getItem(g.key) !== g.raw) return false;
     const stamps = { ...g.stamps };
     if (later) stamps[later] = 'later';
     if (checked) stamps[checked] = g.basis[checked];
-    if (stamps[last] === 'later' && later !== last) delete stamps[last];
+    if (last === 'route') sessionStorage.setItem(routeEditor, g.key);
+    if (last && stamps[last] === 'later' && later !== last) delete stamps[last];
     localStorage.setItem(g.key, JSON.stringify({ v: 1, last, stamps, route: last === 'route' ? g.basis.route : undefined }));
     return true;
   } catch { return false; }
