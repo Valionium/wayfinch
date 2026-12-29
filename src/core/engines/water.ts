@@ -1,3 +1,4 @@
+import { campNights } from '../route/travel.ts';
 // Reliable sources, the reach rule and the Water card (spec sections 6.0, 6.3, 3.2 and 6.2a). This is the rider's safety
 // margin, so every "good" answer is reached by a positive test: anything non-finite stops at `finite()` or fails a
 // comparison written so that NaN lands on the careful side.
@@ -9,7 +10,7 @@ import { openWaterWindow, stateAt } from '../hours/check.ts';
 import type { Answer, AnswerItem, DayRide, Km, Missing, Place, PlaceHours, RouteMatch, ScreenInputs, SunSource, Trip } from '../types.ts';
 import { shortMapDate, shortIsoDay, showKm, W } from '../wording/en.ts';
 import { fillText, type Translate } from '../wording/template.ts';
-import { LOAD_PENALTY } from '../route/stages.ts';
+import { LOAD_PENALTY } from '../route/effort.ts';
 import { newestMapDate } from './covers.ts';
 import { hoursIndex } from './place-index.ts';
 import { fetchedLabel } from './weather.ts';
@@ -392,16 +393,16 @@ export function reserve(f: WaterFacts, a: Km | 'now' | Target, b: Target): 0.5 |
 
 /** Camp water for each trip night between A and B at a camping or mixed stop. After the day's ride, tonight is first. */
 export function camp(f: WaterFacts, a: Km | 'now' | Target, b: Target): number {
-  if (f.trip.stay === 'accommodation') return 0;
+  if (!f.trip.journey?.days && f.trip.stay === 'accommodation') return 0;
   const fromTonight = typeof a === 'object' && a.kind === 'place' && a.tonight;
   const toTonight = b.kind === 'place' && b.tonight;
-  let nights = afterTheRide(f) && !toTonight && (a === 'now' || fromTonight) ? 1 : 0;
+  let nights = afterTheRide(f) && !toTonight && (a === 'now' || fromTonight) ? campNights(f.trip, f.ride.date, -1) : 0;
   const from = kmOf(f, a);
   const length = f.trip.route.lengthKm;
   let guard = 0;
   for (let x = from; x <= b.km && guard < 1000; guard++) {
-    const stop = f.schedule.rideOf(x).stopKm;
-    if (stop >= from && stop < b.km && stop < length) nights++;
+    const { stopKm: stop, date } = f.schedule.rideOf(x);
+    if (stop >= from && stop < b.km && stop < length) nights += campNights(f.trip, date, 0, true);
     if (!(stop >= x) || stop >= length) break;
     x = stop + 1e-6;
   }
@@ -632,10 +633,10 @@ const inputsUsable = (f: WaterFacts): boolean =>
   && f.trip.route.lengthKm >= 0 && f.trip.route.lengthKm < Infinity
   && validDate(f.now) && validDate(f.ride.departure) && Number.isFinite(f.ride.startKm);
 
-export function waterAnswer(f: WaterFacts, onHeadline?: (headline: WaterHeadline) => void): Answer {
+export function waterAnswer(f: WaterFacts, onHeadline?: (headline: WaterHeadline) => void, targets?: ReturnType<typeof findS1S2> | null): Answer {
   if (!inputsUsable(f)) return cantWorkOut(f);
 
-  const { s1, s2 } = findS1S2(f);
+  const { s1, s2 } = targets ?? findS1S2(f);
   const now = waterNow(f);
   const capacity = capacityOf(f);
   const wayS1 = wayOf(f, 'now', s1);

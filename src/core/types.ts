@@ -111,6 +111,8 @@ export type DayStart = { day: string; km: Km };
 /** Derived, never stored (section 6.2a). */
 export type DayPhase = 'before-trip' | 'before-ride' | 'riding' | 'after-ride' | 'route-end';
 export type DayRide = {
+  pause?: { kind: 'arrival' | 'return' | 'rest' | 'ended'; next: string | null; tomorrow: boolean };
+  breakTomorrow?: boolean;
   phase: DayPhase; date: string; // the ride the cards plan, and its riding date (ISO)
   startKm: Km; startOffRouteM: number; // its start point; the rejoin leg is 1.3 x startOffRouteM (section 6.1)
   departure: Date; stopKm: Km; // its departure and the day's stop
@@ -211,6 +213,7 @@ export type TripStops = {
 };
 
 export type Trip = {
+  journey?: import('./route/journey-record.ts').SavedJourney;
   route: Route; departureDate: string | null; startTime: string /* HH:MM */; flatKph: number; stay: Stay; campWaterL: number;
   pace?: 'steady' | 'sporting' | 'hard'; // only the basis line names it (section 6.12)
   /** Where the days end, once places are saved (owner, 9 Nov 2026). The route's stages already end there. */
@@ -224,6 +227,8 @@ export type Profile = {
 
 /** The load summary of Contract 1 (bag planner to co-pilot), as Load Check writes it. */
 export type LoadSummaryFull = {
+  packing?: { v: number; stamp: string; revision: string; rider?: number };
+  routeHash?: string;
   app: 'load-check'; kind: 'load-summary'; v: 1; at: string; planUpdatedAt: string;
   nights: number; month: number; departureDate: string | null; mode: string; foodDays: number; bikeId: string | null;
   bags: {

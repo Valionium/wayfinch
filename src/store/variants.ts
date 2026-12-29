@@ -1,3 +1,5 @@
+import { moveCosts } from './trip-budget.ts';
+import { journeyFields, validJourney } from '../core/route/journey-record.ts';
 import { stagesEndingAt } from '../core/route/day-stops.ts';
 import { sampleGrid } from '../core/route/grid.ts';
 import type { Trip } from '../core/types.ts';
@@ -13,8 +15,8 @@ import { inTurn } from './turn.ts';
 // plan and its overnight choices, never the track, a position or a tour check.
 const prefix = 'trip-variant:';
 const range = () => IDBKeyRange.bound(prefix, prefix + '\uffff');
-export const planOf = ({ route, flatKph, startTime, departureDate, pace, stops }: Trip) => ({
-  routeName: route.name, hash: route.hash, lengthKm: route.lengthKm, ascentM: route.ascentM,
+export const planOf = ({ route, flatKph, startTime, departureDate, pace, stops, journey }: Trip) => ({
+  ...journeyFields({ journey }), routeName: route.name, hash: route.hash, lengthKm: route.lengthKm, ascentM: route.ascentM,
   stages: route.stages.map(({ endKm, startKm, ridingHours }) => ({ endKm, startKm, ridingHours })),
   flatKph, startTime, departureDate, pace, stops: stopsOf({ route, stops }) ?? undefined,
 });
@@ -22,7 +24,7 @@ export type Plan = ReturnType<typeof planOf>;
 export type Variant = Plan & { id: string; name: string; automatic?: boolean; autoNights?: boolean };
 
 export function samePlan(a: Plan, b: Plan): boolean {
-  return !!a.hash && a.hash === b.hash && a.flatKph === b.flatKph && a.lengthKm === b.lengthKm
+  return JSON.stringify(a.journey?.days) === JSON.stringify(b.journey?.days) && !!a.hash && a.hash === b.hash && a.flatKph === b.flatKph && a.lengthKm === b.lengthKm
     && a.stages.length === b.stages.length && a.stages.every((s, i) => {
       const t = b.stages[i]!;
       return s.startKm === t.startKm && s.endKm === t.endKm && s.ridingHours === t.ridingHours;
@@ -32,14 +34,14 @@ export function samePlan(a: Plan, b: Plan): boolean {
 export const sameStart = (a: Plan, b: Plan): boolean => a.startTime === b.startTime && a.departureDate === b.departureDate;
 
 const sameDetails = (a: Plan, b: Plan) => samePlan(a, b) && sameStart(a, b) && a.pace === b.pace
-  && JSON.stringify(a.stops) === JSON.stringify(b.stops);
+  && a.journey?.id === b.journey?.id && JSON.stringify(a.stops) === JSON.stringify(b.stops);
 
 // Older comparisons also have the exact stage boundaries. Rebuild the climbing
 // and forecast grid from this track, retaining its GPX stops and preparation.
 export function tripFor(trip: Trip, plan: Plan): Trip | null {
   const { route } = trip;
   const { hash, lengthKm, flatKph, startTime, departureDate } = plan;
-  if (!hash || route.hash !== hash || route.lengthKm !== lengthKm || !plan.stages.length) return null;
+  if (!validJourney(plan, plan.stages.length) || !hash || route.hash !== hash || route.lengthKm !== lengthKm || !plan.stages.length) return null;
   const calculated = stagesEndingAt(route, plan.stages.slice(0, -1).map((s) => s.endKm), flatKph);
   if (calculated.length !== plan.stages.length || calculated.some((s, i) => {
     const saved = plan.stages[i]!;
@@ -50,6 +52,11 @@ export function tripFor(trip: Trip, plan: Plan): Trip | null {
   if (plan.stops && (!stops || stops.days.length !== stages.length - 1)) return null;
   const next = { ...trip, flatKph, startTime, departureDate, pace: plan.pace ?? trip.pace,
     route: { ...route, stages, sampleGrid: sampleGrid(route, route.climbs, stages) } };
+  // A variant replaces the plan, never the active journey's identity.
+  if (plan.journey || trip.journey) {
+    const id = trip.journey?.id ?? plan.journey!.id;
+    next.journey = { ...journeyFields(plan).journey, id };
+  }
   if (stops) next.stops = stops;
   else delete next.stops;
   return next;
@@ -59,7 +66,7 @@ function valid(v: Variant): boolean {
   return !!v && typeof v.id === 'string' && !!v.id && typeof v.name === 'string' && !!v.name.trim()
     && typeof v.routeName === 'string' && typeof v.hash === 'string' && Number.isFinite(v.lengthKm)
     && (v.ascentM === null || Number.isFinite(v.ascentM)) && Array.isArray(v.stages)
-    && v.stages.length <= 31 && v.stages.every((s, i) => s && s.startKm === (i ? v.stages[i - 1]!.endKm : 0)
+    && validJourney(v, v.stages.length) && v.stages.length <= 31 && v.stages.every((s, i) => s && s.startKm === (i ? v.stages[i - 1]!.endKm : 0)
       && Number.isFinite(s.endKm) && s.endKm > s.startKm && Number.isFinite(s.ridingHours) && s.ridingHours >= 0)
     && (v.stops === undefined || (typeof v.stops?.routeId === 'string'
       && stopsOf({ route: { id: v.stops.routeId }, stops: v.stops })?.days.length === v.stages.length - 1
@@ -80,6 +87,7 @@ export { valid as validVariant, prefix as VARIANT };
 const variant = (trip: Trip, name: string): Variant => ({ ...planOf(trip), id: crypto.randomUUID(), name: name.trim() });
 
 export function saveVariant(trip: Trip, name: string): Promise<Variant> {
+  if (!validJourney(trip, trip.route.stages.length)) return Promise.reject(new RefusedError());
   const v = variant(trip, name);
   return tracked(inTx(['meta', 'trip'], 'readwrite', async (tx) => {
     if (!valid(v)) throw new RefusedError();
@@ -131,6 +139,7 @@ const activate = (expected: Trip, choice: Variant | (Plan & { id: null; autoNigh
           if (!valid(previous)) throw new RefusedError();
           await tx.objectStore('meta').add(previous, prefix + previous.id);
         }
+        await moveCosts(tx, trip, next);
         if (nights === undefined) return;
         if (readLocalSettings().settings.nights !== nights) throw new NewerDataError('settings');
         const count = choice.autoNights ? null : choice.stages.length - 1;

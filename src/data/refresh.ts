@@ -8,7 +8,7 @@ import { modelsForRoute } from '../core/engines/weather-classes.ts';
 import type { Km, ModelRun, RoutePoint, StoredForecast } from '../core/types.ts';
 import { W } from '../core/wording/en.ts';
 import type { WeatherRefreshWords } from '../core/wording/weather-refresh.ts';
-import { fetchForecast, fetchModelRuns, forecastDaysFor, gridPoints, WeatherServiceError } from './openmeteo.ts';
+import { fetchForecast, fetchModelRuns, tripForecastDays, gridPoints, WeatherServiceError } from './openmeteo.ts';
 import type { FetchLike } from './openmeteo.ts';
 import type { WeatherMode } from './weather-mode.ts';
 
@@ -105,7 +105,7 @@ export const keepFreshOffered = (mode: WeatherMode): boolean => mode === 'auto';
 
 export type WeatherStore = {
   read(): Promise<{
-    route: Parameters<typeof gridPoints>[0]; departureDate: string | null; prepared: boolean; forecast: StoredForecast | null; lastAttemptAt: Date | null;
+    route: Parameters<typeof gridPoints>[0]; departureDate: string | null; journey?: import('../core/types.ts').Trip['journey']; prepared: boolean; forecast: StoredForecast | null; lastAttemptAt: Date | null;
     routeZones: Parameters<typeof zoneLookupOf>[0];
   } | null>;
   reserve(routeId: string, now: Date, gapMs: number): Promise<boolean>;
@@ -175,7 +175,7 @@ export async function refreshWeather(deps: RefreshDeps, trigger: Trigger): Promi
   let forecast: StoredForecast;
   try {
     forecast = await fetchForecast(grid, {
-      days: forecastDaysFor(state.route, state.departureDate, today), with15: deps.mode === 'auto', fetch: deps.fetch, now: () => now, runs: whole ? mattering : [],
+      days: tripForecastDays(state, today), with15: deps.mode === 'auto', fetch: deps.fetch, now: () => now, runs: whole ? mattering : [],
     });
   } catch (e) {
     return told(e instanceof WeatherServiceError && e.kind === 'incomplete' ? words.weatherIncomplete(fetched) : words.weatherNoAnswer(fetched));

@@ -6,10 +6,11 @@
 // so every card, the forecast grid and the handoff read the same days.
 import { candidatesNear, closedThatNight } from '../core/engines/day-beds.ts';
 import type { BedChoice } from '../core/engines/day-beds.ts';
-import { chooseStops, planAround, plannedEnds, sameKms, stagesEndingAt, stopsHold, withStops } from '../core/route/day-stops.ts';
+import { aroundEnds, chooseStops, plannedEnds, sameKms, stagesEndingAt, stopsHold, withStops } from '../core/route/day-stops.ts';
 import type { Around } from '../core/route/day-stops.ts';
 import { redistribute } from '../core/route/replan.ts';
 import { sampleGrid } from '../core/route/grid.ts';
+import { rideDates } from '../core/route/travel.ts';
 import { nightsFor, planStages } from '../core/route/stages.ts';
 import type { ScreenInputs, Stage, Trip, TripStop, TripStops } from '../core/types.ts';
 import { announceHere } from '../store/changed.ts';
@@ -38,24 +39,25 @@ function planOf(inputs: ScreenInputs, own: TripStops | undefined, pick = false, 
   const { route } = trip;
   const local = readLocalSettings().settings;
   const pace = trip.pace ?? local.pace;
-  const nights = requested ?? local.nights ?? nightsFor(route, trip.flatKph, pace);
+  const nights = requested ?? (trip.journey?.days ? route.stages.length - 1 : local.nights ?? nightsFor(route, trip.flatKph, pace));
   const even = [...planStages(route, { flatKph: trip.flatKph, pace, nights })];
-  const n = plannedEnds(even).length;
+  const basis = plannedEnds(even);
+  const n = basis.length;
   // the stage model's own stages when the ends are its own, so a plan that did not change is the very same
-  const ends = (to: number[]): Stage[] => (sameKms(to, plannedEnds(even)) ? even : stagesEndingAt(route, to, trip.flatKph));
+  const ends = (to: number[]): Stage[] => (sameKms(to, basis) ? even : stagesEndingAt(route, to, trip.flatKph));
   const same = own !== undefined && own.routeId === route.id && Array.isArray(own.days) && own.days.length === n;
   if (same && !pick && usableEnds(own.basis, n, route.lengthKm)) return { plan: ends(own.basis), around: null };
-  const around = planAround(own, route, n, same);
+  const around = aroundEnds(own, route, basis, same);
   return { plan: ends(around.basis), around };
 }
-const nightsOf = (inputs: ScreenInputs) => ({ departureDate: inputs.trip.departureDate, hours: inputs.hours });
+const nightsOf = (inputs: ScreenInputs) => ({ departureDate: inputs.trip.departureDate, hours: inputs.hours, dates: rideDates(inputs.trip) });
 
 /** The places the rider may pick for a day's end: those near its planned end, not closed that night. */
 export async function stopChoices(now: Date, day: number): Promise<BedChoice[]> {
   const inputs = await readInputs(now);
   if (!inputs) return [];
   const held = inputs.trip.stops?.routeId === inputs.trip.route.id ? inputs.trip.stops : undefined;
-  const s = planOf(inputs, held).plan[day - 1];
+  const s = (inputs.trip.journey?.days ? inputs.trip.route.stages : planOf(inputs, held).plan)[day - 1];
   return s ? candidatesNear(s, inputs.places, inputs.matches, inputs.trip.stay, nightsOf(inputs)) : [];
 }
 
@@ -91,7 +93,7 @@ const STALE = 'NewerDataError';
 const isStale = (e: unknown): boolean => e instanceof Error && e.name === STALE;
 const stale = (): Error => Object.assign(new Error('The trip changed while its stops were settled.'), { name: STALE });
 
-const basisOf = (t: Trip): string => JSON.stringify([t.route.id, t.route.stages, t.stops ?? null, t.stay, t.departureDate, t.pace ?? null, t.flatKph]);
+const basisOf = (t: Trip): string => JSON.stringify([t.journey, t.route.id, t.route.stages, t.stops ?? null, t.stay, t.departureDate, t.pace ?? null, t.flatKph]);
 
 /**
  * Settles the stops of the stored trip, with the rider's change if any, and writes the trip when its days change. Resolves to the
@@ -118,6 +120,8 @@ export function plannedDays(inputs: ScreenInputs, change?: StopChange, nights?: 
   const { route } = trip;
   // The rider's own picks with this change: the stops held for this route with the day changed, or the stops brought back (Undo).
   const held = trip.stops?.routeId === route.id && Array.isArray(trip.stops.days) ? trip.stops : undefined;
+  // An explicit calendar owns its stage ends. Downloading local alternatives
+  // may refresh riding hours, but only a deliberate edit can move a night.
   let own = change && 'restore' in change ? change.restore ?? undefined : held;
   if (own && change && 'day' in change && change.day >= 1 && change.day <= own.days.length) {
     const i = change.day - 1;
@@ -125,6 +129,26 @@ export function plannedDays(inputs: ScreenInputs, change?: StopChange, nights?: 
     const days = [...own.days];
     days[i] = to ? { placeId: to.placeId, km: to.km, name: to.name, town: to.town, by: 'rider' } : { placeId: null, km: own.basis[i]!, name: null, town: null, by: 'rider' };
     own = { ...own, days };
+  }
+  if (trip.journey?.days && nights === undefined) {
+    const ends = plannedEnds(route.stages);
+    if (own) {
+      const byId = new Map(inputs.places.map(p => [p.id, p]));
+      const dates = nightsOf(inputs);
+      const days = own.days.map((d, i) => {
+        const km = d.placeId ? d.km : own!.basis[i]!;
+        if (change) ends[i] = km;
+        const place = d.placeId && byId.get(d.placeId);
+        if (!place) return d;
+        const copy = { ...d };
+        if (closedThatNight(place, i + 1, dates)) copy.closed = true;
+        else delete copy.closed;
+        return copy;
+      });
+      own = { ...own, days };
+    }
+    if (!usableEnds(ends, route.stages.length - 1, route.lengthKm)) throw stale();
+    return { stages: stagesEndingAt(route, ends, trip.flatKph), next: own ?? null };
   }
   // The nights are planned around the places the rider picked (the owner's rulings of 14 Nov 2026): those and the rider's No stop keep
   // their nights, judged as held ones; the other nights are chosen afresh. The line beside the nights names them (the same rule).
@@ -165,6 +189,21 @@ async function settling(now: Date, change: StopChange | undefined, o: { announce
   if (basisOf(stored) !== basisOf(trip)) throw stale();
   const { stops: _old, ...rest } = stored;
   void _old;
+  if (change && next && rest.journey?.days) {
+    let stage = -1;
+    const days = rest.journey.days.map(d => {
+      if (!d.ride) return d;
+      const stop = next.days[++stage];
+      const was = stored.stops?.days[stage];
+      if (!stop || (stop.placeId === was?.placeId && stop.by === was.by)) return d;
+      if (d.night?.status === 'booked') throw stale();
+      if (d.night?.name) return d;
+      const night = { ...d.night, by: stop.by, placeId: stop.placeId,
+        status: stop.by === 'rider' ? 'planned' as const : 'suggested' as const };
+      return { ...d, night };
+    });
+    rest.journey = { ...rest.journey, days };
+  }
   await saveTrip({ ...rest, route: { ...stored.route, stages, sampleGrid: grid }, ...(next ? { stops: next } : {}) });
   // Trip and En route in this window read the new days at once; other windows by the store's own mark. Prepare this route says
   // nothing mid-run: a screen read again then would drop its run's own ending (Ahead's waiting card), and the run's end reads all.

@@ -11,7 +11,7 @@ const FIELDS = { food: 'Food to pack', water: 'Water to take', gear: 'Other gear
 const fieldNames = Object.keys(FIELDS) as PackingField[];
 const SAVE_FAILED = 'Could not save your packing notes. Leave the field again to retry.';
 
-export function StagePackingPlan({ route, km, say, lang }: { route: Route; km: typeof showKm; say: Translate; lang: AppLanguage }) {
+export function StagePackingPlan({ route, km, say, lang, number = n => n }: { route: Route; number?: (stage: number) => number; km: typeof showKm; say: Translate; lang: AppLanguage }) {
   const [picked, setPicked] = useState('');
   const selected = route.stages.find((stage) => packingStageKey(stage) === picked) ?? route.stages[0];
   if (!selected) return null;
@@ -21,7 +21,7 @@ export function StagePackingPlan({ route, km, say, lang }: { route: Route; km: t
       {route.stages.length > 1 ? <div class="field">
         <label for="stage-packing-day">{say('Stage to pack for')}</label>
         <select id="stage-packing-day" class="btn" value={key} onChange={(event) => setPicked(event.currentTarget.value)}>
-          {route.stages.map((stage) => <option key={stage.day} value={packingStageKey(stage)}>{say('Day %1 · %2 km', stage.day, km(stage.endKm - stage.startKm))}</option>)}
+          {route.stages.map((stage) => <option key={stage.day} value={packingStageKey(stage)}>{say('Day %1 · %2 km', number(stage.day), km(stage.endKm - stage.startKm))}</option>)}
         </select>
       </div> : null}
       <StagePackingFields key={route.id + '/' + key} routeId={route.id} stage={key} say={say} />

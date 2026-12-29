@@ -1,0 +1,116 @@
+import { createHash } from 'node:crypto';
+import { normalizePath, type Plugin } from 'vite';
+import ts from 'typescript';
+import { STEP_PARTS } from '../src/core/parts/links.ts';
+import { GUIDE } from '../src/core/parts/guide.ts';
+import { STEP_PICTURES } from '../src/core/care/pictures.ts';
+import { phrases as tripPhrases } from './trip-words.ts';
+
+// A data table can join the same translation file. Accept only literals and
+// reject computed properties or references instead of evaluating source code.
+function literal(node: ts.Node): unknown {
+  if (ts.isStringLiteral(node)) return node.text;
+  if (ts.isArrayLiteralExpression(node)) return node.elements.map(literal);
+  if (node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword) return node.kind === ts.SyntaxKind.TrueKeyword;
+  if (ts.isObjectLiteralExpression(node)) return Object.fromEntries(node.properties.map(p => {
+    if (!ts.isPropertyAssignment(p) || !(ts.isIdentifier(p.name) || ts.isStringLiteral(p.name))) throw Error('Expected a data field');
+    return [p.name.text, literal(p.initializer)];
+  }));
+  throw Error('Expected static data in a screen table');
+}
+
+// Like the editor catalogue, only data goes in these immutable offline assets.
+// Keep controls and short labels together with their code. Long descriptions
+// are resolved once, when their owning screen is first loaded.
+const pages = ['you', 'care', 'tyre', 'tyre-calc', 'tyre-notes', 'trip', 'trip-fields', 'climb'];
+export function screenWords(): Plugin {
+  const phrases: string[] = [];
+  return {
+    name: 'wf-screen-words', enforce: 'pre', apply: 'build',
+    transform(code, id) {
+      const path = normalizePath(id);
+      const match = /\/src\/core\/wording\/en-([a-z-]+)\.ts$/.exec(path);
+      const panel = /\/src\/ui\/trip\/(summary|tour-check|stage-packing|personal-stops|add-route|stops|getready|climb-check|settings|stage-supply-estimate)\.tsx$/.test(path);
+      if (panel) {
+        for (const { start, end, text } of tripPhrases(id, code))
+          code = code.slice(0, start) + '__screenText(' + (phrases.push(text) - 1) + ')' + code.slice(end);
+        return code;
+      }
+      const table = path.endsWith('/core/parts/links.ts') ? { name: 'STEP_PARTS', data: STEP_PARTS } :
+        path.endsWith('/core/parts/guide.ts') ? { name: 'GUIDE', data: GUIDE } :
+        path.endsWith('/core/care/pictures.ts') ? { name: 'STEP_PICTURES', data: STEP_PICTURES } : undefined;
+      const kit = /\/src\/ui\/trip\/(kit|departure|transfer)\.tsx$/.test(path);
+      const germanKit = path.endsWith('/src/core/wording/de-kit.ts');
+      if (!table && !kit && !germanKit && (!match || !pages.includes(match[1]!))) return;
+      const file = ts.createSourceFile(id, code, ts.ScriptTarget.Latest, false, kit ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+      const uses: { start: number; end: number; text: string; template?: boolean; table?: boolean }[] = [];
+      const templateText = (part: ts.TemplateLiteralLikeNode) => {
+        if (part.text.length < 14 || !part.text.includes(' ')) return;
+        const start = part.getStart(file) + 1;
+        const end = part.end - (part.kind === ts.SyntaxKind.TemplateTail ? 1 : 2);
+        uses.push({ start, end, text: part.text, template: true });
+      };
+      const visit = (node: ts.Node) => {
+        if (table && ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === table.name && node.initializer) {
+          uses.push({ start: node.initializer.getStart(file), end: node.initializer.end, text: JSON.stringify(table.data), table: true });
+          return;
+        }
+        if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && (
+          match?.[1] === 'care' && ['ROAD_CARD_INDEX', 'CARRY'].includes(node.name.text) ||
+          germanKit && node.name.text === 'kitNamesDE')) {
+          uses.push({ start: node.initializer.getStart(file), end: node.initializer.end, text: JSON.stringify(literal(node.initializer)), table: true });
+          return;
+        }
+        if (kit && ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 't') {
+          for (const arg of node.arguments) if (ts.isStringLiteral(arg))
+            uses.push({ start: arg.getStart(file), end: arg.end, text: arg.text });
+        }
+        if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && ts.isStringLiteral(node.initializer)) {
+          const key = node.name.text, { text } = node.initializer;
+          // Installation help remains available without the data sheet.
+          // Care task titles and critical warnings also stay in the module.
+          if (text.length >= 15 && text.includes(' ') && !key.startsWith('youInstall') && key !== 'name' && key !== 'why') {
+            uses.push({ start: node.initializer.getStart(file), end: node.initializer.end, text });
+          }
+        }
+        if (ts.isVariableDeclaration(node) && node.initializer && ts.isStringLiteral(node.initializer)
+          && node.initializer.text.length >= 15 && node.initializer.text.includes(' '))
+          uses.push({ start: node.initializer.getStart(file), end: node.initializer.end, text: node.initializer.text });
+        if (ts.isTemplateExpression(node)) {
+          templateText(node.head);
+          for (const span of node.templateSpans) templateText(span.literal);
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(file);
+      if (!uses.length) return;
+      for (const { start, end, text, template, table } of uses.sort((a,b) => b.start - a.start)) {
+        const expression = '__screenText(' + (phrases.push(text) - 1) + ')';
+        code = code.slice(0, start) + (template ? '${' + expression + '}' : table ? 'JSON.parse(' + expression + ')' : expression) + code.slice(end);
+      }
+      return code;
+    },
+    // Resolve only within the owning lazy chunk. Introducing a top-level await
+    // before chunking makes the bundler emit a separate proxy for each import.
+    renderChunk(code, chunk) {
+      if (!code.includes('__screenText(')) return;
+      if (chunk.isEntry || chunk.name === 'shell') throw Error('Unexpected text dependency on startup');
+      const words: string[] = [];
+      const offsets = new Map<string, number>();
+      const script = code.replace(/__screenText\((\d+)\)/g, (_, id) => {
+        const word = phrases[Number(id)]!;
+        if (word === undefined) throw Error('Missing screen text');
+        if (!offsets.has(word)) offsets.set(word, words.push(word) - 1);
+        return '__wording[' + offsets.get(word) + ']';
+      });
+      if (script.includes('__screenText')) throw Error('Unresolved screen text');
+      const source = JSON.stringify(words);
+      const hash = createHash('sha256').update(source).digest('hex').slice(0, 12);
+      const fileName = 'assets/screen-' + hash + '.json';
+      this.emitFile({ type: 'asset', source, fileName });
+      return `const __wording=await (await fetch('/${fileName}')).json();
+        if(!Array.isArray(__wording)||__wording.length!==${words.length}||__wording.some(w=>typeof w!=='string'))throw Error('Screen text unavailable');
+        ` + script;
+    },
+  };
+}

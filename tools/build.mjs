@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build as esbuild } from 'esbuild';
 import { writeBackBar, writeImprint } from './build-legal.mjs';
 import bikeScript from './bike-script.cjs';
+import packing from './packing-script.cjs';
 
 const { bikeScriptOptions, photoScriptOptions, advisorScriptOptions, weightMapOptions, coloursOptions, gearOptions } = bikeScript;
 
@@ -41,7 +42,7 @@ function listFiles(dir) {
 
 function headersFile(launch, hasAssetLinks) {
   const noCache = ['/offline-worker.js', '/', '/build.json'];
-  if (launch) noCache.push('/tools/bags/', '/manifest.webmanifest', '/tools/bags/bike.js', '/tools/bags/bike-photo.js', '/tools/bags/advisor.js', '/tools/bags/weightmap.js', '/tools/bags/colours.js', '/tools/bags/font.css', '/tools/bags/gear.js', '/tools/bags/gear.css');
+  if (launch) noCache.push('/tools/bags/', '/manifest.webmanifest', '/tools/bags/bike.js', '/tools/bags/packing.js', '/tools/bags/bike-photo.js', '/tools/bags/advisor.js', '/tools/bags/weightmap.js', '/tools/bags/colours.js', '/tools/bags/font.css', '/tools/bags/gear.js', '/tools/bags/gear.css');
   const immutable = ['/assets/*', '/vendor/leaflet-1.9.4/*'];
   return [
     ...noCache.map((path) => `${path}\n  Cache-Control: no-cache\n`),
@@ -211,6 +212,7 @@ export async function buildDist({ out = join(ROOT, 'dist'), launch, emergency = 
     // The app's own Source Sans 3 for the bag planner's header and step labels: /tools/bags/font.css, precached like every other file.
     writePageFont(target);
     mkdirSync(join(target, 'tools', 'bags'), { recursive: true });
+    writeFileSync(join(target, 'tools', 'bags', 'packing.js'), packing.packingScript());
     writeFileSync(join(target, 'tools', 'bags', 'bike.js'), await compileBikeScript());
     // The photo colour picker, loaded only when a rider taps From a photo; precached like every other file.
     writeFileSync(join(target, 'tools', 'bags', 'gear.js'), await compileBikeScript(gearOptions));

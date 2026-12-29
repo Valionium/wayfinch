@@ -1,3 +1,4 @@
+import { campNights, travel } from '../route/travel.ts';
 // Leave-by (spec section 6.12): the latest departure that still meets the day's limits. Arrivals move one-for-one with the
 // departure, so each limit is a set of departures, worked out from the places' open stretches and never by trying minutes.
 // The ride is a parameter, so tomorrow's ride and Trip's chosen day need no change here.
@@ -86,7 +87,8 @@ const nextStopOf = (s: Schedule, stopKm: Km): Km => s.rideOf(stopKm + 1e-6).stop
 
 /** Why the date after the ride counts as closed, if it does: T1 and the closure limit read this one answer. */
 export function closingDay(f: LeaveFacts, ride: DayRide): 'sunday' | 'holiday' | null {
-  const next = addDaysIso(ride.date, 1);
+  const c = f.trip.journey?.days && travel(f.trip, ride.date);
+  const next = (c?.next && c.date(c.index(c.next))) || addDaysIso(ride.date, 1);
   if (isSunday(next)) return 'sunday';
   return isPublicHoliday(next, zoneLookupOf(f.routeZones)(ride.stopKm).holidayZone, f.holidays) ? 'holiday' : null;
 }
@@ -245,7 +247,7 @@ function planOf(f: LeaveFacts, ride: DayRide): Plan {
 
   // The food limit that applies, and the places that can meet it.
   const closure = closureApplies(f, ride);
-  const outdoors = f.trip.stay === 'camping' || f.trip.stay === 'mixed';
+  const outdoors = campNights(f.trip, ride.date) > 0;
   const foodId: LimitId | null = closure ? 'food-closure' : outdoors ? 'food-tonight' : null;
   const onRide = (x: Pass): boolean => x.match.km >= ride.startKm && x.match.km <= stop + AT_STOP_KM && !insideRadius(ride, x.match.km);
   const nearStop = (x: Pass): boolean => Math.abs(x.match.km - stop) <= AT_STOP_KM;

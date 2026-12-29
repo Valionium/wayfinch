@@ -1,6 +1,7 @@
 // The trip and its route (spec section 4.4). One trip at a time. Replacing the route removes everything stored for the old
 // one in a single transaction, so a failure keeps all of the old and nothing of the old ever mixes into the new.
 import type { Route, Trip } from '../core/types.ts';
+import { journeyFields } from '../core/route/journey-record.ts';
 import { isSectionBreak } from '../core/route/sections.ts';
 import { holdsCopy, markChanged, NewerDataError, nextStamp, noteCopy, RefusedError, tracked } from './changed.ts';
 import { CURRENT, inTx, ROUTE_META_PREFIX, ROUTE_STORES } from './db.ts';
@@ -93,7 +94,8 @@ async function saving(trip: Trip, savedRoutes?: SavedRouteWrite): Promise<void> 
       replaced = Boolean(before);
       first = !before;
     }
-    return trip;
+    if (!replaced && before?.journey && before.journey.id !== trip.journey?.id) throw new NewerDataError('trip');
+    return trip.journey ? { ...trip, ...journeyFields(trip) } : trip;
   });
   if (replaced) forgetRouteChoices();
   // A plan for tomorrow kept while there was no trip (a late tap in a window that had not heard of a removal) is no plan for this one.
@@ -121,8 +123,8 @@ async function writeTrip(savedRoutes: SavedRouteWrite | undefined, change: (tx: 
  * the old route: kept, a past date would read as being on some day of a trip not begun, so the new route starts without
  * them and the screen says a date is missing.
  */
-export function replaceRoute(route: Route, savedRoutes?: SavedRouteWrite): Promise<void> {
-  return tracked(replacing(route, savedRoutes));
+export function replaceRoute(route: Route, savedRoutes?: SavedRouteWrite, journeyId?: string): Promise<void> {
+  return tracked(replacing(route, savedRoutes, journeyId));
 }
 
 // ---- The pack tiles of the route (spec sections 5 and 5a) ---------------------------------------------------------------
@@ -138,7 +140,7 @@ export class RouteGoneError extends RefusedError {
   }
 }
 
-async function replacing(route: Route, savedRoutes?: SavedRouteWrite): Promise<void> {
+async function replacing(route: Route, savedRoutes?: SavedRouteWrite, journeyId?: string): Promise<void> {
   const problem = routeProblem(route);
   if (problem) throw new InvalidTripError(problem);
   const local = readLocalSettings().settings;
@@ -146,10 +148,13 @@ async function replacing(route: Route, savedRoutes?: SavedRouteWrite): Promise<v
     const before = usableTrip(raw, local);
     await clearRouteData(tx);
     // Day stops are part of the trip record itself. They belong to the old route too.
-    if (before) delete before.stops;
+    if (before) {
+      delete before.stops;
+      delete before.journey;
+    }
     return {
       ...(before ?? { startTime: local.startTime, flatKph: local.flatKph, stay: local.stay, campWaterL: local.campWaterL, pace: local.pace }),
-      route, departureDate: null,
+      route, departureDate: null, ...(journeyId ? { journey: { id: journeyId } } : {}),
     };
   });
   forgetRouteChoices();

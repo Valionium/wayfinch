@@ -1,7 +1,8 @@
 // Pace and the one arrival function (spec sections 6.2 and 12.4). Every card, the strip, the chips and leave-by read
 // their arrivals from a Schedule, so a place has one unrounded arrival for one ride and departure.
 import { addDaysIso, instantAt, localIsoDate } from '../answers/time.ts';
-import { effortProfile, LOAD_PENALTY } from '../route/stages.ts';
+import { effortProfile, LOAD_PENALTY } from '../route/effort.ts';
+import { travel } from '../route/travel.ts';
 import type { Km, Position, Route, RouteMatch, Stage, Trip, ZoneLookup } from '../types.ts';
 import { rejoinKm } from './locate.ts';
 
@@ -171,7 +172,9 @@ export function buildSchedule(trip: Trip, ride: RideStart, r: number, zone: Zone
           i++;
           continue;
         }
-        const startAt = instantAt(addDaysIso(day.date, 1), trip.startTime, zone(day.stopKm).timeZone);
+        const c = trip.journey?.days && travel(trip, day.date);
+        const next = c?.next ? c.date(c.index(c.next)) : null;
+        const startAt = instantAt(next ?? addDaysIso(day.date, 1), trip.startTime, zone(day.stopKm).timeZone);
         const arrival = arrivalOn(i, day.stopKm);
         const departure = arrival.getTime() > startAt.getTime() ? arrival : startAt;
         days.push({

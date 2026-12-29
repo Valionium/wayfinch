@@ -8,7 +8,7 @@ import { buildSegmentIndex } from '../core/geo/index.ts';
 import { kitchenHoursId } from '../core/hours/check.ts';
 import { ruleClassOf as placeRuleClass } from '../core/hours/rules.ts';
 import type { RuleClass } from '../core/hours/rules.ts';
-import { hoursWindowDates, ridingDaysOf } from '../core/hours/window.ts';
+import { tripHours } from '../core/hours/window.ts';
 import { classifyAll, keepPolygons, objectOf } from '../core/places/classify-all.ts';
 import type { ClassifyOptions, Zone } from '../core/places/classify.ts';
 import { COUNTRIES } from '../core/places/countries.ts';
@@ -190,7 +190,7 @@ export const ruleClassOf = (p: Place): RuleClass => placeRuleClass(p, false);
 
 /** The trip window of section 6.4, the same as Get ready's (core/hours/window.ts). */
 const hoursWindow = (state: StretchState, now: Date, tz: string): { from: string; to: string; start: Date; end: Date } => {
-  const { from, toExclusive: to } = hoursWindowDates({ departureDate: state.departureDate, ridingDays: ridingDaysOf(state.route.stages), today: localIsoDate(now, tz) });
+  const { from, toExclusive: to } = tripHours(state, localIsoDate(now, tz));
   return { from, to, start: instantAt(from, '00:00', tz), end: instantAt(to, '00:00', tz) };
 };
 
@@ -239,7 +239,7 @@ async function workOutHours(places: Place[], state: StretchState, now: Date, tz:
   return { hours, holidays };
 }
 
-export type StretchState = { route: Route; departureDate: string | null; routeZones: Parameters<typeof zoneLookupOf>[0] };
+export type StretchState = { route: Route; departureDate: string | null; journey?: import('../core/types.ts').Trip['journey']; routeZones: Parameters<typeof zoneLookupOf>[0] };
 export type StretchStore = {
   read(): Promise<StretchState | null>;
   known(ids: string[]): Promise<Map<string, Place>>;

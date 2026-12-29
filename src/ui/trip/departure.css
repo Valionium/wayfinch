@@ -1,0 +1,8 @@
+.departure { overflow-wrap: anywhere; }
+.departure section { margin-bottom: 16px; }
+.departure p { margin: 4px 0 8px; }
+[data-actual-pack] summary { padding: 12px 0; cursor: pointer; min-height: 44px; font-weight: 700; }
+[data-load-item] { padding-block: 4px 10px; border-bottom: 1px solid var(--line); }
+[data-load-item] .trip-next { margin: 2px 0; }
+[data-load-item] small { display: block; color: var(--muted); }
+[data-inspection] label, [data-actual-pack] label { min-height: 44px; overflow-wrap: anywhere; }

@@ -3,7 +3,7 @@
 // left on it are one figure. Unknown heights read unknown, never 0 m, and the card is never a warning.
 import { formatAbout, makeAnswer } from '../answers/index.ts';
 import { wallClock } from '../answers/time.ts';
-import { effortProfile, shownAscentM } from '../route/stages.ts';
+import { effortProfile, shownAscentM } from '../route/effort.ts';
 import type { Answer, Climb, DayRide, Km, Route, ZoneSpan } from '../types.ts';
 import { showKm, W } from '../wording/en.ts';
 import { fillText } from '../wording/template.ts';

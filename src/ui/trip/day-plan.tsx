@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { addDaysIso, localIsoDate } from '../../core/answers/time.ts';
+import { localIsoDate } from '../../core/answers/time.ts';
+import { travel } from '../../core/route/travel.ts';
 import { dayStopOf } from '../../core/route/day-stops.ts';
 import { navigationStops } from '../../core/route/navigator.ts';
 import { shownAscentM } from '../../core/route/stages.ts';
@@ -18,17 +19,29 @@ type Props = {
 
 export function DayPlan(props: Props) {
   const { snap, say, km } = props;
-  const { route, departureDate } = snap.trip!;
+  const { route, journey } = snap.trip!;
   const today = localIsoDate(snap.now, snap.zone);
-  const [picked, setPicked] = useState(() => route.stages.findIndex((_, i) => departureDate && addDaysIso(departureDate, i) === today) + 1);
-  const day = route.stages[picked - 1] ? picked : 1;
+  const c = travel(snap.trip!, today);
+  const [picked, setPicked] = useState<number>();
+  const index = picked ?? (journey?.days ? Math.max(0, Math.min(c.current, c.count - 1)) : (c.stage || 1) - 1);
+  const day = route.stages.findIndex(s => c.index(s.day) === index) + 1;
+  const label = (i: number) => {
+    const d = journey?.days?.[i];
+    if (d?.arriveBy) return props.german ? 'Anreise' : 'Arrival';
+    if (d?.returnBy) return props.german ? 'Heimreise' : 'Return';
+    return props.german ? 'Ruhetag' : 'Rest day';
+  };
   return <div class="nav-plan day-plan">
-    {route.stages.length > 1 && <label>{say('Stage to share')}
-      <select value={day} onChange={(e) => setPicked(Number(e.currentTarget.value))}>
-        {route.stages.map((s, i) => <option value={i + 1}>{say('Day %1 · %2 km', i + 1, km(s.endKm - s.startKm))}</option>)}
+    {c.count > 1 && <label>{say(journey?.days ? 'Select travel day' : 'Stage to share')}
+      <select value={index + 1} onChange={(e) => setPicked(Number(e.currentTarget.value) - 1)}>
+        {Array.from({ length: c.count }, (_, i) => {
+          const s = route.stages.find(s => c.index(s.day) === i);
+          return <option value={i + 1}>{s ? say('Day %1 · %2 km', i + 1, km(s.endKm - s.startKm)) : say('Travel day %1', i + 1) + ' · ' + label(i)}</option>;
+        })}
       </select>
     </label>}
-    <DayMessage {...props} day={day} key={JSON.stringify([day, route.stages[day - 1], route.gpxStops, dayStopOf(snap.trip!, day - 1)])} />
+    {day ? <DayMessage {...props} day={day} key={JSON.stringify([day, route.stages[day - 1], route.gpxStops, dayStopOf(snap.trip!, day - 1)])} />
+      : <p data-day-preview>{label(index)} {c.date(index)}</p>}
   </div>;
 }
 
@@ -37,11 +50,15 @@ const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 function DayMessage({ snap, tick, stops, say, km, german, day }: Props & { day: number }) {
   const trip = snap.trip!;
-  const { route, startTime, departureDate } = trip;
+  const { route, startTime } = trip;
   const stage = route.stages[day - 1]!;
   const bed = dayStopOf(trip, day - 1);
-  const night = bed?.placeId && bed.by === 'rider' ? bed.name || bed.town : null;
-  const date = departureDate && addDaysIso(departureDate, day - 1);
+  const c = travel(trip);
+  const number = c.index(day) + 1;
+  const chosen = trip.journey?.days?.[number - 1]?.night;
+  const night = chosen?.name ?? (bed?.placeId && bed.by === 'rider' ? bed.name || bed.town : null);
+  const closed = bed?.closed && (!chosen?.name || chosen.placeId === bed.placeId);
+  const date = c.date(number - 1);
   const [review, setReview] = useState<Review>();
   const [personal, setPersonal] = useState(false);
   const [includeNight, setIncludeNight] = useState(false);
@@ -74,7 +91,7 @@ function DayMessage({ snap, tick, stops, say, km, german, day }: Props & { day: 
   const add = (kind: string, ...lines: (string | false | undefined | null)[]) => {
     blocks.push({ kind, lines: lines.filter((s): s is string => !!s) });
   };
-  add('title', 'Wayfinch · ' + say('Day %1', day), clean(route.name), date ? new Date(date).toLocaleDateString(german ? 'de-DE' : 'en-GB', {
+  add('title', 'Wayfinch · ' + say(trip.journey?.days ? 'Travel day %1' : 'Day %1', number), clean(route.name), date ? new Date(date).toLocaleDateString(german ? 'de-DE' : 'en-GB', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
   }) : say('No date yet'));
   add('ride', [position(stage.endKm) + ' km',
@@ -89,8 +106,8 @@ function DayMessage({ snap, tick, stops, say, km, german, day }: Props & { day: 
     const where = say('km %1', [p.km, ...(p.other ?? [])].map(position).join(' / '));
     return [where, p.source, p.name !== p.source && clean(p.name)].filter(Boolean).join(' · ');
   }));
-  if (includeNight && night) add(bed?.closed ? 'warning' : 'night',
-    say(bed?.closed ? 'Overnight stop closed · %1' : 'Overnight stop · %1', clean(night)));
+  if (includeNight && night) add(closed ? 'warning' : 'night',
+    say(closed ? 'Overnight stop closed · %1' : 'Overnight stop · %1', clean(night)));
   if (note.trim()) add('note', note.trim());
   if (route.source === 'planned' || check || publicStops.length || (includeNight && night)) {
     add('credit', '© OpenStreetMap contributors', OSM_COPYRIGHT);
@@ -128,7 +145,7 @@ function DayMessage({ snap, tick, stops, say, km, german, day }: Props & { day: 
     <fieldset class="row" aria-label={say('Share day plan')} disabled={pending}>
       {typeof navigator.share === 'function' && <button class="btn btn-primary" type="button" onClick={share}>{say(W.appAheadShareSystem)}</button>}
       <button class="btn" type="button" onClick={copy}>{say(W.appAheadShareCopy)}</button>
-      <button class="btn" type="button" onClick={() => download('Wayfinch-' + day + '.txt', text, 'text/plain;charset=utf-8')}>{say('Save as text')}</button>
+      <button class="btn" type="button" onClick={() => download('Wayfinch-' + number + '.txt', text, 'text/plain;charset=utf-8')}>{say('Save as text')}</button>
     </fieldset>
     <p role="status">{notice?.text === text ? notice.message : ''}</p>
     <small>{say('Only the text above is shared. No live location.')}</small>

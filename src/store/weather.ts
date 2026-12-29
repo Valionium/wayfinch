@@ -13,7 +13,7 @@ export const WEATHER_ATTEMPT_META = `${ROUTE_META_PREFIX}weatherAttempt`;
 export const PREPARED_META = `${ROUTE_META_PREFIX}prepared`;
 
 export type WeatherState = {
-  route: Route; departureDate: string | null; prepared: boolean; forecast: StoredForecast | null; lastAttemptAt: Date | null; routeZones: ZoneSpan[];
+  route: Route; departureDate: string | null; journey?: import('../core/types.ts').Trip['journey']; prepared: boolean; forecast: StoredForecast | null; lastAttemptAt: Date | null; routeZones: ZoneSpan[];
 };
 
 /** A fetch time this far ahead of another can't be compared with it: the clock was wrong when it was stamped (as `isStale`). */
@@ -37,7 +37,7 @@ export async function readWeatherState(): Promise<WeatherState | null> {
   const trip = usableTrip(read.trip, local);
   if (!trip) return null;
   return {
-    route: trip.route, departureDate: trip.departureDate, prepared: read.prepared === trip.route.id, forecast: goodForecast(read.forecast) ? read.forecast : null,
+    route: trip.route, departureDate: trip.departureDate, ...(trip.journey?.days ? { journey: trip.journey } : {}), prepared: read.prepared === trip.route.id, forecast: goodForecast(read.forecast) ? read.forecast : null,
     lastAttemptAt: goodDate(read.attempt) ? read.attempt : null, routeZones: zonesOrDevice(usableZones(read.zones)),
   };
 }

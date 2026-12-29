@@ -1,3 +1,4 @@
+import { travel } from '../../core/route/travel.ts';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { routeStops } from '../../core/screen/route-stops.ts';
 import type { TourCheck } from '../../core/screen/tour-check.ts';
@@ -17,6 +18,13 @@ type Props = { snap: TripSnapshot; tick: string; say: Translate; km: (n: number)
 async function trial(snap: TripSnapshot, trip: Trip, days: number): Promise<Trip> {
   const sameDays = days === trip.route.stages.length;
   if (sameDays && trip.flatKph === snap.trip!.flatKph && trip.departureDate === snap.trip!.departureDate) return trip;
+  if (trip.journey?.days) {
+    const [{ prepareCalendar, changeRides }, { journeyOf }] = await Promise.all([
+      import('../../core/route/calendar-edit.ts'), import('../../core/route/journey.ts'),
+    ]);
+    const draft = changeRides(journeyOf(trip), days);
+    return prepareCalendar({ ...snap.trip!, startTime: trip.startTime, flatKph: trip.flatKph }, draft, trip.journey.id).trip;
+  }
   const inputs = await readInputs(snap.now);
   if (!inputs || inputs.trip.route.id !== trip.route.id) throw new Error();
   const { stages, next } = (await stopsCode()).plannedDays({
@@ -25,9 +33,11 @@ async function trial(snap: TripSnapshot, trip: Trip, days: number): Promise<Trip
   return { ...trip, route: { ...trip.route, stages }, stops: next ?? undefined };
 }
 
+const calendar = (p: Plan) => travel({ ...p, route: p });
 function shortDate(p: Plan, german: boolean) {
-  return p.departureDate && new Intl.DateTimeFormat(german ? 'de-DE' : 'en-GB',
-    { dateStyle: 'short', timeZone: 'UTC' }).format(new Date(p.departureDate));
+  const { start } = calendar(p);
+  return start && new Intl.DateTimeFormat(german ? 'de-DE' : 'en-GB',
+    { dateStyle: 'short', timeZone: 'UTC' }).format(new Date(start));
 }
 
 // Two stops at the same kilometre can still be different rider choices.
@@ -70,7 +80,7 @@ function Comparison({ snap, tick, say, km, german, left, right }: Props & { left
   const stop = common?.at;
   const sharedStop = stop && stop.lat === b?.at?.lat && stop.lon === b.at.lon && stop.closes === b.at.closes;
   const matching = sameSplit(left, right);
-  const count = Math.max(left.stages.length, right.stages.length);
+  const count = Math.max(calendar(left).count, calendar(right).count);
   const [allDays, setAllDays] = useState(false);
   const finding = (c: TourCheck) => {
     const minutes = c.later?.marginMinutes;
@@ -91,6 +101,7 @@ function Comparison({ snap, tick, say, km, german, left, right }: Props & { left
         {row(say('Date'), (p) => shortDate(p, german))}
         {row(say('Start'), (p) => say('%1 hrs', p.startTime))}
         {!matching && <>
+          {plans.some(p => p.journey?.days) && row(say('Travel days'), p => calendar(p).count)}
           {row(say('Stages'), (p) => p.stages.length || null)}
           {count > 3 && row(say('Longest stage'), (p) => p.stages.length
             ? km(Math.max(...p.stages.map((s) => s.endKm - s.startKm))) + ' km' : null)}
@@ -119,7 +130,8 @@ function Comparison({ snap, tick, say, km, german, left, right }: Props & { left
           {row(say('Riding time'), (p) => p.stages.length ? duration(Math.round(p.stages.reduce((h, s) => h + s.ridingHours, 0) * 60), say) : null)}
           {(count <= 3 || allDays) && Array.from({ length: count }, (_, i) =>
             row(say('Day %1', i + 1), (p) => {
-              const stage = p.stages[i];
+              const stage = p.stages[calendar(p).at(i) - 1];
+              if (!stage && p.journey?.days?.[i]) return say('No ride planned');
               return stage && km(stage.endKm - stage.startKm) + ' km';
             }))}
         </>}
@@ -152,7 +164,7 @@ function Editor({ trip, say, save, cancel }: {
         value={name} onInput={(e) => setName(e.currentTarget.value)} />
     </div>
     <div class="variant-when">
-      <div class="field"><label for="variant-date">{say('Departure date')}</label>
+      <div class="field"><label for="variant-date">{say(trip.journey?.days ? 'First riding date' : 'Departure date')}</label>
         <input id="variant-date" type="date" value={date} onInput={(e) => setDate(e.currentTarget.value)} />
       </div>
       <div class="field"><label for="variant-time">{say('Daily start time')}</label>
@@ -164,7 +176,7 @@ function Editor({ trip, say, save, cancel }: {
       <p class="muted">{say('Changing the number of days keeps your chosen overnight stops with the old plan.')}</p>
       <div class="variant-when">
         <div class="field"><label for="variant-days">{say('Riding days')}</label>
-          <input id="variant-days" type="number" required min={1} max={31} value={days} onInput={(e) => setDays(e.currentTarget.value)} />
+          <input id="variant-days" type="number" required min={1} max={31 - travel(trip).count + trip.route.stages.length} disabled={!!trip.stops?.fixedThrough && !!trip.journey?.days} value={days} onInput={(e) => setDays(e.currentTarget.value)} />
         </div>
         <div class="field"><label for="variant-speed">{say('Flat speed, unloaded (km/h)')}</label>
           <input id="variant-speed" type="number" required min={15} max={40} step="any" value={speed} onInput={(e) => setSpeed(e.currentTarget.value)} />
@@ -196,7 +208,7 @@ export function Variants(props: Props) {
     .map((v) => v.automatic ? { ...v, name: say('Previous plan') } : v)];
   const several = choices.filter((v) => v.automatic).length > 1;
   const label = (v: Variant) => several && v.automatic ? [v.name, shortDate(v, props.german), v.startTime,
-    say(v.stages.length === 1 ? '%1 day' : '%1 days', v.stages.length), props.km(v.flatKph) + ' km/h'].filter(Boolean).join(' · ') : v.name;
+    say(calendar(v).count === 1 ? '%1 day' : '%1 days', calendar(v).count), props.km(v.flatKph) + ' km/h'].filter(Boolean).join(' · ') : v.name;
   const left = choices.find((v) => v.id === ids[0]) ?? current;
   const right = choices.find((v) => v.id === ids[1] && v !== left)
     ?? choices.find((v) => !sameSplit(left, v) || !sameStart(left, v)) ?? choices.find((v) => v !== left);
@@ -233,6 +245,7 @@ export function Variants(props: Props) {
     }
     const restore = !bothSaved && v.automatic && split;
     return <>
+      {trip.journey?.days?.some(d => d.night?.status === 'booked') && <p class="notice">{say('Check the booked nights before switching plans. Reservations stay on their original dates.')}</p>}
       {!bothSaved && !restore && <p>{say(split ? 'Use the stages, speed and start from “%1”? Your current plan stays saved.'
         : 'Use the date and time from “%1” and keep the previous start as a variant.', v.name)}</p>}
       <button class="btn btn-primary" type="button" onClick={() => update(async () => {

@@ -3,6 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),asse
 const html=fs.readFileSync(require('./paths.cjs').page,'utf8');
 function section(a,b){const start=html.indexOf(a),end=html.indexOf(b,start+a.length);assert(start>=0&&end>start,`Missing source section ${a}`);return html.slice(start,end);}
 const source=[
+  require('../tools/packing-script.cjs').packingScript(),
   section('/* ==== 05-positions.js ==== */','/* ==== 15-catalogue.js ==== */'),
   section('const S = {','const $ ='),
   section('function dataObject(v){','function dataNumber('),

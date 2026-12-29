@@ -1,3 +1,4 @@
+import { travel } from '../../core/route/travel.ts';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { atKm, mapSection, sectionStops, type MapStop, type SavedMap, type Supplies } from '../../core/route/trip-map.ts';
 import type { Trip } from '../../core/types.ts';
@@ -41,7 +42,7 @@ export function RouteMap(props: Props) {
     {route.stages.length > 1 && <select aria-label={say('Map section')} value={stage ? day : 0}
       onChange={(e) => selectDay(Number(e.currentTarget.value))}>
       <option value="0">{say('Whole trip')} · {km(route.lengthKm)} km</option>
-      {route.stages.map((s, i) => <option key={i} value={i + 1}>{say('Day %1', s.day)} · {km(s.endKm - s.startKm)} km</option>)}
+      {route.stages.map((s, i) => <option key={i} value={i + 1}>{say('Day %1', travel(trip).number(s.day))} · {km(s.endKm - s.startKm)} km</option>)}
     </select>}
     <MapSection key={from + '-' + to} {...props} pin={props.pin?.day === day ? props.pin : undefined}
       from={from} to={to} saved={data?.tick === tick ? data.saved : undefined}

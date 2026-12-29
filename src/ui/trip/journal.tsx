@@ -1,3 +1,4 @@
+import { travel } from '../../core/route/travel.ts';
 import { smallPhoto } from '../small-photo.ts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Trip } from '../../core/types.ts';
@@ -77,6 +78,13 @@ export function Journal({ trip, today, say, lang }: Props) {
     } catch { setError(say('Could not add photos. Choose JPEG, PNG or WebP up to 25 MB each.')); }
     finally { setBusy(false); }
   }
+  const planned = (date: string) => {
+    if (!trip.journey?.days || !trip.departureDate) return null;
+    const c = travel(trip, date);
+    const d = trip.journey.days[c.current];
+    return d && <small class="muted"> · {say('Day %1', c.current + 1)} · {c.stage ? say('Stage %1', c.stage) :
+      say(d.arriveBy ? 'Arrival' : d.returnBy ? 'Return journey' : 'Rest day')}</small>;
+  };
   const stats = journalStats(days ?? []);
   const photos = (list: string[], date: string) => <div class="journal-photos">{list.map((src, index) =>
     <div key={index}><img src={src} loading="lazy" alt={say('Photo %1 · %2', index + 1, date ? display(date) : '')} />
@@ -90,6 +98,7 @@ export function Journal({ trip, today, say, lang }: Props) {
     {days && !draft && <>
       {days.length ? <dl>
         <div><dt>{say('Days logged')}</dt><dd>{stats.days}</dd></div>
+        {trip.journey?.days && hasKm && <div><dt>{say('Rides logged / planned')}</dt><dd>{days.filter(d => d.km && d.km > 0).length} / {trip.route.stages.length}</dd></div>}
         {hasKm && <div><dt>{say('Ridden')}</dt><dd>{decimal(stats.km)} km</dd></div>}
         {hasUp && <div><dt>{say('Total ascent')}</dt><dd>{stats.up} m</dd></div>}
         {hasKm && <div><dt>{say('Longest ride')}</dt><dd>{decimal(stats.longest)} km</dd></div>}
@@ -98,7 +107,7 @@ export function Journal({ trip, today, say, lang }: Props) {
       <ReviewButton trip={trip} lang={lang} say={say} />
       {note && <p role="status">{note}</p>}
       {days.map((day) => <article key={day.date} aria-label={display(day.date)}>
-        <time dateTime={day.date}>{display(day.date)}</time>
+        <time dateTime={day.date}>{display(day.date)}</time>{planned(day.date)}
         {day.title && <h3>{day.title}</h3>}
         {(day.km !== null || day.up !== null) && <b>{[day.km !== null ? decimal(day.km) + ' km' : '', day.up !== null ? say('%1 m ascent', day.up) : ''].filter(Boolean).join(' · ')}</b>}
         {day.note && <p class="journal-memory">{day.note}</p>}
@@ -115,6 +124,7 @@ export function Journal({ trip, today, say, lang }: Props) {
       <fieldset disabled={busy}>
         <label>{say('Highlight of the day')}<input ref={title} value={draft.title} maxLength={100} onInput={(e) => setDraft({ ...draft, title: e.currentTarget.value })} /></label>
         <label>{say('Entry date')}<input type="date" max={today} value={draft.date} onInput={(e) => setDraft({ ...draft, date: e.currentTarget.value })} /></label>
+        {planned(draft.date)}
         <label>{say('What will you remember?')}<textarea rows={3} maxLength={4000} value={draft.note} onInput={(e) => setDraft({ ...draft, note: e.currentTarget.value })} /></label>
         <div class="journal-length">
           <label>{say('Ridden (km)')}<input inputMode="decimal" value={draft.km} onInput={(e) => setDraft({ ...draft, km: e.currentTarget.value })} /></label>

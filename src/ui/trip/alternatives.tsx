@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { addDaysIso } from '../../core/answers/time.ts';
+import { travel } from '../../core/route/travel.ts';
 import { alternatives, groups, type Group } from '../../core/route/alternatives.ts';
 import type { MapStop } from '../../core/route/trip-map.ts';
 import type { ScreenInputs, Trip } from '../../core/types.ts';
@@ -26,9 +26,9 @@ const weatherText = {
 };
 
 export function Alternatives({ trip, now, today, tick, say, km, onEdit, onMap }: Props) {
-  const { route, departureDate } = trip;
-  const [picked, pick] = useState(() => Math.max(0, route.stages.findIndex((s) =>
-    departureDate && addDaysIso(departureDate, s.day - 1) === today)));
+  const { route } = trip;
+  const c = travel(trip, today);
+  const [picked, pick] = useState(() => (c.stage || (trip.journey?.days && c.next) || 1) - 1);
   const index = route.stages[picked] ? picked : 0;
   const [chosen, choose] = useState<Group>();
   const [more, expand] = useState(false);
@@ -60,7 +60,7 @@ export function Alternatives({ trip, now, today, tick, say, km, onEdit, onMap }:
     {route.stages.length > 1 && <select class="btn" value={index} aria-label={say('Stage for Plan B')}
       onChange={(e) => { pick(Number(e.currentTarget.value)); choose(undefined); expand(false); }}>
       {route.stages.map((s, i) => <option key={i} value={i}>
-        {say('Day %1', s.day)} · km {km(s.startKm)}–{km(s.endKm)}
+        {say('Day %1', c.number(s.day))} · km {km(s.startKm)}–{km(s.endKm)}
       </option>)}
     </select>}
     <div class={storm ? 'alt-weather storm' : 'alt-weather'} role="status" data-conditions={weather}>

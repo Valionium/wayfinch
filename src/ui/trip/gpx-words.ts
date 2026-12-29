@@ -81,8 +81,8 @@ export async function loadGermanGpx(): Promise<void> {
         return text && fillText(text, ...values.map((value) =>
           value instanceof Date ? germanDate.short.format(value) : typeof value === 'number' ? number(value) : value));
       },
-      routeDone: ({ route }) => {
-        const days = Math.max(1, route.stages.length);
+      routeDone: ({ route, journey }) => {
+        const days = journey?.days?.length ?? Math.max(1, route.stages.length);
         const up = route.ascentM === null ? tripText('climbing unknown') : tripText('%1 m up', germanNumber.format(Math.round(route.ascentM)));
         return tripText('%1 km · %2 · %3', number(showKm(route.lengthKm)), up, tripText(days === 1 ? '1 day' : '%1 days', days));
       },

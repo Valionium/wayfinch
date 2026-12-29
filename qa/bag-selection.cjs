@@ -312,6 +312,8 @@ test('[LC-ADV-09] the verdict counts bags holding kit, and names the empty ones'
 test('[LC-ADV-10] the Leave-it-behind search makes no fresh plan',()=>{
   setup({bags:[{uid:1,pos:'frame',L:6},{uid:2,pos:'seat',L:10}],mode:'comfort',nights:6,sleep:'camp',kit:SIX.filter(id=>id!=='tent')},"addKitItem('Tarp','Sleep',1.5,0.5,0,0);");
   run('globalThis.__fresh=0;{const real=selectBags;selectBags=function(){__fresh++;return real.apply(this,arguments);};}');
+  run('packingSources.onSelect=()=>__fresh++;freshPlan();');
+  assert.equal(run('__fresh'),1,'counter sees the fresh trial');
   const base=json('(()=>{const p=currentPlan();__fresh=0;const r=fixSuggestion();return {fresh:__fresh,over:p.overflow.length,drop:r&&r.drop.length,restored:JSON.stringify(S.kit)};})()');
   assert(base.over>0,'the plan is over');assert.equal(base.fresh,0);assert(base.drop>0);
   run("KIT.splice(KIT.findIndex(k=>k.added),1);S.kit={...S.kit};");

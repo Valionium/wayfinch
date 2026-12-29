@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { decodeLibrary, effectiveVolume, libraryKey, normalName } from '../../core/gear/library.ts';
 import { distribute, groupOf, loads, withoutRider, type Group } from '../../core/route/group.ts';
-import { nightsFor, type Pace } from '../../core/route/stages.ts';
+import { ridingDaysFor, type Pace } from '../../core/route/stages.ts';
 import type { Trip } from '../../core/types.ts';
 import { readGroup, saveGroup } from '../../store/trip-library.ts';
 import { language, type Translate } from '../language.ts';
@@ -31,7 +31,7 @@ export function GroupView({ data, say, trip, pace, actions, saving }: Props & { 
     {riders.length ? <>
       <div class="group-totals">
         <b>{say('Group size %1 · %2 kg shared', riders.length, amount(items.reduce((n, i) => n + i.grams, 0)))}</b>
-        <span>{say('Slowest %1 km/h · riding days ~%2', speed, nightsFor(trip.route, speed, trip.pace ?? pace) + 1)}</span>
+        <span>{say('Slowest %1 km/h · riding days ~%2', speed, ridingDaysFor(trip.route, speed, trip.pace ?? pace))}</span>
         {paid > 0 && <span>{say('Split equally · %1', eur(paid))}</span>}
       </div>
       {riders.map((r, i) => {

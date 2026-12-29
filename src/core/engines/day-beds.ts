@@ -6,6 +6,7 @@ import { addDaysIso } from '../answers/time.ts';
 import { haversineKm } from '../geo/haversine.ts';
 import type { Km, Place, PlaceHours, RouteMatch, Route, Stay } from '../types.ts';
 import { nightOf } from './sleep.ts';
+import { hoursIndex } from './place-index.ts';
 import { W } from '../wording/en.ts';
 
 /** At most this far before or after a day's planned end, along the route. */
@@ -52,7 +53,7 @@ export const windowKm = (dayKm: Km): Km => Math.min(BED_WINDOW_KM, Math.max(MIN_
  * The night each day ends on, to judge its beds as the Sleep card judges them (review of PR 98, I1): a place closed that night,
  * for the season or by its prepared hours, is no place to end the day. Unknown stays allowed, as on the card. No date: no judging.
  */
-export type Nights = { departureDate: string | null; hours: PlaceHours[] };
+export type Nights = { departureDate: string | null; hours: PlaceHours[]; dates?: (string | null)[] };
 const NO_NIGHTS: Nights = { departureDate: null, hours: [] };
 
 /** A sleep place near a day's planned end, as the rider may choose it. */
@@ -61,53 +62,70 @@ export type BedChoice = { placeId: string; name: string; km: Km; offRouteM: numb
 type Pass = { place: Place; km: Km; offRouteM: number };
 function passesOf(places: Place[], matches: RouteMatch[]): { beds: Pass[]; towns: Pass[] } {
   const byId = new Map(places.map((p) => [p.id, p]));
-  const passes = matches.flatMap((m) => {
+  const beds: Pass[] = [], towns: Pass[] = [];
+  for (const m of matches) {
     const place = byId.get(m.placeId);
-    return place ? [{ place, km: m.km, offRouteM: m.offRouteM }] : [];
-  });
-  return { beds: passes.filter((x) => BED_KINDS.has(x.place.kind)), towns: passes.filter((x) => x.place.kind === 'settlement' && named(x.place) !== null) };
+    if (!place) continue;
+    if (BED_KINDS.has(place.kind)) beds.push({ place, km: m.km, offRouteM: m.offRouteM });
+    else if (place.kind === 'settlement' && named(place) !== null) towns.push({ place, km: m.km, offRouteM: m.offRouteM });
+  }
+  return { beds, towns };
 }
 const byId = (a: Place, b: Place): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const costAt = (endKm: Km) => (x: { km: Km; offRouteM: number }): number => Math.abs(x.km - endKm) + (DETOUR_FACTOR * x.offRouteM) / 1000;
 
 /** Whether a place is closed on the night day `day` ends, as the Sleep card judges it. No date: never. */
 export function closedThatNight(place: Place, day: number, nights: Nights): boolean {
-  return !openOn(nights, day)({ place, km: 0, offRouteM: 0 });
+  return !openOn(nights, day)(place);
 }
 
 /** Open that night, or not known to be closed. */
-function openOn(nights: Nights, day: number): (x: Pass) => boolean {
-  const hoursOf = new Map(nights.hours.map((h) => [h.placeId, h]));
-  return (x) => nights.departureDate === null
-    || nightOf(x.place, hoursOf.get(x.place.id), addDaysIso(nights.departureDate, day - 1), x.place.timeZone).state !== 'closed';
+function openOn(nights: Nights, day: number): (place: Place) => boolean {
+  if (nights.departureDate === null) return () => true;
+  const hoursOf = hoursIndex(nights);
+  const date = nights.dates?.[day - 1] ?? addDaysIso(nights.departureDate, day - 1);
+  return (place) => nightOf(place, hoursOf(place.id), date, place.timeZone).state !== 'closed';
 }
 
-function choicesFor(s: { day: number; startKm: Km; endKm: Km }, beds: Pass[], towns: Pass[], stay: Stay, nights: Nights): BedChoice[] {
-  const w = windowKm(s.endKm - s.startKm);
-  const cost = costAt(s.endKm);
-  return beds.filter((x) => Math.abs(x.km - s.endKm) <= w + 1e-9).filter(openOn(nights, s.day))
-    .sort((a, b) => stayRank(a.place.kind, stay) - stayRank(b.place.kind, stay) || cost(a) - cost(b) || byId(a.place, b.place))
-    .map((x) => {
-      const near = towns
-        .filter((t) => haversineKm(t.place, x.place) <= TOWN_NEAR_KM && named(t.place) !== named(x.place))
-        .sort((a, b) => haversineKm(a.place, x.place) - haversineKm(b.place, x.place) || byId(a.place, b.place))[0];
-      return { placeId: x.place.id, name: nameOf(x.place), km: x.km, offRouteM: x.offRouteM, kind: x.place.kind, town: near ? named(near.place) : null };
+type End = { day: number; startKm: Km; endKm: Km };
+
+// Build the pass lists once for the whole plan. Only the picker needs a town for every candidate.
+export function bedSearch(places: Place[], matches: RouteMatch[], stay: Stay, nights: Nights = NO_NIGHTS) {
+  const { beds, towns } = passesOf(places, matches);
+  const choices = (s: End, firstOnly: boolean): BedChoice[] => {
+    const w = windowKm(s.endKm - s.startKm);
+    const cost = costAt(s.endKm);
+    const open = openOn(nights, s.day);
+    const ranked = beds.filter(x => Math.abs(x.km - s.endKm) <= w + 1e-9 && open(x.place))
+      .sort((a, b) => stayRank(a.place.kind, stay) - stayRank(b.place.kind, stay) || cost(a) - cost(b) || byId(a.place, b.place));
+    return (firstOnly ? ranked.slice(0, 1) : ranked).map((x) => {
+      let near: Place | undefined;
+      let best = TOWN_NEAR_KM;
+      for (const t of towns) {
+        const distance = haversineKm(t.place, x.place);
+        if (distance <= best && (distance < best || !near || byId(t.place, near) < 0) && named(t.place) !== named(x.place)) {
+          near = t.place;
+          best = distance;
+        }
+      }
+      return { placeId: x.place.id, name: nameOf(x.place), km: x.km, offRouteM: x.offRouteM, kind: x.place.kind, town: near ? named(near) : null };
     });
+  };
+  return { towns, choices };
 }
 
 /** The sleep places near a day's planned end that are not closed that night, best first: the trip's stay first, then nearest. */
-export function candidatesNear(s: { day: number; startKm: Km; endKm: Km }, places: Place[], matches: RouteMatch[], stay: Stay, nights: Nights = NO_NIGHTS): BedChoice[] {
-  const { beds, towns } = passesOf(places, matches);
-  return choicesFor(s, beds, towns, stay, nights);
+export function candidatesNear(s: End, places: Place[], matches: RouteMatch[], stay: Stay, nights: Nights = NO_NIGHTS): BedChoice[] {
+  return bedSearch(places, matches, stay, nights).choices(s, false);
 }
 
 export function dayBeds(route: Route, places: Place[], matches: RouteMatch[], stay: Stay, nights: Nights = NO_NIGHTS): DayBed[] {
-  const { beds, towns } = passesOf(places, matches);
+  const { towns, choices } = bedSearch(places, matches, stay, nights);
   const last = route.stages.length;
   return route.stages.map((s) => {
     const base = { day: s.day, endKm: s.endKm, last: s.day === last };
     if (s.day === last) return { ...base, bed: null, town: null };
-    const best = choicesFor(s, beds, towns, stay, nights)[0];
+    const best = choices(s, true)[0];
     if (best) return { ...base, bed: best, town: null };
     const w = windowKm(s.endKm - s.startKm);
     const cost = costAt(s.endKm);

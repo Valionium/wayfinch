@@ -163,7 +163,7 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
   const ask = askForHomeScreen({ userAgent: services.env.userAgent, maxTouchPoints: services.env.maxTouchPoints, platform: services.env.platform, standalone: services.env.standalone })
     && snap.prepared === null && snap.places === 0;
   const verb = snap.prepared === null && reports === null ? W.appTripGetReadyButton : failed.length > 0 ? W.appTripRetryButton : W.appTripUpdateButton;
-  const button = <button ref={prepareButton} type="button" class="btn btn-primary" onClick={go} aria-busy={progress ? 'true' : undefined}>{say(verb)}</button>;
+  const button = <button ref={prepareButton} type="button" class={result && dismissed !== reports ? 'btn' : 'btn btn-primary'} onClick={go} aria-busy={progress ? 'true' : undefined}>{say(verb)}</button>;
   const leading = lead !== null && !progress && reports === null && (!run.failure || run.failure === W.appPrepRouteReplaced);
   useLayoutEffect(() => {
     if (!leading || !lead?.follow()) return;
@@ -213,23 +213,30 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
 }
 
 const PackingList = editor(() => import('./packing-list.tsx').then((m) => m.PackingList));
+const Kit = editor(() => import('./kit.tsx').then(m => m.Kit));
 
 /** The trip's own checklist works independently of the Contract 2 planner handoff. */
 export function PlanBags({ handOff, say, snap }: { handOff: TripServices['handOff']; say: Translate; snap: TripSnapshot }) {
+  const [preview, ask] = useState(() => globalThis.location?.hash === '#/trip?kit');
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState<string | null>(null);
   const [opened, open] = useState(false);
   const german = useGermanTrip();
   const trip = snap.trip;
   return <>
+    {trip && handOff && (preview
+      ? <Kit key={trip.journey?.id ?? trip.route.id} trip={trip} now={snap.now} say={say} german={!!german} />
+      : <button type="button" class="btn btn-primary" data-kit-start onClick={() => ask(true)}>
+        {german ? 'Gepäck für diese Tour planen' : 'Preview bags for this trip'}
+      </button>)}
     {trip && <details data-packlist onToggle={(e) => open(e.currentTarget.open)}>
       <summary class="btn linky">{say('Automatic packing list')}</summary>
-      {opened && <PackingList key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate}
+      {opened && <PackingList key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate + JSON.stringify(trip.journey)}
         trip={trip} now={snap.now} say={say} lang={german ? 'de' : 'en'} />}
     </details>}
-    {handOff && <div data-handoff>
+    {!preview && handOff && <div data-handoff>
       <div class="with-info">
-        <button type="button" class="btn btn-primary" disabled={busy} onClick={async () => {
+        <button type="button" class="btn linky" disabled={busy} onClick={async () => {
           setBusy(true);
           setReason(null);
           const out = await handOff().catch(() => undefined);

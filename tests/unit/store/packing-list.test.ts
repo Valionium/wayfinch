@@ -78,3 +78,18 @@ test('[TRIP-PACKLIST] using the active saved trip again carries the latest edits
   expect(await readChecklist((await readTrip())!)).toMatchObject({ checked: [], skipped: ['power'] });
   expect((await readStagePacking(active.route.id, stage)).gear).toBe('Spare key');
 });
+
+test('[TRIP-LEAVE] a changed bag retains the count and a stale tab cannot replace it', async () => {
+  const t = trip();
+  await saveTrip(t);
+  const item = { id: 'socks', row: 'socks', name: 'Socks', count: 3, pos: 'seat', kg: .15, litres: .5, group: 'Wear' };
+  const edit = { type: 'piece' as const, item, rows: [item], before: 0, n: 1 };
+  await editChecklist(t, edit);
+  await expect(editChecklist(t, { ...edit, n: 3 })).rejects.toThrow();
+  const next = { ...item, pos: 'bar', count: 4 };
+  const result = await editChecklist(t, { ...edit, item: next, rows: [next], before: 1, n: 2 });
+  expect(result.pieces).toEqual([{ id: 'socks', row: 'socks', n: 2 }]);
+  expect(result.checked).toEqual([]);
+  expect((await exportAll()).trip?.packing?.checklist).toEqual(result);
+  expect((await editChecklist(t, { type: 'reset' })).pieces).toBeUndefined();
+});

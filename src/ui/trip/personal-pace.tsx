@@ -1,3 +1,4 @@
+import { travel } from '../../core/route/travel.ts';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { forecast, type RideDay } from '../../core/engines/personal-pace.ts';
 import type { Trip } from '../../core/types.ts';
@@ -115,7 +116,7 @@ export function PersonalPace({ trip, today, say, lang }: Props) {
           {trip.route.ascentM === null && <p class="notice">{say('Ascent unknown. This estimate uses distance only.')}</p>}
           {estimate.days.length > 1 && <details data-pace-days>
             <summary class="btn linky">{say('Riding time by stage')}</summary>
-            {estimate.days.map((n, i) => <p class="pace-day" key={i}><span>{say('Day %1', i + 1)}</span><b>{time(n)}</b></p>)}
+            {estimate.days.map((n, i) => <p class="pace-day" key={i}><span>{say('Day %1', travel(trip).number(i + 1))}</span><b>{time(n)}</b></p>)}
           </details>}
           <details>
             <summary class="btn linky">{say('How is this calculated?')}</summary>

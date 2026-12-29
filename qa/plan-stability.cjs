@@ -228,9 +228,12 @@ test('[recordOfPin] the record states: kept, dormant, notKept',()=>{
 test('[LC-ADV-10] the Leave-it-behind search makes no fresh plan and runs on the kept plan',()=>{
   setup({bags:[{uid:1,pos:'frame',L:6},{uid:2,pos:'seat',L:10}],mode:'comfort',nights:6,sleep:'camp',kit:SIX.filter(id=>id!=='tent').concat('bivy')});
   run('currentPlan();globalThis.__fresh=0;const __sb=selectBags;selectBags=function(){globalThis.__fresh++;return __sb();};');
+  run('packingSources.onSelect=()=>__fresh++;freshPlan();');
+  assert.equal(run('__fresh'),1,'counter sees the fresh trial');
+  run('__fresh=0;');
   const fix=json('fixSuggestion()');
   assert(fix&&fix.drop.length>0);assert.equal(run('globalThis.__fresh'),0);
-  run('selectBags=__sb;');
+  run('selectBags=__sb;delete packingSources.onSelect;');
 });
 test('planWith is the kept step: an added item moves nothing else, and state stays',()=>{
   const a=setup({bags:FOUR,mode:'comfort',nights:6,sleep:'camp',kit:SIX});

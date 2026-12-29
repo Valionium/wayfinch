@@ -5,6 +5,10 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { Plugin } from 'vite';
+import { STEP_PARTS } from '../../../src/core/parts/links.ts';
+import { STEP_PICTURES } from '../../../src/core/care/pictures.ts';
+import { GUIDE } from '../../../src/core/parts/guide.ts';
+import { ROAD_CARD_INDEX, CARRY } from '../../../src/core/wording/en-care.ts';
 import { buildDist, runVite } from '../../../tools/build.mjs';
 import { gzipBytes, measure } from '../../../tools/size-budget.mjs';
 
@@ -157,6 +161,32 @@ test('[PERF-JS-LAZY] all lazy chunks together sit under 260 KB gzipped (260,000 
   expect(figures.lazyJsGzip).toBeLessThanOrEqual(260_000);
 });
 
+test('[TRIP-KIT] screen descriptions and tables are complete, local, precached and outside startup', () => {
+  const assets = files(on).filter(f => f.startsWith('assets/'));
+  const scripts = assets.filter(f => f.endsWith('.js')).map(f => text(on, f)).join('\n');
+  expect(scripts).not.toContain('__screenText');
+  const first = measure(on).firstFiles.map(f => text(on, f)).join('');
+  const words = assets.filter(f => /^assets\/screen-[a-f0-9]+\.json$/.test(f)).flatMap(file => {
+    const data = text(on, file);
+    expect(file).toBe('assets/screen-' + sha256(data).slice(0, 12) + '.json');
+    expect(buildJson(on).files['/' + file]).toBe(sha256(data));
+    expect(text(on, 'offline-worker.js')).toContain(file);
+    expect(scripts).toContain(file);
+    expect(first).not.toContain(file);
+    const list = JSON.parse(data) as string[];
+    expect(list.every(v => typeof v === 'string')).toBe(true);
+    expect(new Set(list).size).toBe(list.length);
+    return list;
+  });
+  expect(words).toContain('Edit kit');
+  expect(words).toContain('Ausrüstung anpassen');
+  expect(words).toContain(JSON.stringify(ROAD_CARD_INDEX));
+  expect(words).toContain(JSON.stringify(CARRY));
+  expect(words).toContain(JSON.stringify(STEP_PARTS));
+  expect(words).toContain(JSON.stringify(STEP_PICTURES));
+  expect(words).toContain(JSON.stringify(GUIDE));
+});
+
 test('[PERF-JS-LAZY] trip editors share one precached text file and the first screen never asks for it', () => {
   const assets = files(on).filter(f => f.startsWith('assets/'));
   const words = assets.filter(f => /^assets\/en-planning-[a-f0-9]+\.json$/.test(f));
@@ -170,6 +200,27 @@ test('[PERF-JS-LAZY] trip editors share one precached text file and the first sc
   expect(text(on, 'offline-worker.js')).toContain(file);
   expect(measure(on).firstFiles.map(f => text(on, f)).join('')).not.toContain(file);
   expect(assets.filter(f => f.endsWith('.js') && text(on, f).includes('Battery plan saved for this trip.'))).toEqual([]);
+});
+
+test('[PERF-JS-LAZY] startup reads the effort profile without shipping the trip splitter', () => {
+  const splitters = files(on).filter(f => f.startsWith('assets/') && f.endsWith('.js') && text(on, f).includes('suggestedNights'));
+  expect(splitters).toHaveLength(1);
+  expect(measure(on).firstFiles).not.toContain(splitters[0]);
+});
+
+test('[PERF-JS-LAZY] trip editors stay on demand and a journal or pace lookup never imports the supplies editor', () => {
+  const scripts = files(on).filter(f => f.startsWith('assets/') && f.endsWith('.js'));
+  const first = measure(on).firstFiles;
+  for (const name of ['tour-supplies', 'tour-sharing']) {
+    const editors = scripts.filter(f => f.startsWith('assets/' + name + '-'));
+    expect(editors).toHaveLength(1);
+    const file = editors[0]!;
+    expect(first).not.toContain(file);
+    expect(text(on, 'offline-worker.js')).toContain(file);
+    for (const entry of scripts.filter(f => /^assets\/(journal|personal-pace|tour-records|ride-history|host)-/.test(f))) {
+      expect(text(on, entry), entry).not.toContain(file.slice('assets/'.length));
+    }
+  }
 });
 
 test('[PERF-BOUNDARY] the offline boundary decoder waits for a route', () => {

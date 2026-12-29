@@ -1,4 +1,4 @@
-import { CLIMB_COST_KM } from '../route/stages.ts';
+import { CLIMB_COST_KM } from '../route/effort.ts';
 import type { Route } from '../types.ts';
 import { BREAKS, effortBetween } from './pace.ts';
 

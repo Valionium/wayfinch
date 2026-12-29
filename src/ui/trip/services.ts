@@ -4,6 +4,7 @@
 // The store's rule for a window that writes: read what you are about to change first (`readTrip` before `saveTrip`, `readSettings`
 // before `writeSettings`), and read the trip again after `writeSettings`, or the write is refused as older than another window's.
 import { addDaysIso, formatLeaveBy, localIsoDate } from '../../core/answers/time.ts';
+import { travel } from '../../core/route/travel.ts';
 import { zoneLookupOf } from '../../core/engines/tripday.ts';
 import { savedCovers } from '../../core/engines/covers.ts';
 import type { XmlDocLike } from '../../core/route/gpx.ts';
@@ -32,12 +33,13 @@ import { heightsLookedUp } from '../../store/trip-heights.ts';
 import { preparedStore } from '../../store/prepared.ts';
 import { inTurn } from '../../store/turn.ts';
 import type { PreparedStore } from '../../store/prepared.ts';
-import { planned, tripRuns } from './model.ts';
+import { tripRuns } from './trip-info.ts';
 
 /** The stops on the profile and the beds near each day's end: one chunk, one loader. */
 const stopsRead = () => import('./stops.ts');
 
 export type TripSnapshot = {
+  kit?: import('../../core/types.ts').LoadSummaryFull | null;
   now: Date;
   /** False when the browser would not open the database: nothing can be read or kept. */
   available: boolean;
@@ -178,6 +180,7 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
       const zone = zoneLookupOf(zonesOrDevice(await readStoredZones()))(0).timeZone;
       const { places, offline, forecastTo, forecastFetchedAt, lastPositionAt, nothingSaved } = await counts(trip.route.lengthKm);
       const today = localIsoDate(at, zone);
+      const { start, count } = travel(trip);
       let day1LeaveBy: string | null = null;
       if (trip.departureDate !== null && addDaysIso(today, 1) === trip.departureDate) {
         const inputs = await readInputs(at);
@@ -186,8 +189,9 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
       }
       return {
         now: at, available: true, trip, settings, prepared, places, offline, forecastTo, forecastFetchedAt, zone, storageMb: await storageMb(), day1LeaveBy,
+        kit: await import('./handoff.ts').then(m => m.savedKit(trip), () => null),
         heightsLookedUp: heightsLookedUp(trip.route), nothingSaved,
-        running: tripRuns({ prepared: prepared !== null, departureDate: trip.departureDate, days: trip.route.stages.length || 1, today, lastPositionAt, now: at }),
+        running: tripRuns({ prepared: prepared !== null, departureDate: start, days: count, today, lastPositionAt, now: at }),
       };
     } catch {
       return { ...nothing(at, settings, true), trip };
@@ -209,11 +213,13 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
     prepareStore: (base) => ({
       ...base,
       saveTrip: (trip) => inTurn(async () => {
+        const { planned } = await import('../../core/route/planned.ts');
         const settings = await readSettings();
         const current = await readTrip();
-        if (!current || !sameLine(current.route, trip.route)) throw new RouteGoneError();
+        if (!current || current.journey?.id !== trip.journey?.id || !sameLine(current.route, trip.route)) throw new RouteGoneError();
         // Planned again with the settings as they are now: the last word is the rider's current pace, speed and nights.
-        const route = planned(trip.route, { flatKph: current.flatKph, pace: current.pace ?? settings.pace, nights: settings.nights });
+        const route = planned(trip.route, { keepEnds: current.journey?.days ? current.route.stages : undefined,
+          flatKph: current.flatKph, pace: current.pace ?? settings.pace, nights: settings.nights });
         // The rider may have updated only the GPX stops since this preparation started.
         if (current.route.gpxStops) route.gpxStops = current.route.gpxStops;
         await base.saveTrip({ ...current, route });

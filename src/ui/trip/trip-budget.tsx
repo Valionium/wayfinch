@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { addDaysIso } from '../../core/answers/time.ts';
+import { travel } from '../../core/route/travel.ts';
 import { dayStopOf } from '../../core/route/day-stops.ts';
 import { categories, cents, costsOf, currencies, fields } from '../../core/route/trip-budget.ts';
 import type { Budget, CostField, CostPlan, Currency, Expense } from '../../core/route/trip-budget.ts';
@@ -25,7 +25,7 @@ function money(lang: AppLanguage, currency: Currency) {
 const input = (n: number | null, lang: AppLanguage) => n === null ? '' : String(n / 100).replace('.', lang === 'de' ? ',' : '.');
 const dateOf = ({ trip, lang }: Props, day: number) => {
   if (!trip.departureDate) return '';
-  const [, m, d] = addDaysIso(trip.departureDate, day - 1).split('-');
+  const [, m, d] = travel(trip).date(day - 1)!.split('-');
   return lang === 'de' ? d + '.' + m + '.' : m + '/' + d;
 };
 const stage = (props: Props, day: number) => {
@@ -83,8 +83,8 @@ function PlanForm({ data, count, trip, say, lang, save, close }: Editor) {
   // Parse closed optional fields too. Their disclosure is presentation only.
   const inputs = Object.fromEntries(fields.map((k) => [k, field(k, say(labels[k]))]));
   const nights = Array.from({ length: count - 1 }, (_, i) => {
-    const stop = dayStopOf(trip, i);
-    const place = stop?.name || stop?.town;
+    const stop = dayStopOf(trip, travel(trip).at(i) - 1);
+    const place = trip.journey?.days?.[i]?.night?.name || stop?.name || stop?.town;
     return field(i, say('Night %1', i + 1) + (place ? ' · ' + place : ''));
   });
   while (plan.nights.length && plan.nights.at(-1) === null) plan.nights.pop();
@@ -128,9 +128,9 @@ function ExpenseForm({ props, before }: { props: Editor; before?: Expense }) {
   const [currency] = useState(data.plan.currency);
   const [amount, setAmount] = useState(input(before?.amount ?? null, lang));
   const [day, selectDay] = useState(() => {
-    if (before && before.day <= count) return before.day;
-    const date = props.trip.departureDate;
-    if (date) for (let i = 0; i < count; i++) if (addDaysIso(date, i) === props.today) return i + 1;
+    if (before && !before.outside && before.day <= count) return before.day;
+    const { current } = travel(props.trip, props.today);
+    if (current >= 0 && current < count) return current + 1;
     return 1;
   });
   const [kind, select] = useState<Expense['kind']>(before?.kind ?? 'food');
@@ -138,7 +138,7 @@ function ExpenseForm({ props, before }: { props: Editor; before?: Expense }) {
   const [confirm, ask] = useState(false);
   const value = cents(amount);
   const bad = !value && amount !== '';
-  const paid = data.expenses.reduce((sum, e) => sum + (e.day === day && e.id !== before?.id ? e.amount : 0), 0);
+  const paid = data.expenses.reduce((sum, e) => sum + (!e.outside && e.day === day && e.id !== before?.id ? e.amount : 0), 0);
   const left = data.plan.limit === null ? null : data.plan.limit - paid - (value ?? 0);
   return <form data-expense-form onSubmit={(e) => {
     e.preventDefault();
@@ -155,7 +155,7 @@ function ExpenseForm({ props, before }: { props: Editor; before?: Expense }) {
         {bad && <p id="expense-invalid" role="alert" class="field-problem">{say(value === 0 ? 'Enter an amount above zero.' : 'Enter up to 8 digits and 2 decimal places.')}</p>}
       </div>
       {count > 1 && <div class="field">
-        <label for="expense-day">{say('Stage')}</label>
+        <label for="expense-day">{say(props.trip.journey?.days ? 'Travel day' : 'Stage')}</label>
         <select id="expense-day" class="btn" value={day} onChange={(e) => selectDay(Number(e.currentTarget.value))}>
           {Array.from({ length: count }, (_, i) => <option key={i} value={i + 1}>{stage(props, i + 1)}</option>)}
         </select>
@@ -202,9 +202,9 @@ function Summary({ props, open }: { props: Editor; open: (mode: Mode) => void })
       </button>
     </div>
     {(planned !== null || paid) && <details data-cost-stages>
-      <summary>{say('Costs by stage')}</summary>
+      <summary>{say(props.trip.journey?.days ? 'Costs by day' : 'Costs by stage')}</summary>
       <table>
-        <thead><tr><th>{say('Stage')}</th><th>{say('Planned')}</th><th>{say('Paid')}</th></tr></thead>
+        <thead><tr><th>{say(props.trip.journey?.days ? 'Travel day' : 'Stage')}</th><th>{say('Planned')}</th><th>{say('Paid')}</th></tr></thead>
         <tbody>
           {days.map((d) => <tr key={d.day}>
             <th scope="row">{say('Day %1', d.day)}<span class="muted">{dateOf(props, d.day)}</span></th>
@@ -222,7 +222,7 @@ function Summary({ props, open }: { props: Editor; open: (mode: Mode) => void })
         {[...data.expenses].reverse().map((x) => <li key={x.id}>
           <div>
             <b>{x.note || say(kinds[x.kind])}</b>
-            <span class="muted">{x.day <= count ? stage(props, x.day) : say('Previous stage')}{x.note && ' · ' + say(kinds[x.kind])}</span>
+            <span class="muted">{x.outside ? (x.outside.startsWith('@') ? say('Previous stage') : x.outside) : x.day <= count ? stage(props, x.day) : say('Previous stage')}{x.note && ' · ' + say(kinds[x.kind])}</span>
           </div>
           <div class="cost-pair">
             <strong>{show(x.amount)}</strong>
@@ -236,7 +236,7 @@ function Summary({ props, open }: { props: Editor; open: (mode: Mode) => void })
 
 export function TripBudget(props: Props) {
   const { trip, say } = props;
-  const count = Math.max(1, trip.route.stages.length);
+  const count = travel(trip).count;
   const [data, setData] = useState<Budget | null>(null);
   const [mode, setMode] = useState<Mode | null>(null);
   const [failed, fail] = useState(false);
@@ -279,7 +279,7 @@ export function TripBudget(props: Props) {
   };
   const editor = { ...props, save, close, count, data };
   return <div class="trip-budget" ref={panel} tabIndex={-1}>
-    <p class="cost-length">{count === 1 ? say('1 stage') : say('%1 stages', count) + ' · ' + (count === 2 ? say('1 night') : say('%1 nights', count - 1))}</p>
+    <p class="cost-length">{count === 1 ? say('1 stage') : say(trip.journey?.days ? '%1 travel days' : '%1 stages', count) + ' · ' + (count === 2 ? say('1 night') : say('%1 nights', count - 1))}</p>
     {mode === 'summary' && data.plan.limit !== null && <p>{say('Daily budget')} · {money(props.lang, data.plan.currency)(data.plan.limit)}</p>}
     <fieldset disabled={busy}>
       {mode === 'summary' ? <Summary props={editor} open={open} /> : mode === 'plan' ? <PlanForm {...editor} />

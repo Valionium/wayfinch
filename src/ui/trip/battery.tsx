@@ -1,3 +1,4 @@
+import { travel } from '../../core/route/travel.ts';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { batteryAt, batteryPlan, limits, observedRate, rideRange, type BatteryPlan, type Charge } from '../../core/route/ebike.ts';
 import { effortProfile } from '../../core/route/stages.ts';
@@ -74,7 +75,7 @@ export function Battery({ trip, lang, say }: Props) {
   const stop = { km: parse(km), min: parse(minutes) };
   const added = [...d.stops, stop].sort((a, b) => a.km - b.km);
   const validStop = batteryPlan({ ...base, wh: 500, stops: added }, length);
-  const options = route.stages.slice(0, -1).map(s => ({ name: say('Day %1', s.day), km: s.endKm }))
+  const options = route.stages.slice(0, -1).map(s => ({ name: say('Day %1', travel(trip).number(s.day)), km: s.endKm }))
     .concat(sites.map(s => ({ name: s.stop.name || say('Unnamed stop'), km: s.pass!.km })));
   const save = async (after: BatteryPlan | null) => {
     wait(true); fail(''); tell('');
@@ -165,7 +166,7 @@ export function Battery({ trip, lang, say }: Props) {
         <label>{say('Battery at %1', distance(probe))} · {result.empty !== null && probe > result.empty ? say('Out of range') : percent(batteryAt(result.curve, probe))}
           <input type="range" min="0" max={length} step="any" value={probe} onInput={e => move(e.currentTarget.valueAsNumber)} /></label>
         <small>{say('Dashed line = reserve. Stage values are before charging.')}</small>
-        {result.days.map((n, i) => <div class="eb-row"><span>{say('Day %1', i + 1)} · {distance(route.stages[i]!.endKm)}</span><b>{percent(n)}</b></div>)}
+        {result.days.map((n, i) => <div class="eb-row"><span>{say('Day %1', travel(trip).number(i + 1))} · {distance(route.stages[i]!.endKm)}</span><b>{percent(n)}</b></div>)}
       </details>}
       {!plan && d.wh && <p role="alert">{say('Check the battery and weight settings.')}</p>}
       <div class="row"><button type="button" class="btn btn-primary" disabled={!plan} onClick={() => plan && void save(plan)}>{say('Save battery plan')}</button>

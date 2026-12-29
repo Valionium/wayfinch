@@ -132,7 +132,10 @@ export async function describeImport(text: string, here: ExportFile | null = nul
     return { ok: false, reason: say(Y.youImportUnreadable) };
   }
   if (!isObject(file) || file.app !== 'copilot' || file.kind !== 'export') return { ok: false, reason: say(IR.appStoreImportNotOurs) };
-  if (typeof file.v === 'number' && file.v > 1) return { ok: false, reason: say(IR.appStoreImportNewer) };
+  if (typeof file.v === 'number' && file.v > 1) {
+    const problem = fileProblem(file);
+    if (problem) return { ok: false, reason: say(problem) };
+  }
   const lines: string[] = [];
   const warnings: string[] = [];
   let library;

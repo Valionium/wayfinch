@@ -4,7 +4,7 @@
 import { addDaysIso, localIsoDate } from '../core/answers/time.ts';
 import { modelsForRoute } from '../core/engines/weather-classes.ts';
 import { zoneLookupOf } from '../core/engines/tripday.ts';
-import { hoursWindowDates, ridingDaysOf } from '../core/hours/window.ts';
+import { tripHours as windowDates } from '../core/hours/window.ts';
 import { haversineKm } from '../core/geo/haversine.ts';
 import type { LatLng } from '../core/geo/haversine.ts';
 import { buildSegmentIndex } from '../core/geo/index.ts';
@@ -13,8 +13,6 @@ import { ruleClassOf } from '../core/hours/rules.ts';
 import { CORRIDOR_KM, savedKmRanges, tileHolds, tileKey } from '../core/places/tiles.ts';
 import type { ManifestTile } from '../core/places/types.ts';
 import { matchPlaces, matchRoofs, rescuePointsNear } from '../core/route/matches.ts';
-import { sampleGrid } from '../core/route/grid.ts';
-import { nightsFor, planStages } from '../core/route/stages.ts';
 import type { Baseline, Km, ModelRun, Place, PlaceHours, Roof, Route, StoredForecast, Trip, ZoneSpan } from '../core/types.ts';
 import { showKm, W } from '../core/wording/en.ts';
 import { readPackRun } from '../store/packs.ts';
@@ -26,7 +24,7 @@ import { RouteGoneError, readTrip } from '../store/trip.ts';
 import { checkConnectivity } from './connectivity.ts';
 import { downloadTiles, isStorageFull, STORAGE_FULL } from './packs/download.ts';
 import type { TileReport, TileStore } from './packs/download.ts';
-import { baselinePoints, forecastDaysFor, gridPoints } from './openmeteo.ts';
+import { baselinePoints, tripForecastDays, gridPoints } from './openmeteo.ts';
 import type { FetchLike, GridPoint, Retry } from './openmeteo.ts';
 import { withoutUnknownHolidays } from './overpass.ts';
 import { WEATHER_MODE } from './weather-mode.ts';
@@ -77,14 +75,6 @@ const noteFor = (e: unknown, otherwise: string): string => (isStorageFull(e) ? W
 
 // ---- heights -----------------------------------------------------------------------------------------------------------
 
-function withPlan(trip: Trip, route: Route): Route {
-  const local = readLocalSettings().settings;
-  const pace = trip.pace ?? local.pace;
-  const nights = local.nights ?? nightsFor(route, trip.flatKph, pace);
-  const stages = [...planStages(route, { flatKph: trip.flatKph, pace, nights })];
-  return { ...route, stages, sampleGrid: sampleGrid(route, route.climbs, stages) };
-}
-
 async function heightsStep(deps: PrepareDeps, store: PreparedStore, online: boolean, trip: Trip): Promise<{ report: StepReport; trip: Trip }> {
   const missing = trip.route.points.some((p) => p.ele === null);
   let route = trip.route;
@@ -106,16 +96,20 @@ async function heightsStep(deps: PrepareDeps, store: PreparedStore, online: bool
   }
   // Stages and the grid are fixed only now, with the heights final.
   if (route === trip.route && route.stages.length > 0 && route.sampleGrid.length > 0) return { report, trip };
-  const next: Trip = { ...trip, route: withPlan(trip, route) };
+  const planner = await import('../core/route/planned.ts').catch(() => null);
+  if (!planner) return { report: { step: 'heights', ok: false, note: W.appLazyFailed }, trip };
+  const local = readLocalSettings().settings;
   const current = await store.readTrip();
-  if (!current || current.route.id !== trip.route.id) throw new RouteGoneError();
+  if (!current || current.journey?.id !== trip.journey?.id || current.route.id !== trip.route.id) throw new RouteGoneError();
+  const planned = planner.planned(route, { keepEnds: current.journey?.days ? current.route.stages : undefined,
+    flatKph: current.flatKph, pace: current.pace ?? local.pace, nights: local.nights });
   try {
-    await store.saveTrip({ ...current, route: next.route });
+    await store.saveTrip({ ...current, route: planned });
   } catch (e) {
     // Another window changed the trip, or there's no room: the next steps go on with the route that is stored.
     return { report: { step: 'heights', ok: false, note: noteFor(e, W.appPrepSaveFailed) }, trip: current };
   }
-  return { report, trip: { ...current, route: next.route } };
+  return { report, trip: { ...current, route: planned } };
 }
 
 // ---- places ------------------------------------------------------------------------------------------------------------
@@ -249,8 +243,6 @@ async function placesStep(deps: PrepareDeps, store: PreparedStore, online: boole
 
 const startZoneOf = (zones: ZoneSpan[]): string => zones[0]?.timeZone ?? 'UTC';
 
-const windowDates = (trip: Trip, today: string): ReturnType<typeof hoursWindowDates> =>
-  hoursWindowDates({ departureDate: trip.departureDate, ridingDays: ridingDaysOf(trip.route.stages), today });
 
 function nearStations(places: Place[]): (p: Place) => boolean {
   const stations = places.filter((p) => p.kind === 'station');
@@ -347,7 +339,7 @@ async function weatherStep(deps: PrepareDeps, store: PreparedStore, online: bool
     const runs = await runsFor(deps, route, zones);
     const today = localIsoDate(now, startZoneOf(zones));
     const forecast = await deps.fetchForecast(grid, {
-      days: forecastDaysFor(route, trip.departureDate, today), with15: deps.with15 ?? WEATHER_MODE === 'auto', fetch: deps.fetch, now: () => now, runs,
+      days: tripForecastDays(trip, today), with15: deps.with15 ?? WEATHER_MODE === 'auto', fetch: deps.fetch, now: () => now, runs,
       // Inside the turn reserved above: a minute's limit is waited out and the same request sent once more (9 Nov 2026).
       retry: (await heightsCode()).toldRetry(deps, startZoneOf(zones), ''),
     });

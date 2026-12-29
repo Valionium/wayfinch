@@ -11,6 +11,7 @@ import { windowKm } from '../../core/engines/day-beds.ts';
 import type { BedChoice, DayBed } from '../../core/engines/day-beds.ts';
 import { websiteLink } from '../../core/places/contact.ts';
 import type { TripBeds } from './stops.ts';
+import { travel } from '../../core/route/travel.ts';
 import { dayStopOf } from '../../core/route/day-stops.ts';
 import type { Route, Trip, TripStops } from '../../core/types.ts';
 import type { StopChange } from '../../data/day-stops.ts';
@@ -50,9 +51,10 @@ const Navigation = editor(() => plans().then((m) => m.Navigation));
 const Meals = editor(() => import('./meals.tsx').then(m => m.Meals));
 const Battery = editor(() => import('./battery.tsx').then(m => m.Battery));
 const PersonalPace = editor(() => import('./personal-pace.tsx').then(m => m.PersonalPace));
-const ReplanDays = lazy(() => import('./replan.tsx').then(m => m.ReplanDays));
+const ReplanDays = editor(() => import('./replan.tsx').then(m => m.ReplanDays));
 const Variants = editor(() => plans().then((m) => m.Variants));
 const DayPlan = editor(() => plans().then((m) => m.DayPlan));
+const Transfer = editor(() => import('./transfer.tsx').then(m => m.Transfer));
 const Library = editor(() => import('./library.tsx').then((m) => m.Library));
 const RouteMap = editor(() => import('./route-map.tsx').then((m) => m.RouteMap));
 const Alternatives = editor(() => import('./alternatives.tsx').then((m) => m.Alternatives));
@@ -64,10 +66,16 @@ export function MyTrips({ snap, opened }: { snap: TripSnapshot; opened: () => vo
   const say = german?.tripText ?? fillText;
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
+  const [transfer, select] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   return <section class="trip-library" data-library>
     <button ref={button} class="btn trip-ab-toggle" type="button" aria-expanded={open}
       onClick={() => { setOpen(!open); setNote(''); }}>{say('My trips')}</button>
+    <details data-private-trip class={!snap.trip && !open && !transfer ? 'receive-trip' : ''} onToggle={e => select(e.currentTarget.open)}>
+      <summary class="btn linky">{snap.trip ? german ? 'Tour auf anderes Gerät kopieren' : 'Copy a trip between devices'
+        : german ? 'Tour empfangen' : 'Receive trip'}</summary>
+      {transfer && <Transfer key={snap.trip?.journey?.id ?? snap.trip?.route.id} snap={snap} de={!!german} added={() => setOpen(false)} />}
+    </details>
     {note && <p role="status">{note}</p>}
     {open && typeof location !== 'undefined' && location.hostname === 'app.wayfinch.app' &&
       <a class="btn" href="#/you?transfer">{german ? 'Touren von der alten Adresse holen' : 'Get trips from the old address'}</a>}
@@ -116,17 +124,17 @@ const stopWords = (stop: RouteStop, km: typeof showKm, say: Translate): string =
   return stop.label ? `${label} · ${stop.label}` : label;
 };
 
-function PackingNotes({ route, km, say, german }: { route: Route; km: typeof showKm; say: Translate; german: boolean }) {
+function PackingNotes({ route, number, km, say, german }: { route: Route; number: (stage: number) => number; km: typeof showKm; say: Translate; german: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <details data-stage-packing onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary class="btn linky">{say('Packing notes by stage')}</summary>
-      {open ? <StagePackingPlan route={route} km={km} say={say} lang={german ? 'de' : 'en'} /> : null}
+      {open ? <StagePackingPlan number={number} route={route} km={km} say={say} lang={german ? 'de' : 'en'} /> : null}
     </details>
   );
 }
 
-function ResupplyStops({ route, stops, km, say }: { route: Route; stops: RouteStop[]; km: typeof showKm; say: Translate }) {
+function ResupplyStops({ route, number, stops, km, say }: { route: Route; number: (stage: number) => number; stops: RouteStop[]; km: typeof showKm; say: Translate }) {
   const supply = stops.filter((stop) => stop.kind === 'water' || stop.kind === 'food');
   return (
     <details class="trip-resupply" data-resupply>
@@ -137,7 +145,7 @@ function ResupplyStops({ route, stops, km, say }: { route: Route; stops: RouteSt
           && (stop.km < stage.endKm || (i === route.stages.length - 1 && stop.km === stage.endKm)));
         return (
           <section key={stage.day} data-resupply-day={stage.day}>
-            <h3>{say('Day %1', stage.day)}</h3>
+            <h3>{say('Day %1', number(stage.day))}</h3>
             {places.length > 0
               ? <ul>{places.map((stop) => <li key={`${stop.kind}:${stop.km}`}>{stopWords(stop, km, say)}</li>)}</ul>
               : <p>{say('No suggestions for this stage.')}</p>}
@@ -203,10 +211,11 @@ export function dayEndWords(
   const km = kmOf(s.endKm - s.startKm);
   if (stop.placeId !== null && stop.name) {
     // Day 1's leave-by time, when there is one, stays after the stop's name.
-    const rest = text.slice(say(TRIP_SUMMARY_WORDS.appTripDayRow, s.day, km).length);
+    const number = travel(trip).index(s.day) + 1;
+    const rest = text.slice(say(TRIP_SUMMARY_WORDS.appTripDayRow, number, km).length);
     const below = stop.closed ? say(BD.appTripStopClosed) : stop.was ? say(BD.appTripStopGone('%1'), stop.was)
       : stop.town ? say(BD.appTripStopBy('%1'), stop.town) : null;
-    return { text: `${say(BD.appTripDayTo('%1', '%2', '%3'), s.day, km, stop.name)}${rest}`, below };
+    return { text: `${say(BD.appTripDayTo('%1', '%2', '%3'), number, km, stop.name)}${rest}`, below };
   }
   if (stop.by === 'rider') return { text, below: say(BD.appTripStopSplit) };
   // The window the places were searched in: the planned day's (M2).
@@ -302,7 +311,8 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
   // The stops come once Get ready offline has saved places: read again when the route, its days, its date, what was saved or the
   // forecast (Update weather moves the cover icons: review of PR 73, M2) change.
   const ready = trip !== null && (snap.prepared !== null || snap.places > 0);
-  const key = ready ? [trip.route.id, trip.route.stages.map((s) => s.endKm).join(','), trip.departureDate, trip.startTime,
+  const calendarKey = JSON.stringify(trip?.journey);
+  const key = ready ? [trip.route.id, calendarKey, trip.route.stages.map((s) => s.endKm).join(','), trip.departureDate, trip.startTime,
     trip.stay, trip.flatKph, trip.pace, snap.zone, snap.places, snap.prepared?.at?.getTime?.(), snap.forecastFetchedAt?.getTime(),
     Math.floor(snap.now.getTime() / 60_000)].join('|') : '';
   // The days end where you can sleep once places are saved: settled again whenever the route, its plan or what was saved change. Nights
@@ -334,7 +344,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
     if (!settle || !trip) return;
     const before = trip.stops ?? null;
     setOpen(null);
-    settle({ day, to }).then((after) => { setUndo({ day, before, after }); setSaid(say(BD.appTripStopChanged('%1'), day)); focusChange(day); }, () => undefined);
+    settle({ day, to }).then((after) => { setUndo({ day, before, after }); setSaid(say(BD.appTripStopChanged('%1'), number(day))); focusChange(day); }, () => undefined);
   };
   const undoPick = (): void => {
     if (!settle || !undo) return;
@@ -366,6 +376,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
     return () => { alive = false; };
   }, [key, beds]);
   if (!trip) return null;
+  const { number } = travel(trip);
   const s = summaryOf(trip, { day1LeaveBy: snap.day1LeaveBy, km, say, lang: german ? 'de' : 'en', words: TRIP_SUMMARY_WORDS });
   const missingHeights = trip.route.ascentM === null;
   return (
@@ -376,7 +387,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
         <TripCheck snap={snap} ready={ready} check={current?.check} onEdit={onEdit} onDetour={showStop} say={say} km={km} />
         <details data-alternatives onToggle={(e) => explore(e.currentTarget.open)}>
           <summary class="btn linky">{say('Plan B · Weather and help')}</summary>
-          {alternatives && <Alternatives key={trip.route.id} trip={trip} now={snap.now} tick={key} say={say} km={km}
+          {alternatives && <Alternatives key={trip.route.id + calendarKey} trip={trip} now={snap.now} tick={key} say={say} km={km}
             today={localIsoDate(snap.now, snap.zone)} onEdit={onEdit} onMap={(day, stop) => {
               mark((old) => ({ day, stop, tick: key, id: (old?.id ?? 0) + 1 }));
               show(map.current);
@@ -394,7 +405,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
         {trip.route.gpxStops?.length ? <PersonalStops route={trip.route} say={say} german={!!german} /> : null}
         <details ref={nav} data-nav-export onToggle={(e) => { if (e.currentTarget.open) setNavOpen((n) => n || 1); }}>
           <summary class="btn linky">{say('Detours and GPS export')}</summary>
-          {navOpen > 0 && <Navigation key={trip.route.id} review={navOpen} route={trip.route} stops={found} check={current?.check} say={say} km={km} />}
+          {navOpen > 0 && <Navigation number={number} key={trip.route.id + calendarKey} review={navOpen} route={trip.route} stops={found} check={current?.check} say={say} km={km} />}
         </details>
         {s.profile ? (
           <div class={ready ? 'trip-profile-box trip-profile-room' : 'trip-profile-box'}>
@@ -413,23 +424,26 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
             const held = dayStopOf(trip, i);
             const stop = !ready && trip.stops?.fixedThrough && !held?.placeId ? null
               : dayEndWords(trip, i, stage.text, near?.town ?? null, say, km);
-            const bed = !stop && day ? bedLine(near, day.endKm - day.startKm, say, km) : null;
-            const site = stop ? held : near?.bed;
+            const night = trip.journey?.days?.[travel(trip).index(i + 1)]?.night;
+            const suggested = trip.journey?.days && held?.by === 'auto' && !held.placeId && near?.bed;
+            const bed = (!stop || suggested) && day ? bedLine(near, day.endKm - day.startKm, say, km) : null;
+            const site = stop && !suggested ? held : near?.bed;
             const href = websiteLink(bedsFound?.websites.get(site?.placeId ?? '') ?? '');
             const n = i + 1;
             return (
               <li key={i}>
                 <span>{stop ? stop.text : stage.text}</span>
                 <span class="muted trip-day-detail">{stage.detail}</span>
-                {stop?.below ? <span class="muted trip-day-detail" data-day-stop>{stop.below}</span> : null}
-                {bed ? <span class="muted trip-day-detail" data-day-bed>{bed}</span> : null}
-                {href && site?.name ? <a class="btn linky" href={href} target="_blank" rel="noopener noreferrer" aria-label={`${say(BD.appTripBedWebsite)} · ${site.name}`}>{say(BD.appTripBedWebsite)}</a> : null}
-                {stop && n >= (trip.stops?.fixedThrough ?? 1) ? (
+                {night?.name && night.name !== held?.name && <span class="muted trip-day-detail">{say('Overnight stay')} · {night.name}</span>}
+                {stop?.below && !suggested && (!night?.name || held?.closed || held?.was) ? <span class="muted trip-day-detail" data-day-stop>{stop.below}</span> : null}
+                {bed && !night?.name ? <span class="muted trip-day-detail" data-day-bed>{bed}</span> : null}
+                {href && site?.name && (!night?.name || night.placeId === site.placeId) ? <a class="btn linky" href={href} target="_blank" rel="noopener noreferrer" aria-label={`${say(BD.appTripBedWebsite)} · ${site.name}`}>{say(BD.appTripBedWebsite)}</a> : null}
+                {stop && night?.status !== 'booked' && n >= (trip.stops?.fixedThrough ?? 1) ? (
                   <span class="trip-stop-actions">
                     <button type="button" class="btn linky" data-stop-change={n} aria-expanded={open?.day === n} aria-controls={open?.day === n ? `trip-stop-choices-${n}` : undefined}
-                      aria-label={say(BD.appTripStopChangeLabel('%1', held?.placeId ? '%2' : null), n, held?.name ?? '')}
+                      aria-label={say(BD.appTripStopChangeLabel('%1', held?.placeId ? '%2' : null), travel(trip).index(n) + 1, held?.name ?? '')}
                       onClick={() => openChoices(n)}>{say(BD.appTripStopChange)}</button>
-                    {undo?.day === n ? <><span class="muted">{say(BD.appTripStopChanged('%1'), n)}</span> <button type="button" class="btn linky" onClick={undoPick}>{say(BD.appTripStopUndo)}</button></> : null}
+                    {undo?.day === n ? <><span class="muted">{say(BD.appTripStopChanged('%1'), number(n))}</span> <button type="button" class="btn linky" onClick={undoPick}>{say(BD.appTripStopUndo)}</button></> : null}
                   </span>
                 ) : null}
                 {open?.day === n ? <StopChoices day={n} choices={open.list} current={held?.placeId ?? null} pick={(to) => pick(n, to)} km={km} say={say} /> : null}
@@ -450,7 +464,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
         </details>}
         {trip.route.stages.length > 0 && <details data-replan onToggle={e => setReplanning(e.currentTarget.open)}>
           <summary class="btn linky">{german ? 'Etappen neu planen' : 'Replan stages'}</summary>
-          {replanning && <ReplanDays key={trip.route.id} trip={trip} snap={snap} de={!!german} />}
+          {replanning && <ReplanDays key={trip.route.id} trip={trip} snap={snap} de={!!german} say={say} />}
         </details>}
         <details data-variants onToggle={(e) => setComparing(e.currentTarget.open)}>
           <summary class="btn linky">{say('Compare trip variants')}</summary>
@@ -463,7 +477,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
         </details>}
         <details data-trip-budget onToggle={(e) => { if (e.currentTarget.open) setBudgeting(true); }}>
           <summary class="btn linky">{say('Daily budget and trip costs')}</summary>
-          {budgeting && <TripBudget key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate + '/' + trip.route.stages.length}
+          {budgeting && <TripBudget key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate + '/' + trip.route.stages.length + calendarKey}
             trip={trip} today={localIsoDate(snap.now, snap.zone)} say={say} lang={german ? 'de' : 'en'} />}
         </details>
           <details data-journal onToggle={(e) => { if (e.currentTarget.open) setJournaling(true); }}>
@@ -473,10 +487,10 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
           </details>
           {trip.route.stages.length > 0 && <details ref={dayPlan} data-day-plan onToggle={(e) => setSharing(e.currentTarget.open)}>
           <summary class="btn linky">{say('Share day plan')}</summary>
-          {sharing && <DayPlan key={trip.route.id} snap={snap} tick={key} stops={stops} say={say} km={km} german={!!german} />}
+          {sharing && <DayPlan key={trip.route.id + calendarKey} snap={snap} tick={key} stops={stops} say={say} km={km} german={!!german} />}
         </details>}
-        {found && <ResupplyStops route={trip.route} stops={found} km={km} say={say} />}
-        <PackingNotes key={trip.route.id} route={trip.route} km={km} say={say} german={!!german} />
+        {found && <ResupplyStops number={number} route={trip.route} stops={found} km={km} say={say} />}
+        <PackingNotes number={number} key={trip.route.id} route={trip.route} km={km} say={say} german={!!german} />
         <ClimbCheck trip={trip} pending={missingHeights} say={say} german={!!german} />
         {!missingHeights && snap.heightsLookedUp ? <p class="muted">{say(TF.appTripHeightsCredit)}</p> : null}
         {trip.route.source === 'planned' || snap.prepared?.build ? <OsmCredit lead={say(TF.appTripOsmLead)} date={packDate(snap.prepared?.build)} /> : null}

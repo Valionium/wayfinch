@@ -31,8 +31,8 @@ function fullSummaryReads(s: Record<string, unknown>): boolean {
     && isNumber(bags.count) && Array.isArray(bags.items) && isNumber(s.nights) && isNumber(s.month);
 }
 
-export function readLoadSummary(): LoadSummary | null {
-  const s = readJson(SUMMARY_KEY);
+export function readLoadSummary(key = SUMMARY_KEY): LoadSummary | null {
+  const s = readJson(key);
   if (!isObject(s) || s.app !== 'load-check' || s.kind !== 'load-summary' || s.v !== 1) return null;
   if (s.empty === true) return s as unknown as LoadSummary;
   return fullSummaryReads(s) ? (s as unknown as LoadSummary) : null;
