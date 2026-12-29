@@ -1,3 +1,4 @@
+import { OfflineStatus } from './offline-status.tsx';
 import { useState, useEffect } from 'preact/hooks';
 import { readLog, localDay, due, type Log } from '../../store/service-log.ts';
 import { readChecklist, editChecklist, type Checklist } from '../../store/packing-list.ts';
@@ -192,11 +193,7 @@ export function Departure(props: Props) {
   if (!props.pack) return <Bike {...props} />;
   return <div class="departure">
     <Bike {...props} />
-    <strong>{t('Offline on this device', 'Offline auf diesem Gerät')}</strong>
-    <p>{t('Offline route map', 'Offline-Streckenkarte')} · {navigator.serviceWorker?.controller ? t('Test in flight mode', 'Im Flugmodus testen') : t('Check', 'Prüfen')}</p>
-    <p>{t('Places', 'Orte')} · {snap.offline?.coverage === 'whole' ? t('Saved', 'Gespeichert') : snap.offline?.coverage === 'partial' ? t('Partial', 'Teilweise') : t('Check', 'Prüfen')}</p>
-    <p>{t('Opening hours', 'Öffnungszeiten')} · {snap.offline?.hasHours ? t('Available', 'Vorhanden') : t('Check', 'Prüfen')}</p>
-    <p>{t('Forecast', 'Vorhersage')} · {snap.forecastTo && snap.forecastTo > snap.now ? snap.forecastTo.toLocaleDateString(de ? 'de' : 'en') : t('Check', 'Prüfen')}</p>
+    <OfflineStatus snap={snap} />
     <button class="btn" onClick={props.prepare}>{t('Check offline data', 'Offline-Daten prüfen')}</button>
     <button class="btn" onClick={() => jump('[data-nav-export]')}>{t('GPS export', 'GPS-Export')}</button>
   </div>;

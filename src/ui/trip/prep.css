@@ -27,6 +27,6 @@ a.prep-link { padding: 0 4px; color: var(--blaze); }
   padding-block: 6px;
 }
 .offline-overview dd { text-align: end; color: var(--muted); }
-.offline-overview dd[data-stored="true"] { color: var(--sage); font-weight: 600; }
+.offline-overview dd[data-available="true"] { color: var(--sage); font-weight: 600; }
 .offline-short span { display: block; overflow-wrap: anywhere; }
 .offline-start { display: block; margin-top: 6px; font-weight: 600; }

@@ -1,10 +1,10 @@
 import { checkPiece, quantity, readPieces, readManifest, type Piece, type Manifest } from '../core/packing/departure.ts';
 import type { Trip } from '../core/types.ts';
 import { markChanged, RefusedError, tracked } from './changed.ts';
-import { CURRENT, inExistingTx, inTx, ROUTE_META_PREFIX, type Tx } from './db.ts';
+import { CHECKLIST_KEY, CURRENT, inExistingTx, inTx, type Tx } from './db.ts';
 import { RouteGoneError } from './trip.ts';
 
-export const CHECKLIST_KEY = ROUTE_META_PREFIX + 'pack-list';
+export { CHECKLIST_KEY };
 export const EXTRA_LIMIT = 80;
 export const MAX_EXTRA = 100;
 export type Checklist = {

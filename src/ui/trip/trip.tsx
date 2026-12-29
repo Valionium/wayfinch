@@ -18,7 +18,7 @@ import type { Translate } from '../language.ts';
 import { runningSignal } from './run-state.ts';
 import { TripBike } from './bike-hint.tsx';
 import type { RouteLead } from './add-route.tsx';
-import { lineKey, routeDoneLine, suggestedNights, tripLineOf } from './trip-info.ts';
+import { lineKey, offlineResult, routeDoneLine, suggestedNights, tripLineOf } from './trip-info.ts';
 import { lazy } from '../lazy.tsx';
 import type { TripServices, TripSnapshot } from './services.ts';
 import './trip.css';
@@ -72,18 +72,18 @@ type StepState = 'done' | 'next' | 'later';
  * One of the steps (guided Trip design §2.2). Open, it shows its body; folded, one line: done, its summary and Change (or
  * Update); otherwise what it will do, its title a button when it can be opened.
  */
-function Step({ name, n, title: heading, state, open, line, change, canOpen, onOpen, say, children, below, beside, after }: {
+function Step({ name, n, title: heading, state, open, line, change, canOpen, onOpen, say, children, below, beside, after, review }: {
   name: StepName; n: number; title: string; state: StepState; open: boolean; line: ComponentChildren; change?: string; canOpen: boolean;
   onOpen: () => void; say: Translate; children?: ComponentChildren; below?: ComponentChildren;
   /** The empty trip line, or a folded step's second action after Change. */
-  beside?: ComponentChildren; after?: ComponentChildren;
+  beside?: ComponentChildren; after?: ComponentChildren; review?: boolean;
 }) {
   const no = <span class="visually-hidden">{say(W.appTripStepNo('%1'), n)}</span>;
   const title = say(heading);
   const word = say(change ?? W.appTripStepChange);
   return (
     <li class={`trip-step trip-step-${state}`} data-step={name} data-state={state} data-open={open ? 'true' : undefined}>
-      <span class="trip-dot" aria-hidden="true">{state === 'done' ? '✓' : n}</span>
+      <span class="trip-dot" data-review={review} aria-hidden="true">{state === 'done' ? review ? '!' : '✓' : n}</span>
       <div class="trip-step-body">
         <div class="trip-step-head">
           {/* Opened from its title or Change, the step's heading takes the focus (review of PR 73, I4). */}
@@ -181,19 +181,26 @@ export function TripScreen({ services }: { services: TripServices }) {
   const bike = bikeSource.value;
   const trip = snap?.trip;
   const today = snap && localIsoDate(snap.now, snap.zone);
+  const [, tick] = useState(0);
+  // Only the offline readouts need the minute clock. Keep the route summary on the last stored snapshot.
+  const timed = snap?.forecastTo ? { ...snap, now: services.now() } : snap;
   useEffect(() => {
     if (!trip || !snap) return;
-    const update = () => {
-      if (!document.hidden && localIsoDate(services.now(), snap.zone) !== today) void reload();
+    const update = (resume?: Event) => {
+      if (document.hidden) return;
+      if (snap.forecastTo) tick(n => n + 1);
+      if (resume || localIsoDate(services.now(), snap.zone) !== today) void reload();
     };
     const timer = setInterval(update, 60_000);
     document.addEventListener('visibilitychange', update);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', update); };
-  }, [trip, snap?.zone, today, services, reload]);
+  }, [trip, snap?.zone, snap?.forecastTo, today, services, reload]);
   const activeLine = trip ? lineKey(trip.route) : undefined;
   const hasTrip = !!trip;
   // Get ready offline is done once a run ended with every step through; one with a step missing stays the step to do.
   const readyDone = !!snap?.prepared?.steps.every((x) => x.ok);
+  // Keep the rider's step selection, but do not show a success tick after records have gone missing.
+  const verified = !!timed && offlineResult(timed).ok;
   // Only legacy records lack a trip link. The general bike drawing remains available
   // independently of whether that older plan can complete this trip's Bags step.
   const nights = snap?.trip ? trip?.journey?.days ? trip.journey.days.length - 1 : snap.settings.nights ?? suggestedNights(snap.trip) : null;
@@ -294,8 +301,8 @@ export function TripScreen({ services }: { services: TripServices }) {
             }} />
           </Step>
           <Step
-            name="getready" say={say} n={2} title={headings.getready} state={stateOf('getready', readyDone)} open={openStep === 'getready'} canOpen={hasTrip}
-            onOpen={choose('getready')} change={W.appTripUpdateButton} line={runningSignal.value ? W.appTripWorking : snap.prepared ? <GetReady snap={snap} statusOnly clock={services.now} locale={german?.saved} /> : W.appTripGetReadyLater}
+            name="getready" say={say} n={2} title={headings.getready} state={stateOf('getready', readyDone)} review={readyDone && !verified} open={openStep === 'getready'} canOpen={hasTrip}
+            onOpen={choose('getready')} change={W.appTripUpdateButton} line={runningSignal.value ? W.appTripWorking : snap.prepared ? <GetReady snap={timed!} statusOnly locale={german?.saved} /> : W.appTripGetReadyLater}
             below={<>{stays && openStep !== 'getready' && <small class="trip-mark">{t('Overnight stays', 'Übernachtungen')} · {travel(trip!).count - 1}</small>}{hasTrip && snap.nothingSaved ? <p class="notice trip-need" data-need>{say(W.appAheadNeedTitle)}</p> : null}{action('getready')}</>} beside={readyDone ? <GetReady snap={snap} /> : null}
           >
             {stays && <button type="button" class="btn trip-stays" onClick={() => {
@@ -304,7 +311,7 @@ export function TripScreen({ services }: { services: TripServices }) {
             }}>{t('Plan overnight stays', 'Übernachtungen planen')}</button>}
             {trip ? (
               <GetReady
-                key={activeLine} services={services} snap={snap} reload={reload}
+                key={activeLine} services={services} snap={timed!} reload={reload}
                 lead={added?.id === trip.route.id && added.name === trip.route.name ? added : null}
                 onRun={() => { setAdded(null); setChosen('getready'); }}
               />
@@ -331,7 +338,7 @@ export function TripScreen({ services }: { services: TripServices }) {
             below={<>{readyDone && openStep !== 'go' ? goLink : null}{action('go')}</>}
           >
             {goLink}
-            {trip && <><h3>{t('Pack & leave', 'Packen & starten')}</h3><Check clock={services.now} snap={snap} bike={bike.bike} de={!!german} pack prepare={choose('getready')} /></>}
+            {trip && <><h3>{t('Pack & leave', 'Packen & starten')}</h3><Check clock={services.now} snap={timed!} bike={bike.bike} de={!!german} pack prepare={choose('getready')} /></>}
             <p>{say(W.appTripFlightMode)}</p>
           </Step>
         </ol> : null}

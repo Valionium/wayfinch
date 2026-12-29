@@ -69,11 +69,13 @@ export function forgetRouteChoices(): void {
 }
 
 export async function readTrip(): Promise<Trip | null> {
-  const { raw, stamp } = await inTx(['trip', 'meta'], 'readonly', async (tx) => ({
-    raw: (await tx.objectStore('trip').get(CURRENT)) as unknown,
-    stamp: await readStamp(tx, 'trip'),
-  }));
-  noteCopy('trip', stamp);
+  return inTx(['trip', 'meta'], 'readonly', readTripIn);
+}
+
+/** Also used when the route and its offline records must come from the same snapshot. */
+export async function readTripIn(tx: Tx): Promise<Trip | null> {
+  const raw: unknown = await tx.objectStore('trip').get(CURRENT);
+  noteCopy('trip', await readStamp(tx, 'trip'));
   return usableTrip(raw, readLocalSettings().settings);
 }
 

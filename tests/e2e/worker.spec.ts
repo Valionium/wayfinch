@@ -51,6 +51,22 @@ test('[SW-FIRST-TAKEOVER] no earlier worker: active and controlling after one lo
   expect(await cacheNames(page)).toEqual([`wayfinch-precache-${site.build}`]);
 });
 
+test('[TRIP-OFFLINE-CHECK] a local check notices one missing app file without downloading or repairing it', async ({ page }) => {
+  const path = '/assets/check.txt';
+  const site = await buildSite({ extraFiles: { [path.slice(1)]: 'offline' } });
+  await start(site.dir, page);
+  await registerAndControl(page);
+  const count = server.count('GET', path);
+  expect(count).toBeGreaterThan(0);
+  expect(await ask(page, 'active', 'WF_CHECK_FILES')).toBe(true);
+  expect(await page.evaluate(async ({ build, path }) =>
+    (await caches.open('wayfinch-precache-' + build)).delete(path), { build: site.build, path })).toBe(true);
+  expect(await ask(page, 'active', 'WF_CHECK_FILES')).toBe(false);
+  expect(await isControlled(page)).toBe(true);
+  expect(server.count('GET', path)).toBe(count);
+  expect(await page.evaluate(async p => !!await caches.match(p), path)).toBe(false);
+});
+
 test('[SW-PRECACHE-ALL] Android website verification goes directly to the host as JSON', async ({ page }) => {
   const path = '/.well-known/assetlinks.json';
   const site = await buildSite({ launch: true, extraFiles: { [path.slice(1)]: '[]' } });

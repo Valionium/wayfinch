@@ -783,6 +783,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 
 - §3.3's table: defaults (08:30, Sporting, Camping, 2.0 L camp water; 0 for accommodation), ranges refuse with the range named. Month without a date: Ahead says why [TRIP-SETTINGS]
 - progress per step; "1,214 places, weather to Friday, updated 2 h ago", storage used, Update; a failed step shows what's missing and a retry; nothing is hidden or disabled [TRIP-GETREADY]
+- Trip checks the saved route and heights, matching places, opening-hour windows, nights and bookings, packing list, weather across the route and offline app files locally. A missing or unreadable part cannot get an all-clear from an earlier download. Show the common forecast limit, not the longest point. [TRIP-OFFLINE-CHECK]
 - no string on Trip says the trip is ready, safe or complete; "Prepare this route" is the only use of the word (banned list extended for these strings) [TRIP-NOT-READY-WORD]
 - iPhone user agent in a browser tab: before the first download, the ask to add to the home screen and download inside it. Not a block when the page can't tell [TRIP-IPHONE]
 - A browser install offer gives a native Install button. No native prompt is requested without the offer [TRIP-INSTALL]

@@ -5,8 +5,6 @@
 // before `writeSettings`), and read the trip again after `writeSettings`, or the write is refused as older than another window's.
 import { addDaysIso, formatLeaveBy, localIsoDate } from '../../core/answers/time.ts';
 import { travel } from '../../core/route/travel.ts';
-import { zoneLookupOf } from '../../core/engines/tripday.ts';
-import { savedCovers } from '../../core/engines/covers.ts';
 import type { XmlDocLike } from '../../core/route/gpx.ts';
 import { buildScreen } from '../../core/screen/screen.ts';
 import type { Route, Trip } from '../../core/types.ts';
@@ -17,15 +15,15 @@ import { fetchBaseline, fetchElevation, fetchForecast, fetchModelRuns } from '..
 import { WEATHER_MODE } from '../../data/weather-mode.ts';
 import type { WeatherMode } from '../../data/weather-mode.ts';
 import { NewerDataError, RefusedError } from '../../store/changed.ts';
-import { openExisting } from '../../store/db.ts';
+import { readOffline } from '../../store/offline.ts';
+import type { OfflineCheck } from '../../store/offline-check.ts';
 import type { HandoffOutcome } from './handoff.ts';
 import type { TourCheck } from '../../core/screen/tour-check.ts';
 import type { RouteStop } from '../../core/screen/route-stops.ts';
 import type { TripBeds } from './stops.ts';
-import { readInputs, SAVED_KM_META } from '../../store/inputs.ts';
-import { readPrepared, readStoredZones } from '../../store/prepared.ts';
+import { readInputs } from '../../store/inputs.ts';
 import type { PreparedRecord } from '../../store/prepared.ts';
-import { DEFAULT_SETTINGS, usableSavedKm, zonesOrDevice } from '../../store/rules.ts';
+import { DEFAULT_SETTINGS } from '../../store/rules.ts';
 import type { Settings } from '../../store/rules.ts';
 import { readSettings } from '../../store/settings.ts';
 import { readTrip, RouteGoneError, sameLine } from '../../store/trip.ts';
@@ -49,7 +47,7 @@ export type TripSnapshot = {
   prepared: PreparedRecord | null;
   places: number;
   /** What can be read now, independent of the last attempt to download it. */
-  offline?: { coverage: 'whole' | 'partial' | 'none'; hasHours: boolean };
+  offline?: OfflineCheck;
   forecastTo: Date | null;
   /** When the stored forecast was fetched: its own time, not the time Get ready ended. */
   forecastFetchedAt: Date | null;
@@ -83,7 +81,7 @@ export type TripServices = {
   env: TripEnv;
   fetch: typeof fetch;
   parseXml: (text: string) => XmlDocLike;
-  load: () => Promise<TripSnapshot>;
+  load: (preview?: boolean) => Promise<TripSnapshot>;
   /** Puts a route in: the first one, or in place of the old (the caller has asked the rider already, naming `expectedOldRouteId`). */
   /** `expectedOld`: the route the rider's question named (null: none). Compared by its line, so new heights are the same route. */
   addRoute: (found: RouteChoice, expectedOld: Route | null) => Promise<AddOutcome>;
@@ -104,31 +102,6 @@ export type TripServices = {
 export { HEIGHTS_FLAG, fingerprint } from '../../store/trip-heights.ts';
 
 const weekdayOf = (date: string): number => new Date(`${date}T00:00:00Z`).getUTCDay();
-
-async function counts(lengthKm: number): Promise<{ places: number; offline: TripSnapshot['offline']; forecastTo: Date | null; forecastFetchedAt: Date | null; lastPositionAt: Date | null; nothingSaved: boolean }> {
-  // A read: it makes no database (after a delete in another window it finds none).
-  const db = await openExisting();
-  if (!db) return { places: 0, offline: undefined, forecastTo: null, forecastFetchedAt: null, lastPositionAt: null, nothingSaved: true };
-  const [places, hours, stored] = await Promise.all([db.count('places'), db.count('hours'), db.get('meta', SAVED_KM_META)]);
-  const savedKm = usableSavedKm(stored).filter((s) => s.fromKm <= s.toKm && s.toKm >= 0 && s.fromKm <= lengthKm);
-  const forecast = (await db.get('forecast', 'current')) as { fetchedAt?: unknown; grid?: { hours?: { at: Date }[] }[] } | undefined;
-  let forecastTo: Date | null = null;
-  for (const g of forecast?.grid ?? []) {
-    const at = g.hours?.[g.hours.length - 1]?.at;
-    if (at instanceof Date && Number.isFinite(at.getTime()) && (forecastTo === null || at > forecastTo)) forecastTo = at;
-  }
-  let lastPositionAt: Date | null = null;
-  for (const p of (await db.getAll('positions')) as { at?: unknown }[]) {
-    if (p.at instanceof Date && Number.isFinite(p.at.getTime()) && (lastPositionAt === null || p.at > lastPositionAt)) lastPositionAt = p.at;
-  }
-  const fetched = forecast?.fetchedAt;
-  const nothingSaved = places === 0 && forecast === undefined && savedKm.length === 0;
-  const offline: TripSnapshot['offline'] = {
-    coverage: savedCovers({ savedKm }, 0, lengthKm) ? 'whole' : places || savedKm.length ? 'partial' : 'none',
-    hasHours: hours > 0,
-  };
-  return { places, offline, forecastTo, forecastFetchedAt: fetched instanceof Date && Number.isFinite(fetched.getTime()) ? fetched : null, lastPositionAt, nothingSaved };
-}
 
 async function storageMb(): Promise<number | null> {
   try {
@@ -164,38 +137,36 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
     now: at, available, trip: null, settings, prepared: null, places: 0, forecastTo: null, forecastFetchedAt: null, zone: 'UTC', storageMb: null, day1LeaveBy: null, heightsLookedUp: false, running: false, nothingSaved: true,
   });
 
-  const load = async (): Promise<TripSnapshot> => {
+  const load = async (preview = false): Promise<TripSnapshot> => {
     const at = now();
     let settings: Settings;
-    let trip: Trip | null;
+    let snapshot: Awaited<ReturnType<typeof readOffline>>;
     try {
       settings = await readSettings();
-      trip = await readTrip();
+      snapshot = await readOffline(at, preview);
     } catch {
       return nothing(at, DEFAULT_SETTINGS, false);
     }
-    if (!trip) return { ...nothing(at, settings, true), storageMb: await storageMb() };
-    try {
-      const prepared = await readPrepared();
-      const zone = zoneLookupOf(zonesOrDevice(await readStoredZones()))(0).timeZone;
-      const { places, offline, forecastTo, forecastFetchedAt, lastPositionAt, nothingSaved } = await counts(trip.route.lengthKm);
-      const today = localIsoDate(at, zone);
-      const { start, count } = travel(trip);
-      let day1LeaveBy: string | null = null;
-      if (trip.departureDate !== null && addDaysIso(today, 1) === trip.departureDate) {
+    if (!snapshot) return { ...nothing(at, settings, true), storageMb: await storageMb() };
+    const { trip, prepared, zone, lastPositionAt } = snapshot;
+    const today = localIsoDate(at, zone);
+    const { start, count } = travel(trip);
+    const running = tripRuns({ prepared: prepared !== null, departureDate: start, days: count, today, lastPositionAt, now: at });
+    if (preview) return { ...nothing(at, settings, true), trip, prepared, zone, running };
+    let day1LeaveBy: string | null = null;
+    if (trip.departureDate !== null && addDaysIso(today, 1) === trip.departureDate) {
+      try {
         const inputs = await readInputs(at);
         const lb = inputs ? buildScreen(inputs).parts.lb?.unrounded : null;
         if (lb && Number.isFinite(lb.getTime())) day1LeaveBy = formatLeaveBy(lb, zone);
-      }
-      return {
-        now: at, available: true, trip, settings, prepared, places, offline, forecastTo, forecastFetchedAt, zone, storageMb: await storageMb(), day1LeaveBy,
-        kit: await import('./handoff.ts').then(m => m.savedKit(trip), () => null),
-        heightsLookedUp: heightsLookedUp(trip.route), nothingSaved,
-        running: tripRuns({ prepared: prepared !== null, departureDate: start, days: count, today, lastPositionAt, now: at }),
-      };
-    } catch {
-      return { ...nothing(at, settings, true), trip };
+      } catch { /* An unavailable suggestion does not hide what was saved. */ }
     }
+    return {
+      ...snapshot, now: at, available: true, settings, storageMb: await storageMb(), day1LeaveBy,
+      kit: await import('./handoff.ts').then(m => m.savedKit(trip)).catch(() => null),
+      heightsLookedUp: heightsLookedUp(trip.route),
+      running,
+    };
   };
 
   const edits = () => import('./route-edits.ts');

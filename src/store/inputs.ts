@@ -10,6 +10,7 @@ import { markChanged, tracked } from './changed.ts';
 import { CURRENT, inExistingTx, inTx, ROUTE_META_PREFIX, ROUTE_STORES } from './db.ts';
 import type { Tx } from './db.ts';
 import { readLoadSummary } from './loadcheck-read.ts';
+import { readableForecast, readableHours } from './offline-records.ts';
 import { CARRY, carryState } from './carry-state.ts';
 import { keptPositions, readPlanTomorrow, sweepPositions, withoutStampedAhead, ZONES_KEY } from './positions.ts';
 import { PROFILE_META, usableProfile } from './profile.ts';
@@ -73,8 +74,8 @@ export async function readInputs(now: Date): Promise<ScreenInputs | null> {
   const profile = usableProfile(read.profile);
   const loadSummary = readLoadSummary();
   return {
-    trip, matches: read.matches, places: read.places, roofs: read.roofs, hours: read.hours, rescuePoints: read.rescuePoints,
-    savedKm: usableSavedKm(read.savedKm), forecast: read.forecast ?? null, baseline: read.baseline ?? null,
+    trip, matches: read.matches, places: read.places, roofs: read.roofs, hours: read.hours.filter(readableHours), rescuePoints: read.rescuePoints,
+    savedKm: usableSavedKm(read.savedKm), forecast: readableForecast(read.forecast) ? read.forecast : null, baseline: read.baseline ?? null,
     positions, dayStarts, routeEndDate: goodDate(read.routeEndDate) ? read.routeEndDate : null, planTomorrow: readPlanTomorrow(),
     profile, loadSummary, reachableL: carryState(loadSummary, profile.capacityL, read.carry).capacity, waterLeft: waterOver ? null : water,
     settings: { campWaterL: trip.campWaterL, keepFresh: local.keepFresh },

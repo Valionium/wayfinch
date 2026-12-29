@@ -213,6 +213,16 @@ sw.addEventListener('fetch', (event) => {
 });
 
 // Rule: old pages keep working (§9.5 step 4). Answers from an installing or waiting worker too.
+// Check this worker's own installation without fetching, writing or trusting an older build's cache.
+async function offlineFiles(): Promise<boolean> {
+  if (!await caches.has(CACHE_NAME)) return false;
+  const cache = await caches.open(CACHE_NAME);
+  if (!(await readStamp(cache))?.activated) return false;
+  const files = new Set((await cache.keys()).map(request => request.url));
+  for (const path of LISTED.keys()) if (!files.has(new URL(path, sw.location.origin).href)) return false;
+  return true;
+}
+
 // Only a rider's tap reaches LOADCHECK_ACTIVATE or WF_APPLY: the old page's offline button or the update prompt.
 sw.addEventListener('message', (event) => {
   const sourceUrl = (event.source as Client | null)?.url;
@@ -220,7 +230,9 @@ sw.addEventListener('message', (event) => {
   const source = new URL(sourceUrl);
   if (source.origin !== sw.location.origin || !MESSAGE_PAGES.has(source.pathname)) return;
   const type = (event.data as { type?: unknown } | null)?.type;
-  if (type === 'LOADCHECK_ACTIVATE' || type === 'WF_APPLY') {
+  if (type === 'WF_CHECK_FILES') {
+    event.waitUntil(offlineFiles().catch(() => false).then(ok => event.ports[0]?.postMessage(ok)));
+  } else if (type === 'LOADCHECK_ACTIVATE' || type === 'WF_APPLY') {
     event.waitUntil(sw.skipWaiting());
   } else if (type === 'LOADCHECK_OFFLINE_INFO' || type === 'LOADCHECK_SAVE_APP') {
     event.ports[0]?.postMessage({ ok: true, cached: true });

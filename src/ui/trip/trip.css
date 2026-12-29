@@ -182,7 +182,7 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-step:last-child::before { display: none; }
 .trip-dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; border: 2px solid var(--line); background: var(--ground); color: var(--muted); position: relative; z-index: 1; box-sizing: border-box; margin-top: 8px; }
 .trip-step-done .trip-dot { background: var(--sage); border-color: var(--sage); color: var(--panel); }
-.trip-step-next .trip-dot { background: var(--blaze); border-color: var(--blaze); color: var(--panel); }
+.trip-step-next .trip-dot, .trip-step-done .trip-dot[data-review="true"] { background: var(--blaze); border-color: var(--blaze); color: var(--panel); }
 .trip-step-body { min-width: 0; padding: 0 0 12px; }
 .trip-step-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
 .trip-step-head h2 { font-family: var(--font-display); font-size: 1.25rem; margin: 0; }

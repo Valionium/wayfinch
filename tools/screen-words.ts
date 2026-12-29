@@ -32,7 +32,7 @@ export function screenWords(): Plugin {
     transform(code, id) {
       const path = normalizePath(id);
       const match = /\/src\/core\/wording\/en-([a-z-]+)\.ts$/.exec(path);
-      const panel = /\/src\/ui\/trip\/(summary|tour-check|stage-packing|personal-stops|add-route|stops|getready|climb-check|settings|stage-supply-estimate)\.tsx$/.test(path)
+      const panel = /\/src\/ui\/trip\/(summary|tour-check|stage-packing|personal-stops|add-route|stops|getready|offline-status|climb-check|settings|stage-supply-estimate)\.tsx$/.test(path)
         || /\/src\/tools\/care\/service\.tsx$/.test(path);
       // The backup panel and its preview already load alongside the profile's offline text.
       if (panel || /\/src\/ui\/you\/(data\.tsx|services\.ts)$/.test(path)) {
