@@ -33,7 +33,7 @@ export const englishGpx = {
 export type RouteEntryWords = typeof englishGpx;
 type GpxErrors = Record<GpxErrorReason, string>;
 type TripStrings = Record<string, string>;
-type Locale = Partial<Record<keyof RouteEntryWords, string>> & { errors: GpxErrors; preparation?: TripStrings; details?: TripStrings; overview?: TripStrings; status?: TripStrings; data?: TripStrings; tools?: TripStrings; care?: TripStrings; finder?: TripStrings; tyre?: TripStrings; weatherHeadline?: TripStrings; stopDetails?: StopDetailPattern[] };
+type Locale = Partial<Record<keyof RouteEntryWords, string>> & { errors: GpxErrors; preparation?: TripStrings; details?: TripStrings; overview?: TripStrings; status?: TripStrings; data?: TripStrings; tools?: TripStrings; care?: TripStrings; finder?: TripStrings; tyre?: TripStrings; weatherHeadline?: TripStrings; emergency?: TripStrings; stopDetails?: StopDetailPattern[] };
 
 const germanDate = {
   weekday: new Intl.DateTimeFormat('de-DE', { weekday: 'long', timeZone: 'UTC' }),
@@ -56,7 +56,7 @@ export async function loadGermanGpx(): Promise<void> {
   try {
     const response = await fetch('/locales/de-gpx.json');
     if (!response.ok) return;
-    const { errors, preparation, details, overview, status, data, tools, care, finder, tyre, weatherHeadline, stopDetails: stopDetailPatterns, ...locale } = await response.json() as Locale;
+    const { errors, preparation, details, overview, status, data, tools, care, finder, tyre, weatherHeadline, stopDetails: stopDetailPatterns, emergency, ...locale } = await response.json() as Locale;
     const translated = Object.fromEntries(Object.entries(locale).map(([key, value]) => {
       return [key, typeof englishGpx[key as keyof RouteEntryWords] === 'function'
         ? (...values: (string | number)[]) => fillText(value, ...values)
@@ -68,9 +68,21 @@ export async function loadGermanGpx(): Promise<void> {
     const forecastDay = (iso: string, near: boolean): string => (near ? germanDate.weekday : germanDate.short).format(new Date(iso));
     const weather = weatherHeadline && germanWeatherHeadline(weatherHeadline);
     const stopDetails = germanStopDetails(tripText, stopDetailPatterns);
+    const mapDate = (source: string | null | undefined) => {
+      const iso = source?.slice(0, 10) ?? '';
+      return shortIsoDay(iso) ? germanDate.date.format(new Date(iso)) : null;
+    };
+    // Format typed emergency facts directly. Never parse names, coordinates or numbers out of prose.
+    const words = { ...W, ...Object.fromEntries(Object.entries(emergency ?? {}).map(([key, text]) =>
+      [key, typeof W[key as keyof typeof W] === 'function' ? (...args: (string | number)[]) =>
+        fillText(text, ...args.map((v, i) => i === 0 && /^emergency(Manual|RouteKm|Rescue(OnRoute|Ahead|Back))$/.test(key) ? number(v) : v)) : text])) };
     germanGpx.value = { words: { ...englishGpx, ...translated }, errors, tripText };
     germanTripText.value = {
       say: tripText,
+      emergency: { words, mapDate, say: (text, ...values) =>
+        tripText(text, ...(text === W.emergencyKilometres('%1') ? values.map(number) : values)) },
+      stop: stopDetails,
+      line: stopDetails.line,
       headline: (name, view) => {
         if (name === 'weather' && weather) return view.weatherHeadline(weather);
         if (name === 'water') return view.waterHeadline({ say: tripText, number, date: (iso) => forecastDay(iso, false) });
@@ -119,10 +131,7 @@ export async function loadGermanGpx(): Promise<void> {
       },
       saved: {
         number: (value) => germanNumber.format(value),
-        mapDate: (source) => {
-          const iso = source?.slice(0, 10) ?? '';
-          return shortIsoDay(iso) ? germanDate.date.format(new Date(iso)) : null;
-        },
+        mapDate,
         forecastDay,
         words: {
           appTripPlaces: (count) => tripText(count === '1' ? '%1 place' : '%1 places', count),

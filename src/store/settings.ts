@@ -34,18 +34,23 @@ const readTripRecord = (): Promise<{ raw: unknown; stamp: string | null }> => in
   stamp: await readStamp(tx, 'trip'),
 })).catch(() => ({ raw: null, stamp: null }));
 
-async function current(): Promise<{ settings: Settings; localStamp: string | null; tripStamp: string | null }> {
+async function current() {
   const { settings, stamp: localStamp } = readLocalSettings();
   const { raw, stamp: tripStamp } = await readTripRecord();
-  return { settings: overlay(settings, usableTrip(raw, settings)), localStamp, tripStamp };
+  const trip = usableTrip(raw, settings);
+  return { settings: overlay(settings, trip), hasTrip: !!trip, localStamp, tripStamp };
 }
 
 /** Counts as having read these settings, and the trip's fields among them; not as having read the whole trip. */
-export async function readSettings(): Promise<Settings> {
-  const { settings, localStamp, tripStamp } = await current();
+export async function settingsWithTrip() {
+  const { settings, hasTrip, localStamp, tripStamp } = await current();
   noteCopy('settings', localStamp);
   noteCopy('trip-settings', tripStamp);
-  return settings;
+  return { settings, hasTrip };
+}
+
+export async function readSettings(): Promise<Settings> {
+  return (await settingsWithTrip()).settings;
 }
 
 const TRIP_FIELDS = ['startTime', 'flatKph', 'stay', 'campWaterL', 'pace'] as const;

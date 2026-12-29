@@ -8,7 +8,7 @@
 import { effect, signal, untracked } from '@preact/signals';
 import type { Signal } from '@preact/signals';
 import { formatHm } from '../core/answers/time.ts';
-import { emergencyCard } from '../core/engines/emergency.ts';
+import { emergency } from './ahead/emergency-copy.ts';
 import type { Fix } from '../core/engines/locate.ts';
 import { usableFlatKph } from '../core/engines/pace.ts';
 import { zoneLookupOf } from '../core/engines/tripday.ts';
@@ -134,7 +134,7 @@ export function browserAhead(deps: AheadDeps = browserDeps()): AheadShell {
   const present = (i: ScreenInputs): void => {
     const now = i.now;
     // With no position the answers show all the same, from the start of today's stage as screen() plans it (AH-FROM-START).
-    const built = buildScreen(i);
+    const built = buildScreen(i, emergency);
     const s = built.screen;
     const p = built.parts.position;
     // While Ahead asks which pass, Emergency already shows the fix as it came (review of PR 53, I1): it never waits on a question.
@@ -143,7 +143,7 @@ export function browserAhead(deps: AheadDeps = browserDeps()): AheadShell {
         const z = zoneLookupOf(i.routeZones)(pendingKm);
         let dataDate = '';
         for (const q of i.places) if (typeof q.dataDate === 'string' && q.dataDate > dataDate) dataDate = q.dataDate;
-        s.chips.emergency = emergencyCard({
+        s.chips.emergency = emergency({
           position: pendingFix, now, country: z.country, timeZone: z.timeZone, dataDate, rescuePoints: i.rescuePoints,
           settlements: i.places.filter((q) => q.kind === 'settlement'), shelters: i.places.filter((q) => q.kind === 'shelter'),
           thunderNear: thunderNear(built.parts.stop),
@@ -183,7 +183,7 @@ export function browserAhead(deps: AheadDeps = browserDeps()): AheadShell {
     noteRoute(true);
   };
 
-  const emergencyAlone = (at: Date) => emergencyCard({
+  const emergencyAlone = (at: Date) => emergency({
     position: here, now: at, country: null, settlements: [], shelters: [], rescuePoints: [], thunderNear: false, dataDate: '',
     timeZone: deviceZone(),
   });

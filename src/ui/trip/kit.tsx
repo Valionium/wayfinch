@@ -13,7 +13,9 @@ const positions = ['bar', 'frame', 'seat', 'top', 'rack', 'fork', 'pack'];
 const en = ['Handlebar bag', 'Frame bag', 'Seat pack', 'Top tube bag', 'Pannier', 'Fork bag', 'Backpack'];
 const de = ['Lenkertasche', 'Rahmentasche', 'Satteltasche', 'Oberrohrtasche', 'Gepäckträgertasche', 'Gabeltasche', 'Rucksack'];
 
-export function Kit({ trip, now, german, say }: { trip: Trip; now: Date; german: boolean; say: Translate }) {
+export function Kit({ trip, now, german, say, revision, onPreview }: {
+  trip: Trip; now: Date; german: boolean; say: Translate; revision: number; onPreview: (p?: Preview) => void;
+}) {
   const [preview, show] = useState<Preview>();
   const [busy, wait] = useState(true);
   const [error, fail] = useState(false);
@@ -30,6 +32,7 @@ export function Kit({ trip, now, german, say }: { trip: Trip; now: Date; german:
     selection.current = member;
     const run = ++serial.current;
     wait(true);
+    onPreview();
     fail(false);
     try {
       const next = await makePreview(trip, now, member);
@@ -42,6 +45,7 @@ export function Kit({ trip, now, german, say }: { trip: Trip; now: Date; german:
       } else if (open) { await openKit(trip, next); return; }
       latest.current = next;
       show(next);
+      onPreview(next);
     } catch { if (run === serial.current) fail(true); }
     finally { if (run === serial.current) wait(false); }
   };
@@ -50,7 +54,7 @@ export function Kit({ trip, now, german, say }: { trip: Trip; now: Date; german:
     const update = (e: StorageEvent) => { if (!e.key || e.key.startsWith('loadcheck:')) void refresh(selection.current); };
     window.addEventListener('storage', update);
     return () => { serial.current++; window.removeEventListener('storage', update); };
-  }, [trip]);
+  }, [trip, revision]);
   useEffect(() => {
     if (preview && location.hash === '#/trip?kit') box.current?.scrollIntoView({ block: 'nearest' });
   }, [!!preview]);
@@ -97,7 +101,7 @@ export function Kit({ trip, now, german, say }: { trip: Trip; now: Date; german:
       <summary>{t('Still to check', 'Noch ungeklärt')} · {questions.size}</summary>
       {[...questions].join(', ')}
     </details>}
-    <button type="button" disabled={busy} class="btn btn-primary" onClick={() => void refresh(selection.current, true)}>
+    <button type="button" disabled={busy} class="btn btn-primary" title={t('Edit kit', 'Ausrüstung anpassen')} onClick={() => void refresh(selection.current, true)}>
       {t('Bag details & kit', 'Taschen & Ausrüstung')} <span aria-hidden="true">→</span>
     </button>
   </section>;

@@ -22,7 +22,7 @@ function literal(node: ts.Node): unknown {
 // Like the editor catalogue, only data goes in these immutable offline assets.
 // Keep controls and short labels together with their code. Long descriptions
 // are resolved once, when their owning screen is first loaded.
-const pages = ['you', 'care', 'tyre', 'tyre-calc', 'tyre-notes', 'trip', 'trip-fields', 'climb'];
+const pages = ['you', 'care', 'tyre', 'tyre-calc', 'tyre-notes', 'trip', 'trip-fields', 'climb', 'import', 'import-refuse', 'ride-refuse'];
 export function screenWords(): Plugin {
   const phrases: string[] = [];
   return {
@@ -31,7 +31,8 @@ export function screenWords(): Plugin {
       const path = normalizePath(id);
       const match = /\/src\/core\/wording\/en-([a-z-]+)\.ts$/.exec(path);
       const panel = /\/src\/ui\/trip\/(summary|tour-check|stage-packing|personal-stops|add-route|stops|getready|climb-check|settings|stage-supply-estimate)\.tsx$/.test(path);
-      if (panel) {
+      // The backup panel and its preview already load alongside the profile's offline text.
+      if (panel || /\/src\/ui\/you\/(data\.tsx|services\.ts)$/.test(path)) {
         for (const { start, end, text } of tripPhrases(id, code))
           code = code.slice(0, start) + '__screenText(' + (phrases.push(text) - 1) + ')' + code.slice(end);
         return code;

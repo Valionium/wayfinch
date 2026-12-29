@@ -113,7 +113,7 @@ export function NotSaved({ failed, head = true, say = english }: { failed: { ste
   const noSignal = failed.every((s) => s.note === W.appPrepNoConnection);
   return (
     <>
-      {head ? <h3>{say(W.appTripMissingHeading)}</h3> : null}
+      {head ? <h3>{say('Not saved this time')}</h3> : null}
       <ul class="trip-steps">{failed.map((s) => {
         const note = s.note && say(s.note);
         return <li key={s.step}><strong>{say(labelOf(s.step))}</strong> <span lang={note === s.note ? 'en' : undefined}>{note}</span></li>;

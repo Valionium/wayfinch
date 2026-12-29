@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { ActionNotice } from '../card.tsx';
+import type { Preview } from './kit-request.ts';
 import { editor } from './editor.ts';
 import { W } from '../../core/wording/en.ts';
 import { isStale } from '../../core/engines/weather.ts';
@@ -110,6 +111,8 @@ function OfflineStatus({ snap, folded }: { snap: TripSnapshot; folded?: boolean 
   ] as const;
   return <section class="offline-overview" aria-labelledby="offline-title" data-offline-status>
     <h3 id="offline-title">{say(TR.appTripOnDevice)}</h3>
+    {places === stored && hours === stored && weather === missing &&
+      <p data-offline-summary>{say('Route, places and opening hours saved. Weather unavailable.')}</p>}
     <dl>{rows.map(([key, title, state]) => (
       <div key={key} data-offline-item={key}>
         <dt>{say(title)}</dt>
@@ -178,6 +181,7 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
 
   return (
     <div data-getready lang={german ? 'de' : 'en'}>
+      {!progress && snap.trip && !leading ? <OfflineStatus snap={snap} /> : null}
       <div class={leading ? 'trip-added' : undefined} data-added={leading ? '' : undefined}>
         {leading ? <p role="status">{lead.text}</p> : null}
         <div class="with-info">
@@ -203,8 +207,8 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
           </div>
         </aside>
       ) : null}
+      {!progress && snap.trip && leading ? <OfflineStatus snap={snap} /> : null}
       {progress ? null : <NotSaved failed={failed} say={say} />}
-      {!progress && snap.trip ? <OfflineStatus snap={snap} /> : null}
       {line ? <p class="tool-line">{line}</p> : null}
       {canTestOffline ? flightHint : null}
       <RouteJump prepared={canTestOffline} />
@@ -223,14 +227,17 @@ export function PlanBags({ handOff, say, snap, children }: {
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState<string | null>(null);
   const [opened, open] = useState(false);
+  const [preview, show] = useState<Preview>();
+  const [revision, refresh] = useState(0);
   const german = useGermanTrip();
   const trip = snap.trip;
   return <>
-    {trip && handOff && <Kit key={trip.journey?.id ?? trip.route.id} trip={trip} now={snap.now} say={say} german={!!german} />}
+    {trip && handOff && <Kit revision={revision} onPreview={show} key={trip.journey?.id ?? trip.route.id} trip={trip} now={snap.now} say={say} german={!!german} />}
     {trip && <details data-packlist onToggle={(e) => open(e.currentTarget.open)}>
       <summary class="btn linky">{say('Automatic packing list')}</summary>
       {opened && <PackingList key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate + JSON.stringify(trip.journey)}
-        trip={trip} now={snap.now} say={say} lang={german ? 'de' : 'en'} />}
+        trip={trip} now={snap.now} say={say} lang={german ? 'de' : 'en'} preview={preview}
+        refresh={() => { show(undefined); refresh(n => n + 1); }} />}
     </details>}
     <details data-planner-options>
       <summary class="btn linky">{german ? 'Weitere Planungsoptionen' : 'More planning options'}</summary>

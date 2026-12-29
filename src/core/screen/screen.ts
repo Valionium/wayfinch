@@ -313,7 +313,7 @@ export type ScreenParts = {
   windows: RainWindow[]; plans: RainPlan[]; lb: LeaveBy | null; wg: WaitOrGo | null; targets: ReturnType<typeof findS1S2> | null; ideas: Ideas | null;
 };
 
-export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string[]; parts: ScreenParts } {
+export function buildScreen(raw: ScreenInputs, makeEmergency = emergencyCard): { screen: Screen; faults: string[]; parts: ScreenParts } {
   const faults: string[] = [];
   const part = <T>(name: string, build: () => T, otherwise: () => T): T => {
     try {
@@ -371,12 +371,12 @@ export function buildScreen(raw: ScreenInputs): { screen: Screen; faults: string
   const help = { trip, places, matches, hours, savedKm, positions, now, routeZones, sun, ride };
   const chip = (kind: HelpKind): Answer => part(kind, () => helpChip(kind, help), () => fallbackAnswer('help', W.helpCantWorkOut));
   const thunder = part('thunder', () => thunderNear(stop, windows), () => false);
-  const emergency = part('emergency', () => emergencyCard({
+  const emergency = part('emergency', () => makeEmergency({
     position, now, country: part('country', () => countryAt(i, position), () => null),
     settlements: places.filter((p) => p.kind === 'settlement'), shelters: places.filter((p) => p.kind === 'shelter'),
     rescuePoints: i.rescuePoints, thunderNear: thunder, dataDate: newestDataDate(places),
     timeZone: part('country-zone', () => (position ? zoneLookupOf(routeZones)(position.km).timeZone : null), () => null),
-  }), () => emergencyCard({ position: null, now: new Date(NaN), country: null, settlements: [], shelters: [], rescuePoints: [], thunderNear: false, dataDate: '' }));
+  }), () => makeEmergency({ position: null, now: new Date(NaN), country: null, settlements: [], shelters: [], rescuePoints: [], thunderNear: false, dataDate: '' }));
   const chips: Screen['chips'] = {
     bike: chip('bike'), pharmacy: chip('pharmacy'), train: chip('train'), toilets: chip('toilets'),
     shelter: part('shelter', () => shelterChip(stop, thunder), () => fallbackAnswer('help', W.shelterCantWorkOut)),

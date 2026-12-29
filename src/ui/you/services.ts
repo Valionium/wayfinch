@@ -18,7 +18,7 @@ import type { ExportFile, ImportResult } from '../../store/export.ts';
 import { DEFAULT_PROFILE, readProfile } from '../../store/profile.ts';
 import { DEFAULT_SETTINGS } from '../../store/rules.ts';
 import type { Settings } from '../../store/rules.ts';
-import { readSettings } from '../../store/settings.ts';
+import { readSettings, settingsWithTrip } from '../../store/settings.ts';
 import { readLocalSettings, SETTINGS_KEY } from '../../store/settings-local.ts';
 import { readTrip } from '../../store/trip.ts';
 import { logRide, readRides, writeProfile } from '../../store/you.ts';
@@ -39,6 +39,7 @@ import type { BagBackup } from './bag-backup.ts';
 export type YouSnapshot = {
   /** False when the browser would not open the database: nothing can be read or kept. */
   available: boolean;
+  hasTrip?: boolean;
   profile: Profile;
   settings: Settings;
   rides: number;
@@ -262,11 +263,11 @@ export function browserYouServices(now: () => Date = () => new Date(), usePlanne
     load: async () => {
       // Nothing is kept yet, or it was just deleted: the reads below make no database and find nothing.
       try {
-        const settings = await readSettings();
+        const { settings, hasTrip } = await settingsWithTrip();
         const profile = await readProfile();
         const all = await readRides();
         const hillyRides = all.filter((r) => r.hilly === true).length;
-        return { available: true, profile, settings, rides: all.length - hillyRides, hillyRides, planBottleL: bottleL() };
+        return { available: true, hasTrip, profile, settings, rides: all.length - hillyRides, hillyRides, planBottleL: bottleL() };
       } catch {
         return { available: false, profile: DEFAULT_PROFILE, settings: DEFAULT_SETTINGS, rides: 0, hillyRides: 0, planBottleL: bottleL() };
       }

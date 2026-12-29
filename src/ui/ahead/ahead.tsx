@@ -175,7 +175,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
           />
         ) : null}
         <PositionControls v={v} actions={actions} say={say} lang={lang} pickerOpen={pickerOpen} onPicker={setPicker} pickerUse={pickerUse} onPickerUsed={pickerUsed} onFixKept={fixKept} rail={rail} />
-        {s.notes.length > 0 ? <ul id="ah-notes" class="ah-notes notice" tabIndex={-1}>{s.notes.map((n, i) => <li key={i}>{n}</li>)}</ul> : null}
+        {s.notes.length > 0 ? <ul id="ah-notes" class="ah-notes notice" tabIndex={-1}>{s.notes.map((n, i) => <li key={i} lang={lang}>{german?.line(n) ?? n}</li>)}</ul> : null}
         {backOffered ? <p id="ah-back-today" data-back-today><button type="button" class="btn" lang={lang} onClick={() => void dayActions.backToToday()}>{say(W.daylightBackToToday)}</button></p> : null}
         {v.badSpeed ? <p class="notice"><a href="#/trip">{W.appAheadSpeedLink}</a></p> : null}
         {!s.ride.pause && <RouteStrip strip={s.strip} bike={v.bike} onOpen={openCard} onSetPosition={rail ? (km) => void actions.setManual(km) : undefined} stopsLater={v.beforeReady} unconfirmed={!v.confirmed} />}

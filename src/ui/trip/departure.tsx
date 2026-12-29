@@ -5,6 +5,8 @@ import { checkPiece, quantity, type Manifest, type CargoRow } from '../../core/p
 import { kitNamesDE } from '../../core/wording/de-kit.ts';
 import { useGermanTrip } from './gpx-words.ts';
 import { makePreview } from './kit-request.ts';
+import { readInputs } from '../../store/inputs.ts';
+import { PackProgress, planForList } from './pack-progress.tsx';
 import { manifest } from './manifest.ts';
 import { travel } from '../../core/route/travel.ts';
 import './departure.css';
@@ -78,7 +80,7 @@ function Bike({ bike, snap, de, pack }: Props) {
   </section>;
 }
 
-type Load = { list: Checklist; load: Manifest; open: number };
+type Load = { items: { id: string }[]; list: Checklist; load: Manifest; open: number };
 function Pack({ snap, de, bike }: Props) {
   const t = (a: string, b: string) => de ? b : a;
   const german = useGermanTrip();
@@ -91,9 +93,13 @@ function Pack({ snap, de, bike }: Props) {
   useEffect(() => {
     let live = true;
     async function read() {
-      const list = await readChecklist(trip);
-      const p = list.manifest ? null : await makePreview(trip, snap.now);
-      if (live) show({ list, load: list.manifest ?? manifest(p!), open: p ? p.groupOpen.length + p.unresolved.length : 0 });
+      const saved = await readChecklist(trip);
+      const p = saved.manifest ? null : await makePreview(trip, snap.now);
+      const list = p?.checklist ?? saved;
+      const inputs = p?.inputs ?? await readInputs(snap.now);
+      if (!inputs || inputs.trip.route.id !== trip.route.id || inputs.trip.route.hash !== trip.route.hash) throw Error();
+      const { items } = planForList(trip, snap.now, inputs, list.cold, list.cook);
+      if (live) show({ items, list, load: list.manifest ?? manifest(p!), open: p ? p.groupOpen.length + p.unresolved.length : 0 });
     }
     void read().catch(() => { if (live) fail(true); });
     return () => { live = false; };
@@ -120,12 +126,11 @@ function Pack({ snap, de, bike }: Props) {
   const rows = load.rows.filter(r => !list.skipped.includes(r.row));
   const pending = (r: CargoRow) => r.count - quantity(list, r);
   const n = (v: number) => v.toLocaleString(de ? 'de' : 'en', { maximumFractionDigits: 2 });
-  const remaining = rows.reduce((a, r) => a + pending(r), 0);
   const missing = list.pieces?.filter(p => p.missing && rows.some(r => r.id === p.id && pending(r))) ?? [];
   const visible = rows.filter(r => !filter || pending(r));
   return <section data-actual-pack>
     {list.manifest && <p>{t('Copied load · check fit on this bike', 'Übernommenes Gepäck · Passform am Rad prüfen')}</p>}
-    <strong role="status">{remaining} {t('left to pack', 'noch einzupacken')}</strong>
+    <PackProgress list={list} items={data.items} load={load} de={de} />
     {missing.length > 0 && <p class="notice">{t('Missing', 'Fehlt')} · {missing.map(p => de && kitNamesDE[p.id] || rows.find(r => r.id === p.id)?.name).join(', ')}</p>}
     <div>{load.bags.map(b => <div>{label(b.pos)} · {n(b.litres)} l · {n(b.kg)} kg</div>)}</div>
     {!!data.open && <small>{t('Still to check', 'Noch ungeklärt')} · {data.open}</small>}

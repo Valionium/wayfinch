@@ -85,7 +85,7 @@ import { h as wfH, Fragment as wfFragment } from 'preact';
             { name: 'tour-supplies', test: /[/\\]ui[/\\]trip[/\\](?:battery|meals|packing-list|trip-budget)\.tsx$/ },
             { name: 'tour-sharing', test: /[/\\]ui[/\\]trip[/\\](?:library|group|proposals|plans|transfer)\.tsx?$/ },
             // The same lookup and packing calculation serve the preview and the physical check.
-            { name: 'tour-kit', test: /[/\\]ui[/\\]trip[/\\](?:departure|kit|kit-request|manifest|packing-preview|pack-names)\.tsx?$/ },
+            { name: 'tour-kit', test: /[/\\]ui[/\\]trip[/\\](?:departure|kit|kit-request|manifest|packing-preview|pack-progress|pack-names)\.tsx?$/ },
             // Both the calendar and stage changes preview the same plan and undo through the variant store.
             { name: 'tour-calendar', test: /[/\\](?:ui[/\\]trip[/\\](?:calendar|night|replan)\.tsx|data[/\\]replan\.ts|core[/\\]route[/\\](?:calendar-edit|journey)\.ts)$/ },
           ],

@@ -158,6 +158,8 @@
 .trip-lowest-gear-fields input { min-width: 0; width: 100%; min-height: 44px; }
 .trip-lowest-gear output { display: block; margin-top: 8px; }
 .trip-steps { margin: 4px 0 8px; padding-left: 1.25rem; }
+.trip-steps strong { display: block; }
+.trip-steps li + li { margin-top: 8px; }
 progress { width: 100%; accent-color: var(--blaze); }
 .card h3 { font-family: var(--font-display); font-size: 1.125rem; margin: 12px 0 4px; }
 

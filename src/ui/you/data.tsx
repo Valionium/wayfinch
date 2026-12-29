@@ -14,10 +14,10 @@ const DELETE_WAIT_MS = 15_000;
 
 type Done = { text: string; newRoute: boolean; ridesLeftOut: number; library?: { added: number; kept: number } };
 type DataCopy = { say: Translate; lang: AppLanguage; importCopy?: ImportCopy };
-type Props = { services: YouServices; reload: () => Promise<void> };
+type Props = { hasTrip?: boolean | undefined; services: YouServices; reload: () => Promise<void> };
 const ENGLISH: DataCopy = { say: fillText, lang: 'en' };
 
-function ExportImport({ services, reload, copy: { say, lang, importCopy } }: Props & { copy: DataCopy }) {
+function ExportImport({ hasTrip, services, reload, copy: { say, lang, importCopy } }: Props & { copy: DataCopy }) {
   const [said, setSaid] = useState<string | null>(null);
   const [file, setFile] = useState<{ text: string } | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
@@ -122,6 +122,10 @@ function ExportImport({ services, reload, copy: { say, lang, importCopy } }: Pro
         }} />
         {say(Y.youIncludeLibrary)}
       </label>
+      <p data-export-scope role="status">
+        {hasTrip !== undefined && <>{say(hasTrip ? 'Current trip included' : 'No active trip')} · </>}
+        {say(includeLibrary ? 'Trip archive included' : 'Trip archive not included')}
+      </p>
       {includeLibrary && <ol class="you-transfer-steps">
         <li>{say(Y.youMoveFile)}</li>
         <li>{say(Y.youMoveImport)}</li>
@@ -247,11 +251,11 @@ function DeleteAll({ services, reload, copy }: Props & { copy: DataCopy }) {
   );
 }
 
-export function DataCard({ services, reload, german, pending }: Props & { german: ReturnType<typeof useGermanTripText>; pending: PendingBagDelete | null }) {
+export function DataCard({ hasTrip, services, reload, german, pending }: Props & { german: ReturnType<typeof useGermanTripText>; pending: PendingBagDelete | null }) {
   const copy = useMemo<DataCopy>(() => german ? { say: german.say, lang: 'de', importCopy: { say: german.say, date: german.saved.mapDate } } : ENGLISH, [german]);
   return (
     <Card title={copy.say(Y.youDataTitle)} lang={copy.lang}>
-      <ExportImport services={services} reload={reload} copy={copy} />
+      <ExportImport hasTrip={hasTrip} services={services} reload={reload} copy={copy} />
       <DeleteAll services={services} reload={reload} copy={copy} />
       {pending ? (
         <div class="notice" data-bags-pending>
