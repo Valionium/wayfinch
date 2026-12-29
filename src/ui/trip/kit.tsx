@@ -10,8 +10,8 @@ import type { Translate } from '../language.ts';
 import './kit.css';
 
 const positions = ['bar', 'frame', 'seat', 'top', 'rack', 'fork', 'pack'];
-const en = ['Handlebar', 'Frame', 'Seat', 'Top tube', 'Pannier', 'Fork', 'Backpack'];
-const de = ['Lenker', 'Rahmen', 'Sattel', 'Oberrohr', 'Gepäckträger', 'Gabel', 'Rucksack'];
+const en = ['Handlebar bag', 'Frame bag', 'Seat pack', 'Top tube bag', 'Pannier', 'Fork bag', 'Backpack'];
+const de = ['Lenkertasche', 'Rahmentasche', 'Satteltasche', 'Oberrohrtasche', 'Gepäckträgertasche', 'Gabeltasche', 'Rucksack'];
 
 export function Kit({ trip, now, german, say }: { trip: Trip; now: Date; german: boolean; say: Translate }) {
   const [preview, show] = useState<Preview>();
@@ -78,6 +78,8 @@ export function Kit({ trip, now, german, say }: { trip: Trip; now: Date; german:
         {group.riders.map((p, i) => <option value={i} key={i}>{p.name}</option>)}
       </select>
     </label>}
+    <small>{r.plan.overflow.length ? t('More space needed', 'Mehr Platz nötig')
+      : t('Suggested for this trip', 'Vorschlag für diese Tour')}</small>
     <strong>{r.bagCount} {r.bagCount === 1 ? t('bag', 'Tasche') : t('bags', 'Taschen')} · {litres(r.ratedL)} {t('rated', 'Nennvolumen')}</strong>
     <figure>
       <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: art.svg }} />
@@ -96,7 +98,7 @@ export function Kit({ trip, now, german, say }: { trip: Trip; now: Date; german:
       {[...questions].join(', ')}
     </details>}
     <button type="button" disabled={busy} class="btn btn-primary" onClick={() => void refresh(selection.current, true)}>
-      {t('Edit kit', 'Ausrüstung anpassen')}
+      {t('Bag details & kit', 'Taschen & Ausrüstung')} <span aria-hidden="true">→</span>
     </button>
   </section>;
 }

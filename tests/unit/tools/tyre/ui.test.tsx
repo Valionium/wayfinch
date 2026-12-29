@@ -201,7 +201,7 @@ describe('the tyre screen', () => {
     expect(last).not.toBeNull();
     expect(text).toContain(`front ${Number(last!.frontBar.toFixed(2))} · rear ${Number(last!.rearBar.toFixed(2))} bar`);
     expect(text).toContain('3 bags · 10.2 kg');
-    expect(host.querySelector('a[href="/tools/bags/"]')).not.toBeNull();
+    expect(host.querySelector('a[href="/tools/bags/#ride"]')).not.toBeNull();
     // With nothing yet: plain words, not a blank.
     await unmount();
     await act(() => { render(<ToolsScreen services={services(memory())} />, host); });

@@ -1,3 +1,4 @@
+import { backToBikeTiles } from './fixtures/bike-tiles.ts';
 // After the launch, part 2 (8 Nov 2026), in a real browser, in the four app projects (phone and laptop, both themes), launch build:
 // the Bag planner draws the real bike when it opens with no working plan; a plan cleared in a second tab keeps the selected bike there;
 // "Without a bike" chosen in Tools moves the plan to the standard bike with the line and Undo, and Tools' card shows the grey bike.
@@ -101,7 +102,7 @@ test('[TB-PAGE-NO-BIKE] "Without a bike" in Tools: the Tools card shows the grey
   await expect.poll(() => card.locator('.bike-art').innerHTML().then((h) => /stroke="#(2563b8|c62f2a)"/.test(h))).toBe(false);
   await expect(card.locator('.tools-no-bike')).toHaveText('No bike chosen. The Bag planner uses a standard bike.');
   // Open: the plan moves, never silently
-  await page.locator('a[href="/tools/bags/"]').first().click();
+  await page.locator('a[href="/tools/bags/#ride"]').first().click();
   await page.waitForURL(/\/tools\/bags\/$/);
   await draftReady(page);
   await expect(page.locator('#bikeFollowBar')).toBeVisible();
@@ -143,6 +144,7 @@ test('[TB-CARD-BIKE] a bike chosen in Tools, its drawing tapped, Bike details cl
   await draftReady(page);
   await expect(page.locator('#bikeDetailsBox')).toBeVisible();
   expect(await page.evaluate('S.bikeProfile.id')).toBe('bike_a');   // a side trip: the plan keeps its bike
+  await backToBikeTiles(page, 'bikeLookGroup');
   await page.locator('#bikeDetailsClose').click();
   await page.waitForURL(`${app!.origin}/#/tools`);
   await expect(card.locator('.bike-art svg')).toHaveAttribute('aria-label', /red frame/);
@@ -347,6 +349,7 @@ test('[BK-LOOK-BARE] Look inside the bag planner draws the plan\'s bike alone; t
   await expect(page.locator('#bikeDetailsBox')).toBeVisible();
   await page.locator('#bikeTiles .bd-tile[aria-controls="bikeLookGroup"]').click();   // the Look tile (the owner, 14 Nov 2026)
   await bikeAlone(page);
+  await backToBikeTiles(page, 'bikeLookGroup');
   await page.locator('#bikeDetailsClose').click();
   await expect(page.locator('#bikeDetailsBox')).toBeHidden();
   expect(await rigAttached(page)).toBeGreaterThan(3);

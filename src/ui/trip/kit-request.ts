@@ -67,7 +67,7 @@ export async function makePreview(trip: Trip, now: Date, member?: number) {
 
 export type Preview = Awaited<ReturnType<typeof makePreview>>;
 
-/** Only the explicit Edit kit tap publishes a request. The classic planner owns every loadcheck write. */
+/** Only the tap on Bag details & kit publishes a request. The classic planner owns every loadcheck write. */
 export async function openKit(trip: Trip, preview: Preview) {
   const { proposal, revision } = preview;
   const deps = browserHandoff(() => new Date());

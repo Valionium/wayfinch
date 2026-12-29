@@ -196,7 +196,7 @@ describe('Trip as four steps (guided Trip design §2.2)', () => {
     await until(() => step('bags').textContent?.includes(HO.appHandoffButton) === true, 'the packing action');
     expect(step('bags').textContent).toContain(HO.appHandoffButton);
     const full = [...step('bags').querySelectorAll('a')].find((a) => a.textContent === W.appTripOpenBagPlanner)!;
-    expect(full.getAttribute('href')).toBe('/tools/bags/');
+    expect(full.getAttribute('href')).toBe('/tools/bags/#ride');
     expect(step('getready').querySelector('[data-getready]')).toBeNull();
     // Change on Route opens it again, with the route that is kept and the form for another (TRIP-ROUTE-KEPT); the departure date and
     // the nights are in Trip details since the owner's ruling A of 15 Nov 2026 (TRIP-DETAILS-ALL; before, they were here).

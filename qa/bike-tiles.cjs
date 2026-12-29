@@ -48,10 +48,14 @@ const panel=id=>{
   check(/<section class="bike-profile-panel" id="bikeProfilePanel">\s*(<!--[\s\S]*?-->\s*)?<div class="bd-tiles" id="bikeTiles"/.test(dlg),'[BK-TILES-GRID] the grid is the first thing in Bike details');
   check(!dlg.slice(0,grid).replace(/<!--[\s\S]*?-->/g,'').includes('<details') && !/<details[^>]*id="bikeMoreDetails"/.test(dlg),'[BK-TILES-GRID] nothing that can stay closed is around the grid');
   check(/<details class="bike-tool-optional bd-group" id="bikeQuickGroup"[^>]*><summary>Quick start<\/summary>\s*<section class="bike-quick" id="bikeQuick"/.test(dlg) && /<details class="bike-tool-optional bd-group" id="bikeLookGroup"[^>]*><summary>Look<\/summary>\s*<section class="bike-look" id="bikeLook"/.test(dlg),'[BK-TILES-GRID] Quick start and Look are tiles of their own');
-  check(more.includes('<p>Tap Use these bike details to plan with them. Saving the bike is optional; repair details can stay blank.</p>') && !dlg.includes('Choose Use these bike details to use them'),'[BK-TILES-GRID] the line before the details says plainly what to tap');
+  check(more.includes('<button class="go small" id="bikeSave" type="submit">Save</button>') &&
+    !/Use these bike details|Save bike for next time|Use no bike profile|id="bikeApply"/.test(dlg) &&
+    (more.match(/type="submit"/g)||[]).length===1,'[BK-TILES-GRID] one unambiguous Save action');
+  check(panel('bikeLibraryPanel').includes('id="bikeClear"') && (dlg.match(/id="bikeClear"/g)||[]).length===1,
+    '[BK-SAVE-ONE] detaching the plan bike belongs only to Saved bikes');
   // the status line and the bike-swap note are never inside a closed group: by the buttons, always shown
   const status=dlg.indexOf('id="bikeProfileStatus"');
-  check(status>dlg.lastIndexOf('<details class="bike-tool-optional bd-group"') && status<dlg.indexOf('id="bikeApply"') && dlg.indexOf('id="bikeSwapNote"')>status && dlg.indexOf('id="bikeSwapUndo"')<dlg.indexOf('id="bikeApply"'),'[BK-TILES-GRID] the status line and the swap note sit by the buttons, outside every group');
+  check(status>dlg.lastIndexOf('<details class="bike-tool-optional bd-group"') && status<dlg.indexOf('id="bikeSave"') && dlg.indexOf('id="bikeSwapNote"')>status && dlg.indexOf('id="bikeSwapUndo"')<dlg.indexOf('id="bikeSave"'),'[BK-TILES-GRID] the status line and the swap note sit by the buttons, outside every group');
   // the dialog's own line under its title names what is there now, no heading it no longer has (review of PR 164, M2)
   const sub=dlg.match(/<p id="bikeDetailsSummary">([^<]*)<\/p>/)?.[1];
   check(sub==='Frame, look and more details, all optional' && !/today's details/i.test(dlg),'[BK-TILES-GRID] the line under Bike details: '+sub);

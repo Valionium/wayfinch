@@ -16,7 +16,7 @@ const at=s=>dlg.indexOf(s);
   check(at('id="fitStyleChoices"')>quick&&at('id="fitStyleChoices"')<more,'BK-UI-07 frame pictures are in the quick block');
   check(at('id="fitSizeChips"')>quick&&at('id="fitSizeChips"')<more&&at('id="fitQuickResult"')>quick&&at('id="fitQuickResult"')<more,'BK-UI-07 size row and result are in the quick block');
   check(/<details class="bike-tool-optional bd-group" id="bikeQuickGroup"[^>]*><summary>Quick start<\/summary>\s*<section class="bike-quick" id="bikeQuick"/.test(dlg) && at('aria-controls="bikeQuickGroup"')>0 && at('aria-controls="bikeQuickGroup"')<at('class="bd-tile" aria-expanded="false" aria-controls="bikeLookGroup"'),'BK-UI-07 the quick block is the Quick start tile, the first tile');
-  for(const id of ['fitBoltSt','fitBoltDt','fitBoltUn','fitTopTube','fitMeasureBox','fitMaxWeight','bikeRepairFields','bikeLibraryPanel','bikeApply','bikeBaseKg'])
+  for(const id of ['fitBoltSt','fitBoltDt','fitBoltUn','fitTopTube','fitMeasureBox','fitMaxWeight','bikeRepairFields','bikeLibraryPanel','bikeSave','bikeBaseKg'])
     check(at('id="'+id+'"')>more,'BK-UI-07 '+id+' sits under More details');
   check(app.run(`FIT_STYLES.length>=8`)&&app.run(`['XS','S','M','L','XL'].every(l=>fitSizeChipLetters().includes(l))`),'BK-UI-07 sizes XS to XL');
 }

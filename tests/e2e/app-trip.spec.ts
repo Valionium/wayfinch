@@ -536,6 +536,7 @@ test('[TRIP-PACKLIST] English day ride before preparation uses the matching bag 
   await panel.locator('[data-item=filter] input').check();
   await expect(panel.getByRole('status')).toContainText('1 of');
   expect(await page.evaluate(() => localStorage.getItem('loadcheck:summary:v1'))).toBe(plan);
+  await page.locator('[data-planner-options] > summary').click();
   await expect(page.locator('[data-handoff] button').first()).toBeVisible();
 });
 

@@ -15,6 +15,41 @@ test.afterAll(() => removeBuilds());
 
 const ready = (page: Page) => page.waitForFunction('typeof DRAFT_READY !== "undefined" && DRAFT_READY === true');
 
+for (const de of [false, true]) test(`[LC-WF-STEPS] Tools starts at Ride even after Kit, without losing the draft (${de ? 'de' : 'en'})`, async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  app = await loadApp(page, { launch: true, path: '/tools/bags/' });
+  await ready(page);
+  await page.locator('#nights').fill('4');
+  await page.locator('#crumbs [data-to="2"]').click();
+  await page.locator('#quickPick [data-pick="seat"]').click();
+  await page.locator('#crumbs [data-to="3"]').click();
+  await page.evaluate('flushDraft()');
+  await page.reload();
+  await ready(page);
+  await expect(page.locator('#s3')).toBeVisible();
+  const draft = () => page.evaluate(() => localStorage.getItem('loadcheck:draft'));
+  const before = await draft();
+  expect(JSON.parse(before!).step).toBe(3);
+  if (de) await page.evaluate(() => localStorage.setItem('copilot:language:v1', 'de'));
+  await page.goto(app.origin + '/#/tools');
+  await page.locator('.tool-pack .tool-entry h2 a').click();
+  await ready(page);
+  expect(await page.evaluate('S.step')).toBe(1);
+  expect(await draft()).toBe(before);
+  await expect(page).toHaveURL(app.origin + '/tools/bags/');
+  await expect(page.locator('#nights')).toHaveValue('4');
+  await expect(page.locator('#s1 > .sub')).toContainText(de ? 'Ort, Monat und Nächte' : 'Place, month and nights');
+  const skip = page.getByRole('button', { name: de ? 'Überspringen' : 'Skip to bags' });
+  await expect(skip).toBeInViewport({ ratio: 1 });
+  expect((await skip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await skip.press('Enter');
+  await expect(page.locator('#stepTitle2')).toBeFocused();
+  expect(await page.evaluate('S.bags.map(b => b.pos)')).toEqual(['seat']);
+  expect(await page.evaluate('S.nights')).toBe(4);
+  await expect(page.locator('#s3')).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test('[LC-BAG-MOUNT-NOTICE] a rejected mounting position gives an on-screen reason and keeps the bag where it was', async ({ page }) => {
   test.skip(!['app-phone', 'app-phone-light'].includes(test.info().project.name), 'narrow phone in both themes');
   await page.setViewportSize({ width: 320, height: 640 });
@@ -307,6 +342,7 @@ test('[LC-WF-STEPS] a phone user can go straight from an empty bike to the bag l
   await page.keyboard.press('Enter');
   const first = page.locator('#quickPick .pick').first();
   await expect(first).toBeFocused();
+  expect(await page.evaluate('VIEWPORT_ANCHOR')).toBeNull();
   await expect(first).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Enter');
   await expect(page.locator('#rigMode')).toBeVisible();

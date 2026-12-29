@@ -2,6 +2,7 @@
 // whatever the rider does there, the cross, Escape and the browser's own Back return to the place they came from, with the bike's
 // changes showing, and leave no extra step in the history. Real links and real history, online and offline, in the four app projects.
 // Nothing here prints the page: failures compare booleans, counts and short values.
+import { backToBikeTiles } from './fixtures/bike-tiles.ts';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { loadApp, removeBuilds } from './helpers.ts';
@@ -38,7 +39,7 @@ async function openTile(page: Page, id: string): Promise<void> {
   const tile = page.locator(`#bikeTiles .bd-tile[aria-controls="${id}"]`);
   if ((await tile.getAttribute('aria-expanded')) !== 'true') await tile.click();
 }
-/** More details, where the name and Save bike for next time / Update saved bike are. */
+/** More details, where the name can be changed before saving. */
 async function moreDetails(page: Page): Promise<void> {
   await page.evaluate(() => { (document.getElementById('bikeMoreDetails') as HTMLDetailsElement).open = true; (document.getElementById('bikeLibraryPanel') as HTMLDetailsElement).open = true; });
 }
@@ -50,8 +51,48 @@ async function onYouAtBikes(page: Page): Promise<void> {
   await expect(page.locator('[data-bikes]')).toBeInViewport();
 }
 
+for (const de of [false, true]) test(`[BK-SAVE-ONE] ${de ? 'DE' : 'EN'} Edit, mounts, X keeps the edit on the overview until a single Save`, async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await wayfinch(page, '#/you');
+  if (de) {
+    await page.evaluate(() => localStorage.setItem('copilot:language:v1', 'de'));
+    await page.reload();
+  }
+  await youBike(page, 'Town bike').getByRole('link', { name: de ? /Bearbeiten/ : /Edit/ }).click();
+  const close = page.locator('#bikeDetailsClose');
+  const panel = page.locator('#bikeDetailsBox');
+  const mounts = page.locator('#bikeTiles [aria-controls=bikeBoltsSection]');
+  await mounts.click();
+  await expect(close).toHaveAccessibleName(de ? 'Alle Details' : 'Back to all details');
+  expect(await mounts.evaluate(el => getComputedStyle(el, '::after').content)).not.toContain('×');
+  const save = panel.getByRole('button', { name: de ? 'Speichern' : 'Save', exact: true });
+  await expect(save).toHaveCount(1);
+  await expect(panel.locator('#bikeApply, #bikeClear:visible')).toHaveCount(0);
+  await page.locator('#bikeRackMounts').selectOption('yes');
+  const saved = () => page.evaluate(() => localStorage.getItem('loadcheck:bikeProfiles'));
+  const original = await saved();
+  await backToBikeTiles(page, 'bikeBoltsSection');
+  expect(await saved()).toBe(original);
+  await expect(close).toHaveAccessibleName(de ? 'Fahrraddetails schließen' : 'Close bike details');
+  await mounts.click();
+  await expect(page.locator('#bikeRackMounts')).toHaveValue('yes');
+  await save.click();
+  await expect.poll(async () => JSON.parse((await saved())!)).toEqual([
+    expect.objectContaining({ id: BLUE.id }), expect.objectContaining({ id: TOWN.id, rackMounts: 'yes' }),
+  ]);
+  await expect(mounts).toBeFocused();
+  await expect(save).toHaveCount(1);
+  await save.click();
+  await expect(save).toBeEnabled();
+  expect(JSON.parse((await saved())!)).toHaveLength(2);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('loadcheck:bikeProfile')!).id)).toBe(BLUE.id);
+  await close.click();
+  await page.waitForURL(u => u.pathname === '/' && u.hash === '#/you');
+  await expect(youBike(page, 'Town bike')).toBeVisible();
+});
+
 // "Use this bike for this plan" is gone (the owner's finding H, 8 Nov 2026): Edit changes that saved bike, the plan keeps its own.
-test('[BK-RETURN] from You: Edit, a new colour, Update saved bike, then the cross: You at the bikes, the change shown, no extra step back', async ({ page }) => {
+test('[BK-RETURN] from You: Edit, a new colour, Save, then the cross: You at the bikes, the change shown, no extra step back', async ({ page }) => {
   await wayfinch(page, '#/you');
   await expect(youBike(page, 'Town bike')).toBeVisible();
   const before = await page.evaluate(() => history.length);
@@ -62,7 +103,8 @@ test('[BK-RETURN] from You: Edit, a new colour, Update saved bike, then the cros
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('loadcheck:bikeProfile')!).id)).toBe('bike_blue');
   await moreDetails(page);
   await page.locator('#bikeSave').click();
-  await expect(page.locator('#bikeSave')).toHaveText('Update saved bike');
+  await expect(page.locator('#bikeSave')).toHaveText('Save');
+  await expect(page.locator('#bikeTiles .bd-tile[aria-controls=bikeLibraryPanel]')).toBeFocused();
   await page.locator('#bikeDetailsClose').click();
   await onYouAtBikes(page);
   const town = youBike(page, 'Town bike');
@@ -97,6 +139,7 @@ test('[BK-ADD-CHOSEN] from You: Add a bike, a colour tapped: saved, In your plan
   const added = await page.evaluate(() => (JSON.parse(localStorage.getItem('loadcheck:bikeProfiles')!) as { id: string }[])[2]!.id);
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('loadcheck:bikeProfile')!).id)).toBe(added);
   await expect(page.locator('#bikeProfileStatus')).toContainText('now the bike for your plan');
+  await backToBikeTiles(page, 'bikeLookGroup');
   await page.locator('#bikeDetailsClose').click();
   await onYouAtBikes(page);
   const row = page.locator('li.you-bike').first();
@@ -122,12 +165,14 @@ test('[BK-RETURN] from Trip: Make it yours, a new colour, the cross: Trip, its d
   await wayfinch(page, '#/trip');
   await tapInto(page, page.locator('a.bike-tap').first());
   await swatch(page, 'Yellow').click();
+  await backToBikeTiles(page, 'bikeLookGroup');
   await page.locator('#bikeDetailsClose').click();
   await page.waitForURL((u) => u.pathname === '/' && u.hash === '#/trip');
   await expect(page.locator('.bike-large svg.bk .bk-paint.bk-frame').first()).toHaveAttribute('stroke', '#f1c232');
   await page.goto(`${app!.origin}/#/tools`, { waitUntil: 'load' });
   await tapInto(page, page.locator('a.bike-tap').first());
   await swatch(page, 'Teal').click();
+  await backToBikeTiles(page, 'bikeLookGroup');
   await page.locator('#bikeDetailsClose').click();
   await page.waitForURL((u) => u.pathname === '/' && u.hash === '#/tools');
   await expect(page.locator('a.bike-tap svg.bk .bk-paint.bk-frame').first()).toHaveAttribute('stroke', '#1f7f80');
@@ -150,6 +195,7 @@ test('[BK-RETURN] offline, as the installed app: Edit, a new colour, the cross, 
   await page.reload({ waitUntil: 'load' });
   await tapInto(page, youBike(page, 'Town bike').getByRole('link', { name: /Edit/ }));
   await swatch(page, 'Pink').click();
+  await backToBikeTiles(page, 'bikeLookGroup');
   await page.locator('#bikeDetailsClose').click();
   await onYouAtBikes(page);
   await expect(youBike(page, 'Town bike').locator('.bk-paint.bk-frame').first()).toHaveAttribute('stroke', '#d6619b');

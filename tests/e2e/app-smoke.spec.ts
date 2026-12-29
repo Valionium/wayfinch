@@ -113,7 +113,7 @@ test('[LC-GLIDE] smoke: Tools to the bag planner and Back to Wayfinch, by the ri
   app = await loadApp(page, { launch: true, path: '/#/tools' });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tools');
   for (let i = 0; i < 2; i += 1) {
-    await page.locator('main[data-screen="tools"] a[href="/tools/bags/"]').click();
+    await page.locator('main[data-screen="tools"] a[href="/tools/bags/#ride"]').click();
     await page.waitForURL(/\/tools\/bags\/$/);
     await page.waitForFunction('typeof DRAFT_READY !== "undefined" && DRAFT_READY === true');
     await page.locator('#backToWayfinch').click();

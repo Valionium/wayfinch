@@ -280,12 +280,12 @@ export function TripScreen({ services }: { services: TripServices }) {
           <Step name="bags" say={say} n={3} title={W.appTripStepBags} state={stateOf('bags', plan !== null)} open={openStep === 'bags'} canOpen={hasTrip} onOpen={choose('bags')}
             below={action('bags')} line={plan ? W.tyreBagCardLine(plan.bags.count, plan.weight.carriedKg) : W.appTripBagsLater}
           >
-            <PlanBags handOff={services.handOff} say={say} snap={snap} />
-            <p><a class="btn" href="/tools/bags/" onClick={() => {
-              // This leaves the journey for the independent planner. Return to
-              // the next suggested step, keeping all the rider's marks.
-              if (guide) warn(!saveGuide(guide, undefined));
-            }}>{say(W.appTripOpenBagPlanner)}</a></p>
+            <PlanBags handOff={services.handOff} say={say} snap={snap}>
+              <p><a class="btn" href="/tools/bags/#ride" onClick={() => {
+                // Return to the next suggested step, keeping all the rider's marks.
+                if (guide) warn(!saveGuide(guide, undefined));
+              }}>{say(W.appTripOpenBagPlanner)}</a></p>
+            </PlanBags>
           </Step>
           {trip && <Step name="bike" n={4} canOpen say={say} title={t('Prepare your bike', 'Fahrrad vorbereiten')}
             state={stateOf('bike', guide?.marks.bike === 'checked')} open={openStep === 'bike'} onOpen={choose('bike')}

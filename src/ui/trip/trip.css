@@ -1,4 +1,4 @@
-[data-kit-start] { margin: 6px 0 12px; max-width: 100%; white-space: normal; }
+[data-planner-options] > summary { max-width: 100%; white-space: normal; }
 /* Trip (spec section 3.3). The bike comes first and stays at most 120 px tall with its caption (section 3.3). */
 /* The empty subtitle reserves the same space. Keep the two 44 px tap rows apart. */
 .screen[data-screen='trip'] > .tab-sub { margin-block: 16px 14px; }

@@ -41,7 +41,7 @@ async function audit(){
     assert.equal(await get('bikeProfileForm').onsubmit({preventDefault(){}}),true);
     const bike=state('S.bikeProfile');assert.equal(bike.name,'Gravel bike');assert.equal(bike.tyres,'tubeless');assert.equal(bike.frontTyre,'40-622 (700 × 40C)');
     assert.equal(state('BIKE_PROFILES').length,1);assert.equal(get('bikeSavedSelect').value,bike.id);
-    assert.equal(get('bikeSave').textContent,'Update saved bike');
+    assert.equal(get('bikeSave').textContent,'Save');assert.equal(state('BIKE_PROFILE_EDITOR_ID'),bike.id);
     assert.equal(JSON.parse(app.values.get('loadcheck:bikeProfiles'))[0].id,bike.id);assert.equal(JSON.parse(app.values.get('loadcheck:bikeProfile')).id,bike.id);
   });
   await test(async()=>{
@@ -55,7 +55,7 @@ async function audit(){
   await test(async()=>{
     const before=state('S.bikeProfile');get('bikeNew').onclick();assert.deepEqual(state('S.bikeProfile'),before);
     assert.equal(get('bikeName').value,'My bike');assert.equal(get('bikeSavedSelect').value,'');assert.equal(state('BIKE_PROFILE_EDITOR_ID'),'');
-    assert.equal(get('bikeSave').textContent,'Save bike for next time');
+    assert.equal(get('bikeSave').textContent,'Save');assert.equal(get('bikeClear').hidden,true);
     field('bikeName','Belt commuter');field('bikeDrive','belt');get('bikeDrive').onchange();
     assert.equal(get('bikeChainField').classList.contains('hidden'),true);assert.equal(get('bikeHangerField').classList.contains('hidden'),true);
     assert.equal(await get('bikeProfileForm').onsubmit({preventDefault(){}}),true);assert.equal(state('BIKE_PROFILES').length,2);

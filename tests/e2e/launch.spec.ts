@@ -568,7 +568,7 @@ test('[SW-MOVED-CARD] a new rider never gets the card: not at first, and not aft
   await expect(page.locator('.moved-card')).toHaveCount(0);
   // Tools, the bag planner, a change of nights (which writes loadcheck:draft), Back to Wayfinch
   await page.goto(`${server.origin}/#/tools`, { waitUntil: 'domcontentloaded' });
-  await page.locator('main[data-screen="tools"] a[href="/tools/bags/"]').click();
+  await page.locator('main[data-screen="tools"] a[href="/tools/bags/#ride"]').click();
   await page.waitForURL(`${server.origin}/tools/bags/`);
   await draftReady(page);
   await page.evaluate('setNights(S.nights + 1)'); // the nights stepper's own handler

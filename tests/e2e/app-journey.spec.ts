@@ -65,6 +65,7 @@ test('[TRIP-CALENDAR-USE] the same offline plan in the shop, budget, navigation,
   await expect(rows).toHaveCount(4);
   await expect(rows.nth(1)).toContainText('Day 4');
   await page.locator('[data-step=bags] .trip-step-open, [data-step=bags] .trip-step-change').first().click();
+  await page.locator('[data-planner-options] > summary').click();
   await page.locator('[data-handoff] button').first().click();
   await expect(page.locator('[data-handoff] [role=alert]').first()).toContainText('packing list');
   expect(await page.evaluate(() => localStorage.getItem('copilot:handoff:v1'))).toBeNull();

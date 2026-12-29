@@ -270,6 +270,11 @@ test('[FIT-LINE] a bike saved in Bike details and removed there again: the line 
   await page.locator('#bikeSave').click();
   await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('loadcheck:bikeProfiles') ?? '[]') as { name: string }[]).map((b) => b.name))).toEqual(['Mine']);
   await expect(line).toBeHidden();
+  const library = page.locator('#bikeTiles [aria-controls=bikeLibraryPanel]');
+  await expect(library).toBeFocused();
+  await expect(page.locator('#bikeClear')).toBeHidden();
+  await library.click();
+  await expect(page.locator('#bikeClear')).toHaveText('Plan without this bike');
   await page.locator('#bikeClear').click();   // the plan keeps its own copy of a removed bike, so the plan lets go of it too
   await page.locator('#bikeSavedSelect').selectOption({ label: 'Mine' });
   await page.locator('#bikeRemove').click();

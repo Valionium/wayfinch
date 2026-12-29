@@ -184,7 +184,7 @@ test('[BK-TILES-SAME] an old bike loads unchanged into the tiles and saves uncha
   await tile(page, 'Bolts and mounts').click();
   await expect(page.locator('#fitBoltUn')).toHaveValue('no');
   await tile(page, 'Bolts and mounts').click();
-  // opening and closing changes nothing; Update saved bike stores the same answers
+  // opening and closing changes nothing; Save stores the same answers
   expect(await page.evaluate('JSON.stringify(readBikeProfileEditor())')).toBe(before);
   await page.locator('#bikeSave').click();
   await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('loadcheck:bikeProfiles') ?? '[]') as { id: string }[]).find((b) => b.id === 'bike_old'))).toEqual(JSON.parse(before));
@@ -192,18 +192,18 @@ test('[BK-TILES-SAME] an old bike loads unchanged into the tiles and saves uncha
   expect(stored).toMatchObject({ brakes: 'hydraulic-disc', brakeFluid: 'mineral', tyres: 'tubeless', valve: 'presta', suspension: 'front', rackMounts: 'yes', axle: 'thru', notes: 'Long valves' });
 });
 
-test('[BK-TILES-REFUSED] an entry Use or Save refuses opens its tile and takes the focus; a missing name opens Saved bikes (review of PR 164, I2 and M1)', async ({ page }) => {
+test('[BK-TILES-REFUSED] an entry Save refuses opens its tile and takes the focus; a missing name opens Saved bikes (review of PR 164, I2 and M1)', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/' });
   await page.evaluate(() => localStorage.setItem('loadcheck:walkthrough:v1', 'done'));
   await openFromRig(page);
   const weights = tile(page, 'Weights');
   const status = page.locator('#bikeProfileStatus');
-  // the bike's own weight, 1 kg: refused on Use, with Weights open and the field focused, so "highlighted above" is true
+  // the bike's own weight, 1 kg: refused on Save, with Weights open and the field focused, so "highlighted above" is true
   await weights.click();
   await page.locator('#bikeBaseKg').fill('1');
   await page.locator('#bikeMaxWeightSection .bd-back').click();
   await expect(page.locator('#bikeMaxWeightSection')).toBeHidden();
-  await page.locator('#bikeApply').click();
+  await page.locator('#bikeSave').click();
   await expect(status).toHaveText('Correct the bike-weight entry highlighted above.');
   await expect(page.locator('#bikeMaxWeightSection')).toBeVisible();
   await expect(weights).toHaveAttribute('aria-expanded', 'true');
@@ -223,7 +223,7 @@ test('[BK-TILES-REFUSED] an entry Use or Save refuses opens its tile and takes t
   await tile(page, 'Measurements').click();
   await page.locator('#fitTriTop').fill('50');
   await page.locator('#fitMeasureBox .bd-back').click();
-  await page.locator('#bikeApply').click();
+  await page.locator('#bikeSave').click();
   await expect(page.locator('#fitMeasureBox')).toBeVisible();
   await expect(page.locator('#fitTriSeat')).toBeFocused();
   await page.locator('#fitTriTop').fill('');
