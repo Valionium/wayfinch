@@ -136,7 +136,7 @@ export function PackingList({ trip, now, say, lang, preview, refresh }: Props) {
       <div>{context}</div>
       {weather.status !== 'covered' && <small>{say(missing[weather.status])}</small>}
       {bags ? <small>{bags.bags.count === 1 ? say('1 bag') : say('%1 bags', bags.bags.count)} · {say('Water capacity')} {number.format(bags.water.totalL)} L</small>
-        : source.summary && !('empty' in source.summary) && <small>{say('No bag plan matches these details.')}</small>}
+        : !preview && source.summary && !('empty' in source.summary) && <small>{say('No bag plan matches these details.')}</small>}
     </div>
     <LastReview de={lang === 'de'} active={active.map(i => list.extra.find(x => x.id === i.id)?.name ?? say(names[i.id]!))}
       add={name => save({ type: 'add', name })} disabled={adding || !!draft || list.extra.length >= MAX_EXTRA} />

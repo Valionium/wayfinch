@@ -19,6 +19,8 @@
 .trip-kit select { max-width: 100%; }
 .kit-meter { margin: 7px 0 2px; border-radius: 6px; height: 7px; background: var(--line); overflow: hidden; }
 .kit-meter i { display: block; height: 100%; background: var(--sage); }
+.kit-meter[data-over=true] i { background: repeating-linear-gradient(120deg, var(--blaze) 0 6px, var(--ground) 6px 8px); }
+.kit-gap span { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; border: 2px solid currentColor; border-radius: 50%; margin-inline-end: .35em; }
 .trip-kit .kit-gap, .trip-kit summary { color: var(--blaze); }
 .trip-kit summary { padding: 11px 0; cursor: pointer; min-height: 44px; }
 .trip-kit > b { color: var(--sage); }

@@ -67,12 +67,15 @@ export function BeforeYouGo({ snap }: { snap: Snap }) {
         <h3 id="prep-title" ref={title} tabIndex={-1}>{say(PR.prepTitle)}</h3>
         <InfoHelp title={say(PR.prepHelp)} closeLabel={german?.words.closeHelp}><p>{say(PR.prepIntro)}</p></InfoHelp>
       </div>
+      <h4>{say('Maintenance before the trip')}</h4>
       <ul class="prep-list">
         {items.map((it) => (
           <li key={it.id} data-prep-item={it.id}>
+            {it.id === 'kit' && <h4>{say('Packing and planning')}</h4>}
             <label class="choice-option prep-tick">
               <input type="checkbox" checked={ticks.ticked.includes(it.id)} onChange={(e) => flip(it.id, e.currentTarget.checked)} />
-              <span>{itemText(it)}</span>
+              <span>{(!bike || bike.brakes === 'unknown') && it.id.startsWith('brakes-pads-') &&
+                <small data-brake-option>{say('Depending on brake type')} · </small>}{itemText(it)}</span>
             </label>
             {linkOf(it)}
           </li>

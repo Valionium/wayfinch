@@ -210,7 +210,9 @@ test('[TRIP-KIT] no prior plan or bike required, browser Back restores the card 
   await expect(bags.locator('[data-planner-options]')).not.toHaveAttribute('open', '');
   expect(await original(page)).toBeNull();
   expect(await copies(page)).toEqual([]);
-  await expect(card.locator('strong')).toHaveText(/^[1-9]\d* bags? ·/);
+  const count = await card.locator(':scope > ul > li').count();
+  expect(count).toBeGreaterThan(0);
+  await expect(card.locator('strong')).toHaveText('Suggested for this trip · ' + count + (count === 1 ? ' bag' : ' bags'));
   expect(await card.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   await card.getByRole('button', { name: 'Bag details & kit' }).click();
   await expect(page.locator('#s3')).toBeVisible();

@@ -415,7 +415,6 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
             {found && found.length > 0 ? <ProfileStops route={trip.route} stops={found} km={km} say={say} /> : null}
           </div>
         ) : <p class="muted">{say(TR.appTripProfileNone)}</p>}
-        {ready ? null : <p class="muted">{say(W.appAheadStopsAfter)} {say(BD.appTripBedsAfter)}</p>}
         {s.note ? <p class="notice">{s.note}</p> : null}
         <ol class="trip-days">
           {s.stages.map((stage, i) => {
@@ -451,7 +450,9 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
             );
           })}
         </ol>
+        {ready ? null : <p class="muted">{say(W.appAheadStopsAfter)} {say(BD.appTripBedsAfter)}</p>}
         <p class="visually-hidden" role="status" aria-live="polite" data-stop-said>{said}</p>
+        <h3 data-trip-group>{say('Stages and riding time')}</h3>
         {trip.route.stages.length > 0 && <details data-personal-pace onToggle={e => { if (e.currentTarget.open) setEstimating(true); }}>
           <summary class="btn linky">{say('Personal riding time')}</summary>
           {estimating && <PersonalPace key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate}
@@ -470,6 +471,10 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
           <summary class="btn linky">{say('Compare trip variants')}</summary>
           {comparing && <Variants key={trip.route.id} snap={snap} tick={key} say={say} km={km} german={!!german} openDayPlan={() => show(dayPlan.current)} />}
         </details>
+        <ClimbCheck trip={trip} pending={missingHeights} say={say} german={!!german} />
+        <h3 data-trip-group>{say('Supplies and costs')}</h3>
+        {found && <ResupplyStops number={number} route={trip.route} stops={found} km={km} say={say} />}
+        <PackingNotes number={number} key={trip.route.id} route={trip.route} km={km} say={say} german={!!german} />
         {trip.route.stages.length > 0 && trip.route.lengthKm > 0 && <details data-meals onToggle={e => { if (e.currentTarget.open) setEating(true); }}>
           <summary class="btn linky">{say('Food and shopping list')}</summary>
           {eating && <Meals key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate}
@@ -480,7 +485,8 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
           {budgeting && <TripBudget key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate + '/' + trip.route.stages.length + calendarKey}
             trip={trip} today={localIsoDate(snap.now, snap.zone)} say={say} lang={german ? 'de' : 'en'} />}
         </details>
-          <details data-journal onToggle={(e) => { if (e.currentTarget.open) setJournaling(true); }}>
+        <h3 data-trip-group>{say('Journal and sharing')}</h3>
+        <details data-journal onToggle={(e) => { if (e.currentTarget.open) setJournaling(true); }}>
             <summary class="btn linky">{say('Travel journal')}</summary>
             {journaling && <Journal key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate}
               trip={trip} today={localIsoDate(snap.now, snap.zone)} say={say} lang={german ? 'de' : 'en'} />}
@@ -489,9 +495,6 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
           <summary class="btn linky">{say('Share day plan')}</summary>
           {sharing && <DayPlan key={trip.route.id + calendarKey} snap={snap} tick={key} stops={stops} say={say} km={km} german={!!german} />}
         </details>}
-        {found && <ResupplyStops number={number} route={trip.route} stops={found} km={km} say={say} />}
-        <PackingNotes number={number} key={trip.route.id} route={trip.route} km={km} say={say} german={!!german} />
-        <ClimbCheck trip={trip} pending={missingHeights} say={say} german={!!german} />
         {!missingHeights && snap.heightsLookedUp ? <p class="muted">{say(TF.appTripHeightsCredit)}</p> : null}
         {trip.route.source === 'planned' || snap.prepared?.build ? <OsmCredit lead={say(TF.appTripOsmLead)} date={packDate(snap.prepared?.build)} /> : null}
         <p class="muted"><a href="/legal/licences/">{say(TF.appTripLicences)}</a></p>

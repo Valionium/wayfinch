@@ -62,6 +62,7 @@ export async function makePreview(trip: Trip, now: Date, member?: number) {
   const catalog = [...engine.packingCatalogue(), ...(copy?.addedKit ?? p.input.addedKit ?? [])];
   const labels = new Map([...catalog, ...checklist.extra].map(k => [k.id, k.name]));
   return { ...p, trip, inputs, bike, group, rider, revision, proposal, labels, catalog, checklist, packed: copy?.packed, guard: await digest(current),
+    saved: !!copy && associated?.packing?.revision === revision,
     changed: !!summary && associated?.packing?.revision !== revision };
 }
 

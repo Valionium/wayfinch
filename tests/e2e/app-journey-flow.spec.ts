@@ -32,7 +32,9 @@ test('[TRIP-GUIDE] voluntary steps resume offline with the last deliberate choic
   await expect(step('bike')).toHaveAttribute('data-open', 'true');
   await expect(step('getready').locator('[data-mark=later]')).toBeVisible();
   await expect(step('bike').locator('a[href="#/tools/tyre"]')).toBeVisible();
-  await step('bike').getByRole('button', { name: 'Reviewed · next' }).click();
+  await step('bike').getByRole('button', { name: 'Continue to departure', exact: true }).click();
+  await expect(step('go').locator('[data-inspection] input')).toHaveCount(5);
+  await expect(step('go').locator('[data-inspection] input:checked')).toHaveCount(0);
   await expect(step('go').locator('[data-actual-pack]')).toBeVisible();
   await page.evaluate(() => localStorage.setItem('loadcheck:bikeProfile', JSON.stringify({ id: 'other', name: 'Other bike' })));
   await page.reload();

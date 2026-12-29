@@ -71,10 +71,13 @@ export function Kit({ trip, now, german, say, revision, onPreview }: {
   const label = (id: string) => say(names[id] ?? '');
   const itemName = (id: string) => (german && kitNamesDE[id]) || preview.labels.get(id) || id;
   const overflow = [...new Set(r.plan.overflow.map(o => itemName(o.id)))].join(', ');
-  const questions = new Set([...groupOpen.map(i => group?.items[i]?.name),
-    ...unresolved.map(id => label(id) || itemName(id))]);
+  const questions = [
+    [t('Shared items to assign', 'Gemeinsame Ausrüstung zuordnen'), groupOpen.map(i => group?.items[i]?.name)],
+    [t('Check estimates and missing details', 'Schätzwerte und fehlende Angaben prüfen'), unresolved.map(id => label(id) || itemName(id))],
+  ] as const;
+  const over = r.plan.overflow.length > 0;
   const message = change || (preview.changed ? t('Trip details changed. Check this suggestion.', 'Tourdaten geändert. Bitte Vorschlag prüfen.') : '');
-  return <section ref={box} data-kit-preview class="trip-kit" aria-busy={busy}>
+  return <section ref={box} data-kit-preview data-plan={preview.saved ? 'saved' : 'suggestion'} class="trip-kit" aria-busy={busy}>
     {message && <small role="status">{message}</small>}
     {group && !!group.items.length && <label>{t('I am', 'Ich bin')}
       <select value={rider ?? -1} disabled={busy} onChange={e => void refresh(+e.currentTarget.value)}>
@@ -82,25 +85,27 @@ export function Kit({ trip, now, german, say, revision, onPreview }: {
         {group.riders.map((p, i) => <option value={i} key={i}>{p.name}</option>)}
       </select>
     </label>}
-    <small>{r.plan.overflow.length ? t('More space needed', 'Mehr Platz nötig')
-      : t('Suggested for this trip', 'Vorschlag für diese Tour')}</small>
-    <strong>{r.bagCount} {r.bagCount === 1 ? t('bag', 'Tasche') : t('bags', 'Taschen')} · {litres(r.ratedL)} {t('rated', 'Nennvolumen')}</strong>
+    <strong>{preview.saved ? t('Saved plan', 'Gespeicherter Plan') : t('Suggested for this trip', 'Vorschlag')} · {r.bagCount} {r.bagCount === 1 ? t('bag', 'Tasche') : t('bags', 'Taschen')}</strong>
     <figure>
       <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: art.svg }} />
       <figcaption>{bike?.name || t('Example bike', 'Beispielrad')}</figcaption>
     </figure>
     <ul>{r.view.items.map(b => <li key={b.pos + (b.slot ?? '')}>
       {(german ? de : en)[positions.indexOf(b.pos)]} <b>{b.pair && '2 × '}{litres(b.L)}</b></li>)}</ul>
-    <small>{r.bottles.length} {r.bottles.length === 1 ? t('bottle in a cage', 'Flasche im Halter') : t('bottles in cages', 'Flaschen in Haltern')} · {litres(r.waterL)}</small>
-    <div class="kit-meter" aria-hidden="true"><i style={{ width: Math.min(100, r.kitL / (mountedL || 1) * 100) + '%' }} /></div>
+    <small>{litres(r.ratedL)} {t('rated', 'Nennvolumen')} · {r.bottles.length} {r.bottles.length === 1 ? t('bottle in a cage', 'Flasche im Halter') : t('bottles in cages', 'Flaschen in Haltern')} · {litres(r.waterL)}</small>
+    <div class="kit-meter" data-over={String(over)} aria-hidden="true"><i style={{ width: Math.min(100, r.kitL / (mountedL || 1) * 100) + '%' }} /></div>
     <div>{litres(mountedL)} {t('usable', 'nutzbar')} · {litres(r.kitL)} {t('kit', 'Gepäck')}</div>
-    {r.plan.overflow.length ? <b class="kit-gap">{litres(overL)} {t('left out', 'passen nicht hinein')} · {overflow}</b> :
+    {over ? <details data-shortfall>
+      <summary><b class="kit-gap"><span aria-hidden="true">! </span>{litres(overL)} {t('without space', 'ohne Platz')} · {overflow}</b></summary>
+      <ul>{r.plan.overflow.map(o => <li data-overflow-item>{itemName(o.id)} <b>{litres(o.litres)}{o.tooLong && t(' · too long', ' · zu lang')}</b></li>)}</ul>
+      <small>{t('Adjust your selection in Bag details & kit.', 'Passe deine Auswahl unter „Taschen & Ausrüstung“ an.')}</small>
+    </details> :
       <b>{litres(Math.max(0, mountedL - r.kitL))} {t('spare', 'Reserve')}</b>}
     {r.plan.unusable.length > 0 && <small>{t('Check mounts', 'Befestigungen prüfen')} · {r.plan.unusable.length}</small>}
-    {!!questions.size && <details>
-      <summary>{t('Still to check', 'Noch ungeklärt')} · {questions.size}</summary>
-      {[...questions].join(', ')}
-    </details>}
+    {questions.map(([reason, items]) => items.length > 0 && <details key={reason}>
+      <summary>{reason} · {items.length}</summary>
+      {items.join(', ')}
+    </details>)}
     <button type="button" disabled={busy} class="btn btn-primary" title={t('Edit kit', 'Ausrüstung anpassen')} onClick={() => void refresh(selection.current, true)}>
       {t('Bag details & kit', 'Taschen & Ausrüstung')} <span aria-hidden="true">→</span>
     </button>

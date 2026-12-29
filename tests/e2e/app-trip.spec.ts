@@ -38,17 +38,21 @@ const gpx = async (id: 'heidelberg-strasbourg' | 'alpine-pass' | 'loop', heights
   name: `${id}.gpx`, mimeType: 'application/gpx+xml', buffer: Buffer.from(await fixtureGpx(id, { heights })),
 });
 
-test('[TRIP-FIRST] with no trip the app opens on Trip, and the bike is the first thing on it, at most 120 px tall', async ({ page }) => {
+test('[TRIP-FIRST] with no trip the app opens on Trip, with route choices before the bike, at most 120 px tall', async ({ page }) => {
   const problems = watch(page);
   app = await loadApp(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trip');
   // A new rider gets the first-run card here (wish 17, owner's answers of 9 Nov 2026), as tall as HINT-NEW allows; Later gives today's
   // line, which the 120 px hold for.
   await page.getByRole('button', { name: 'Later: show this smaller' }).click();
-  const first = page.locator('.trip-main').locator('> *').first();
-  await expect(first).toHaveClass(/trip-bike/);
+  const list = page.locator('.trip-main > *').first();
+  await expect(list).toHaveClass(/trip-steps-list/);
+  await expect(list.locator('> li').first()).toHaveAttribute('data-step', 'route');
+  const first = list.locator('.trip-optional > .trip-bike');
+  const route = (await list.locator('[data-add-route]').boundingBox())!;
   await expect(first.locator('svg.bk')).toBeVisible();
   const box = (await first.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(route.y + route.height);
   expect(box.height).toBeLessThanOrEqual(120);
   const top = (await page.locator('.trip-bike').boundingBox())!.y;
   for (const card of await page.locator('.trip-main .card').all()) expect((await card.boundingBox())!.y).toBeGreaterThan(top);
@@ -145,7 +149,7 @@ test('[TRIP-ROUTE-CHOICE] the German route hint explains A-to-B before the rider
   app = await loadApp(page);
   const add = page.locator('[data-add-route]');
   await expect(add.locator('#gpx-meaning')).toHaveText('Eine GPX-Datei enthält deinen genauen Streckenverlauf.');
-  const choice = add.getByText('oder eine grobe Route zwischen Orten', { exact: true });
+  const choice = add.getByText('Grobe Strecke zwischen Orten', { exact: true });
   await expect(choice).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   const plan = add.locator('[data-plan-ab] button').first();
@@ -172,6 +176,8 @@ test('[TRIP-SUMMARY] the phone shortcut above the checklist takes focus to the r
   await expect(page.getByRole('heading', { name: 'Your route', exact: true })).toBeFocused();
   await expect(page.locator('[data-summary] svg[role=img]')).toBeInViewport();
   await expect(page.locator('[data-summary] li').first()).toBeInViewport();
+  const firstDay = (await page.locator('[data-summary] .trip-days li').first().boundingBox())!;
+  expect(firstDay.y).toBeLessThan((await page.locator('nav.tabs').boundingBox())!.y);
   await expect(page).toHaveURL(before);
 });
 
@@ -1076,7 +1082,7 @@ test('[AB-FORM] German route entry covers place search, privacy help and saving 
   app = await loadApp(page);
   const form = page.locator('[data-plan-ab]');
   await expect(form).toHaveAttribute('lang', 'de');
-  await form.getByRole('button', { name: 'Von A nach B planen' }).click();
+  await form.getByRole('button', { name: 'Start und Ziel eingeben', exact: true }).click();
   await form.getByRole('button', { name: 'Welche Daten werden gesendet?' }).click();
   const help = form.getByRole('dialog', { name: 'Welche Daten werden gesendet?' });
   await expect(help).toContainText('Der Routenplaner erhält die beiden ausgewählten Punkte.');
@@ -1104,7 +1110,7 @@ test('[TRIP-DETAILS-ALL] German trip details keep a date, nights and pace after 
   const route = page.locator('[data-step="route"]');
   await route.getByRole('button', { name: 'Ändern: Strecke' }).click();
   const panel = route.locator('[data-trip-details]');
-  await panel.getByRole('button', { name: 'Datum, Nächte und Einstellungen' }).click();
+  await panel.getByRole('button', { name: 'Datum und Nächte festlegen', exact: true }).click();
   const date = panel.getByLabel('Abreisedatum');
   await date.fill('2026-12-20');
   await date.blur();
@@ -1124,7 +1130,7 @@ test('[TRIP-DETAILS-ALL] German trip details keep a date, nights and pace after 
   await helpButton.click();
   await expect(help).toContainText(/20\. Dez.*1 Nacht.*Gemütlich/);
   await help.getByRole('button', { name: 'Schließen' }).click();
-  await panel.getByRole('button', { name: 'Datum, Nächte und Einstellungen' }).click();
+  await panel.getByRole('button', { name: 'Datum und Nächte festlegen', exact: true }).click();
   await expect(date).toHaveValue('2026-12-20');
   await expect(nights).toHaveValue('1');
   await expect(panel.getByRole('radio', { name: 'Gemütlich' })).toBeChecked();
@@ -1478,7 +1484,7 @@ test('[TRIP-LIBRARY] reopen a past trip offline on a new date without losing the
   const changeDate = async (value: string) => {
     const step = page.locator('[data-step="route"]');
     await step.getByRole('button', { name: 'Ändern: Strecke' }).click();
-    await step.getByRole('button', { name: 'Datum, Nächte und Einstellungen' }).click();
+    await step.getByRole('button', { name: 'Datum und Nächte festlegen', exact: true }).click();
     const date = step.getByLabel('Abreisedatum');
     await date.fill(value);
     await date.blur();

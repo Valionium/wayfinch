@@ -175,7 +175,9 @@ export function RouteStrip({ strip, bike, onOpen, onSetPosition, stopsLater = fa
       <div class="ah-strip-head">
         <span class="ah-strip-label">{label}</span>
         <div class="ah-strip-end with-info">
-          <span>{german?.line(strip.endText) ?? strip.endText}</span>
+          <span>{german?.line(strip.endText) ?? strip.endText}
+            {unconfirmed && <small data-time-basis>{say('Estimated from stage start')}</small>}
+          </span>
           {strip.bands.length > 0 ? <InfoHelp title={say(W.appAheadStripHelp)}><p>{say(W.appAheadStripKey)}</p></InfoHelp> : null}
         </div>
       </div>

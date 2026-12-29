@@ -248,8 +248,10 @@ describe('The trip line and the trip details (guided Trip design §2.1, §2.2)',
     const line = host.querySelector('[data-trip-line]')!.textContent!;
     expect(line).toContain((await readTrip())!.route.name);
     expect(line).toContain('Starts today');
-    // The bike stays the first thing on Trip; the line comes after it.
-    expect(host.querySelector('.trip-main')!.firstElementChild!.classList.contains('trip-bike')).toBe(true);
+    const top = host.querySelector('.trip-main')!.firstElementChild!;
+    expect(top.classList.contains('trip-line')).toBe(true);
+    expect(top.nextElementSibling!.querySelector('[data-resume]')).not.toBeNull();
+    expect(top.nextElementSibling!.nextElementSibling!.classList.contains('trip-bike')).toBe(true);
   });
 
   // The owner's ruling A of 15 Nov 2026 puts the date and the nights among them (TRIP-DETAILS-ALL); this test said they were not.
@@ -438,7 +440,7 @@ describe("Trip details holds the trip's details (the owner's ruling A of 15 Nov 
     await show();
     expect(detailsLine()).toBe('Sporting · 25 km/h · Camping · start 08:30');
     const details = host.querySelector<HTMLElement>('[data-trip-details]')!;
-    await click(buttonIn(details, W.appTripDetails));
+    await click(buttonIn(details, 'Pace and overnight stay'));
     await until(() => details.querySelector('#trip-start') !== null, 'the details');
     expect(details.querySelector('#trip-date')).toBeNull();
     expect(details.querySelector('#trip-nights')).toBeNull();

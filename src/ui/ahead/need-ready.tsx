@@ -19,7 +19,7 @@ export function NeedReady({ actions, failed, before = true }: { actions: AheadAc
       {before ? <p>{say(OFFLINE.body)}</p> : null}
       <div class="with-info">
         {/* While a run is going (here or on Trip), a tap joins it: never a second run (review of PR 73, I1). */}
-        <button type="button" class="btn btn-primary" onClick={() => void run.go()} aria-busy={run.progress ? 'true' : undefined}>
+        <button type="button" class="btn linky" onClick={() => void run.go()} aria-busy={run.progress ? 'true' : undefined}>
           {say(run.failure || missing.length > 0 ? W.appTripRetryButton : W.appTripGetReadyButton)}
         </button>
         <InfoHelp title={say(appTripPrepareHelp)} closeLabel={say(W.appAheadClose)}>

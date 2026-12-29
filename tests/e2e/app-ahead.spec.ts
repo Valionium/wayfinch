@@ -769,8 +769,15 @@ test('[AH-MANUAL] denied location explains the German picker, which opens for th
   const update = page.getByRole('button', { name: 'Position aktualisieren', exact: true });
   const manual = page.getByRole('button', { name: 'Position von Hand setzen', exact: true });
   await expect(page.getByText('Wo bist du gerade auf der Strecke?')).toBeVisible();
+  const basis = page.locator('[data-strip] [data-time-basis]');
+  await expect(basis).toHaveText('Ab Etappenstart geschätzt');
+  for (const button of [manual, update]) {
+    const box = (await button.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual((await page.locator('nav.tabs').boundingBox())!.y);
+  }
   await update.click();
   await expect(page.locator('.ah-position-controls [role=status]')).toContainText('Der Standortzugriff ist ausgeschaltet oder für Wayfinch gesperrt.');
+  await expect(basis).toBeVisible();
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
   await goOffline(page);
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -787,6 +794,7 @@ test('[AH-MANUAL] denied location explains the German picker, which opens for th
   await expect(picker.getByRole('slider')).toHaveAttribute('aria-valuetext', /^km 12,5 von /);
   await use.click();
   await expect(page.locator('[data-position-line]')).toContainText(/km 12,5 von .*manuell gesetzt/);
+  await expect(basis).toHaveCount(0);
   await expect(manual).toHaveAttribute('aria-expanded', 'false');
 });
 

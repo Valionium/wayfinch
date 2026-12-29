@@ -22,7 +22,7 @@ function literal(node: ts.Node): unknown {
 // Like the editor catalogue, only data goes in these immutable offline assets.
 // Keep controls and short labels together with their code. Long descriptions
 // are resolved once, when their owning screen is first loaded.
-const pages = ['you', 'care', 'tyre', 'tyre-calc', 'tyre-notes', 'trip', 'trip-fields', 'climb', 'import', 'import-refuse', 'ride-refuse'];
+const pages = ['you', 'care', 'tyre', 'tyre-calc', 'tyre-notes', 'trip', 'trip-fields', 'prep', 'climb', 'import', 'import-refuse', 'ride-refuse'];
 export function screenWords(): Plugin {
   const phrases: string[] = [];
   return {
@@ -41,8 +41,10 @@ export function screenWords(): Plugin {
         path.endsWith('/core/parts/guide.ts') ? { name: 'GUIDE', data: GUIDE } :
         path.endsWith('/core/care/pictures.ts') ? { name: 'STEP_PICTURES', data: STEP_PICTURES } : undefined;
       const kit = /\/src\/ui\/trip\/(kit|departure|transfer)\.tsx$/.test(path);
-      const germanKit = path.endsWith('/src/core/wording/de-kit.ts');
-      if (!table && !kit && !germanKit && (!match || !pages.includes(match[1]!))) return;
+      const nameTable = path.endsWith('/src/core/wording/de-kit.ts') ? 'kitNamesDE' :
+        path.endsWith('/src/ui/trip/pack-names.ts') ? 'names' :
+        path.endsWith('/src/ui/trip/departure.tsx') ? 'words' : undefined;
+      if (!table && !kit && !nameTable && (!match || !pages.includes(match[1]!))) return;
       const file = ts.createSourceFile(id, code, ts.ScriptTarget.Latest, false, kit ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
       const uses: { start: number; end: number; text: string; template?: boolean; table?: boolean }[] = [];
       const templateText = (part: ts.TemplateLiteralLikeNode) => {
@@ -58,7 +60,7 @@ export function screenWords(): Plugin {
         }
         if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && (
           match?.[1] === 'care' && ['ROAD_CARD_INDEX', 'CARRY'].includes(node.name.text) ||
-          germanKit && node.name.text === 'kitNamesDE')) {
+          node.name.text === nameTable)) {
           uses.push({ start: node.initializer.getStart(file), end: node.initializer.end, text: JSON.stringify(literal(node.initializer)), table: true });
           return;
         }

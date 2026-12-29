@@ -68,6 +68,11 @@ test('[TRIP-CALENDAR-NOW] arrival replaces a ride, rest survives reload and both
   await page.clock.setFixedTime(new Date('2026-06-13T08:00:00Z'));
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-trip-line]')).toContainText('Day 3 of 6');
+  await expect(page.locator('[data-trip-schedule]')).toContainText('5 nights');
+  await page.getByRole('button', { name: 'Date, nights & settings', exact: true }).click();
+  await expect(panel.getByLabel('Trip start', { exact: true })).toBeVisible();
+  await expect(panel.locator('[data-travel-day="3"] summary')).toContainText('Rest day');
+  await expect(page.locator('#trip-nights')).toHaveCount(0);
   await page.locator('[data-day-plan] > summary').click();
   await expect(page.locator('[data-day-preview]')).toContainText('Rest day');
   await page.locator('[data-replan] > summary').click();
