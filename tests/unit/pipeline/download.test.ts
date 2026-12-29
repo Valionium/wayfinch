@@ -5,9 +5,73 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test } from 'vitest';
-import { CURL_LIMITS, FRANCE_CURL_LIMITS, curlArgs, downloadResumable, resolveExtract } from '../../../pipeline/download.ts';
+import { CURL_LIMITS, FRANCE_CURL_LIMITS, curlArgs, downloadResumable, resolveExtract, smallLimits } from '../../../pipeline/download.ts';
+import { COUNTRY_CODES } from '../../../src/core/places/countries.ts';
 
 const hasCurl = spawnSync('curl', ['--version']).status === 0;
+
+test.each([['austria', 'austria'], ['czech-republic', 'czech_republic'], ['poland', 'poland']])(
+  '[PIPE-DL-01] %s can use its own OSM France extract and checksum without the French boundary rule', async (country, name) => {
+    const primary = 'https://download.geofabrik.de/europe/' + country + '-latest.osm.pbf';
+    const base = 'https://download.openstreetmap.fr/extracts/europe/' + name;
+    const latest = base + '-latest.osm.pbf';
+    const file = base + '.osm.pbf';
+    const source = 'europe/' + country;
+    expect(await resolveExtract(source, async url => url)).toEqual({ url: primary, checksumUrl: primary + '.md5' });
+    for (const url of [latest, file, base + '-other.osm.pbf', latest.replace('https:', 'http:')]) {
+      const calls: string[] = [];
+      const result = resolveExtract(source, async address => {
+        calls.push(address);
+        if (address === primary) throw new Error('Connection refused');
+        return url;
+      });
+      if (url === latest || url === file) expect(await result).toEqual({ url, checksumUrl: file + '.md5' });
+      else await expect(result).rejects.toThrow('unexpected OSM France download address');
+      expect(calls).toEqual([primary, latest]);
+    }
+  },
+);
+
+test('[PIPE-DL-01] a healthy lookup followed by a network outage retries the complete pair only once', async () => {
+  const primary = 'https://download.geofabrik.de/europe/poland-latest.osm.pbf';
+  const alternate = 'https://download.openstreetmap.fr/extracts/europe/poland-latest.osm.pbf';
+  const checksum = 'https://download.openstreetmap.fr/extracts/europe/poland.osm.pbf.md5';
+  const error = Object.assign(new Error('connection refused'), { code: 7 });
+  const files: string[] = [];
+  const result = await resolveExtract('europe/poland', async url => url, async pair => {
+    files.push(pair.checksumUrl, pair.url);
+    if (pair.url === primary) throw error;
+  });
+  expect(result).toEqual({ url: alternate, checksumUrl: checksum });
+  expect(files).toEqual([primary + '.md5', primary, checksum, alternate]);
+  const attempts: string[] = [];
+  await expect(resolveExtract('europe/poland', async url => url, async pair => {
+    attempts.push(pair.url);
+    throw error;
+  })).rejects.toBe(error);
+  expect(attempts).toEqual([primary, alternate]);
+});
+
+test('[PIPE-DL-01] malformed data and local write errors never switch publisher', async () => {
+  for (const error of [new Error('bad checksum'), Object.assign(new Error('cannot write'), { code: 23 })]) {
+    const calls: string[] = [];
+    await expect(resolveExtract('europe/austria', async url => { calls.push(url); return url; }, async () => {
+      throw error;
+    })).rejects.toBe(error);
+    expect(calls).toEqual(['https://download.geofabrik.de/europe/austria-latest.osm.pbf']);
+  }
+});
+
+test('[PIPE-DL-01] country lookups stagger retries within the existing short request budget', () => {
+  const limits = COUNTRY_CODES.map(smallLimits);
+  expect(new Set(limits.map(l => l.retryDelaySeconds)).size).toBe(COUNTRY_CODES.length);
+  for (const l of limits) {
+    expect(l.retries).toBe(2);
+    expect(l.attemptSeconds).toBe(120);
+    expect(l.retryDelaySeconds).toBeGreaterThanOrEqual(30);
+    expect(l.retryDelaySeconds).toBeLessThanOrEqual(50);
+  }
+});
 
 test('[PIPE-DL-01] Germany uses the verified mirror only when the Geofabrik entry point is unavailable', async () => {
   const germany = 'https://download.geofabrik.de/europe/germany-latest.osm.pbf';
@@ -65,6 +129,7 @@ test('[PIPE-DL-01] every download has a connect limit, a stall limit, a time lim
   expect(Number(value('--max-time'))).toBeGreaterThan(0);
   expect(Number(value('--retry'))).toBeGreaterThan(0);
   expect(args).toContain('--retry-all-errors');   // a timeout is only retried with this
+  expect(value('--proto-redir')).toBe('=https');
   expect(args).toContain('--fail');
 });
 

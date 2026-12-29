@@ -9,7 +9,7 @@ import { BoundaryIndex } from './boundaries.ts';
 import { classifyCountry } from './classify-country.ts';
 import { COUNTRY_JOBS, SETTINGS } from './config.ts';
 import { writeCountryOutput } from './country-output.ts';
-import { CURL_LIMITS, FRANCE_CURL_LIMITS, SMALL_LIMITS, curlArgs, downloadResumable, resolveExtract } from './download.ts';
+import { CURL_LIMITS, FRANCE_CURL_LIMITS, curlArgs, downloadResumable, resolveExtract, smallLimits } from './download.ts';
 import { boundaryFilterArgs, boundaryLevelArgs, placeFilterArgs } from './filters.ts';
 import { readBoundaries, readObjects } from './read-geojson.ts';
 import { checkSentinels, describeBoundaries, franceNationalFromRegions, makeZoneOf } from './zones.ts';
@@ -54,24 +54,29 @@ async function main(): Promise<number> {
 
   // Resolve the source before downloading either file so the extract and its checksum come from the same origin.
   // If they disagree, the pair is tried once more.
-  const small = curlArgs(USER_AGENT, SMALL_LIMITS);
+  const small = curlArgs(USER_AGENT, smallLimits(cc));
   const downloadLimits = cc === 'FR' ? FRANCE_CURL_LIMITS : CURL_LIMITS;
   let t = Date.now();
-  const extract = await resolveExtract(job.geofabrik, (url) => sh('curl', [...small, '--head', '-o', '/dev/null', '-w', '%{url_effective}', url]));
-  let expected = ''; let actual = '';
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    await sh('curl', [...small, '-o', f('in.pbf.md5'), extract.checksumUrl]);
-    expected = (readFileSync(f('in.pbf.md5'), 'utf8').trim().split(/\s+/)[0] ?? '').toLowerCase();
-    if (!/^[0-9a-f]{32}$/.test(expected)) throw new Error(`${cc}: the source did not provide a valid MD5 checksum`);
-    console.log(`${cc} downloading ${extract.url} (stall limit ${downloadLimits.stallSeconds} s, ${downloadLimits.attemptSeconds} s per attempt)`);
-    await downloadResumable(extract.url, f('in.pbf'), USER_AGENT, downloadLimits);   // continues a cut-off download; a damaged file is dropped below
-    actual = await md5(f('in.pbf'));
-    if (expected === actual) break;
-    console.error(`${cc}: attempt ${attempt}: checksum ${actual}, expected ${expected}`);
-    if (Date.now() - t > 45 * 60_000) break;                  // a second full round would not fit in the step's time limit
-    rmSync(f('in.pbf'), { force: true });                     // never resume onto a file that failed its checksum
-  }
-  if (expected !== actual) { console.error(`${cc}: the download is damaged (checksum ${actual}, expected ${expected})`); return 1; }
+  const lookup = (url: string) => sh('curl', [...small, '--head', '-o', '/dev/null', '-w', '%{url_effective}', url]);
+  const extract = await resolveExtract(job.geofabrik, lookup, async source => {
+    // A mirror is a different snapshot. Only resume partial bytes from the same source.
+    rmSync(f('in.pbf'), { force: true });
+    rmSync(f('in.pbf.md5'), { force: true });
+    let expected = ''; let actual = '';
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      await sh('curl', [...small, '-o', f('in.pbf.md5'), source.checksumUrl]);
+      expected = (readFileSync(f('in.pbf.md5'), 'utf8').trim().split(/\s+/)[0] ?? '').toLowerCase();
+      if (!/^[0-9a-f]{32}$/.test(expected)) throw new Error(`${cc}: the source did not provide a valid MD5 checksum`);
+      console.log(`${cc} downloading ${source.url} (stall limit ${downloadLimits.stallSeconds} s, ${downloadLimits.attemptSeconds} s per attempt)`);
+      await downloadResumable(source.url, f('in.pbf'), USER_AGENT, downloadLimits);   // continues a cut-off download; a damaged file is dropped below
+      actual = await md5(f('in.pbf'));
+      if (expected === actual) break;
+      console.error(`${cc}: attempt ${attempt}: checksum ${actual}, expected ${expected}`);
+      if (Date.now() - t > 45 * 60_000) break;                  // a second full round would not fit in the step's time limit
+      rmSync(f('in.pbf'), { force: true });                     // never resume onto a file that failed its checksum
+    }
+    if (expected !== actual) throw new Error(`${cc}: the download is damaged (checksum ${actual}, expected ${expected})`);
+  });
   stamp('download', t);
 
   const sourceDate = (await sh('osmium', ['fileinfo', '-g', 'header.option.osmosis_replication_timestamp', f('in.pbf')])).slice(0, 10);

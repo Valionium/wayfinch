@@ -59,7 +59,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - Files are served with the right headers (place packs) [PIPE-PUB-03]
 - An unknown path gives a real 404 (place packs) [PIPE-PUB-04]
 - The workflow follows the safety rules (place packs) [PIPE-WF-01]
-- Every download has time limits and a retry. If the Geofabrik entry point is unreachable for Germany or France, its known alternative supplies the extract and the corresponding published checksum (place packs) [PIPE-DL-01]
+- Every download has time limits and a retry. Stagger country retries on lookups and checksum requests. If Geofabrik is unreachable for Germany, France, Austria, Czechia or Poland, the known alternative supplies the extract and its own published checksum. Never resume data across sources (place packs) [PIPE-DL-01]
 - A cut-off download continues where it stopped, starts again if the server cannot resume, and ends in an error after the allowed attempts (place packs) [PIPE-DL-02]
 
 ## Shared
