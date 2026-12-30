@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { haversineKm } from '../../core/geo/haversine.ts';
 import { pointAtRouteKm } from '../../core/geo/project.ts';
 import { navigationStops, navigatorGpx, routePart, type NavStop } from '../../core/route/navigator.ts';
@@ -34,8 +34,8 @@ export function Navigation({ route, number = n => n, stops, check, say, km, revi
   const [results, setResults] = useState<Record<string, Detour | null>>({});
   const [busy, setBusy] = useState('');
   const [open, setOpen] = useState<string | null>(null);
-  // The shortcut from the tour check must also work after inspecting another day.
-  useEffect(() => { changeDay(0); setOpen(null); }, [review]);
+  // Reset for the tour check before the rider can select a day in the opened panel.
+  useLayoutEffect(() => { changeDay(0); setOpen(null); }, [review]);
   const stage = route.stages[day - 1];
   const title = stage ? say('Day %1', number(day)) : say('Whole trip');
   const list = useMemo(() => navigationStops(route, stops ?? [], check, day, say), [route, stops, check, day, say]);

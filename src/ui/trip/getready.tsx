@@ -80,6 +80,7 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
     + say(TR.appTripPrepFindResults) : '';
   const line = savedLine(snap, german ? germanTripText.value?.saved : undefined);
   const canTestOffline = !!line || showResult;
+  const jump = <RouteJump prepared={canTestOffline} />;
   const flightHint = <p class="tool-line">{say(W.appTripFlightMode)}</p>;
   const ask = askForHomeScreen({ userAgent: services.env.userAgent, maxTouchPoints: services.env.maxTouchPoints, platform: services.env.platform, standalone: services.env.standalone })
     && snap.prepared === null && snap.places === 0;
@@ -124,11 +125,13 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
           </div>
         </aside>
       ) : null}
+      {/* Keep the import actions together above the variable-height worker status. */}
+      {leading && jump}
       {!progress && snap.trip && leading ? <OfflineStatus snap={snap} reload={reload} /> : null}
       {progress ? null : <NotSaved failed={failed} say={say} />}
       {line ? <p class="tool-line">{line}</p> : null}
       {canTestOffline ? flightHint : null}
-      <RouteJump prepared={canTestOffline} />
+      {!leading && jump}
       <BeforeYouGo snap={snap} />
     </div>
   );
