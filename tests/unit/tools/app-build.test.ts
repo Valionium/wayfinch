@@ -156,6 +156,27 @@ test('[PERF-JS-LAZY] opening Bike care or the bike drawing does not import Trip 
   }
 });
 
+test('[PERF-JS-LAZY] every catalogue with form layouts is pinned to the consuming module, with no layout request on startup', () => {
+  const { firstFiles } = measure(on);
+  const assets = files(on).filter(f => f.startsWith('assets/'));
+  const modules = assets.filter(f => f.endsWith('.js'));
+  const layouts = assets.filter(f => /^assets\/screen-.*\.json$/.test(f) &&
+    (JSON.parse(text(on, f)) as string[]).some(row => /^(input|button|textarea|select) .*(onInput|onClick|onChange)/.test(row)));
+  expect(layouts.length).toBeGreaterThan(1);
+  for (const file of layouts) {
+    const expected = 'sha256-' + createHash('sha256').update(readFileSync(join(on, file))).digest('base64');
+    const users = modules.filter(f => text(on, f).includes('/' + file));
+    expect(users.length).toBeGreaterThan(0);
+    for (const user of users) {
+      expect(firstFiles).not.toContain(user);
+      expect(text(on, user)).toContain(expected);
+    }
+    expect(text(on, 'offline-worker.js')).toContain('/' + file);
+  }
+  const reader = modules.find(f => text(on, f).includes('Screen text unavailable'))!;
+  expect(text(on, reader)).toContain('fetch(url,{integrity})');
+});
+
 test('[PERF-JS-LAZY] Finch intent vocabulary and paired labels share a validated offline catalogue', () => {
   const assets = files(on).filter(f => f.startsWith('assets/'));
   const scripts = assets.filter(f => f.endsWith('.js')).map(f => text(on, f)).join('\n');

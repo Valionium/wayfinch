@@ -47,8 +47,8 @@ export function screenWords(): Plugin {
   const pairs: [string, string][] = [];
   // All lazy catalogues use the same check. Keep its module out of the shell
   // and give it a content hash like the catalogues themselves.
-  const reader = `export async function read(url,size){
-    const response=await fetch(url);
+  const reader = `export async function read(url,size,integrity){
+    const response=await fetch(url,{integrity});
     if(!response.ok)throw Error('Screen text unavailable');
     const words=await response.json();
     if(!Array.isArray(words)||words.length!==size||words.some(w=>typeof w!=='string'))throw Error('Invalid screen text');
@@ -224,7 +224,11 @@ export function screenWords(): Plugin {
     // Resolve only within the owning lazy chunk. Introducing a top-level await
     // before chunking makes the bundler emit a separate proxy for each import.
     renderChunk(code, chunk) {
-      if (!code.includes('__screenText(') && !code.includes('__screenPair(')) return;
+      const forms = code.includes('__screenFrame(');
+      if (!code.includes('__screenText(') && !code.includes('__screenPair(')) {
+        if (forms) throw Error('A layout without a screen catalogue in ' + chunk.name);
+        return;
+      }
       if (chunk.isEntry || chunk.name === 'shell') throw Error('Unexpected text dependency on startup');
       const words: string[] = [];
       const offsets = new Map<string, number>();
@@ -246,14 +250,18 @@ export function screenWords(): Plugin {
         const en = offset(pair[0]), de = offset(pair[1]);
         return en + 1 === de ? String(en) : en + ',' + de;
       });
-      if (/__screen(Text|Pair)/.test(script)) throw Error('Unresolved screen text in ' + chunk.name);
+      const resolved = script.replace(/__screenFrame\(["']([\w ~=-]+)["']\)/g, (_, fields) => '__wording[' + offset(fields) + ']');
+      if (/__screen(Text|Pair|Frame)/.test(resolved)) throw Error('Unresolved screen text in ' + chunk.name);
       const source = JSON.stringify(words);
+      // Templates describe intrinsic attributes. Bind those bytes to the
+      // consumer even if a stale cache returns valid JSON of the same size.
+      const guard = forms ? ',"sha256-' + createHash('sha256').update(source).digest('base64') + '"' : '';
       const hash = createHash('sha256').update(source).digest('hex').slice(0, 12);
       const fileName = 'assets/screen-' + hash + '.json';
       this.emitFile({ type: 'asset', source, fileName });
       return `import {read as __read} from './${moduleName}';
-        const __wording=await __read('/${fileName}',${words.length});
-        ` + (paired ? 'function __wfSay(t,i,j=i+1){return t(__wording[i],__wording[j])}\n' : '') + script;
+        const __wording=await __read('/${fileName}',${words.length}${guard});
+        ` + (paired ? 'function __wfSay(t,i,j=i+1){return t(__wording[i],__wording[j])}\n' : '') + resolved;
     },
   };
 }

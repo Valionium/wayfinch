@@ -6,7 +6,7 @@ const ids = new Map(layouts.map((key, index) => [key, index]));
 // Only compress a complete, known layout of a DOM element. Standalone
 // expressions are copied in place. Components, spreads and computed keys
 // keep normal Preact behavior and there is no runtime template evaluation.
-export function compactElements(code: string) {
+export function compactElements(code: string, catalogue = false) {
   const edits: [number, number, string][] = [];
   function replace(node: ESTree.CallExpression) {
     if (node.callee.type !== 'Identifier' || node.callee.name !== 'wfH' || node.optional) return;
@@ -26,7 +26,10 @@ export function compactElements(code: string) {
         values.push({ value, fixed: !!literal });
       }
     } else if (props?.type !== 'Literal' || props.value !== null) return;
-    const full = ids.get(specific);
+    // Keep selectors, non-DOM keys and free-form values outside the layout.
+    // These are static tag and attribute declarations, never expressions.
+    const sheet = catalogue && specific.length >= 14 && !/ (?:data-|id\b|constructor\b|__proto__|dangerouslySetInnerHTML)/.test(specific);
+    const full = ids.get(specific) ?? (sheet ? '__screenFrame(' + JSON.stringify(specific) + ')' : undefined);
     const index = full ?? ids.get(generic);
     if (index === undefined) return;
     let prefix = 'wfElement(' + index;
@@ -57,7 +60,10 @@ export const compactJsx: Plugin = {
   transform(code, id) {
     if (!id.endsWith('.tsx') || !code.includes('wfH(')) return;
     if (code.includes('wfElement')) throw Error('Reserved JSX helper name');
-    const result = compactElements(code);
+    // Only the panels already served with a screen catalogue. Do not
+    // introduce another fetch or a new dependency during startup.
+    const sheet = /\/src\/(?:ui\/(?:finch\/panel|you\/\w+|trip\/(?!trip\.|route-map\.|journal\.|recap\.|personal-pace\.|bike-hint\.|offline-status\.|day-plan\.)[\w-]+)|tools\/(?:tyre|finder|learn|care)\/[\w-]+)\.tsx$/.test(id.replaceAll('\\', '/'));
+    const result = compactElements(code, sheet);
     if (result !== code) return "import { element as wfElement } from '/src/ui/element.ts';\n" + result;
   },
 };

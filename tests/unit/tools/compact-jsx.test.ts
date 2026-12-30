@@ -5,6 +5,33 @@ import { runInNewContext } from 'node:vm';
 import { compactElements } from '../../../tools/compact-jsx.ts';
 import { element, layouts } from '../../../src/ui/element.ts';
 
+test('[PERF-JS-LAZY] only authored layout strings go to an integrity-checked screen catalogue, never field values or handlers', () => {
+  const source = 'wfH("input",{type:"text",class:"budget price",inputMode:"decimal",name:"amount",value:amount,onInput:changed})';
+  const code = compactElements(source, true);
+  expect(code).toContain('__screenFrame("input type=text class=budget~price inputMode=decimal name=amount value onInput")');
+  const changed = () => undefined;
+  for (const amount of ['5,55', 'private = ~ _', '']) {
+    const vnode = runInNewContext(code, { wfElement: element, __screenFrame: (v: string) => v, amount, changed });
+    expect(vnode.props).toEqual({ type: 'text', class: 'budget price', name: 'amount', inputMode: 'decimal', value: amount, onInput: changed });
+  }
+  expect(compactElements(source)).toBe(source);
+  for (const prop of ['id:"form"', '"data-shop":true', '__proto__:x', 'dangerouslySetInnerHTML:html', '...attrs']) {
+    expect(compactElements('wfH("div",{class:"store",title:"extra",onClick:changed,' + prop + '})', true)).not.toContain('__screenFrame');
+  }
+});
+
+test('[PERF-JS-LAZY] catalogue layouts preserve nested handlers, dynamic strings, child order and keys', () => {
+  const source = 'wfH("li",{key:i,class:"road-choice",lang:l},wfH("button",{type:"button",class:"btn choice~a",disabled:false,ref:r,onClick:c},"Pick"))';
+  const code = compactElements(source, true);
+  expect(code).toContain('__screenFrame');
+  const c = () => null, r = { current: null };
+  const result = runInNewContext(code, { wfElement: element, wfH: h, __screenFrame: (s: string) => s, i: 7, l: 'de', c, r });
+  expect(result.key).toBe(7);
+  expect(result.props.lang).toBe('de');
+  expect(result.props.children.ref).toBe(r);
+  expect(result.props.children.props).toEqual({ type: 'button', class: 'btn choice~a', disabled: false, onClick: c, children: 'Pick' });
+});
+
 function renderWith(source: string, values: Record<string, unknown> = {}) {
   const shape = compactElements(source);
   expect(shape).not.toBe(source);

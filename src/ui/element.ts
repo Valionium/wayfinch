@@ -39,10 +39,21 @@ export const layouts = [
   'button class=btn~btn-primary type=submit disabled', 'div class=cost-pair', 'div class=cost-grid',
 ];
 
-const fields = layouts.map(row => row.split(' ').map(field => field.replaceAll('~', ' ').split('=')));
+function parse(row: string) {
+  return row.split(' ').map(field => field.replaceAll('~', ' ').split('='));
+}
+const fields = layouts.map(parse);
+const lazy = new Map<string, string[][]>();
 
-export function element(index: number, ...args: unknown[]) {
-  const row = fields[index]!;
+function layout(index: number | string) {
+  if (typeof index === 'number') return fields[index]!;
+  let row = lazy.get(index);
+  if (!row) lazy.set(index, row = parse(index));
+  return row;
+}
+
+export function element(index: number | string, ...args: unknown[]) {
+  const row = layout(index);
   const props: Record<string, unknown> | null = row.length > 1 ? {} : null;
   let next = 0;
   for (let i = 1; i < row.length; i++) {
