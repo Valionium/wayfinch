@@ -1,5 +1,6 @@
 import { validJourney } from '../core/route/journey-record.ts';
 import { travel } from '../core/route/travel.ts';
+import { tripRecap, type TripRecap } from '../core/route/trip-recap.ts';
 import type { Route, Trip } from '../core/types.ts';
 import { markChanged, NewerDataError, RefusedError, tracked } from './changed.ts';
 import { CURRENT, inExistingTx, inTx, type Tx } from './db.ts';
@@ -18,8 +19,8 @@ import type { BatteryPlan } from '../core/route/ebike.ts';
 import { checkedBattery, exportBattery, importBattery } from './trip-battery.ts';
 import type { Group } from '../core/route/group.ts';
 import { checkedGroup, exportGroup, importGroup } from './trip-group.ts';
-import { exportBudget, importBudget } from './trip-budget.ts';
-import { forgetJournal, keepJournal, linkedTourId, restoreJournal } from './journal.ts';
+import { checkedBudget, exportBudget, importBudget } from './trip-budget.ts';
+import { exportJournal, forgetJournal, keepJournal, linkedTourId, restoreJournal, savedJournal } from './journal.ts';
 
 // A saved GPX is a route line. A library entry is one journey on that line,
 // with its own start, stages and stops. Reading the list never loads tracks.
@@ -193,6 +194,35 @@ export const forgetTour = (seen: Tour) => tracked(inTx(['meta'], 'readwrite', as
   await forgetJournal(tx, t.id);
   if (!(await entries(tx)).some((v) => v.plan.route.hash === t.plan.route.hash)) await meta.delete(TRACK + t.plan.route.hash);
 }, { existing: true }));
+
+async function activeRecap(tx: Tx, trip: Trip) {
+  return tripRecap(trip, await exportJournal(tx), await exportBudget(tx, true));
+}
+
+// Inspecting a saved tour must not load it as the active trip or change its journal link.
+export const readRecap = (source: Trip | Tour) => inTx(['meta', 'trip'], 'readonly', async tx => {
+  if ('plan' in source) {
+    const saved = await selected(tx, source);
+    return tripRecap(saved.plan, await savedJournal(tx, saved.id), checkedBudget(saved.budget));
+  }
+  const active = await tx.objectStore('trip').get(CURRENT) as Trip | undefined;
+  checkActive(active, source, null, null);
+  return activeRecap(tx, active!);
+}, { existing: true });
+
+// Like switching journeys, but close the ride only after its full copy is safe.
+// The digest is settled by resetTrip before opening the transaction.
+export function finishTour(expected: Trip, nights: number | null, preview: TripRecap) {
+  const id = tracked(savedRouteId(expected.route.points));
+  return resetTrip(expected.route, {
+    async load(tx, before, previousNights) {
+      checkActive(before, expected, previousNights, nights);
+      if (!equal(await activeRecap(tx, before!), preview)) throw new NewerDataError('trip');
+      await keep(tx, before!, nights, await id);
+      return null;
+    },
+  });
+}
 
 // Reopen a copy. Changing the date for a repeat ride never edits the saved trip.
 export function openTour(seen: Tour, expected: Trip | null, nights: number | null, date: string | null) {

@@ -1,12 +1,22 @@
 // What Trip shows of a route, as plain data (spec sections 3.1 and 3.3). Nothing here works out an answer: the days are the stage
 // model's, the leave-by time comes from the engines through the services, and the words are the wording file's.
 import { addDaysIso } from '../../core/answers/time.ts';
+import { isStale } from '../../core/engines/weather.ts';
+import type { TripSnapshot } from './services.ts';
 import { travel } from '../../core/route/travel.ts';
 import { trackParts } from '../../core/route/sections.ts';
 import { nightsFor } from '../../core/route/effort.ts';
 import type { Route, Trip } from '../../core/types.ts';
 import { shortIsoDay, shortMapDate, showKm, W } from '../../core/wording/en.ts';
 import type { AgeWords, TripCalendar } from '../language.ts';
+
+/** One result for the step marker, the expanded check and Pack & leave. Launch also needs the worker's own confirmation. */
+export function offlineResult({ offline: data, forecastTo, forecastFetchedAt, now }: TripSnapshot) {
+  const stale = !forecastFetchedAt || isStale({ fetchedAt: forecastFetchedAt }, now);
+  const fresh = !!(data?.weatherOK && !data.short && forecastTo && forecastTo > now && !stale);
+  const ok = !!(data?.heights && data.coverage === 'whole' && data.hasHours && fresh && !data.review && data.list !== 'invalid');
+  return { stale, fresh, ok };
+}
 
 /** 1214 as "1,214". */
 export const thousands = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');

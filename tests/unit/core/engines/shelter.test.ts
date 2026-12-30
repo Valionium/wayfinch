@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { StopFacts } from '../../../../src/core/engines/covers.ts';
-import { shelterChip, thunderNear } from '../../../../src/core/engines/shelter.ts';
+import { shelterChip, shelterEntries, sheltersForFix, thunderNear } from '../../../../src/core/engines/shelter.ts';
 import type { Answer } from '../../../../src/core/types.ts';
 import { bannedHits } from '../../../fixtures/banned.ts';
 import { at, busStop, cafe, flatRoute, pos, shelter, station, supermarket, testTrip } from '../../../fixtures/build.ts';
@@ -27,6 +27,27 @@ describe('what it lists', () => {
     const a = chip({ moment: m, spots: many });
     const kms = a.items.map((i) => i.stamp!.km);
     expect(kms).toEqual([101, 102, 103, 99, 98, 97]);
+  });
+  test('[PERF-SCREEN] rain and the chip share the same search only for the same start, instant and storm', () => {
+    const f = stopFactsOf({ moment: m, spots: many });
+    const lookup = sheltersForFix(f);
+    const first = lookup(f.ride, f.now, false);
+    expect(first).toHaveLength(6);
+    expect(lookup({ ...f.ride }, new Date(f.now), false)).toBe(first);
+    expect(shelterChip(f, false, lookup)).toEqual(shelterChip(f, false));
+    const later = new Date(f.now.getTime() + 60_000);
+    for (const [ride, time, storm] of [
+      [f.ride, later, false], [f.ride, f.now, true], [{ ...f.ride, startKm: 101 }, f.now, false],
+      [{ ...f.ride, behindFromKm: 102 }, f.now, false], [{ ...f.ride, startOffRouteM: 500 }, f.now, false],
+      [{ ...f.ride, r: f.ride.r + 0.1 }, f.now, false],
+    ] as const) {
+      const read = sheltersForFix(f);
+      const original = read(f.ride, f.now, false);
+      expect(original).not.toBe(first);
+      const updated = read(ride, time, storm);
+      expect(updated).not.toBe(original);
+      expect(updated).toEqual(shelterEntries({ ...f, ride }, time, storm));
+    }
   });
   test('[STOP-CHIP] the exact line of a weather shelter', () => {
     const a = chip({

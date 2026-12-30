@@ -123,7 +123,7 @@ export function usableTrip(raw: unknown, last: Settings): Trip | null {
 // ---- Stored records as they may be used. One damaged record never blocks a read: it counts as none, and the others stand. --
 
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
-const goodInstant = (x: unknown): x is Date => x instanceof Date && Number.isFinite(x.getTime());
+export const goodInstant = (x: unknown): x is Date => x instanceof Date && Number.isFinite(x.getTime());
 
 export const readablePosition = (x: unknown): x is Position => isRecord(x) && goodInstant(x.at) && usablePosition(x as unknown as Position);
 

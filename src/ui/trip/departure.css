@@ -1,3 +1,4 @@
+[data-pack-progress] small { display: block; font-size: 1rem; font-weight: 400; }
 .departure { overflow-wrap: anywhere; }
 .departure section { margin-bottom: 16px; }
 .departure p { margin: 4px 0 8px; }
@@ -6,3 +7,6 @@
 [data-load-item] .trip-next { margin: 2px 0; }
 [data-load-item] small { display: block; color: var(--muted); }
 [data-inspection] label, [data-actual-pack] label { min-height: 44px; overflow-wrap: anywhere; }
+[data-inspection] > :is(strong,small) { display: block; margin-bottom: 6px; }
+[data-inspection] > label { display: flex; align-items: center; gap: 8px; }
+[data-check-today] { margin-bottom: 14px; white-space: normal; text-align: left; }

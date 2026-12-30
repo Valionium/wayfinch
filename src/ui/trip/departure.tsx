@@ -1,3 +1,4 @@
+import { OfflineStatus } from './offline-status.tsx';
 import { useState, useEffect } from 'preact/hooks';
 import { readLog, localDay, due, type Log } from '../../store/service-log.ts';
 import { readChecklist, editChecklist, type Checklist } from '../../store/packing-list.ts';
@@ -5,32 +6,40 @@ import { checkPiece, quantity, type Manifest, type CargoRow } from '../../core/p
 import { kitNamesDE } from '../../core/wording/de-kit.ts';
 import { useGermanTrip } from './gpx-words.ts';
 import { makePreview } from './kit-request.ts';
+import { readInputs } from '../../store/inputs.ts';
+import { PackProgress, planForList } from './pack-progress.tsx';
 import { manifest } from './manifest.ts';
 import { travel } from '../../core/route/travel.ts';
 import './departure.css';
 import type { TripSnapshot } from './services.ts';
 import type { BikeRecord } from '../../store/loadcheck-read.ts';
 
-type Props = { snap: TripSnapshot; bike: BikeRecord | null; de: boolean; pack?: boolean; prepare?: () => void };
+type Props = { snap: TripSnapshot; bike: BikeRecord | null; de: boolean; pack?: boolean; prepare?: () => void; clock: () => Date };
 
-
-const words = {
+const words: Record<string, string[]> = {
   top: ['Top tube', 'Oberrohr'], bar: ['Handlebar', 'Lenker'], seat: ['Seat', 'Sattel'], rack: ['Pannier', 'Gepäckträger'],
   pack: ['Backpack', 'Rucksack'], fork: ['Fork', 'Gabel'], frame: ['Frame', 'Rahmen'], bottle: ['Bottles', 'Flaschen'],
   pocket: ['Pocket', 'Kleidung'], deck: ['Strapped on', 'Außen befestigt'], out: ['No space', 'Kein Platz'], other: ['Check', 'Prüfen'],
   Sleep: ['Sleep', 'Schlafen'], Wear: ['Wear', 'Kleidung'], Repair: ['Repair', 'Reparatur'],
   Person: ['Personal', 'Persönlich'], Power: ['Power', 'Elektronik'], Cook: ['Food', 'Verpflegung'],
-} as Record<string, string[]>;
+};
 
 function jump(selector: string) {
   const panel = document.querySelector<HTMLDetailsElement>(selector);
   if (panel) { panel.open = true; panel.querySelector('summary')?.focus(); }
 }
 
-function Bike({ bike, snap, de, pack }: Props) {
+function Bike(props: Props) {
+  const { bike, snap, de, pack, clock } = props;
   const t = (a: string, b: string) => de ? b : a;
   const trip = snap.trip!;
-  const today = localDay(snap.now);
+  const [today, setDay] = useState(() => localDay(clock()));
+  useEffect(() => {
+    const update = () => setDay(localDay(clock()));
+    const timer = setInterval(update, 60_000);
+    document.addEventListener('visibilitychange', update);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', update); };
+  }, [clock]);
   const end = travel(trip).end || today;
   const [service, set] = useState<Log | null>();
   const [failed, fail] = useState(false);
@@ -38,47 +47,62 @@ function Bike({ bike, snap, de, pack }: Props) {
     t('Gears', 'Schaltung'), t('Lights', 'Licht'), t('Tyres and pressure', 'Reifen und Druck')];
   if (bike?.look?.ebike) tasks.push(t('Battery', 'Akku'));
   const key = 'copilot:inspection:v1:' + JSON.stringify([trip.journey?.id ?? trip.route.id, bike?.id, bike?.drive, !!bike?.look?.ebike, today]);
-  const [ticks, show] = useState<string>('');
+  const [record, show] = useState({ key: '', ticks: '' });
+  const ticks = record.key === key ? record.ticks : '';
   useEffect(() => {
     let live = true;
     set(undefined);
     if (bike) void readLog(bike.id).then(log => { if (live) set(log); }, () => fail(true));
-    try { show(localStorage.getItem(key) || ''); } catch { fail(true); }
+    try { show({ key, ticks: localStorage.getItem(key) || '' }); } catch { fail(true); }
     return () => { live = false; };
   }, [key]);
   function flip(i: number) {
+    const now = localDay(clock());
+    if (now !== today) { setDay(now); return; }
     try {
       if ((localStorage.getItem(key) || '') !== ticks) throw Error();
       const next = ticks.includes(String(i)) ? ticks.replace(String(i), '') : ticks + i;
       localStorage.setItem(key, next);
-      show(next);
+      show({ key, ticks: next });
     } catch { fail(true); }
   }
-  return <section data-inspection>
-    <strong>{pack ? t('Check before leaving today', 'Heute vor Abfahrt prüfen') : bike?.name || t('Bike check', 'Radcheck')}</strong>
-    {bike && service !== undefined && !service?.tasks.length && <small>{t('No maintenance intervals saved', 'Keine Wartungsintervalle gespeichert')}</small>}
-    {service?.tasks.map(task => {
-      const now = due(task, service.km, today);
-      return (now || due(task, service.km + trip.route.lengthKm, end)) && <p class="notice">
-        {task.name} · {now ? t('Due now', 'Jetzt fällig') : t('Due by trip end', 'Bis Reiseende fällig')}
-      </p>;
-    })}
-    {pack ? tasks.map((name, i) => <label class="choice-option">
-      <input type="checkbox" checked={ticks.includes(String(i))} onChange={() => flip(i)} />{name}
-    </label>) : <>
-      <p>{tasks.join(' · ')}</p>
-      <div class="trip-next">
-        <a class="btn" href="#/tools/care">{t('Bike care', 'Fahrradpflege')}</a>
-        <a class="btn" href="#/tools/tyre">{t('Tyre pressure', 'Reifendruck')}</a>
-        {bike?.look?.ebike && <button class="btn" onClick={() => jump('[data-battery]')}>{t('Battery plan', 'Akkuplanung')}</button>}
-      </div>
-      <small>{t('Confirm the physical checks when you leave.', 'Beim Start die tatsächliche Kontrolle bestätigen.')}</small>
+  const open = tasks.filter((_, i) => !ticks.includes(String(i))).length;
+  return <>
+    {pack && <>
+      <button type="button" class="btn" data-check-today onClick={() =>
+        document.querySelector<HTMLElement>(open ? '[data-inspection] input:not(:checked)' : '#inspection-title')?.focus()}>
+        {t('Bike checks today', 'Heute am Rad prüfen')} · {open} {t('open', 'offen')} ↓
+      </button>
+      <Pack {...props} />
     </>}
-    {failed && <p role="alert">{t('Check storage and reload.', 'Speicher prüfen und neu laden.')}</p>}
-  </section>;
+    <section data-inspection>
+      <strong id="inspection-title" tabIndex={-1}>{pack ? t('Check before leaving today', 'Heute am Rad prüfen') : bike?.name || t('Bike check', 'Radcheck')}</strong>
+      {bike && service !== undefined && !service?.tasks.length && <small>{t('No maintenance intervals saved', 'Keine Wartungsintervalle gespeichert')}</small>}
+      {service?.tasks.map(task => {
+        const now = due(task, service.km, today);
+        return (now || due(task, service.km + trip.route.lengthKm, end)) && <p class="notice">
+          {task.name} · {now ? t('Due now', 'Jetzt fällig') : t('Due by trip end', 'Bis Reiseende fällig')}
+        </p>;
+      })}
+      {pack ? tasks.map((name, i) => <label class="choice-option">
+        <input type="checkbox" checked={ticks.includes(String(i))} onChange={() => flip(i)} />{name}
+      </label>) : <>
+        <p>{tasks.join(' · ')}</p>
+        <div class="trip-next">
+          <a class="btn" href="#/tools/care">{t('Bike care', 'Fahrradpflege')}</a>
+          <a class="btn" href="#/tools/tyre">{t('Tyre pressure', 'Reifendruck')}</a>
+          {bike?.look?.ebike && <button class="btn" onClick={() => jump('[data-battery]')}>{t('Battery plan', 'Akkuplanung')}</button>}
+        </div>
+        <small>{t('Confirm the physical checks when you leave.', 'Beim Start die tatsächliche Kontrolle bestätigen.')}</small>
+      </>}
+      {failed && <p role="alert">{t('Check storage and reload.', 'Speicher prüfen und neu laden.')}</p>}
+      {pack && <button type="button" data-back-to-pack class="btn linky" onClick={() =>
+        document.querySelector<HTMLElement>('[data-check-today]')?.focus()}>{t('Back to packing', 'Zurück zum Packen')} ↑</button>}
+    </section>
+  </>;
 }
 
-type Load = { list: Checklist; load: Manifest; open: number };
+type Load = { items: { id: string }[]; list: Checklist; load: Manifest; open: number };
 function Pack({ snap, de, bike }: Props) {
   const t = (a: string, b: string) => de ? b : a;
   const german = useGermanTrip();
@@ -91,9 +115,13 @@ function Pack({ snap, de, bike }: Props) {
   useEffect(() => {
     let live = true;
     async function read() {
-      const list = await readChecklist(trip);
-      const p = list.manifest ? null : await makePreview(trip, snap.now);
-      if (live) show({ list, load: list.manifest ?? manifest(p!), open: p ? p.groupOpen.length + p.unresolved.length : 0 });
+      const saved = await readChecklist(trip);
+      const p = saved.manifest ? null : await makePreview(trip, snap.now);
+      const list = p?.checklist ?? saved;
+      const inputs = p?.inputs ?? await readInputs(snap.now);
+      if (!inputs || inputs.trip.route.id !== trip.route.id || inputs.trip.route.hash !== trip.route.hash) throw Error();
+      const { items } = planForList(trip, snap.now, inputs, list.cold, list.cook);
+      if (live) show({ items, list, load: list.manifest ?? manifest(p!), open: p ? p.groupOpen.length + p.unresolved.length : 0 });
     }
     void read().catch(() => { if (live) fail(true); });
     return () => { live = false; };
@@ -120,12 +148,11 @@ function Pack({ snap, de, bike }: Props) {
   const rows = load.rows.filter(r => !list.skipped.includes(r.row));
   const pending = (r: CargoRow) => r.count - quantity(list, r);
   const n = (v: number) => v.toLocaleString(de ? 'de' : 'en', { maximumFractionDigits: 2 });
-  const remaining = rows.reduce((a, r) => a + pending(r), 0);
   const missing = list.pieces?.filter(p => p.missing && rows.some(r => r.id === p.id && pending(r))) ?? [];
   const visible = rows.filter(r => !filter || pending(r));
   return <section data-actual-pack>
     {list.manifest && <p>{t('Copied load · check fit on this bike', 'Übernommenes Gepäck · Passform am Rad prüfen')}</p>}
-    <strong role="status">{remaining} {t('left to pack', 'noch einzupacken')}</strong>
+    <PackProgress list={list} items={data.items} load={load} de={de} />
     {missing.length > 0 && <p class="notice">{t('Missing', 'Fehlt')} · {missing.map(p => de && kitNamesDE[p.id] || rows.find(r => r.id === p.id)?.name).join(', ')}</p>}
     <div>{load.bags.map(b => <div>{label(b.pos)} · {n(b.litres)} l · {n(b.kg)} kg</div>)}</div>
     {!!data.open && <small>{t('Still to check', 'Noch ungeklärt')} · {data.open}</small>}
@@ -165,14 +192,11 @@ export function Departure(props: Props) {
   const t = (a: string, b: string) => de ? b : a;
   if (!props.pack) return <Bike {...props} />;
   return <div class="departure">
-    <Pack {...props} />
     <Bike {...props} />
-    <strong>{t('Offline on this device', 'Offline auf diesem Gerät')}</strong>
-    <p>{t('Offline route map', 'Offline-Streckenkarte')} · {navigator.serviceWorker?.controller ? t('Test in flight mode', 'Im Flugmodus testen') : t('Check', 'Prüfen')}</p>
-    <p>{t('Places', 'Orte')} · {snap.offline?.coverage === 'whole' ? t('Saved', 'Gespeichert') : snap.offline?.coverage === 'partial' ? t('Partial', 'Teilweise') : t('Check', 'Prüfen')}</p>
-    <p>{t('Opening hours', 'Öffnungszeiten')} · {snap.offline?.hasHours ? t('Available', 'Vorhanden') : t('Check', 'Prüfen')}</p>
-    <p>{t('Forecast', 'Vorhersage')} · {snap.forecastTo && snap.forecastTo > snap.now ? snap.forecastTo.toLocaleDateString(de ? 'de' : 'en') : t('Check', 'Prüfen')}</p>
-    <button class="btn" onClick={props.prepare}>{t('Check offline data', 'Offline-Daten prüfen')}</button>
+    <OfflineStatus snap={snap} />
+    <button class="btn" onClick={props.prepare}>
+      {snap.offline?.coverage !== 'whole' && t('Places · ', 'Orte · ')}{t('Check offline data', 'Offline-Daten prüfen')}
+    </button>
     <button class="btn" onClick={() => jump('[data-nav-export]')}>{t('GPS export', 'GPS-Export')}</button>
   </div>;
 }

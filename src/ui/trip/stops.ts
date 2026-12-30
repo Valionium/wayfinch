@@ -2,8 +2,7 @@
 // its own, loaded once the route summary shows a route Get ready offline has saved places for.
 import { rideDates } from '../../core/route/travel.ts';
 import { routeStops } from '../../core/screen/route-stops.ts';
-import type { TourCheck } from '../../core/screen/tour-check.ts';
-import type { RouteStop } from '../../core/screen/route-stops.ts';
+import type { Report, RouteStop } from '../../core/screen/route-stops.ts';
 import type { Trip } from '../../core/types.ts';
 import { readInputs } from '../../store/inputs.ts';
 import { dayBeds } from '../../core/engines/day-beds.ts';
@@ -20,7 +19,7 @@ function inputsAt(at: Date, fresh = false): ReturnType<typeof readInputs> {
   return shared.inputs;
 }
 
-export async function readStops(at: Date, report?: (check: TourCheck | null) => void, stage?: { day: number; trip: Trip }): Promise<RouteStop[]> {
+export async function readStops(at: Date, report?: Report, stage?: { day: number; trip: Trip }): Promise<RouteStop[]> {
   // A settings edit can come well within the shared read window. Start a new read for this plan.
   const inputs = await inputsAt(at, !!report);
   if (!inputs) return [];

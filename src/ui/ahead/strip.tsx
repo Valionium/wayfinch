@@ -7,20 +7,20 @@ import type { BikeRecord } from '../../core/bike/normalise.ts';
 import type { CardName, Strip, StripBand, StripIcon } from '../../core/screen/screen.ts';
 import { showKm, W } from '../../core/wording/en.ts';
 import { BikeMarker } from '../bike/marker.tsx';
+import { useGermanTripText, fillText } from '../language.ts';
 import { InfoHelp } from '../info-help.tsx';
 
 export const ICON_WORD: Record<StripIcon['kind'], (km: string) => string> = {
   water: W.appAheadIconWater, food: W.appAheadIconFood, sleep: W.appAheadIconSleep, cover: W.appAheadIconCover,
 };
-const iconWord = (icon: StripIcon): string => ICON_WORD[icon.kind](showKm(icon.km));
 const BAND_WORD: Record<StripBand['kind'], string> = {
   likely: W.appAheadBandLikely, possible: W.appAheadBandPossible, thunder: W.appAheadBandThunder,
 };
-/** A band's words: "km 140–146"; one of no length at the day's stop is "at your stop"; one of no length elsewhere names its km. */
-function bandWords(b: StripBand, stopKm: number): string {
-  const [from, to] = [showKm(b.fromKm), showKm(b.toKm)];
-  const point = from === to;
-  return W.appAheadBandLabel(BAND_WORD[b.kind], point ? to : `${from}–${to}`, point && to === showKm(stopKm));
+function useStripText() {
+  const german = useGermanTripText();
+  const say = german?.say ?? fillText;
+  const km = (v: number) => german ? showKm(v).replace('.', ',') : showKm(v);
+  return { german, say, km };
 }
 
 /** Simple shapes, so an icon is told by its form as well as its place: a drop, a cup, a tent, a roof. */
@@ -87,6 +87,7 @@ const tenth = (km: number): number => Math.round(km * 10) / 10;
  * sets the position there; hovering shows the kilometre under the pointer. It is the same kilometre axis as the bands and icons.
  */
 function Ruler({ strip, onSet }: { strip: Strip; onSet: (km: number) => void }) {
+  const { say, km: distance } = useStripText();
   const [picked, setPicked] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const first = Number.isFinite(strip.startKm) ? strip.startKm : 0;
@@ -112,8 +113,8 @@ function Ruler({ strip, onSet }: { strip: Strip; onSet: (km: number) => void }) 
   return (
     <div class="ah-ruler">
       <div
-        class="ah-ruler-bar" role="slider" tabIndex={0} aria-label={W.appWideStripSlider} aria-describedby="ah-ruler-hint"
-        aria-valuemin={first} aria-valuemax={last} aria-valuenow={km} aria-valuetext={W.appWideStripSliderValue(showKm(km), showKm(last))}
+        class="ah-ruler-bar" role="slider" tabIndex={0} aria-label={say(W.appWideStripSlider)} aria-describedby="ah-ruler-hint"
+        aria-valuemin={first} aria-valuemax={last} aria-valuenow={km} aria-valuetext={say(W.appWideStripSliderValue('%1', '%2'), distance(km), distance(last))}
         onKeyDown={onKeyDown} onClick={(e) => move(at(e))} onMouseMove={(e) => setHover(at(e))} onMouseLeave={() => setHover(null)}
         data-ruler-km={String(km)}
       >
@@ -121,10 +122,10 @@ function Ruler({ strip, onSet }: { strip: Strip; onSet: (km: number) => void }) 
         {hover !== null ? <span class="ah-ruler-hover" style={{ left: pct(along(hover, strip)) }} /> : null}
       </div>
       <p class="ah-ruler-read">
-        <span data-ruler-text>{W.appWideStripAt(showKm(shown))}</span>
-        <button type="button" class="btn" onClick={() => onSet(km)}>{W.appWideStripSet(showKm(km))}</button>
+        <span data-ruler-text>{W.appWideStripAt(distance(shown))}</span>
+        <button type="button" class="btn" onClick={() => onSet(km)}>{say(W.appWideStripSet('%1'), distance(km))}</button>
       </p>
-      <p class="visually-hidden" id="ah-ruler-hint">{W.appWideStripSliderHint}</p>
+      <p class="visually-hidden" id="ah-ruler-hint">{say(W.appWideStripSliderHint)}</p>
     </div>
   );
 }
@@ -150,6 +151,14 @@ export function RouteStrip({ strip, bike, onOpen, onSetPosition, stopsLater = fa
   /** Before Get ready offline: the line and the bike, no icons, and why (AH-BEFORE-READY). */
   stopsLater?: boolean;
 }) {
+  const { german, say, km } = useStripText();
+  function bandWords(b: StripBand) {
+    const from = km(b.fromKm), to = km(b.toKm);
+    const template = W.appAheadBandLabel('%1', '%2', from === to && to === km(strip.endKm));
+    return say(template, say(BAND_WORD[b.kind]), from === to ? to : `${from}–${to}`);
+  }
+  const iconWord = (icon: StripIcon) => say(ICON_WORD[icon.kind]('%1'), km(icon.km));
+  const label = german?.line(strip.label) ?? strip.label;
   // The track's width decides which icons share a row; before it is measured, a phone's width is assumed.
   const { ref, width } = useStripWidth();
   const [picked, setPicked] = useState<number | null>(null);
@@ -162,12 +171,14 @@ export function RouteStrip({ strip, bike, onOpen, onSetPosition, stopsLater = fa
     if (groupOpen) section.current?.scrollIntoView?.({ block: 'nearest' });
   }, [groupOpen, picked]);
   return (
-    <section ref={section} class="ah-strip" aria-label={W.appAheadStripLabel(strip.label, showKm(strip.startKm), showKm(strip.endKm))} data-strip>
+    <section ref={section} class="ah-strip" lang={german ? 'de' : 'en'} aria-label={say(W.appAheadStripLabel('%1', '%2', '%3'), label, km(strip.startKm), km(strip.endKm))} data-strip>
       <div class="ah-strip-head">
-        <span class="ah-strip-label">{strip.label}</span>
+        <span class="ah-strip-label">{label}</span>
         <div class="ah-strip-end with-info">
-          <span>{strip.endText}</span>
-          {strip.bands.length > 0 ? <InfoHelp title={W.appAheadStripHelp}><p>{W.appAheadStripKey}</p></InfoHelp> : null}
+          <span>{german?.line(strip.endText) ?? strip.endText}
+            {unconfirmed && <small data-time-basis>{say('Estimated from stage start')}</small>}
+          </span>
+          {strip.bands.length > 0 ? <InfoHelp title={say(W.appAheadStripHelp)}><p>{say(W.appAheadStripKey)}</p></InfoHelp> : null}
         </div>
       </div>
       <div class="ah-strip-body">
@@ -179,7 +190,7 @@ export function RouteStrip({ strip, bike, onOpen, onSetPosition, stopsLater = fa
               <button
                 key={i} type="button" class={`ah-band ah-band-${b.kind}`} data-kind={b.kind}
                 style={{ left: pct(along(b.fromKm, strip)), '--band-w': pct(Math.max(0, along(b.toKm, strip) - along(b.fromKm, strip))) }}
-                aria-label={bandWords(b, strip.endKm)} onClick={() => onOpen(b.opens)}
+                aria-label={bandWords(b)} onClick={() => onOpen(b.opens)}
               >
                 <span class="ah-band-bar" aria-hidden="true" />
                 {b.kind === 'thunder' ? <Bolt /> : null}
@@ -207,7 +218,7 @@ export function RouteStrip({ strip, bike, onOpen, onSetPosition, stopsLater = fa
           {onSetPosition ? <Ruler strip={strip} onSet={onSetPosition} /> : null}
         </div>
       </div>
-      <div id="ah-strip-stops" class="ah-strip-stops" role="group" aria-label={W.appAheadGroupedStops} hidden={!groupOpen}>
+      <div id="ah-strip-stops" class="ah-strip-stops" role="group" aria-label={say(W.appAheadGroupedStops)} hidden={!groupOpen}>
         {shown?.icons.map((icon) => (
           <button key={`${icon.kind}:${icon.km}`} type="button" class="btn ah-strip-stop" onClick={() => onOpen(icon.opens as CardName)}>
             <Glyph kind={icon.kind} />
@@ -215,7 +226,7 @@ export function RouteStrip({ strip, bike, onOpen, onSetPosition, stopsLater = fa
           </button>
         ))}
       </div>
-      {stopsLater ? <p class="muted ah-strip-key">{W.appAheadStopsAfter}</p> : null}
+      {stopsLater ? <p class="muted ah-strip-key">{say(W.appAheadStopsAfter)}</p> : null}
     </section>
   );
 }

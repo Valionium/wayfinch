@@ -1,10 +1,10 @@
 import { checkPiece, quantity, readPieces, readManifest, type Piece, type Manifest } from '../core/packing/departure.ts';
 import type { Trip } from '../core/types.ts';
 import { markChanged, RefusedError, tracked } from './changed.ts';
-import { CURRENT, inExistingTx, inTx, ROUTE_META_PREFIX, type Tx } from './db.ts';
+import { CHECKLIST_KEY, CURRENT, inExistingTx, inTx, type Tx } from './db.ts';
 import { RouteGoneError } from './trip.ts';
 
-export const CHECKLIST_KEY = ROUTE_META_PREFIX + 'pack-list';
+export { CHECKLIST_KEY };
 export const EXTRA_LIMIT = 80;
 export const MAX_EXTRA = 100;
 export type Checklist = {
@@ -20,6 +20,8 @@ export type ListEdit =
   | { type: 'reset' };
 
 const empty = (): Checklist => ({ checked: [], skipped: [], extra: [], cold: false, cook: false });
+// Local ticks should update a rain reminder without remounting the open pack editor.
+export const checklistChanges = new Set<(list: Checklist) => void>();
 const key = (v: unknown): v is string => typeof v === 'string' && /^[a-zA-Z][a-zA-Z0-9-]{0,62}$/.test(v);
 const keys = (v: unknown): v is string[] => Array.isArray(v) && v.length <= 200 && v.every(key);
 const nameOf = (s: string) => s.trim().slice(0, EXTRA_LIMIT);
@@ -98,5 +100,9 @@ export function editChecklist(trip: Trip, edit: ListEdit): Promise<Checklist> {
     }
     await tx.objectStore('meta').put(next, CHECKLIST_KEY);
     return next;
-  })).then((value) => { markChanged('trip'); return value; });
+  })).then((value) => {
+    markChanged('trip');
+    for (const notify of checklistChanges) notify(value);
+    return value;
+  });
 }

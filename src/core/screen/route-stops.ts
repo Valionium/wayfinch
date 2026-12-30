@@ -8,14 +8,16 @@ import type { ScreenInputs } from '../types.ts';
 import { buildScreen } from './screen.ts';
 import type { StripIcon } from './screen.ts';
 import { tourCheck, type TourCheck } from './tour-check.ts';
+import { observe, type Review } from './plan-changes.ts';
 
 /** A strip icon with the name of the place it stands for, when that place has one. */
 export type RouteStop = StripIcon & { label: string | null; spot?: { lat: number; lon: number; name: string | null } };
 
 const HOUR_MS = 3_600_000;
 
+export type Report = (check: TourCheck | null, review?: Review) => void;
 /** For a day plan, keep the full itinerary and its dates, but check only that day's morning. */
-export function routeStops(i: ScreenInputs, report?: (check: TourCheck | null) => void, onlyDay?: number): RouteStop[] {
+export function routeStops(i: ScreenInputs, report?: Report, onlyDay?: number): RouteStop[] {
   const { trip } = i;
   const zone = zoneLookupOf(i.routeZones);
   const first = trip.departureDate ?? localIsoDate(i.now, zone(0).timeZone);
@@ -24,6 +26,7 @@ export function routeStops(i: ScreenInputs, report?: (check: TourCheck | null) =
   const out: RouteStop[] = [];
   const byId = new Map(i.places.map((p) => [p.id, p]));
   const check = report && trip.departureDate ? tourCheck(i.now) : null;
+  const review: Review | undefined = check && onlyDay === undefined ? { inputs: i, days: [], schedules: [] } : undefined;
   // The name of the place the icon stands for: matched at its very kilometre, and named by the card the icon opens at that
   // kilometre. Two places at one kilometre (both clamped to a bend's corner) each keep their own name (review of PR 73, I5).
   const names = new Map(i.places.filter((p) => typeof p.name === 'string' && p.name.trim() !== '').map((p) => [p.id, p.name!.trim()]));
@@ -43,6 +46,7 @@ export function routeStops(i: ScreenInputs, report?: (check: TourCheck | null) =
       ...i, trip: { ...trip, departureDate: first }, now, positions: [], dayStarts: [], planTomorrow: null, routeEndDate: null,
     });
     check?.consider(k + 1, date, parts.leave, parts.lb);
+    if (review) observe(review, k, parts);
     for (const icon of screen.strip.icons) {
       if (out.some((o) => o.kind === icon.kind && o.km === icon.km)) continue;
       const card = screen.cards[icon.opens as keyof typeof screen.cards];
@@ -58,6 +62,8 @@ export function routeStops(i: ScreenInputs, report?: (check: TourCheck | null) =
       out.push({ ...icon, label: nameAt(icon.km, said), spot });
     }
   });
-  report?.(check?.result() ?? null);
+  const result = check?.result() ?? null;
+  if (review?.days.length === stages.length) report?.(result, review);
+  else report?.(result);
   return out.sort((a, b) => a.km - b.km);
 }

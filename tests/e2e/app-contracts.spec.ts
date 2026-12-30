@@ -1,3 +1,4 @@
+import { backToBikeTiles } from './fixtures/bike-tiles.ts';
 // The bag planner's side of the contracts with the co-pilot, in a real browser, built with the launch switch on (sub-project 6, group 2).
 // qa/contracts.cjs holds the detailed cases on the page's own code; here start-up, the fragment and the address are real.
 // Nothing here prints the page: failures compare booleans, counts and short values.
@@ -125,7 +126,7 @@ test('[YOU-EXPORT-UI] You backs up and restores bike details, saved setups and t
   await page.getByRole('button', { name: 'Delete Wayfinch data from this phone' }).click();
   await page.getByRole('checkbox', { name: 'Also delete bag planner data' }).check();
   await page.getByRole('button', { name: 'Delete now', exact: true }).click();
-  await expect(page.getByText('Deleted from this phone.')).toBeVisible();
+  await expect(page.getByText('Deleted from this device.')).toBeVisible();
   await expect(page).toHaveURL(/#\/you$/);
   expect(await page.evaluate(() => localStorage.getItem('loadcheck:bikeProfiles'))).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('loadcheck:draft'))).toBeNull();
@@ -229,6 +230,7 @@ test('[LC-BACK] in the home-screen app, Back to Wayfinch is always at the top an
   await openFresh(page, '/tools/bags/#bike-details=new&back=you');
   await ready(page);
   await expect(page.locator('#bikeDetailsBox')).toBeVisible();
+  await backToBikeTiles(page, 'bikeQuickGroup');
   await page.locator('#bikeDetailsClose').click();
   await page.waitForURL(`${app.origin}/#/you`);
   expect(new URL(page.url()).pathname).toBe('/');
@@ -280,8 +282,11 @@ test('[C-HANDOFF] Trip offers the planner on its own and passes the current rout
   const openBags = bags.getByRole('button', { name: 'Bags', exact: true });
 
   await openBags.click();
+  await bags.getByRole('button', { name: 'Bag details & kit' }).waitFor();
+  await bags.locator('[data-planner-options] > summary').click();
   await bags.getByRole('link', { name: 'Open without this trip' }).click();
   await ready(page);
+  await expect(page.locator('#s1')).toBeVisible();
   expect(await page.evaluate('S.gpx === null')).toBe(true);
   await expect(page.locator('#handoffBar')).toBeHidden();
   await page.locator('#backToWayfinch').click();
@@ -296,6 +301,7 @@ test('[C-HANDOFF] Trip offers the planner on its own and passes the current rout
   await page.reload({ waitUntil: 'domcontentloaded' });
 
   await openBags.click();
+  await bags.locator('[data-planner-options] > summary').click();
   await bags.getByRole('button', { name: 'Pack for this trip' }).click();
   await ready(page);
   await expect(page.locator('#handoffUndo')).toBeVisible({ timeout: 20_000 });

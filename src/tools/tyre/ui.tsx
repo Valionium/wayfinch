@@ -13,8 +13,7 @@ import { TN } from '../../core/wording/en-tyre-notes.ts';
 import { TQ } from '../../core/wording/en-tyre-fields.ts';
 import { HN } from '../../core/wording/en-hint.ts';
 import { TZ } from '../../core/wording/en-tyre-figures.ts';
-import { BackBar } from '../../ui/back-bar/back-bar.tsx';
-import { TL } from '../../core/wording/en-tools.ts';
+import { ToolBack } from '../../ui/back-bar/back-bar.tsx';
 import { FitLine } from '../../ui/bike/fit-line.tsx';
 import { noteSeen } from '../../ui/bike/hint-seen.ts';
 import { Card, Notice } from '../../ui/card.tsx';
@@ -458,7 +457,7 @@ export function TyreScreen({ services }: { services: TyreServices }) {
 
   return (
     <div class="tyre">
-      <BackBar href="#/tools" label={say(TL.toolsBackTools)} lang={lang} />
+      <ToolBack />
       <div class="with-info" lang={lang}>
         <h2 class="tyre-title">{say(TS.tyreTitle)}</h2>
         <InfoHelp title={say(TS.tyreTitle)} closeLabel={say(W.appAheadClose)}><p>{say(T.tyreIntro)}</p><p>{say(TN.tyreSavedHere)}</p></InfoHelp>
@@ -472,6 +471,7 @@ export function TyreScreen({ services }: { services: TyreServices }) {
             <option value={DEFAULT_KEY}>{say(saved.length ? T.tyreBikeWithout : TS.tyreBikeNone)}</option>
           </select>
         </label>
+        {key !== DEFAULT_KEY && <strong data-active-bike>{host.bikes.find(b => b.id === key)?.name}</strong>}
         {saved.length === 0 ? <FitLine before={HN.hintFitTyre} after={HN.hintFitTyreAfter} back="tyre" compact say={say} /> : null}
       </div>
       {offer && (offer === DEFAULT_KEY || host.bikes.some((b) => b.id === offer)) && offer !== key ? (
@@ -490,6 +490,10 @@ export function TyreScreen({ services }: { services: TyreServices }) {
         <LimitInput key={`max-${key}`} id="tyre-max" label={say(TS.tyreLimitMaxLabel)} required needed="max" value={details.tyreMax} min={details.tyreMin} onPending={onPending}
           onCommit={(l) => change({ tyreMax: l ?? undefined })} />
         <p class="muted" id="tyre-max-help">{say(TC.tyreLimitBothWheels)}</p>
+        <details class="tyre-help" data-tyre-help="pressure">
+          <summary>{say('Where can I find the maximum pressure?')}</summary>
+          <p>{say('Look for the pressure markings on the tyre sidewall.')} {say(TN.tyreLimitHint)}</p>
+        </details>
         {bike?.unreadFront && src.frontMm === 'assumed' ? <p class="muted">{say('Couldn\'t read "%1" from your bike: enter the width.', bike.unreadFront)}</p> : null}
         {bike?.unreadRear && src.rearMm === 'assumed' ? <p class="muted">{say('Couldn\'t read "%1" from your bike: enter the width.', bike.unreadRear)}</p> : null}
         <div class="tyre-widths">
@@ -507,6 +511,10 @@ export function TyreScreen({ services }: { services: TyreServices }) {
         <Choice<RimType> id="tyre-rimtype" label={say(TQ.tyreRimTypeLabel)} source={src.rimType} needed="rim" value={choiceValue('rimType', v.rimType)} onChange={(x) => change({ rimType: x })}
           options={[{ value: 'hooked', label: say(TQ.tyreRimHooked) }, { value: 'hookless', label: say(TQ.tyreRimHookless) }, { value: 'tubular', label: say(TQ.tyreRimTubular) }]} />
         {v.rimType === 'unset' ? <p class="muted">{say(TS.tyreUnknownRim)}</p> : null}
+        <details class="tyre-help" data-tyre-help="rim">
+          <summary>{say('Where can I find the rim type?')}</summary>
+          <p>{say('Look up the rim model in the wheel manufacturer’s specifications. Leave this blank if unsure.')}</p>
+        </details>
         {src.rimType === 'entered' || showFigures ? (
           <div class="tyre-actions">
             {src.rimType === 'entered' ? <button type="button" class="btn tyre-reset" aria-describedby="tyre-rimtype-label" onClick={resetter('rimType')}>{say(resetFor('rimType'))}</button> : null}

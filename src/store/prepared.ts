@@ -129,8 +129,12 @@ export async function savePrepared(routeId: string, record: PreparedRecord): Pro
 }
 
 export async function readPrepared(): Promise<PreparedRecord | null> {
-  const raw = (await inTx(['meta'], 'readonly', (tx) => tx.objectStore('meta').get(PREPARED_STEPS_META))) as PreparedRecord | undefined;
-  return raw && Array.isArray(raw.steps) ? raw : null;
+  return inTx(['meta'], 'readonly', readPreparedIn);
+}
+
+export async function readPreparedIn(tx: Tx): Promise<PreparedRecord | null> {
+  const raw = await tx.objectStore('meta').get(PREPARED_STEPS_META) as PreparedRecord | undefined;
+  return raw && Array.isArray(raw.steps) && raw.steps.every(s => typeof s?.step === 'string' && typeof s.ok === 'boolean') ? raw : null;
 }
 
 export const savePersist = (granted: boolean, at: Date): Promise<void> =>

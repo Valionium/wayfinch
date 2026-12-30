@@ -1,3 +1,4 @@
+import { ToolBack } from '../../ui/back-bar/back-bar.tsx';
 // How a bike is built (design of 14 November 2026): a Tools page to learn the parts of a bike. The rider's chosen bike in its own look
 // (else a typical gravel bike), a switch to a typical bike of another kind, the drawing to tap (drawing.tsx), the picked part's words and
 // what it connects to, and every part as a button by group: the keyboard and screen-reader way in. Its own chunk, loaded from the Tools
@@ -331,6 +332,7 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
 
   return (
     <div class="bl" data-tick={tick} lang={lang}>
+      <ToolBack />
       <div class="with-info">
         <h2 class="bl-title" tabIndex={-1} ref={title}>{say(LN.title)}</h2>
         <InfoHelp title={say(LN.title)} closeLabel={say('Close')}><p>{say(LN.intro)}</p></InfoHelp>

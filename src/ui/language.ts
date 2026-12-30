@@ -26,6 +26,9 @@ export type SavedStatus = {
 
 type GermanTripText = {
   say: Translate;
+  emergency: import('../core/engines/emergency.ts').EmergencyCopy;
+  stop: (answer: Answer) => Answer | undefined;
+  line: (text: string) => string;
   headline: (name: CardName, view: AheadTrip) => string | undefined;
   card: (name: CardName, view: AheadTrip) => Answer | undefined;
   routeDone: (trip: Trip) => string;

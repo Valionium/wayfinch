@@ -16,15 +16,27 @@ const MOVED_KM = 2;
 const STRETCH_MIN_KM = 10;
 const MS_PER_MIN = 60_000;
 
-/** Kilometres and effort-kilometres of the route, for one binary search per question. */
-type Effort = { kms: Float64Array; efforts: Float64Array };
+/** One smoothed route for both the arrival times and the Climbing card. */
+type Effort = { kms: Float64Array; efforts: Float64Array; ups: Float64Array | null };
 const efforts = new WeakMap<Route, Effort>();
 
 function effortOf(route: Route): Effort {
   let e = efforts.get(route);
   if (!e) {
     const { samples } = effortProfile(route);
-    e = { kms: Float64Array.from(samples, (s) => s.kmExact), efforts: Float64Array.from(samples, (s) => s.effortExact) };
+    const heights = route.ascentM !== null && Number.isFinite(route.ascentM) && route.points.length >= 2
+      && route.points.every((p) => p.ele !== null && Number.isFinite(p.ele))
+      && samples.length >= 2 && samples.every((s) => s.upExact !== null && Number.isFinite(s.upExact));
+    const kms = new Float64Array(samples.length);
+    const distances = new Float64Array(samples.length);
+    const ups = heights ? new Float64Array(samples.length) : null;
+    for (let i = 0; i < samples.length; i++) {
+      const sample = samples[i]!;
+      kms[i] = sample.kmExact;
+      distances[i] = sample.effortExact;
+      if (ups) ups[i] = sample.upExact!;
+    }
+    e = { kms, efforts: distances, ups };
     efforts.set(route, e);
   }
   return e;
@@ -38,9 +50,8 @@ export const usableFlatKph = (flatKph: number): boolean => flatKph >= MIN_FLAT_K
 /** Riding minutes per effort-kilometre; NaN for an unusable speed, so every time made from it is no time, not a good one. */
 const minutesPerKm = (flatKph: number): number => (usableFlatKph(flatKph) ? 60 / (flatKph * LOAD_PENALTY) : Number.NaN);
 
-/** Distance plus climbing from the route start to `km`, linear between samples and held to the route's ends. */
-function effortAt(route: Route, km: Km): number {
-  const { kms, efforts: es } = effortOf(route);
+/** Either cumulative figure at `km`, linear between samples and held to the route's ends. */
+function valueAt(kms: Float64Array, es: Float64Array, km: Km): number {
   const last = kms.length - 1;
   if (last < 0) return Math.max(0, km);
   if (km <= kms[0]!) return es[0]!;
@@ -57,7 +68,14 @@ function effortAt(route: Route, km: Km): number {
 
 /** Share the same effort profile with comparisons that already account for the rider's load. */
 export function effortBetween(route: Route, fromKm: Km, toKm: Km): number {
-  return Math.abs(effortAt(route, toKm) - effortAt(route, fromKm));
+  const { kms, efforts } = effortOf(route);
+  return Math.abs(valueAt(kms, efforts, toKm) - valueAt(kms, efforts, fromKm));
+}
+
+/** Unlocated or incomplete heights must never read as zero climbing. */
+export function climbingBetween(route: Route): ((from: Km, to: Km) => number) | null {
+  const { kms, ups } = effortOf(route);
+  return ups ? (from, to) => Math.max(0, valueAt(kms, ups, to) - valueAt(kms, ups, from)) : null;
 }
 
 /** Minutes in the saddle between two route kilometres, without breaks. A ride back takes as long as the ride out. */

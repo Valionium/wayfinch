@@ -19,13 +19,17 @@ async function tripPage(page: Page): Promise<void> {
   await expect(page.locator('[data-trip-line]')).toContainText('Fixture');
 }
 
-test('[AL5-CARE-TOP] Bike care has no boxed Tools button above its title; the tab bar is the way back and the title takes the focus', async ({ page }) => {
+test('[AL5-CARE-TOP] Bike care has the shared back link, no boxed Tools button, title focus and working tab navigation', async ({ page }) => {
   app = await loadApp(page, { launch: true, path: '/#/tools/care' });
   const main = page.locator('main[data-screen="tools/care"]');
   await expect(main.getByRole('heading', { name: 'Bike care', level: 2 })).toBeVisible();
-  await expect(main.locator('a[href="#/tools"]')).toHaveCount(0);
+  const back = main.locator('.wf-bar > a[href="#/tools"]');
+  await expect(back).toHaveCount(1);
+  await expect(back).toHaveText('← Tools');
+  await expect(back).toBeInViewport();
+  await expect(main.locator('a[href="#/tools"]:not(.wf-bar > a), a.btn[href="#/tools"]')).toHaveCount(0);
   await expect(main.getByRole('link', { name: 'Tools', exact: true })).toHaveCount(0);
-  // the first thing in the screen is the title, and it has the focus: a screen reader says where it is
+  // The return link must not steal focus from the heading.
   await expect(main.getByRole('heading', { name: 'Bike care', level: 2 })).toBeFocused();
   // the tab bar's Tools goes back
   await page.getByRole('navigation').getByRole('link', { name: 'Tools', exact: true }).click();

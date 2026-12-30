@@ -45,6 +45,11 @@ export function gridOf(f: StoredForecast): GridPoint[] {
 const GRID_ROUND_DEG = 0.02 + 1e-9; // section 6.6: the request's coordinates are rounded to 0.01-0.02 degrees
 const onRoutes = new WeakMap<StoredForecast, { route: Route; kept: StoredForecast }>();
 
+export function forecastPointOnRoute(g: StoredForecast['grid'][number], route: Route): boolean {
+  const p = pointAtRouteKm(route, g.km);
+  return Math.abs(g.lat - p.lat) <= GRID_ROUND_DEG && Math.abs(g.lon - p.lon) <= GRID_ROUND_DEG; // written so that NaN fails
+}
+
 /**
  * The forecast without grid points that don't lie on this route: further from the route's point at their kilometre than
  * the request's rounding allows, or with no coordinates. What they say is about somewhere else, so it is a hole.
@@ -52,10 +57,7 @@ const onRoutes = new WeakMap<StoredForecast, { route: Route; kept: StoredForecas
 export function routeForecast(f: StoredForecast, route: Route): StoredForecast {
   const seen = onRoutes.get(f);
   if (seen?.route === route) return seen.kept;
-  const grid = f.grid.filter((g) => {
-    const p = pointAtRouteKm(route, g.km);
-    return Math.abs(g.lat - p.lat) <= GRID_ROUND_DEG && Math.abs(g.lon - p.lon) <= GRID_ROUND_DEG; // written so that NaN fails
-  });
+  const grid = f.grid.filter((g) => forecastPointOnRoute(g, route));
   const kept = grid.length === f.grid.length ? f : { ...f, grid };
   onRoutes.set(f, { route, kept });
   return kept;

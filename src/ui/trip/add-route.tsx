@@ -111,7 +111,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
       reveal(asking.current?.parentElement ?? null);
     }
   }, [pending]);
-  // The temporary notice can cover the picker after Saved routes was closed.
+  // The temporary notice can cover the picker after Imported GPX tracks was closed.
   useLayoutEffect(() => {
     if ((!error && !said) || !follow.current()) return;
     const button = opener.current?.closest('.file-pick')?.getBoundingClientRect();
@@ -254,8 +254,9 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
       <section lang={lang} aria-label={old ? undefined : words.appTripAddTitle} aria-labelledby={old ? 'trip-another' : undefined}>
         {old ? <h3 id="trip-another">{words.appTripReplaceHeading}</h3> : null}
         <div data-add-route>
-          <div class="with-info">
-            <label class="btn btn-primary file-pick">
+          <p class="muted" id="gpx-meaning">{words.appTripGpxMeaning}</p>
+          <div class="with-info route-file">
+            <label class="btn file-pick">
               {words.appTripPickGpx}
               <input ref={picker} type="file" disabled={busy === 'saving'} aria-describedby={android ? 'gpx-meaning gpx-android' : 'gpx-meaning'} accept={android ? '.gpx,application/gpx+xml,application/x-gpx+xml,application/xml,text/xml' : undefined} onChange={(e) => onFile(e.currentTarget)} />
             </label>
@@ -281,7 +282,6 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
                   : typeof busy === 'number' ? <>{words.appTripCheckedPoints} <span aria-hidden="true">{busy.toLocaleString(lang)}</span></>
                     : words.appTripReading}
           </p> : null}
-          <p class="muted" id="gpx-meaning">{words.appTripGpxMeaning}</p>
           {android ? (
             <>
               <p class="muted" id="gpx-android">{words.android}</p>
@@ -291,7 +291,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
               </label>
             </>
           ) : null}
-          <p class="muted trip-route-or">{words.appTripRouteOr}</p>
+          <p class="muted trip-route-or" id="ab-meaning">{words.appTripRouteOr}</p>
           <PlanAB key={`${round} ${old && lineKey(old.route)}`} services={services} ends={ends} under={!!old} words={words} lang={lang}
             beginPlan={() => begin(document.querySelector('[data-plan-ab] .btn-primary'), false)}
             onRoute={async (found) => { if (old) setPending(found); else await commit(found); }} />

@@ -89,15 +89,15 @@ export function packCalendar(code: string, dictionary?: Dictionary, extra?: { me
       return -1000000 - names.get(value)!;
     }
     // A break [month, day, month, day] needs just two 9-bit positions.
-    // Store the start and a three-digit offset so equal lengths compress
-    // together. The offset wraps at 512, also for breaks across New Year.
+    // Store the duration first. Most breaks are short even late in the year,
+    // so the common case fits in five digits. Keep the reserved range.
     if (typeof value === 'number' && value <= -32000) throw new Error('Reserved calendar range');
     if (Array.isArray(value) && value[0] < 0) throw new Error('Reserved calendar row');
     if (Array.isArray(value) && value.length === 4 &&
       value.every((n, i) => Number.isInteger(n) && n >= 1 && n <= (i % 2 ? 31 : 12))) {
       const start = value[0] * 32 + value[1];
       const end = value[2] * 32 + value[3];
-      return -(start * 1000 + (end + 512 - start) % 512);
+      return -(32000 + (end + 512 - start) % 512 * 1000 + start);
     }
     if (!value || typeof value !== 'object' || Array.isArray(value) || !('name' in value)) return value;
     if (typeof value.name !== 'string') throw new Error('Unexpected holiday name');
@@ -110,7 +110,7 @@ export function packCalendar(code: string, dictionary?: Dictionary, extra?: { me
   const revive = `(_,v)=>{
       if (typeof v==='number' && v<=-1000000) return names[-v-1000000];
       if (typeof v==='number' && v<=-32000) {
-        const start=Math.floor(-v/1000),end=(start+(-v%1000))%512;
+        const start=-v%1000,end=(start+Math.floor((-v-32000)/1000))%512;
         return [start>>5,start%32,end>>5,end%32];
       }
       return Array.isArray(v) && v[0]<0 ? Object.fromEntries(columns[~v[0]].map((k,i)=>[k,k==='name'?names[v[i+1]]:v[i+1]])) : v;

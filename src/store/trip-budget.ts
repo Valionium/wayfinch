@@ -48,7 +48,15 @@ function valid(raw: unknown): Budget | undefined {
   return { plan, expenses };
 }
 
-export const exportBudget = async (tx: Tx) => valid(await tx.objectStore('meta').get(KEY));
+export function checkedBudget(raw: unknown) {
+  const budget = valid(raw);
+  if (raw !== undefined && !budget) throw new RefusedError();
+  return budget;
+}
+export const exportBudget = async (tx: Tx, strict = false) => {
+  const raw = await tx.objectStore('meta').get(KEY);
+  return strict ? checkedBudget(raw) : valid(raw);
+};
 export { valid as validBudget };
 export async function importBudget(tx: Tx, raw: unknown, repeat = false) {
   const budget = valid(raw);

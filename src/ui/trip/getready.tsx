@@ -1,10 +1,12 @@
 // Get ready offline on Trip (spec sections 3.3, 5 and 9.4). It reports what was done, step by step, and what was not: nothing
 // here calls the trip ready, safe or complete (Decision 2). One fixed line asks the rider to test it in flight mode.
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
 import { ActionNotice } from '../card.tsx';
+import type { Preview } from './kit-request.ts';
 import { editor } from './editor.ts';
 import { W } from '../../core/wording/en.ts';
-import { isStale } from '../../core/engines/weather.ts';
+import { OfflineStatus } from './offline-status.tsx';
 import { HO } from '../../core/wording/en-handoff.ts';
 import { english, TR } from '../../core/wording/en-trip.ts';
 import { appTripJump, appTripPrepareHelp, TF } from '../../core/wording/en-trip-fields.ts';
@@ -31,92 +33,11 @@ type Props = { services: TripServices; snap: TripSnapshot; reload: () => Promise
  * The step's body; with the snapshot alone, what goes beside the folded step's Update instead: Before you leave (prep.tsx; the sweep
  * of 15 Nov 2026, finding 1). Through this component, so Trip's code in the first screen names no lazy component more.
  */
-export function GetReady(props: Props | { snap: TripSnapshot; statusOnly?: true; locale?: SavedStatus; clock?: TripServices['now'] }) {
-  // Keep the summary and the labels on the same clock, without re-reading a large route or fetching new data.
-  const clock = 'services' in props ? props.services.now : props.clock;
-  const timed = !!clock && !!props.snap.forecastTo;
-  const [, tick] = useState(0);
-  useEffect(() => {
-    if (!timed) return;
-    const refresh = () => { if (!document.hidden) tick((n) => n + 1); };
-    const timer = setInterval(refresh, 60_000);
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, [timed]);
-  const snap = timed ? { ...props.snap, now: clock() } : props.snap;
-  if ('services' in props) return <Body {...props} snap={snap} />;
+export function GetReady(props: Props | { snap: TripSnapshot; statusOnly?: true; locale?: SavedStatus }) {
+  const { snap } = props;
+  if ('services' in props) return <Body {...props} />;
   if (props.statusOnly) return <>{savedLine(snap, props.locale)}<OfflineStatus snap={snap} folded /><RouteJump prepared /></>;
   return <PrepBeside snap={props.snap} />;
-}
-
-/** IndexedDB can hold a trip even when the browser hasn't installed the app's offline files. */
-function OfflineStart({ say }: { say: Translate }) {
-  const [active, setActive] = useState(false);
-  useLayoutEffect(() => {
-    let container: ServiceWorkerContainer | undefined;
-    try { container = navigator.serviceWorker; } catch { return; }
-    if (!container) return;
-    let worker: ServiceWorker | null = null;
-    const changed = () => setActive(worker?.state === 'activated');
-    const follow = () => {
-      worker?.removeEventListener('statechange', changed);
-      worker = container.controller;
-      worker?.addEventListener('statechange', changed);
-      changed();
-    };
-    container.addEventListener('controllerchange', follow);
-    follow();
-    return () => {
-      container.removeEventListener('controllerchange', follow);
-      worker?.removeEventListener('statechange', changed);
-    };
-  }, []);
-  return active ? null : <span class="offline-start" data-offline-start>{say(TR.appTripOfflineStart)}</span>;
-}
-
-/** A completed request isn't evidence of what is still on the device. */
-function OfflineStatus({ snap, folded }: { snap: TripSnapshot; folded?: boolean }) {
-  const say = useGermanTrip()?.tripText ?? english;
-  const { offline, forecastTo, forecastFetchedAt, now } = snap;
-  const stored = TR.appTripOfflineStored;
-  const missing = TR.appTripOfflineMissing;
-  const partial = TR.appTripOfflinePartial;
-  const unknown = TR.appTripOfflineUnknown;
-  const weather = !forecastTo ? missing : forecastTo <= now ? TR.appTripOfflineExpired
-    : !forecastFetchedAt || isStale({ fetchedAt: forecastFetchedAt }, now) ? TR.appTripOfflineRefresh : stored;
-  const places = !offline ? unknown : offline.coverage === 'whole' ? stored : offline.coverage === 'partial' ? partial : missing;
-  const failedHours = snap.prepared?.steps.some((s) => s.step === 'hours' && !s.ok);
-  const hours = !offline ? unknown : !offline.hasHours ? TR.appTripOfflineEmpty : failedHours ? partial : stored;
-  if (folded) {
-    const hints: ([string, string] | null)[] = [
-      places !== stored && places !== missing ? [labelOf('places'), places] : null,
-      [labelOf('hours'), hours],
-      weather !== stored && weather !== missing ? [labelOf('weather'), weather] : null,
-    ];
-    return <span class="offline-short">
-      {hints.map((pair) => pair && <span key={pair[0]}>{say(pair[0])} · {say(pair[1])}</span>)}
-      <OfflineStart say={say} />
-    </span>;
-  }
-  const rows = [
-    ['route', W.appTripStepRoute, stored],
-    ['places', labelOf('places'), places],
-    ['hours', labelOf('hours'), hours],
-    ['weather', labelOf('weather'), weather],
-  ] as const;
-  return <section class="offline-overview" aria-labelledby="offline-title" data-offline-status>
-    <h3 id="offline-title">{say(TR.appTripOnDevice)}</h3>
-    <dl>{rows.map(([key, title, state]) => (
-      <div key={key} data-offline-item={key}>
-        <dt>{say(title)}</dt>
-        <dd data-stored={state === stored}><span aria-hidden="true">{state === stored ? '✓' : '–'}</span> {say(state)}</dd>
-      </div>
-    ))}</dl>
-    <OfflineStart say={say} />
-  </section>;
 }
 
 function RouteJump({ prepared }: { prepared: boolean }) {
@@ -177,6 +98,7 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
 
   return (
     <div data-getready lang={german ? 'de' : 'en'}>
+      {!progress && snap.trip && !leading ? <OfflineStatus snap={snap} reload={reload} /> : null}
       <div class={leading ? 'trip-added' : undefined} data-added={leading ? '' : undefined}>
         {leading ? <p role="status">{lead.text}</p> : null}
         <div class="with-info">
@@ -202,8 +124,8 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
           </div>
         </aside>
       ) : null}
+      {!progress && snap.trip && leading ? <OfflineStatus snap={snap} reload={reload} /> : null}
       {progress ? null : <NotSaved failed={failed} say={say} />}
-      {!progress && snap.trip ? <OfflineStatus snap={snap} /> : null}
       {line ? <p class="tool-line">{line}</p> : null}
       {canTestOffline ? flightHint : null}
       <RouteJump prepared={canTestOffline} />
@@ -216,36 +138,48 @@ const PackingList = editor(() => import('./packing-list.tsx').then((m) => m.Pack
 const Kit = editor(() => import('./kit.tsx').then(m => m.Kit));
 
 /** The trip's own checklist works independently of the Contract 2 planner handoff. */
-export function PlanBags({ handOff, say, snap }: { handOff: TripServices['handOff']; say: Translate; snap: TripSnapshot }) {
-  const [preview, ask] = useState(() => globalThis.location?.hash === '#/trip?kit');
+export function PlanBags({ handOff, say, snap, children, jacket, handled }: {
+  jacket?: number; handled?: (reset: number) => void;
+  handOff: TripServices['handOff']; say: Translate; snap: TripSnapshot; children: ComponentChildren;
+}) {
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState<string | null>(null);
   const [opened, open] = useState(false);
+  const [preview, show] = useState<Preview>();
+  const [revision, refresh] = useState(0);
+  const list = useRef<HTMLDetailsElement>(null);
+  useLayoutEffect(() => {
+    if (jacket && list.current) {
+      list.current.open = true;
+      list.current.querySelector('summary')?.focus();
+    }
+  }, [jacket]);
   const german = useGermanTrip();
   const trip = snap.trip;
   return <>
-    {trip && handOff && (preview
-      ? <Kit key={trip.journey?.id ?? trip.route.id} trip={trip} now={snap.now} say={say} german={!!german} />
-      : <button type="button" class="btn btn-primary" data-kit-start onClick={() => ask(true)}>
-        {german ? 'Gepäck für diese Tour planen' : 'Preview bags for this trip'}
-      </button>)}
-    {trip && <details data-packlist onToggle={(e) => open(e.currentTarget.open)}>
+    {trip && handOff && <Kit revision={revision} onPreview={show} key={trip.journey?.id ?? trip.route.id} trip={trip} now={snap.now} say={say} german={!!german} />}
+    {trip && <details ref={list} data-packlist onToggle={(e) => open(e.currentTarget.open)}>
       <summary class="btn linky">{say('Automatic packing list')}</summary>
       {opened && <PackingList key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate + JSON.stringify(trip.journey)}
-        trip={trip} now={snap.now} say={say} lang={german ? 'de' : 'en'} />}
+        trip={trip} now={snap.now} say={say} lang={german ? 'de' : 'en'} preview={preview} jacket={jacket} handled={handled}
+        refresh={() => { show(undefined); refresh(n => n + 1); }} />}
     </details>}
-    {!preview && handOff && <div data-handoff>
-      <div class="with-info">
-        <button type="button" class="btn linky" disabled={busy} onClick={async () => {
-          setBusy(true);
-          setReason(null);
-          const out = await handOff().catch(() => undefined);
-          setBusy(false);
-          if (!out?.ok) setReason(out?.reason ?? HO.appHandoffFailed);
-        }}>{say(busy ? W.appLazyLoading : HO.appHandoffButton)}</button>
-        <InfoHelp title={say(HO.appHandoffHelp)} closeLabel={say(W.appAheadClose)}><p>{say(HO.appHandoffNote)}</p></InfoHelp>
-      </div>
-      {reason ? <p class="notice" role="alert">{say(reason)}<ActionNotice text={say(reason)} error /></p> : null}
-    </div>}
+    <details data-planner-options>
+      <summary class="btn linky">{german ? 'Weitere Planungsoptionen' : 'More planning options'}</summary>
+      {handOff && <div data-handoff>
+        <div class="with-info">
+          <button type="button" class="btn linky" disabled={busy} onClick={async () => {
+            setBusy(true);
+            setReason(null);
+            const out = await handOff().catch(() => undefined);
+            setBusy(false);
+            if (!out?.ok) setReason(out?.reason ?? HO.appHandoffFailed);
+          }}>{say(busy ? W.appLazyLoading : HO.appHandoffButton)}</button>
+          <InfoHelp title={say(HO.appHandoffHelp)} closeLabel={say(W.appAheadClose)}><p>{say(HO.appHandoffNote)}</p></InfoHelp>
+        </div>
+        {reason ? <p class="notice" role="alert">{say(reason)}<ActionNotice text={say(reason)} error /></p> : null}
+      </div>}
+      {children}
+    </details>
   </>;
 }

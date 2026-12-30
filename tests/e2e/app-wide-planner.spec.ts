@@ -1,3 +1,4 @@
+import { backToBikeTiles } from './fixtures/bike-tiles.ts';
 // The bag planner on wide screens (sub-project 6, Task 10; spec section 7.1 item 13): two columns from about 1100 px, the inspector in
 // its column, file drops, and the fill tip on keyboard focus. Runs with app-wide.spec.ts, in Chromium and in Firefox, at 1280 x 720
 // unless a test says another size. Nothing here prints the page: failures compare booleans, sizes and short values.
@@ -290,6 +291,7 @@ test('[LC-GLIDE] Chromium: both apps opt in under no-preference only; one wf-bik
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('#lookPreview svg')!).getPropertyValue('view-transition-name'))).toBe('wf-bike');
   // Closing Bike details opened from Wayfinch goes back there (owner's try-out, 5 Nov 2026, BK-RETURN): a transition again, the
   // drawing on Tools named, already when the page is revealed: the bike glides back
+  await backToBikeTiles(page, 'bikeLookGroup');
   await page.locator('#bikeDetailsClose').click();
   await page.waitForURL(`${app.origin}/#/tools`);
   await expect(page.locator('main[data-screen="tools"] .bike-large svg')).toBeVisible();
@@ -298,7 +300,7 @@ test('[LC-GLIDE] Chromium: both apps opt in under no-preference only; one wf-bik
   expect((await named(page)).length).toBe(1);
   // and once more both ways, from the bag planner's own card: every reveal glides, and no page reports an aborted transition
   for (let i = 0; i < 2; i += 1) {
-    await page.locator('main[data-screen="tools"] a[href="/tools/bags/"]').click();
+    await page.locator('main[data-screen="tools"] a[href="/tools/bags/#ride"]').click();
     await page.waitForURL(/\/tools\/bags\/$/);
     await ready(page);
     expect(await revealed(page)).toBe('true');
@@ -306,6 +308,7 @@ test('[LC-GLIDE] Chromium: both apps opt in under no-preference only; one wf-bik
     await page.evaluate("openBikeDetails(document.getElementById('rigBikeDetails'), 'look')");
     await expect(page.locator('#lookPreview svg')).toBeVisible();
     expect((await named(page)).map((n) => n.viewBox)).toEqual(['0 0 320 150']);
+    await backToBikeTiles(page, 'bikeLookGroup');
     await page.locator('#bikeDetailsClose').click();
     expect((await named(page)).map((n) => n.id)).toEqual(['rigSvg']);
     await page.locator('#backToWayfinch').click();
@@ -320,6 +323,7 @@ test('[LC-GLIDE] Chromium: both apps opt in under no-preference only; one wf-bik
   await page.locator('main[data-screen="trip"] .bike-tap').click();
   await page.waitForURL(/\/tools\/bags\//);
   await ready(page);
+  await backToBikeTiles(page, 'bikeLookGroup');
   await page.locator('#bikeDetailsClose').click();
   await page.waitForURL(`${app.origin}/#/trip`);
   await expect(page.locator('main[data-screen="trip"] .bike-large svg')).toBeVisible();
@@ -344,6 +348,7 @@ test('[LC-GLIDE-OFF] with reduced motion, and in browsers without the transition
   // no transition: Chromium says so; Firefox has no pagereveal at all
   expect(await revealed(page)).toBe(browserName === 'chromium' ? 'false' : null);
   expect(await named(page)).toEqual([]);
+  await backToBikeTiles(page, 'bikeLookGroup');
   await page.locator('#bikeDetailsClose').click();   // opened from Wayfinch: closing goes back there (BK-RETURN)
   await page.waitForURL(`${app.origin}/#/tools`);
   await expect(page.locator('main[data-screen="tools"] .bike-large svg')).toBeVisible();
@@ -364,7 +369,7 @@ test('[LC-GLIDE-OFF] the transition never delays a navigation: Tools to the bag 
   /** One round trip by the rider's own taps, timed from the tap until each page is ready. */
   const roundTrip = async (): Promise<number> => {
     const started = Date.now();
-    await page.locator('main[data-screen="tools"] a[href="/tools/bags/"]').click();
+    await page.locator('main[data-screen="tools"] a[href="/tools/bags/#ride"]').click();
     await page.waitForURL(/\/tools\/bags\/$/);
     await ready(page);
     await page.locator('#backToWayfinch').click();

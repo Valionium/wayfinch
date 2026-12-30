@@ -428,7 +428,7 @@ describe('Export and import (spec sections 3.5 and 4.4)', () => {
     expect(file).toMatchObject({ bagPlanner: { bikeProfiles: bikes } });
   });
 
-  test('[YOU-EXPORT-UI] import shows what arrives first; Import brings it in, and a route new to this phone asks Trip for Get ready', async () => {
+  test('[YOU-EXPORT-UI] import shows what arrives first; Import brings it in, and a route new to this device asks Trip for Get ready', async () => {
     saved.length = 0;
     await fullPhone();
     await click(button(Y.youExport));
@@ -746,10 +746,10 @@ describe("Flat or hilly? on the post-ride report (owner ruling small)", () => {
     expect(host.querySelector('[data-hilly-count]')!.textContent).toBe(Y.youLearnHilly(1));
   });
 
-  test("[YOU-TERRAIN] the export note and the empty-rides line of the import preview both say that hilly reports stay on this phone, and a hilly result shows no caution and no schedule", async () => {
+  test("[YOU-TERRAIN] the export note and the empty-rides line of the import preview both say that hilly reports stay on this device, and a hilly result shows no caution and no schedule", async () => {
     await show();
-    expect(text()).toContain('hilly water reports stay on this phone');
-    expect(Y.youImportRides(0)).toContain('hilly reports stay on this phone');
+    expect(text()).toContain('hilly water reports stay on this device');
+    expect(Y.youImportRides(0)).toContain('hilly reports stay on this device');
     await click(button(Y.youRideOpen));
     await type(field('ride-hours'), '5');
     await type(field('ride-drank'), '4.5');

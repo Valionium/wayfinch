@@ -84,7 +84,7 @@ test('[GEAR-LIBRARY] German phone offline, measured sizes, private photo, person
   await preview.getByRole('button', { name: 'Trotzdem ersetzen', exact: true }).click();
   await expect(page.locator('[data-imported]')).toHaveText('Daten importiert.');
   expect(await readGear(page)).toEqual(gear);
-  await page.getByRole('button', { name: 'Wayfinch-Daten von diesem Handy löschen' }).click();
+  await page.getByRole('button', { name: 'Wayfinch-Daten von diesem Gerät löschen' }).click();
   const confirmation = page.getByRole('alertdialog');
   await confirmation.getByRole('checkbox', { name: 'Auch Daten des Gepäckplaners löschen' }).check();
   await confirmation.getByRole('button', { name: 'Jetzt löschen' }).click();

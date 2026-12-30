@@ -12,6 +12,6 @@ export const toolLinkBike = (hash: string): string | null => /^#\/tools\/[a-z]+\
 /** Chooses the named bike if this phone has it saved (an id nobody has chooses nothing), and cleans the address either way. */
 export function takeBikeLink(): void {
   const id = toolLinkBike(location.hash);
-  history.replaceState(null, '', `${location.pathname}${location.search}${location.hash.replace(/\?.*$/, '')}`);
+  history.replaceState(history.state, '', `${location.pathname}${location.search}${location.hash.replace(/\?.*$/, '')}`);
   if (id && bikeSource.value.bikes.some((b) => b.id === id)) noteBikeChoice(id);
 }

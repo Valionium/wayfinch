@@ -27,7 +27,7 @@ export function ReviewButton({ trip, lang, say }: LocalizedWords & { trip: Trip 
     } catch { setBusy(false); fail(true); }
   }
   return <>
-    <button class="btn linky" type="button" disabled={busy} onClick={() => void start()}>
+    <button class="btn linky" type="button" data-review-gear disabled={busy} onClick={() => void start()}>
       {lang === 'de' ? 'Ausrüstung nach der Tour auswerten' : 'Review gear after this trip'}
     </button>
     {error && <p role="alert">{lang === 'de' ? 'Bitte öffne die Tour erneut.' : 'Please reopen the trip.'}</p>}

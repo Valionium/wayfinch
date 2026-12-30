@@ -57,7 +57,7 @@ export const W = {
   routeStripAtEnd: 'End of your route',
   routeStripKm: (km: string): string => `${km} km`,
   routeStripEndText: (km: string, about: string): string => `${km} · ${about}`,
-  routeFallbackBasis: 'Worked out on this phone from your saved trip.',
+  routeFallbackBasis: 'Worked out on this device from your saved trip.',
 
   // ---- Opening hours (section 6.4). ----
   foodHoursUnknown: 'hours unknown',
@@ -308,7 +308,7 @@ export const W = {
   daylightSunsetItem: (km: string, sunset: string, dusk: string | null): string => `Sunset ${sunset} at km ${km}${dusk ? ` · dark from ${dusk}` : ''}`,
   daylightPlanTomorrow: 'Plan tomorrow',
   daylightBackToToday: 'Back to today',
-  daylightBasis: 'Sun times worked out on this phone for the place and the date.',
+  daylightBasis: 'Sun times worked out on this device for the place and the date.',
   daylightCantWorkOut: "Daylight can't be worked out here. Check the flat speed in Trip settings and the phone's clock.",
 
   // ---- Wait or go (section 6.6). Always an option, never an instruction. ----
@@ -719,7 +719,7 @@ export const W = {
   appTripStepBags: 'Bags',
   appTripStepGo: 'Go',
   appTripStepChange: 'Change',
-  appTripGetReadyLater: 'Saves places and weather on this phone, for En route.',
+  appTripGetReadyLater: 'Saves places and weather on this device, for En route.',
   appTripBagsLater: 'Make a packing list.',
   appTripGoLater: 'Test it in flight mode, then open En route.',
   appTripOpenAhead: 'Open En route',

@@ -8,10 +8,20 @@ const path = pages.includes(from) ? from : '/';
 const pageUrl = new URL(path, location.origin).href;
 const source = document.querySelector('[data-feedback-source]');
 source.href = pageUrl;
-document.querySelector('[data-feedback-back]').href = pageUrl;
+const back = document.querySelector('[data-feedback-back]');
+back.href = pageUrl;
+back.addEventListener('click', event => {
+  if (event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (!document.referrer || history.length < 2 || !pages.includes(from)) return;
+  const url = new URL(document.referrer);
+  if (url.origin !== location.origin || url.pathname !== new URL(pageUrl).pathname) return;
+  event.preventDefault();
+  history.back();
+});
 
 const form = document.querySelector('.page-feedback-form');
 const message = form.querySelector('textarea');
+message.focus({ preventScroll: true });
 const submit = form.querySelector('button');
 const status = form.querySelector('[role=status]');
 

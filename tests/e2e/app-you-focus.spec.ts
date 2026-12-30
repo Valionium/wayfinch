@@ -160,7 +160,7 @@ test('[YOU-IMPORT-HEAD] the import has its own heading after the export, whose n
   await help.click();
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('The file includes your trip, group plan and payments, rider details, settings, water learning, tyre details, bikes, bike passports with receipts, personal gear (including photos and purchase details), trip reviews, bag setups and working bag plan.');
-  await expect(dialog).toContainText('Positions and hilly water reports stay on this phone.');
+  await expect(dialog).toContainText('Positions and hilly water reports stay on this device.');
   await expect(dialog).toContainText('The file also includes personal riding times, maintenance records and the current trip’s battery plan, shopping list, packing list, budget and journal with photos.');
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(help).toBeFocused();

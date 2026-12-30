@@ -32,7 +32,9 @@ test('[TRIP-GUIDE] voluntary steps resume offline with the last deliberate choic
   await expect(step('bike')).toHaveAttribute('data-open', 'true');
   await expect(step('getready').locator('[data-mark=later]')).toBeVisible();
   await expect(step('bike').locator('a[href="#/tools/tyre"]')).toBeVisible();
-  await step('bike').getByRole('button', { name: 'Reviewed · next' }).click();
+  await step('bike').getByRole('button', { name: 'Continue to departure', exact: true }).click();
+  await expect(step('go').locator('[data-inspection] input')).toHaveCount(5);
+  await expect(step('go').locator('[data-inspection] input:checked')).toHaveCount(0);
   await expect(step('go').locator('[data-actual-pack]')).toBeVisible();
   await page.evaluate(() => localStorage.setItem('loadcheck:bikeProfile', JSON.stringify({ id: 'other', name: 'Other bike' })));
   await page.reload();
@@ -111,7 +113,7 @@ test('[TRIP-COPY] two isolated browsers copy one trip offline, cancel, deduplica
     await receive(phone, path);
     await expect(panel(phone)).toContainText('Already saved');
     await panel(phone).getByRole('button', { name: 'Cancel' }).click();
-    await phone.getByRole('button', { name: 'My trips', exact: true }).click();
+    await phone.getByRole('button', { name: 'Saved trips', exact: true }).click();
     await expect(phone.locator('.tour-entry')).toHaveCount(1);
     await phone.locator('.tour-entry').click();
     await phone.getByRole('button', { name: 'Open trip' }).click();
@@ -129,7 +131,7 @@ test('[TRIP-COPY] two isolated browsers copy one trip offline, cancel, deduplica
     await expect(panel(page)).toContainText('Keep both versions');
     await panel(page).getByRole('button', { name: 'Add as a copy' }).click();
     await expect(panel(page)).toContainText('Copy saved');
-    await page.getByRole('button', { name: 'My trips', exact: true }).click();
+    await page.getByRole('button', { name: 'Saved trips', exact: true }).click();
     await expect(page.locator('.tour-entry')).toHaveCount(1);
   } finally { await target.close(); }
 });

@@ -61,13 +61,14 @@ export async function makePreview(trip: Trip, now: Date, member?: number) {
   }
   const catalog = [...engine.packingCatalogue(), ...(copy?.addedKit ?? p.input.addedKit ?? [])];
   const labels = new Map([...catalog, ...checklist.extra].map(k => [k.id, k.name]));
-  return { ...p, bike, group, rider, revision, proposal, labels, catalog, checklist, packed: copy?.packed, guard: await digest(current),
+  return { ...p, trip, inputs, bike, group, rider, revision, proposal, labels, catalog, checklist, packed: copy?.packed, guard: await digest(current),
+    saved: !!copy && associated?.packing?.revision === revision,
     changed: !!summary && associated?.packing?.revision !== revision };
 }
 
 export type Preview = Awaited<ReturnType<typeof makePreview>>;
 
-/** Only the explicit Edit kit tap publishes a request. The classic planner owns every loadcheck write. */
+/** Only the tap on Bag details & kit publishes a request. The classic planner owns every loadcheck write. */
 export async function openKit(trip: Trip, preview: Preview) {
   const { proposal, revision } = preview;
   const deps = browserHandoff(() => new Date());
@@ -87,6 +88,6 @@ export async function openKit(trip: Trip, preview: Preview) {
     await deps.deleteRecord(id).catch(() => undefined);
     throw e;
   }
-  history.replaceState(history.state, '', '#/trip?kit');
+  history.replaceState({ ...history.state, wfTarget: { href: 'kit', y: window.scrollY } }, '', '#/trip?kit');
   deps.go('/tools/bags/#copilot-handoff=' + id + '&kit=2');
 }

@@ -21,13 +21,15 @@ function watch(page: Page): string[] {
 }
 const noSideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
-test('[HINT-NEW] a new rider\'s Trip: the card first, about 200 px, with the Route step\'s Choose a GPX file still on the first screen; no pop-up, nothing moves the focus', async ({ page }) => {
+test('[HINT-NEW] a new rider\'s Trip: the card after the route choices, about 200 px, with the Route step\'s Choose a GPX file still on the first screen; no pop-up, nothing moves the focus', async ({ page }) => {
   const problems = watch(page);
   app = await loadApp(page);
   const card = page.getByRole('region', { name: 'Design your bike' });
   await expect(card).toBeVisible();
-  await expect(page.locator('.trip-main > *').first()).toHaveClass(/bike-hint/);
+  await expect(page.locator('.trip-optional > .trip-bike')).toHaveClass(/bike-hint/);
+  const choices = (await page.locator('[data-add-route]').boundingBox())!;
   const box = (await card.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(choices.y + choices.height);
   expect(box.height).toBeLessThanOrEqual(230);
   const viewport = page.viewportSize()!;
   const gpx = page.getByText('Choose a GPX file').first();
@@ -270,6 +272,11 @@ test('[FIT-LINE] a bike saved in Bike details and removed there again: the line 
   await page.locator('#bikeSave').click();
   await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('loadcheck:bikeProfiles') ?? '[]') as { name: string }[]).map((b) => b.name))).toEqual(['Mine']);
   await expect(line).toBeHidden();
+  const library = page.locator('#bikeTiles [aria-controls=bikeLibraryPanel]');
+  await expect(library).toBeFocused();
+  await expect(page.locator('#bikeClear')).toBeHidden();
+  await library.click();
+  await expect(page.locator('#bikeClear')).toHaveText('Plan without this bike');
   await page.locator('#bikeClear').click();   // the plan keeps its own copy of a removed bike, so the plan lets go of it too
   await page.locator('#bikeSavedSelect').selectOption({ label: 'Mine' });
   await page.locator('#bikeRemove').click();

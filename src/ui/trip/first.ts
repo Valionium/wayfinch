@@ -4,10 +4,10 @@ import { noteTripFacts } from '../degraded.ts';
 import { defaultScreen, screenSignal } from '../nav.ts';
 import type { TripSnapshot } from './services.ts';
 
-export async function openOnFirstScreen(services: { load: () => Promise<TripSnapshot> }, hasAddress: boolean): Promise<void> {
+export async function openOnFirstScreen(services: { load: (preview?: boolean) => Promise<TripSnapshot> }, hasAddress: boolean): Promise<void> {
   const shown = screenSignal.value;
   const hash = globalThis.location?.hash;
-  const snap = await services.load();
+  const snap = await services.load(true);
   // A read that failed (`available` false) found out nothing about the route.
   if (snap.available) noteTripFacts(snap.trip !== null, snap.prepared !== null);
   else noteTripFacts(null, null);

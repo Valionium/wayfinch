@@ -4,7 +4,7 @@
 export const PR = {
   prepTitle: 'Before you leave',
   prepHelp: 'About the checklist',
-  prepIntro: 'Your own list for this route. Ticks stay on this phone.',
+  prepIntro: 'Your own list for this route. Ticks stay on this device.',
   prepKit: 'Pack a repair kit that fits your bike. Bike care lists one under Roadside repairs, What to carry.',
   prepCharge: 'Charge your lights, phone, power bank and any bike battery. Test the lights.',
   prepForecast: 'The day before you leave, prepare this route again for a fresh forecast.',
@@ -14,7 +14,7 @@ export const PR = {
   prepNightAt: (name: string): string => `Check where you sleep the first night (${name}): open that night, and booked if it takes bookings.`,
   prepInCare: 'Bike care',
   prepInCareLabel: (what: string): string => `In Bike care: ${what}`,
-  prepNotKept: 'That tick could not be kept on this phone. It shows until you leave this screen.',
+  prepNotKept: 'That tick could not be kept on this device. It shows until you leave this screen.',
 };
 
 /**

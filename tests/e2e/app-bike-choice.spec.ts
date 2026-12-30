@@ -1,3 +1,4 @@
+import { backToBikeTiles } from './fixtures/bike-tiles.ts';
 // One chosen bike for every tool, both apps together in a real browser (sub-project 11, group 3), built with the launch switch on, in the
 // four app projects (phone and laptop, both themes): a bike chosen in Tools is the Bag planner's plan bike at its next open, with the
 // line; a bike chosen there is Tools' and the tyre tool's; online and offline. Nothing here prints the page: failures compare booleans,
@@ -39,7 +40,7 @@ async function rider(page: Page, context: BrowserContext, offline: boolean): Pro
 }
 /** The bag planner, opened from Tools' bag card. */
 async function openPlanner(page: Page): Promise<void> {
-  await page.locator('a[href="/tools/bags/"]').first().click();
+  await page.locator('a[href="/tools/bags/#ride"]').first().click();
   await page.waitForURL(/\/tools\/bags\/$/);
   await draftReady(page);
 }
@@ -78,6 +79,7 @@ async function bothApps(page: Page, context: BrowserContext, offline: boolean): 
   await useSavedInPlanner(page, 'bike_a');
   await expect.poll(() => read(page, 'loadcheck:bikeChoice:v1').then((r) => r?.bikeId)).toBe('bike_a');
   await expect(page.locator('#bikeFollowBar')).toBeHidden();
+  await backToBikeTiles(page, 'bikeLibraryPanel');
   await page.locator('#bikeDetailsClose').click();
   await page.goto(`${app!.origin}/#/tools`, { waitUntil: 'load' });
   await expect(page.locator('#tools-bike')).toHaveValue('bike_a');
@@ -126,6 +128,7 @@ test('[TB-CHOICE-FALLBACK] in a real browser: the chosen bike removed in the bag
   await page.locator('#bikeRemove').click();
   await page.locator('#bikeRemoveConfirm').click();
   await expect.poll(() => read(page, 'loadcheck:bikeProfiles').then((l) => l.map((b: { id: string }) => b.id))).toEqual(['bike_a']);
+  await backToBikeTiles(page, 'bikeLibraryPanel');
   await page.locator('#bikeDetailsClose').click();
   await page.goto(`${app!.origin}/#/tools`, { waitUntil: 'load' });
   // one saved bike left: still a select (that bike and Without a bike, owner 8 Nov), and the removed one is never offered

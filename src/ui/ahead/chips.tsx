@@ -3,7 +3,7 @@
 import type { ChipName, Screen } from '../../core/screen/screen.ts';
 import { W } from '../../core/wording/en.ts';
 import { ListMore } from '../card.tsx';
-import type { LocalizedWords } from '../language.ts';
+import { useGermanTripText, type LocalizedWords } from '../language.ts';
 import { StatusBadge } from '../status.tsx';
 import type { AheadActions, PositionState } from './actions.ts';
 import { Basis, Detail, Item } from './answer-parts.tsx';
@@ -32,14 +32,15 @@ export function ChipRow({ shown, open, onOpen, copy: { say, lang } }: { shown: C
 export function ChipPanel({ chip, screen, canShare, actions, onClose, position, copy }: {
   chip: ChipKey; screen: Screen; canShare: boolean; actions: AheadActions; onClose: () => void; position?: PositionState; copy: LocalizedWords;
 }) {
+  const german = useGermanTripText();
   if (chip === 'emergency') {
     return <EmergencyPanel card={screen.chips.emergency} canShare={canShare} actions={actions} position={position} onClose={onClose} />;
   }
-  const a = screen.chips[chip];
+  const a = german?.stop(screen.chips[chip]) ?? screen.chips[chip];
   const { say, lang } = copy;
   const title = `chip-${chip}-topic`;
   return (
-    <section class={`card ah-chip-panel ah-status-${a.status}`} id={`chip-${chip}`} aria-labelledby={title} data-chip={chip}>
+    <section class={`card ah-chip-panel ah-status-${a.status}`} lang={lang} id={`chip-${chip}`} aria-labelledby={title} data-chip={chip}>
       <p class="ah-topic" id={title} lang={lang}>{say(CHIP_LABEL[chip])}</p>
       <h2 class="ah-card-title">{a.title}</h2>
       <p class="ah-meta">

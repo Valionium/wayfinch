@@ -250,7 +250,7 @@ test('[TRIP-PREP-RESULT] starting preparation brings its progress into view on a
   const step = page.locator('[data-step="getready"]');
   const details = step.getByRole('button', { name: 'What gets saved for offline use?' });
   const help = page.getByRole('dialog', { name: 'What gets saved for offline use?' });
-  const nothingSaved = page.getByText('Nothing is saved on this phone for this route yet.');
+  const nothingSaved = page.getByText('Nothing is saved on this device for this route yet.');
   const flightHint = step.getByText('Try it in flight mode before you leave.');
   await expect(nothingSaved).toBeHidden();
   await expect(flightHint).toBeHidden();
@@ -282,7 +282,7 @@ test('[TRIP-PREP-RESULT] starting preparation brings its progress into view on a
   await expect(completed).toBeVisible();
   await help.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(flightHint).toBeVisible();
-  const checklist = step.getByText('Your own list for this route. Ticks stay on this phone.');
+  const checklist = step.getByText('Your own list for this route. Ticks stay on this device.');
   await expect(checklist).toBeHidden();
   await step.getByRole('button', { name: 'About the checklist' }).click();
   await expect(checklist).toBeVisible();

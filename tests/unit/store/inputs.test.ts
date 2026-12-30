@@ -381,6 +381,21 @@ describe('Plan tomorrow', () => {
   });
 });
 
+test('[TRIP-OFFLINE-CHECK] broken saved hours and forecast cannot break the ride view or erase the originals', async () => {
+  const t = await onTrip();
+  const db = await openDb();
+  const now = at('2026-10-17 10:00');
+  await db.put('forecast', { fetchedAt: now, grid: [null], runs: [] }, CURRENT);
+  await db.put('hours', { placeId: 'n1', spans: 'broken' });
+  const input = await withInputs(now);
+  expect(input.trip).toEqual(t);
+  expect(input.hours).toEqual([]);
+  expect(input.forecast).toBeNull();
+  expect(() => buildScreen(input)).not.toThrow();
+  expect(await db.count('hours')).toBe(1);
+  expect(await db.count('forecast')).toBe(1);
+});
+
 test('[ST-SCHEMA] the inputs carry what is stored, with the real sun source, and no demo', async () => {
   const t = await onTrip();
   const db = await openDb();

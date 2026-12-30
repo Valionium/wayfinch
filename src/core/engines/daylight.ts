@@ -10,15 +10,33 @@ const MIN = 60_000;
 const MARGIN_MIN = 30;
 const MARGIN_SHARE = 0.15;
 
+/** A new position still asks about many of the same stops on the same day.
+ * Keep a bounded, in-memory set of exact results. Never lend a cached Date to a caller. */
+export function cachedSun(compute: SunSource): SunSource {
+  const saved = new Map<string, SunTimes>();
+  const copy = (d: Date | null) => d && new Date(d.getTime());
+  return (lat, lon, day) => {
+    const key = day + '/' + lat + '/' + lon;
+    let times = saved.get(key);
+    if (!times) {
+      times = compute(lat, lon, day);
+      if (saved.size >= 512) saved.clear();
+      saved.set(key, times);
+    }
+    return { dawn: copy(times.dawn), sunrise: copy(times.sunrise), sunset: copy(times.sunset),
+      dusk: copy(times.dusk), lightAllNight: times.lightAllNight };
+  };
+}
+
 /**
  * Sun times of a riding date at a point. Noon UTC lies inside that date's solar day at every longitude, so the evening's
  * sunset belongs to the date even where it falls after local midnight.
  */
-export const sunFromSuncalc: SunSource = (lat, lon, ridingDate) => {
+export const sunFromSuncalc: SunSource = cachedSun((lat, lon, ridingDate) => {
   const [y, m, d] = ridingDate.split('-').map(Number) as [number, number, number];
   const t = getTimes(new Date(Date.UTC(y, m - 1, d, 12)), lat, lon);
   return { dawn: t.dawn, sunrise: t.sunrise, sunset: t.sunset, dusk: t.dusk, lightAllNight: t.alwaysUp === true };
-};
+});
 
 /** The sun's elevation in degrees (suncalc 2 gives degrees) at an instant and place, for clear-sky radiation (section 6.3). */
 export const solarElevationDeg = (at: Date, lat: number, lon: number): number => getPosition(at, lat, lon).altitude;

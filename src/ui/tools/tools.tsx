@@ -1,5 +1,5 @@
 // The Tools tab pairs packing, maintenance and learning tools. It reads the planner and tyre results for this visit.
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { CL } from '../../core/wording/en-care-link.ts';
 import { useService } from './service-status.ts';
 import { GA } from '../../core/wording/en-advisor.ts';
@@ -51,13 +51,11 @@ export function ToolsScreen({ services }: { services: TyreServices }) {
     w.addEventListener('hashchange', on);
     return () => w.removeEventListener('hashchange', on);
   }, []);
-  // Back from a page to the cards: the focus goes to that card's Open link rather than the page's start (review of PR 127, M3), and
-  // Tools shows from its top, not scrolled down to that card (follow-up of 14 Nov). Back from How a bike is built to the finder, the
-  // finder puts the focus on the link the rider followed.
+  // The Tools tab starts at the top. Back restores the card and its previous position in tool-return.ts.
   const page = shown.page;
   const was = useRef(page);
-  useEffect(() => {
-    if (was.current !== 'cards' && page === 'cards') {
+  useLayoutEffect(() => {
+    if (was.current !== 'cards' && page === 'cards' && !history.state?.wfTarget) {
       document.querySelector<HTMLAnchorElement>(`a[href="${was.current === 'learn' ? LEARN_HREF : FINDER_HREF}"]`)?.focus({ preventScroll: true });
       window.scrollTo(0, 0);
     }

@@ -134,7 +134,7 @@ export function YouScreen({ services }: { services: YouServices }) {
       </div>
       <div>
         <SettingsCard services={services} snap={snap} reload={reload} say={say} lang={lang} />
-        <DataCard services={services} reload={reload} german={german} pending={services.pendingBagDelete()} />
+        <DataCard hasTrip={snap.hasTrip} services={services} reload={reload} german={german} pending={services.pendingBagDelete()} />
         <LegalLinks />
       </div>
     </div>

@@ -5,13 +5,14 @@ import { wordKeys } from './tools/word-keys.ts';
 import { tripWords } from './tools/trip-words.ts';
 import { screenWords } from './tools/screen-words.ts';
 import { holidayAsset } from './tools/holiday-asset.ts';
+import { projectionBuild } from './tools/projection-build.ts';
 
 export default defineConfig({
   // The entry script holds the first frame until it has run (blocking="render"), so the bike is drawn, and named, when a page that
   // glides in from the bag planner is revealed (spec section 9.8; the owner's device check of 5 November). Before it runs the page is
   // an empty #app, so the hold keeps back nothing a rider could see; a script that fails ends it (LC-GLIDE-OFF). Vite drops the
   // attribute from index.html's own tag, so it is put back on the built one here.
-  plugins: [wordKeys(), holidayAsset, tripWords(), screenWords(), {
+  plugins: [projectionBuild, wordKeys(), holidayAsset, tripWords(), screenWords(), {
     name: 'preact-classic', enforce: 'pre',
     transform(code, id) {
       if (id.endsWith('.tsx')) return `/** @jsxRuntime classic */
@@ -71,23 +72,14 @@ import { h as wfH, Fragment as wfFragment } from 'preact';
             { name: 'opening-hours', test: /[/\\]core[/\\]hours[/\\](?:spans|holidays)\.ts$/ },
             // Load the editors only after a rider opens a form, including Share progress.
             { name: 'ride-forms', test: /[/\\](?:ui[/\\]ahead[/\\](?:manual-picker|progress-share|water-question)|core[/\\]wording[/\\]en-position-picker)\.tsx?$/ },
-            // Trip always shows the tour check, climbs and packing with the route summary.
-            { name: 'trip-route', test: /[/\\](?:ui[/\\](?:trip[/\\](?:run|getready|add-route|plan|read-gpx|route-edits|settings|summary|stops|personal-stops|tour-check|climb-check|stage-packing)|ahead[/\\]need-ready)\.tsx?|store[/\\]saved-routes\.ts|data[/\\](?:heights|openmeteo-prep)\.ts)$/ },
-            // Backup reads trip records without opening any editor. Keep gear and ride history
-            // independent too, so checking kit or opening a journal doesn't pull in other forms.
+            // Calendar, changed stages, alternatives and route summary use the same trip records.
+            { name: 'trip-route', test: /[/\\](?:ui[/\\](?:trip[/\\](?:run|getready|add-route|plan|read-gpx|route-edits|settings|summary|stops|personal-stops|tour-check|climb-check|stage-packing|review|plan-changes|alternatives|calendar|night|replan)|ahead[/\\]need-ready)\.tsx?|store[/\\](?:saved-routes|trip-library|trip-budget|variants|trip-stops)\.ts|core[/\\](?:engines[/\\]day-beds|route[/\\](?:stays|day-stops|trip-map|calendar-edit|journey))\.ts|data[/\\](?:heights|openmeteo-prep|replan)\.ts)$/ },
+            // The gear library and ride history can also be opened independently.
             { name: 'gear-library', test: /[/\\]core[/\\]gear[/\\]library\.ts$/ },
             { name: 'ride-history', test: /[/\\](?:store[/\\](?:journal|ride-times)\.ts|ui[/\\]trip[/\\]journal\.css)$/ },
-            { name: 'tour-records', test: /[/\\](?:store[/\\](?:trip-library|trip-budget|variants|trip-stops)|core[/\\](?:engines[/\\]day-beds|route[/\\](?:stays|day-stops)))\.ts$/ },
-            // The journal reads equipment reviews and the map reads route stops independently of packing.
-            { name: 'review', test: /[/\\]ui[/\\]trip[/\\]review\.tsx$/ },
-            { name: 'trip-map', test: /[/\\]core[/\\]route[/\\]trip-map\.ts$/ },
-            // Share editor code and compression within a task. Neither group is part of route import.
+            // The kit already reads the shared group plan. Keep both editors off the route import path.
             { name: 'tour-supplies', test: /[/\\]ui[/\\]trip[/\\](?:battery|meals|packing-list|trip-budget)\.tsx$/ },
-            { name: 'tour-sharing', test: /[/\\]ui[/\\]trip[/\\](?:library|group|proposals|plans|transfer)\.tsx?$/ },
-            // The same lookup and packing calculation serve the preview and the physical check.
-            { name: 'tour-kit', test: /[/\\]ui[/\\]trip[/\\](?:departure|kit|kit-request|manifest|packing-preview|pack-names)\.tsx?$/ },
-            // Both the calendar and stage changes preview the same plan and undo through the variant store.
-            { name: 'tour-calendar', test: /[/\\](?:ui[/\\]trip[/\\](?:calendar|night|replan)\.tsx|data[/\\]replan\.ts|core[/\\]route[/\\](?:calendar-edit|journey)\.ts)$/ },
+            { name: 'tour-sharing', test: /[/\\]ui[/\\]trip[/\\](?:library|group|proposals|plans|transfer|departure|kit|kit-request|manifest|packing-preview|pack-progress|pack-names)\.tsx?$/ },
           ],
         },
       },

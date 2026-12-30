@@ -1,3 +1,4 @@
+import { ToolBack } from '../../ui/back-bar/back-bar.tsx';
 // Bike care (sub-project 12; design 3.1): a fixed, offline reference of what to do to the bike, how often and when, fitted to the chosen
 // bike. Browsing never changes the bike. Explicit reminders belong to Wayfinch's own database.
 import { passIds } from '../../store/bike-pass.ts';
@@ -273,13 +274,15 @@ export function CareScreen({ services }: { services: TyreServices }) {
 
   return (
     <div class="care" data-tick={tick} lang={words.lang}>
-      {/* No Back button here (owner, 9 Nov 2026): the bottom bar's Tools goes back. The title takes the focus as the screen opens. */}
-      <div class="with-info">
-        <h2 class="care-title" tabIndex={-1} ref={title}>{say(C.careTitle)}</h2>
-        <InfoHelp title={say(C.careTitle)} closeLabel={say(C.careStepsClose)}>{say(C.careIntro)}</InfoHelp>
+      <ToolBack />
+      <div class="care-intro">
+        <div class="with-info">
+          <h2 class="care-title" tabIndex={-1} ref={title}>{say(C.careTitle)}</h2>
+          <InfoHelp title={say(C.careTitle)} closeLabel={say(C.careStepsClose)}>{say(C.careIntro)}</InfoHelp>
+        </div>
+        {/* With no saved bike, the "fits better" line in the bike line's place (wish 17). */}
+        <BikeLine services={services} tick={tick} words={words} none={<FitLine before={HN.hintFitCare} after={HN.hintFitCareAfter} back="care" say={say} />} />
       </div>
-      {/* With no saved bike, the "fits better" line in the bike line's place (wish 17). */}
-      <BikeLine services={services} tick={tick} words={words} none={<FitLine before={HN.hintFitCare} after={HN.hintFitCareAfter} back="care" say={say} />} />
       {tab !== 'passport' && told.length > 0 ? <CareFit details={told} words={words} all={all} onToggle={() => setShowAll(!all)} /> : null}
       <div class={hasPass ? 'care-tabs with-pass' : 'care-tabs'} role="tablist" aria-label={say(C.careTabsLabel)}>
         {tabs.map((t, i) => (

@@ -241,6 +241,16 @@ body{
 #freePlayBar[hidden],#freePlayBar [hidden],body.lc-small #freePlayBar{display:none!important}
 #freePlayBar button{min-height:44px}
 #freePlayBar .free-play-words{flex:1 1 16em;min-width:0}
+#freePlayBar.kit-actions{background:none;border:0;padding:0;gap:4px 12px;align-items:center;margin:0 0 8px}
+#freePlayBar.kit-actions button,#handoffBar.kit-note .linky,#chooseKitBags{min-height:44px;font:600 1rem/1.25 var(--wf-font);letter-spacing:0;text-transform:none}
+#freePlayBar.kit-actions #freePlayStart{margin:0}
+#jumpToKit,#chooseKitBags{border-radius:8px}
+#handoffBar.kit-note{padding:6px 12px;margin:6px 0;gap:2px 8px;border-radius:10px;font:400 .95rem/1.35 var(--wf-font)}
+#handoffBar.kit-note #handoffText{flex:1 1 11rem}
+#kitListStart{scroll-margin-top:88px}
+#chooseKitBags[hidden]{display:none}
+#s4 #quickSave.secondary{color:var(--ink);background:none;border:1px solid currentColor}
+#chooseKitBags{margin:0 0 8px}
 #bikeFollowUndo{min-height:44px;margin-left:0}
 .balance-line{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:0 0 12px;font-size:13px;color:var(--muted);line-height:1.45}
 .balance-line .linky{min-height:44px}
@@ -1741,7 +1751,7 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,[tabindex]:focus-vis
 .bd-state{grid-area:1/1;align-self:end;pointer-events:none;margin:0 12px 8px;font:400 13px/1.2 var(--body);color:var(--muted)}
 .bd-tiles.bd-one-open .bd-cell:has(.bd-tile[aria-expanded=false]){display:none}
 .bd-tile[aria-expanded=true]{min-height:58px;border-color:var(--blaze)}
-.bd-tile[aria-expanded=true]::after{transform:translateY(8px);content:'×';content:'×' / '';margin-left:auto;font-size:22px;line-height:1;color:var(--muted)}
+#bikeSave{min-height:44px;width:100%;justify-content:center}
 .bike-tool-optional.bd-group{border:0;margin:0;padding:0}
 .bike-tool-optional.bd-group[open]{margin:0 0 12px}
 .bd-group>summary{display:none}
@@ -2053,6 +2063,12 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   #planMain :is(.lede,#stepTitle4){font:700 1.5rem/1.2 var(--wf-font);color:var(--ink);letter-spacing:0;text-transform:none;margin:0 0 4px}
   #planMain>section>div.eyebrow:first-child{display:none}
   #planMain :is(#s1,#s2,#s3)>.sub{font:400 1rem/1.4 var(--wf-font);margin:0 0 12px}
+  html:not(.opening-kit) #kitOpening,html.opening-kit :is(#plannerCols,#crumbs){display:none}
+  #kitOpening{font:600 1.125rem/1.4 var(--wf-font);padding:16px 0}
+  .ride-entry{display:flex;align-items:center;justify-content:space-between;gap:0 8px;flex-wrap:wrap;margin-bottom:4px}
+  #planMain .ride-entry #stepTitle1{font-size:clamp(1.1rem,5.6vw,1.5rem);margin:0}
+  #skipRide{min-height:44px;display:inline-flex;align-items:center;gap:5px;color:var(--sage);font:600 1rem/1.25 var(--wf-font);letter-spacing:0;text-transform:none;text-underline-offset:3px}
+  #skipRide::after{content:"→" / ""}
   #planMain .nav button,#tellGo{font:600 1.0625rem/1.3 var(--wf-font);letter-spacing:0;text-transform:none;border-radius:10px;min-height:46px;padding:11px 15px}
   #planMain .nav{margin-top:14px;padding-top:12px}
   #planMain .nav .go:not(.ghost){font-weight:700}
@@ -2137,6 +2153,10 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
 }
 @media screen and (max-width:640px){
   .mast{padding-top:10px}
+  .mast p{display:none}
+  .mast h1{font-size:clamp(1.25rem,6.6vw,1.5625rem)}
+  .guide-launch-row.wf-bar{gap:4px}
+  .guide-launch-row #walkthroughStart{padding-inline:6px}
   .guide-launch-row{margin-bottom:6px}
   .ride-basics,.pickwrap{padding:11px}
   #planMain :is(#s1,#s2,#s3)>.sub{margin-bottom:8px}
@@ -2146,6 +2166,8 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   #s4 .meter>b{order:1;white-space:nowrap}
 }
 @media screen and (max-width:359px){
+  #skipRide{font-size:.9375rem}
+  .guide-launch-row .back-wayfinch,.guide-launch-row #walkthroughStart{font-size:.875rem}
   #rideFields .row2{grid-template-columns:minmax(0,1fr);row-gap:8px}
   #rideFields .row2>.field{display:block;min-width:0}
   #s2 .pick{padding:8px}
@@ -2174,6 +2196,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
 <!-- Opened as the Gear advisor (#gear-advisor, Tools' card), the first frame waits for the page's script, which shows the advisor as its
      own page and draws the bike the glide from Tools lands on (the owner's preview check of 8 Nov, I). Any other visit renders as before. -->
 <script data-advisor-first-frame>if(/^#gear-advisor(&|$)/.test(location.hash)){const l=document.createElement('link');l.rel='expect';l.href='#advisorReady';l.setAttribute('blocking','render');document.head.appendChild(l);}</script>
+<script data-kit-entry>if(/^#(?:copilot-handoff=.*&kit=|kit=)/.test(location.hash))document.documentElement.classList.add('opening-kit');</script>
 </head>
 <body>
 <div class="wrap">
@@ -2245,7 +2268,8 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   </div>
   <!-- free play without Trip's route (the owner's wish 3, design of 14 Nov 2026): offered while the plan is the trip's -->
   <div class="draftbar quiet" id="freePlayBar" role="status" hidden>
-    <span class="free-play-words"><b id="freePlayHead" hidden></b> <span id="freePlayText"></span></span>
+    <button class="kitact" id="jumpToKit" type="button" hidden>Go to kit list</button>
+    <span class="free-play-words" id="freePlayWords"><b id="freePlayHead" hidden></b> <span id="freePlayText"></span></span>
     <button class="kitact" id="freePlayBack" type="button" hidden>Back to the trip's plan</button>
     <button class="linky" id="freePlaySave" type="button" hidden>Save as a new setup</button>
     <button class="linky" id="freePlayStart" type="button" hidden>Try other bags freely</button>
@@ -2253,6 +2277,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
 
   <!-- the small view's head (the owner's answer 4 of 8 Nov 2026): shown only in the small view of a day ride -->
   <div class="small-head" id="smallHead" hidden><h2 id="smallTitle" tabindex="-1">Bags for this trip</h2><p id="smallTripLine"></p></div>
+  <p id="kitOpening" role="status">Opening your kit…</p>
   <div class="planner-cols" id="plannerCols">
   <div class="rig" id="rigBox">
     <svg id="rigSvg" viewBox="0 0 320 150" role="group" aria-label="Your bike, bags and bottle cages" tabindex="-1">
@@ -2294,8 +2319,11 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   <!-- STEP 1 -->
   <section id="s1" aria-labelledby="stepTitle1">
     <div class="eyebrow">Step one</div>
-    <h2 class="lede" id="stepTitle1" tabindex="-1">Where and when</h2>
-    <p class="sub">Your ride sets the starting kit list. <span data-info="How seasonal weather guides the kit">The weather decides half your packing list. The check packs for the cold tenth of nights rather than the average ones.</span></p>
+    <div class="ride-entry">
+      <h2 class="lede" id="stepTitle1" tabindex="-1">Where and when</h2>
+      <button type="button" class="linky" id="skipRide">Skip to bags</button>
+    </div>
+    <p class="sub">Optional. Place, month and nights shape your packing list. <span data-info="How seasonal weather guides the kit">The weather decides half your packing list. The check packs for the cold tenth of nights rather than the average ones.</span></p>
     <!-- a trip from Wayfinch is entered once (the owner's ruling of 14 Nov 2026, sweep finding 28): its plan folds this step to one line -->
     <div class="ride-summary" id="rideSummary" hidden>
       <p id="rideSummaryText"></p>
@@ -2424,7 +2452,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   <!-- STEP 3 -->
   <section id="s3" class="hidden" aria-labelledby="stepTitle3">
     <div class="eyebrow">Step three</div>
-    <h2 class="lede" id="stepTitle3" tabindex="-1">What are you taking?</h2>
+    <h2 class="lede" id="stepTitle3">What are you taking?</h2>
     <p class="sub" id="kitStartingList">Tick the items you plan to take.</p>
     <!-- chosen before the kit (the owner's ruling of 14 Nov 2026, sweep finding 28), no longer on Check -->
     <div class="modebar" id="modeBar">
@@ -2445,7 +2473,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
       <button class="advtog alt" id="onlyBtn" aria-pressed="false">Only what I'm taking</button>
       <span id="advCount"></span>
     </div>
-    <div class="findwrap">
+    <div class="findwrap" id="kitListStart" tabindex="-1">
       <label class="fieldlabel" for="kitFind">Find or add an item</label>
       <input type="text" id="kitFind" placeholder="Try a hammock or brake pads" autocomplete="off" aria-controls="kitFindOut" aria-describedby="kitFindStatus">
       <div id="kitFindOut" class="findout hidden"></div>
@@ -2475,6 +2503,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   <!-- STEP 4 -->
   <section id="s4" class="hidden" aria-labelledby="stepTitle4">
     <h2 class="eyebrow" id="stepTitle4" tabindex="-1">Your packing check</h2>
+    <button type="button" class="go small" data-to="2" id="chooseKitBags" hidden>Choose bags</button>
     <div class="nightsbar">
       <span class="nlab">Nights out</span>
       <div class="nstep">
@@ -2608,6 +2637,7 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
         <label for="bikeName">Bike name<input id="bikeName" type="text" maxlength="100" placeholder="A name for reuse"></label>
         <label for="bikeSavedSelect">Saved bikes</label><select id="bikeSavedSelect"><option value="">Choose a saved bike…</option></select>
         <div class="bike-profile-actions"><button class="go small" id="bikeUseSaved" type="button" disabled>Use saved bike</button><button class="linky" id="bikeNew" type="button">New bike</button><button class="linky" id="bikeRemove" type="button" disabled>Remove saved bike</button></div>
+        <button class="linky" id="bikeClear" type="button" disabled>Plan without this bike</button>
         <div class="hidden" id="bikeRemovePrompt"><p id="bikeRemoveQuestion"></p><div class="bike-profile-actions"><button class="go small" id="bikeRemoveConfirm" type="button">Remove saved bike</button><button class="linky" id="bikeRemoveCancel" type="button">Keep bike</button></div></div>
         <button type="button" class="linky bd-back" data-panel="bikeLibraryPanel">Back to all details</button>
       </details>
@@ -2697,13 +2727,12 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
         <p>Check repair parts against the manufacturer's compatibility information. <span data-info="How a bike profile updates the kit">These references do not verify that a part fits. Check your actual tube, pads, chain/link and hanger against the manufacturer’s compatibility information. Saving updates untouched starting-list items; your manual kit choices stay yours.</span></p>
         <button type="button" class="linky bd-back" data-panel="bikeRepairFields">Back to all details</button>
       </details>
-      <p>Tap Use these bike details to plan with them. Saving the bike is optional; repair details can stay blank.</p>
       <div class="bike-profile-status" id="bikeProfileStatus" role="status" aria-live="polite"></div>
       <p class="bike-swap hidden" id="bikeSwapNote" role="status"></p>
       <div class="bike-profile-actions"><button class="linky hidden" id="bikeSwapUndo" type="button"></button></div>
-      <div class="bike-profile-actions"><button class="go small" id="bikeApply" type="button">Use these bike details</button><button class="kitact" id="bikeSave" type="submit">Save bike for next time</button><button class="linky" id="bikeClear" type="button">Use no bike profile</button></div>
+      <div class="bike-profile-actions"><button class="go small" id="bikeSave" type="submit">Save</button></div>
       </form>
-      <p>Saved on this device and included in Export / Import. Each saved setup keeps its own copy, so editing a bike will not alter an older trip.</p>
+      <p>Saved on this device and included in backups. Earlier trips keep their own bike details.</p>
       <p>Repair references: <a href="https://www.schwalbe.com/en/technology-faq/tubeless/" target="_blank" rel="noopener">Schwalbe tubeless guidance</a> · <a href="https://productinfo.shimano.com/en/spec/general-chain-quick-link" target="_blank" rel="noopener">Shimano chain/link compatibility</a></p>
       </section>
     </section>
@@ -3284,7 +3313,7 @@ function newBikeProfileId(){
 }
 function bikeProfileSummary(value=S.bikeProfile){
   const profile=normaliseBikeProfile(value);if(!profile)return 'No bike profile';
-  return [profile.name,...['tyres','brakes','drive'].filter(key=>profile[key]!=='unknown').map(key=>BIKE_PROFILE_LABELS[key][profile[key]])].join(' · ');
+  return [profile.name,...['tyres','brakes','drive'].filter(key=>profile[key]!=='unknown').map(key=>sayBag(BIKE_PROFILE_LABELS[key][profile[key]]))].join(' · ');
 }
 function bikeProfileDetails(value=S.bikeProfile){
   const p=normaliseBikeProfile(value);if(!p)return [];
@@ -3385,7 +3414,9 @@ function renderBikeTiles(){
     tile.setAttribute('aria-expanded',$(panel).open ? 'true' : 'false');
     $('bdState-'+panel).textContent=panel==='bikeLibraryPanel' ? bikeSavedStatus(BIKE_PROFILES.length) : bikeTileStatus(...bikeTileCount(panel));
   }
-  $('bikeTiles').classList.toggle('bd-one-open',tiles.some(tile=>tile.getAttribute('aria-expanded')==='true'));
+  const open=tiles.some(tile=>tile.getAttribute('aria-expanded')==='true');
+  $('bikeTiles').classList.toggle('bd-one-open',open);
+  $('bikeDetailsClose').setAttribute('aria-label',sayBag(open ? 'Back to all details' : 'Close bike details'));
 }
 let BIKE_TILE_LAST='';   // the group a tile opened last: its own toggle event, which comes later, then closes nothing opened since
 function openBikeTile(panel,focus=true){
@@ -3400,6 +3431,15 @@ function closeBikeTile(panel){
   if(BIKE_TILE_LAST===panel)BIKE_TILE_LAST='';
   $(panel).open=false;renderBikeTiles();
   document.querySelector(`#bikeTiles .bd-tile[aria-controls="${panel}"]`)?.focus();
+}
+// Return to the group the rider was editing. A second press on the overview
+// leaves the dialog through its original return path.
+function activeBikeTile(){
+  return [...document.querySelectorAll('details.bd-group')].find(group=>group.open)?.id;
+}
+function backFromBikeDetails(){
+  const panel=activeBikeTile();
+  if(panel)closeBikeTile(panel);else closeBikeDetails();
 }
 function initialiseBikeTiles(){
   $('bikeTiles').addEventListener('click',event=>{
@@ -3427,7 +3467,16 @@ function initialiseBikeTiles(){
     event.preventDefault();event.stopPropagation();closeBikeTile(panel);
   });
   // an entry the browser rejects on Save is shown in its group, so the browser can point at it
-  $('bikeProfileForm').addEventListener('invalid',event=>{const group=event.target.closest?.('details.bd-group');if(group && !group.open)openBikeTile(group.id,false);},true);
+  $('bikeProfileForm').addEventListener('invalid',event=>{
+    const group=event.target.closest?.('details.bd-group');
+    if(group && !group.open)openBikeTile(group.id,false);
+    // Native validation stops submit. Keep the inline status consistent
+    // with the browser's focus and message, including a folded group.
+    if(event.target.id===BIKE_WEIGHT_INPUT){
+      BIKE_PROFILE_MESSAGE='Correct the bike-weight entry highlighted above.';
+      $('bikeProfileStatus').textContent=sayBag(BIKE_PROFILE_MESSAGE);
+    }
+  },true);
   renderBikeTiles();
 }
 // ---- Bike details: the Frame and Maximum weight sections (spec 7.1, 7.4) ----
@@ -3633,13 +3682,15 @@ function maxWeightIssue(maxWeight){
   if(!['bike','no-bike','unsure'].includes(maxWeight.includes))return BIKE_WORDING.weightIncludes.text;
   return '';
 }
+let bikeNameSuggestion='';
 function fillBikeProfileForm(value){
   BIKE_FORM_DIRTY=false;
   const p=normaliseBikeProfile(value);
   LOOK_NEW=null;   // a look chosen for an earlier new bike never carries over to the next
   BIKE_PROFILE_EDITOR_ID=p?.id || '';
-  let newName='My bike',suffix=2;
-  while(BIKE_PROFILES.some(b=>b.name===newName))newName='My bike '+suffix++;
+  const base=sayBag('My bike');let newName=base,suffix=2;
+  while(BIKE_PROFILES.some(b=>b.name===newName))newName=base+' '+suffix++;
+  bikeNameSuggestion=newName;
   for(const [key,id] of Object.entries(BIKE_PROFILE_INPUTS))$(id).value=p ? p[key] ?? 'unknown' : key==='name' ? newName : BIKE_PROFILE_LABELS[key] ? 'unknown' : '';
   $(BIKE_WEIGHT_INPUT).value=normalisePressureBike(p?.pressure).bikeKg ?? '';
   fillFitFields(p);
@@ -3685,12 +3736,12 @@ function renderBikeKitSummary(){
   const p=normaliseBikeProfile(S.bikeProfile);
   const refsOpen=!!$('bikeKitRefs')?.open;
   const method=p ? (p.tyres==='tubeless'
-    ? 'Tubeless starting lists include plugs and a spare tube backup.'
-    : p.tyres==='tubes' ? 'Tube repair suggestions use spare tubes, patches and tyre levers.'
-    : 'Puncture suggestions remain general until the tyre system is set.')+
-    (p.drive==='belt'?' Belt-drive starting lists omit chain tools and derailleur hangers.':'')+
-    ' Repair suggestions only update items you have not chosen yourself.'
-    : 'Bike details match repair suggestions to your tyres, brakes and drivetrain. Saving a reusable bike is optional.';
+    ? sayBag('Tubeless starting lists include plugs and a spare tube backup.')
+    : p.tyres==='tubes' ? sayBag('Tube repair suggestions use spare tubes, patches and tyre levers.')
+    : sayBag('Puncture suggestions remain general until the tyre system is set.'))+
+    (p.drive==='belt'?' '+sayBag('Belt-drive starting lists omit chain tools and derailleur hangers.'):'')+
+    ' '+sayBag('Repair suggestions only update items you have not chosen yourself.')
+    : sayBag('Bike details match repair suggestions to your tyres, brakes and drivetrain. Saving a reusable bike is optional.');
   const cautions=p ? [
     p.tyres==='tubeless'?'Check backup tube size, valve and tyre-lever suitability.':'',
     p.tyres==='other'?'Choose spares appropriate to your tyre system.':'',
@@ -3698,10 +3749,10 @@ function renderBikeKitSummary(){
     p.drive==='belt'?'Check your belt system’s emergency spares and tools.':'',
     p.shifting==='electronic'?'Check shifting batteries. For overnight trips, pack the matching charger or spare battery, including controller batteries.':''
   ].filter(Boolean) : [];
-  box.innerHTML=`<b>${htmlEsc(p ? bikeProfileSummary(p) : 'Repair kit: tell us about your bike')}</b>
-    ${infoHelp('How bike repair suggestions are chosen',`<p>${htmlEsc(method)}</p>`)}
-    ${cautions.length?`<p>${htmlEsc(cautions.join(' '))}</p>`:''}${p ? `<details class="bike-tool-optional" id="bikeKitRefs"${refsOpen?' open':''}><summary>Saved component references · optional</summary>${bikeProfileReferencesHtml(p)}</details>` : ''}
-    <button type="button" class="linky" id="bikeEditFromKit">${p ? 'Review bike details' : 'Choose or save a bike'}</button>`;
+  box.innerHTML=`<b>${htmlEsc(p ? bikeProfileSummary(p) : sayBag('Repair kit: tell us about your bike'))}</b>
+    ${infoHelp(sayBag('How bike repair suggestions are chosen'),`<p>${htmlEsc(method)}</p>`)}
+    ${cautions.length?`<p>${htmlEsc(cautions.map(s=>sayBag(s)).join(' '))}</p>`:''}${p ? `<details class="bike-tool-optional" id="bikeKitRefs"${refsOpen?' open':''}><summary>${sayBag('Saved component references · optional')}</summary>${bikeProfileReferencesHtml(p)}</details>` : ''}
+    <button type="button" class="linky" id="bikeEditFromKit">${htmlEsc(sayBag(p ? 'Review bike details' : 'Choose or save a bike'))}</button>`;
   const button=$('bikeEditFromKit');if(button)button.onclick=()=>openBikeDetails(button,'repair');
 }
 function renderBikeProfiles(force=false){
@@ -3711,17 +3762,19 @@ function renderBikeProfiles(force=false){
   select.innerHTML='<option value="">'+sayBag('Choose a saved bike…')+'</option>'+BIKE_PROFILES.map(p=>`<option value="${htmlEsc(p.id)}">${htmlEsc(p.name)}</option>`).join('');
   select.value=BIKE_PROFILES.some(p=>p.id===selected) ? selected : '';
   if(force || !BIKE_PROFILE_FORM_READY){fillBikeProfileForm(S.bikeProfile);$('bikeRemovePrompt').classList.add('hidden');}
-  $('bikeSave').textContent=sayBag(BIKE_PROFILES.some(p=>p.id===BIKE_PROFILE_EDITOR_ID) ? 'Update saved bike' : 'Save bike for next time');
+  $('bikeSave').textContent=sayBag('Save');
   $('bikeStepSummary').textContent=S.bikeProfile ? bikeProfileSummary(S.bikeProfile) : sayBag('Bike repair details · optional');
   const ready=typeof DRAFT_READY!=='undefined' && DRAFT_READY && !BIKE_PROFILE_BUSY;
   select.disabled=!ready;
   Object.values(BIKE_PROFILE_INPUTS).forEach(id=>$(id).disabled=!ready);
   $(BIKE_WEIGHT_INPUT).disabled=!ready;
-  ['bikeNew','bikeSave','bikeApply'].forEach(id=>$(id).disabled=!ready);
+  ['bikeNew','bikeSave'].forEach(id=>$(id).disabled=!ready);
   ['bikeUseSaved','bikeRemove'].forEach(id=>$(id).disabled=!ready || !select.value);
-  $('bikeClear').disabled=!ready || !S.bikeProfile;
+  const canDetach=!!S.bikeProfile && S.bikeProfile.id===BIKE_PROFILE_EDITOR_ID;
+  $('bikeClear').hidden=!canDetach;
+  $('bikeClear').disabled=!ready || !canDetach;
   ['bikeRemoveConfirm','bikeRemoveCancel'].forEach(id=>$(id).disabled=!ready);
-  $('bikeProfileStatus').textContent=sayBag(BIKE_PROFILE_MESSAGE);
+  $('bikeProfileStatus').textContent=sayBag(BIKE_PROFILE_MESSAGE || (!BIKE_PROFILE_EDITOR_ID && !LOOK_NEW && !BIKE_FORM_DIRTY ? 'No details yet' : ''));
   const swap=liveBikeSwap(),follow=!!swap && swap.from==='tools';
   $('bikeSwapNote').textContent=follow ? followLine() : swap ? bikeWord('swapNote',{name:swap.prev.name}) : '';
   $('bikeSwapNote').classList.toggle('hidden',!swap);
@@ -3785,7 +3838,7 @@ async function applyBikeDetails(){
   BIKE_PROFILE_BUSY=true;BIKE_FORM_DIRTY=false;useBikeProfile(readBikeProfileEditor());
   let saved=false;try{saved=await persistBikeProfileSelection();}catch(e){}
   BIKE_PROFILE_BUSY=false;
-  BIKE_PROFILE_MESSAGE=saved?'Using these bike details for this plan. Save bike for next time if you want it in your saved-bike list.':'Using these details for this session. Export to keep them if browser saving is unavailable.';
+  BIKE_PROFILE_MESSAGE=saved?'Using these details for this plan.':'Using these details for this session. Export to keep them if browser saving is unavailable.';
   renderBikeProfiles();return true;
 }
 async function saveBikeProfile(event){
@@ -3794,20 +3847,33 @@ async function saveBikeProfile(event){
   if(!$('bikeName').value.trim()){BIKE_PROFILE_MESSAGE='Give this bike a name before saving.';renderBikeProfiles();openBikeTile('bikeLibraryPanel',false);$('bikeName').focus();return false;}
   const issue=bikeEditorIssue();if(issue){BIKE_PROFILE_MESSAGE=issue;renderBikeProfiles();showBikeIssue(issue);return false;}
   const p=readBikeProfileEditor();if(!p)return false;
+  // Compare the normalized form so editing and clearing a field cannot create an empty bike.
+  if(!BIKE_PROFILE_EDITOR_ID && p.name===bikeNameSuggestion && JSON.stringify(p)===JSON.stringify(normaliseBikeProfile({id:p.id,name:p.name}))){
+    BIKE_PROFILE_MESSAGE='No details yet. Choose a size or enter a bike detail first.';
+    renderBikeProfiles();
+    $('bikeProfileStatus').scrollIntoView?.({block:'nearest'});
+    return false;
+  }
   const index=BIKE_PROFILES.findIndex(b=>b.id===p.id);
   if(index<0 && BIKE_PROFILES.length>=MAX_BIKE_PROFILES){BIKE_PROFILE_MESSAGE='You have 20 saved bikes. Update or remove one before adding another.';renderBikeProfiles();return false;}
+  const panel=activeBikeTile();
   BIKE_PROFILE_BUSY=true;BIKE_FORM_DIRTY=false;BIKE_PROFILE_MESSAGE='Saving bike…';
   if(index<0)BIKE_PROFILES.push(p);else BIKE_PROFILES[index]=p;
   // opened from the co-pilot: saved, and the plan keeps its own bike; a bike added there becomes the plan's (the owner's finding H)
   const adding=LINK_ADDS && index<0,keepPlan=linkHoldsBike() && !adding;
   if(adding)LINK_ADDS=false;
-  if(keepPlan){BIKE_PROFILE_EDITOR_ID=p.id;LOOK_NEW=null;}else useBikeProfile(p);
+  if(keepPlan){BIKE_PROFILE_EDITOR_ID=p.id;LOOK_NEW=null;renderBikeProfiles();}else useBikeProfile(p);
   let librarySaved=false,currentSaved=keepPlan;
   try{librarySaved=await bikeStoreSet(BIKE_PROFILE_KEY,BIKE_PROFILES.map(normaliseBikeProfile));if(!keepPlan)currentSaved=await persistBikeProfileSelection();}
   catch(e){}
   BIKE_PROFILE_BUSY=false;
-  BIKE_PROFILE_MESSAGE=keepPlan && librarySaved ? bikeWord('lookSavedBike',{name:p.name}) : !librarySaved ? 'Using this bike. The saved-bike list is kept for this session only; Export to keep it.' : !currentSaved ? 'Bike saved. The current bike selection could not be stored; check the working-plan save status or Export before closing.' : `Saved ${p.name} and using it for this plan.`;
-  renderBikeProfiles();return librarySaved && currentSaved;
+  BIKE_PROFILE_MESSAGE=!librarySaved ? 'Saved for this session only. Export to keep your changes.' :
+    keepPlan ? bikeWord('lookSavedBike',{name:p.name}) : !currentSaved ? 'Bike saved. The current bike selection could not be stored; check the working-plan save status or Export before closing.' : sayBag('Saved %1 for this plan.',p.name);
+  const saved=librarySaved && currentSaved;
+  if(!saved)BIKE_FORM_DIRTY=true;
+  renderBikeProfiles();
+  if(saved && panel && activeBikeTile()===panel)closeBikeTile(panel);
+  return saved;
 }
 async function chooseSavedBike(){
   if(BIKE_PROFILE_BUSY || !DRAFT_READY)return false;
@@ -3837,8 +3903,8 @@ async function removeSavedBike(){
 }
 function initialiseBikeProfiles(){
   $('bikeProfileForm').onsubmit=saveBikeProfile;
-  $('bikeProfileForm').addEventListener('input',()=>{if(BIKE_PROFILE_BUSY)return;BIKE_PROFILE_MESSAGE='Details edited. Choose Use these bike details to apply them, or save the bike for reuse.';$('bikeProfileStatus').textContent=sayBag(BIKE_PROFILE_MESSAGE);});
-  $('bikeSavedSelect').onchange=()=>{const p=BIKE_PROFILES.find(b=>b.id===$('bikeSavedSelect').value);if(p){fillBikeProfileForm(p);BIKE_PROFILE_MESSAGE=`Details shown for ${p.name}. Choose Use saved bike, or update and use it after editing.`;}$('bikeRemovePrompt').classList.add('hidden');renderBikeProfiles();};
+  $('bikeProfileForm').addEventListener('input',()=>{if(BIKE_PROFILE_BUSY)return;BIKE_PROFILE_MESSAGE='Details edited. Save to keep your changes.';$('bikeProfileStatus').textContent=sayBag(BIKE_PROFILE_MESSAGE);});
+  $('bikeSavedSelect').onchange=()=>{const p=BIKE_PROFILES.find(b=>b.id===$('bikeSavedSelect').value);if(p){fillBikeProfileForm(p);BIKE_PROFILE_MESSAGE=sayBag('Editing %1.',p.name);}$('bikeRemovePrompt').classList.add('hidden');renderBikeProfiles();};
   $('bikeUseSaved').onclick=chooseSavedBike;
   $('bikeClear').onclick=clearBikeProfile;
   $('bikeNew').onclick=startNewBike;
@@ -3910,7 +3976,7 @@ async function saveShownBike(){
 function startNewBike(){
   if(LINK_BIKE)LINK_ADDS=true;   // a bike added in Bike details opened from the co-pilot is added from there
   fillBikeProfileForm(null);$('bikeSavedSelect').value='';$('bikeRemovePrompt').classList.add('hidden');
-  BIKE_PROFILE_MESSAGE=LINK_BIKE ? 'Enter another bike. Once it is saved, it is the bike for your plan.' : 'Enter another bike, then use its details or save it for next time. Your current plan keeps its bike until you apply the change.';
+  BIKE_PROFILE_MESSAGE='Save the new bike to use it for this plan.';
   renderBikeProfiles();rememberLookOpening();renderLook();$('bikeName').focus({preventScroll:true});
 }
 // The flags a fragment can carry, read exactly: #dev, #quiet, or both joined with &. A bike id never counts as one.
@@ -4548,7 +4614,7 @@ function bikeFormEdited(e){ const t=e && e.target; if(t && t.id!=='bikeSavedSele
 // never saves (BK-UI-10); the cross and the Back links are the rider's own way out.
 function closeBikeDetailsSoftly(){
   if(LINK_BIKE && BIKE_FORM_DIRTY && !$('bikeDetailsBox').classList.contains('hidden')){
-    BIKE_PROFILE_MESSAGE='Not saved yet: Save bike for next time keeps what you typed. × leaves without it.';
+    BIKE_PROFILE_MESSAGE='Not saved yet. Save to keep your changes.';
     renderBikeProfiles();
     $('bikeSave').focus?.();
     return;
@@ -4568,7 +4634,7 @@ function closeBikeDetails(){
 }
 function initialiseBikeDetails(){
   $('bikeDetailsOpen').onclick=()=>openBikeDetails($('bikeDetailsOpen'),'repair');
-  $('bikeDetailsClose').onclick=closeBikeDetails;
+  $('bikeDetailsClose').onclick=backFromBikeDetails;
   $('bikeDetailsBack').addEventListener('click',backLinkTap);
   $('backToWayfinch').addEventListener('click',backLinkTap);
   $('mwSave').onclick=saveMaxWeight;$('mwSkip').onclick=skipMaxWeight;$('mwClose').onclick=skipMaxWeight;
@@ -4581,7 +4647,6 @@ function initialiseBikeDetails(){
   $('fitStyleChoices').addEventListener('change',()=>{$('fitTopTubeField').classList.toggle('hidden',fitFormStyle()==='step-through');fitQuickChanged();});
   $('fitSizeChips').addEventListener('click',event=>{const b=event.target.closest?.('[data-size]');if(b)quickPickSize(b.dataset.size);});
   $('bikeMoreDetails').addEventListener('change',updateFitQuick);
-  $('bikeApply').onclick=applyBikeDetails;
   initialiseBikeTiles();
 }
 /* A day ride from Wayfinch's Trip (its route carries Wayfinch's hash) starts from the day's essentials (owner, 9 Nov 2026: "at least
@@ -6758,7 +6823,7 @@ function nightsTyped(text){
 }
 const nightsField = () => { $('nights').value = nightsOpenNow() ? '' : S.nights; };
 // Litres for a sentence: one decimal, but two when one would show a small overflow as 0.0.
-function litresText(v){ return Math.abs(v) >= 0.1 ? v.toFixed(1) : v.toFixed(2); }
+function litresText(v){ return bagNumber(v.toFixed(Math.abs(v) >= 0.1 ? 1 : 2)); }
 function fixSuggestion(){
   const base = currentPlan();
   if(!base.spill.length) return null;
@@ -9499,7 +9564,7 @@ function fillHandling(){
   const busy = !!(HANDLING.run || BALANCE.run || BALANCE.loading);
   b.setAttribute('aria-disabled', busy ? 'true' : 'false');
   // while a press runs, the button says so (review of PRs 116/117, c); the focus stays on it
-  const text = HANDLING.run ? 'Packing for handling…' : back ? HANDLING_BACK : 'Handling first';
+  const text = sayBag(HANDLING.run ? 'Packing for handling…' : back ? HANDLING_BACK : 'Handling first');
   if(b.textContent !== text) b.textContent = text;
   b.onclick = () => {
     if(b.getAttribute('aria-disabled') === 'true') return;
@@ -9563,6 +9628,8 @@ function drawWeightMap(){
   const block = $('weightBlock'), line = $('weightLine'), button = $('rigWeightMap'), box = $('weightMap');
   if(!block || !line || !button || !box) return;
   const before = typeof block.getBoundingClientRect === 'function' && !VIEWPORT_ANCHOR ? block.getBoundingClientRect() : null;
+  // No weight distribution to show until the rider chooses bags.
+  block.hidden = !gearBags().length;
   fillWeightMap(line, button, box);
   fillHandling();
   if(before && before.top < 0){
@@ -9584,7 +9651,7 @@ function fillWeightMap(line, button, box){
   if(!handlingBefore() && box.querySelector('.wm-moved:not([hidden])')){ box.textContent = ''; WEIGHT_MAP.drawn = ''; }
   if(!found){
     // while the search runs: it says so; "Show the map" and the map stay as they were
-    line.textContent = 'Checking the balance…';
+    line.textContent = sayBag('Checking the balance…');
     line.setAttribute('aria-busy', 'true');
     return;
   }
@@ -9593,12 +9660,12 @@ function fillWeightMap(line, button, box){
   // after a press of Handling first the map button is always there (the owner's ruling of 10 Nov 2026)
   const note = found.note, map = !!(note && note.map) || !!handlingBefore() || handlingPressed(), on = map && WEIGHT_MAP.on;
   line.hidden = !note;
-  line.textContent = note ? note.text : '';
+  line.textContent = note ? sayBag(note.text) : '';
   // the button goes when the plan reaches the best balance: focus on it moves to the line
   if(!map && !button.hidden && document.activeElement === button && note) line.focus({ preventScroll:true });
   button.hidden = !map;
   button.setAttribute('aria-expanded', on ? 'true' : 'false');
-  button.textContent = on ? 'Hide the map' : 'Show the map';
+  button.textContent = sayBag(on ? 'Hide the map' : 'Show the map');
   button.onclick = () => { WEIGHT_MAP.on = !WEIGHT_MAP.on; WEIGHT_MAP.drawn = ''; drawWeightMap(); };
   box.hidden = !on;
   if(!on) return;
@@ -9811,8 +9878,8 @@ function drawRig(){
   const trip = $('rigTrip');
   trip.classList.toggle('hidden', stage === 1);
   if(stage > 1) trip.innerHTML =
-    `<span>${htmlEsc(c.both ? placeLabel(c.placeA) + ' → ' + placeLabel(c.placeB) : placeLabel(c.place || S.place))}</span><span>${MONTHS[S.month]}</span>` +
-    `<span>${S.nights === 0 ? 'Day ride' : plural(S.nights) + ' · ' + (camping() ? 'camping' : 'accommodation')}</span>`;
+    `<span>${htmlEsc(c.both ? placeLabel(c.placeA) + ' → ' + placeLabel(c.placeB) : S.gpx && (c.place || S.place)?.name === 'Start of the track' ? sayBag('Start of the track') : placeLabel(c.place || S.place))}</span><span>${htmlEsc(sayBag(MONTHS[S.month]))}</span>` +
+    `<span>${htmlEsc(S.nights === 0 ? sayBag('Day ride') : plural(S.nights) + ' · ' + sayBag(camping() ? 'camping' : 'accommodation'))}</span>`;
 
   if(stage === 1){
     foot.innerHTML = '';
@@ -9825,8 +9892,8 @@ function drawRig(){
       ? `<span class="lg del-key"></span> ${htmlEsc(sayBag('Tap any of your bags to take it off. Tap a pair once to drop to one.'))}`
       : `<span class="lg owned-key"></span> ${htmlEsc(sayBag('Yours'))} &nbsp; <span class="lg ghost-key"></span> ${htmlEsc(sayBag('Tap a dashed spot to add it'))}`;
   } else {
-    foot.innerHTML = `<span>${htmlEsc(sayBag('Mounted'))} <b>${mounted} L</b></span><span>${htmlEsc(sayBag('Kit'))} <b>${kit} L</b></span>` +
-      `<span>${packing.over ? `<b class="over">${htmlEsc(sayBag('%1 L over',d))}</b>` : `<b class="fits">${htmlEsc(sayBag('%1 L spare',Math.abs(d)))}</b>`}</span>`;
+    foot.innerHTML = `<span>${htmlEsc(sayBag('Mounted'))} <b>${bagNumber(mounted)} L</b></span><span>${htmlEsc(sayBag('Kit'))} <b>${bagNumber(kit)} L</b></span>` +
+      `<span>${packing.over ? `<b class="over">${htmlEsc(sayBag('%1 L over',bagNumber(d)))}</b>` : `<b class="fits">${htmlEsc(sayBag('%1 L spare',bagNumber(Math.abs(d))))}</b>`}</span>`;
     leg.innerHTML = `<span class="lg ramp-key"></span> ${htmlEsc(sayBag('Room to spare → packed to the brim'))}` +
       ` &nbsp; <span class="lg outline-key"></span> ${htmlEsc(sayBag('Empty'))}` +
       ` &nbsp; <span class="lg ghost-key"></span> ${htmlEsc(sayBag('Left at home'))}`;
@@ -10121,8 +10188,8 @@ function renderNightsSuggestion(){
   [help,check].forEach(el=>el?.classList.toggle('hidden',!pending && !P && !open));
   if(trip)trip.innerHTML=`<span>${htmlEsc(sayBag('Suggested:'))}</span><b>${htmlEsc(value)}</b>`;
   if(help)help.innerHTML=P ? `${open ? planned : 'Your chosen number stays unchanged.'} ${infoHelp('How suggested nights are calculated', `<p>${htmlEsc(hint)}</p>`)}` : htmlEsc(open && (!pending || S.nights === 0) ? planned : hint);
-  if(check)check.innerHTML=P ? `Suggested: ${htmlEsc(value)}${P.ascent == null ? ' · distance only' : ''}${P.suggestedNights>30 ? ' · above the 30-night limit' : ''} · ${open ? (S.nights === 0 ? 'planned as a day ride until you enter nights' : capped ? `planned with ${plural(S.nights)} until you enter nights` : 'planned with them until you enter nights') : 'your choice stays'} ${infoHelp('How suggested nights are calculated',`<p>${htmlEsc(hint)}</p>`)}` :
-    pending ? `Suggested nights: calculating…${open ? (S.nights === 0 ? ' · planned as a day ride until you enter nights' : '') : ' · your choice stays'}` : open ? 'Planned as a day ride until you enter nights' : sayBag('Suggested nights: — · add a route in Ride');
+  if(check)check.innerHTML=P ? `${sayBag('Suggested: %1',htmlEsc(value))}${P.ascent == null ? ' · '+sayBag('distance only') : ''}${P.suggestedNights>30 ? ' · '+sayBag('above the 30-night limit') : ''} · ${open ? (S.nights === 0 ? sayBag('planned as a day ride until you enter nights') : capped ? sayBag('planned with %1 until you enter nights',plural(S.nights)) : sayBag('planned with them until you enter nights')) : sayBag('your choice stays')} ${infoHelp(sayBag('How suggested nights are calculated'),`<p>${htmlEsc(hint)}</p>`)}` :
+    pending ? sayBag('Suggested nights: calculating…')+(open ? (S.nights === 0 ? ' · '+sayBag('planned as a day ride until you enter nights') : '') : ' · '+sayBag('your choice stays')) : open ? sayBag('Planned as a day ride until you enter nights') : sayBag('Suggested nights: — · add a route in Ride');
 }
 
 // The details panel is taller than a phone. Scroll just to the requested part, clear of the returning back bar.
@@ -10139,6 +10206,8 @@ function revealRoutePart(first,last=first){
 function renderRoutePlan(){
   const box = $('routePlan'); if(!box) return;
   followNights();   // nights not entered follow the route as it is now known (sweep #32)
+  // A trip copy opens on Kit. Leave the hidden route profile for the first visit to Ride.
+  if(S.kitLink && S.step!==1)return;
   renderNightsSuggestion();
   const routeFocus=captureFocus(box);
   if(!S.place || !S.place2){ clearRouteVisuals(); box.innerHTML = ''; return; }
@@ -11087,6 +11156,10 @@ function panniersBikeBags(unused){
   return usableUnits().some(u => u.pos !== 'rack' && !POSITIONS[u.pos].onBody) ? 'Your bikepacking bags all stay mounted.' : '';
 }
 function renderResult(){
+  const needsBags=!gearBags().length && activeKit().length>0;
+  $('chooseKitBags').hidden=!needsBags;
+  $('chooseKitBags').textContent=sayBag('Choose bags');
+  $('quickSave').classList.toggle('secondary',needsBags);
   autoBalancePlan({ later:true });
   renderNightsSuggestion();
   const resultFocus=typeof captureFocus === 'function' ? captureFocus($('s4')) : null;
@@ -12409,7 +12482,8 @@ function writeHandoffDone(outcome){
 }
 function showHandoffBar(text,{apply=false,undo=false,plan=false,reuse=false,more=''}={}){
   const bar=$('handoffBar'); if(!bar) return;
-  $('handoffText').textContent=text;
+  bar.classList.toggle('kit-note',!!S.kitLink && !!text && !apply);
+  $('handoffText').textContent=S.kitLink ? sayBag(text) : text;
   // the ask is one line; what Plan bags for this trip would change is behind "What changes" (the owner's ruling of 14 Nov 2026, sweep #29)
   if($('handoffMore')){ $('handoffDetail').textContent=more; $('handoffMore').hidden=!more; if(!more) $('handoffMore').open=false; }
   $('handoffApply').classList.toggle('hidden',!apply); $('handoffCancel').classList.toggle('hidden',!apply);
@@ -12550,7 +12624,7 @@ async function startTripKit(){
     return true;
   } catch(e){
     DRAFT_FROZEN=true;
-    showHandoffBar('Could not open this kit. Go back to Trip and refresh the suggestion. Check free space if this happens again. Your original plan is safe.');
+    showHandoffBar(sayBag('Could not open this kit. Go back to Trip and refresh the suggestion. Check free space if this happens again. Your original plan is safe.'));
     handoffLineFocus();
     return false;
   }
@@ -13613,7 +13687,7 @@ function restorePlan(p, draft, restoreSettings=true){
   return true;
 }
 function draftStatus(message){
-  const el = $('quickSaveMsg'); if(el) el.textContent = message;
+  const el = $('quickSaveMsg'); if(el) el.textContent = sayBag(message);
 }
 function savedDraftMessage(){
   return draftSaveNote();
@@ -14603,7 +14677,7 @@ var FREE_PLAY_WORDS={
   head:'Free play — your trip\'s plan is not changed.',
   on:'Nothing here is kept unless you save it as a new setup. A reload ends free play.',
   back:'Back to your trip\'s plan, as it was.',
-  saved:name => `Saved as a new setup: ${name}. Nothing else here is kept.`,
+  saved:name => sayBag('Saved as a new setup: %1. Nothing else here is kept.',name),
   status:'Free play: this plan is not saved. Your trip\'s plan is not changed.',
   waits:{
     update:'In free play a saved setup is not updated. Save as a new setup instead.',
@@ -14654,13 +14728,18 @@ function freePlayOffered(){
   return !FREE_PLAY && DRAFT_READY && !DRAFT_FROZEN && !TRIAL && SMALL_VIEW !== true && !deletedSinceLoad() && freePlayTripRoute() &&
     !HANDOFF.busy && !TRIP_BAGS.hold && !WEIGHT_PROMPT_BLOCKS.handoffBar;
 }
-function freePlaySetText(el,text){ if(el && el.textContent !== text) el.textContent=text; }   // a live line says only what changed
+function freePlaySetText(el,text){ const shown=sayBag(text); if(el && el.textContent !== shown) el.textContent=shown; }
 function renderFreePlayBar(){
   renderRideSummary(); renderModeBar();   // they follow the plan with every change, as this line does
   const bar=$('freePlayBar'); if(!bar || !FREE_PLAY_WORDS) return;
   const on=!!FREE_PLAY,offer=!on && freePlayOffered(),back=!on && !!FREE_PLAY_BACK && FREE_PLAY_BACK === DRAFT_SIGNATURE;
   bar.hidden=!on && !offer;
   bar.classList.toggle('quiet',!on);
+  const kit=!!S.kitLink && offer && !back;
+  bar.classList.toggle('kit-actions',kit);
+  $('freePlayWords').hidden=kit && !$('handoffBar').classList.contains('hidden');
+  $('jumpToKit').hidden=!(kit && S.step===3);
+  $('jumpToKit').textContent=sayBag('Go to kit list');
   $('freePlayHead').hidden=!on; freePlaySetText($('freePlayHead'),on ? FREE_PLAY_WORDS.head : '');
   freePlaySetText($('freePlayText'),on ? FREE_PLAY.note || FREE_PLAY_WORDS.on : back ? FREE_PLAY_WORDS.back : FREE_PLAY_WORDS.offer);
   freePlaySetText($('freePlayStart'),FREE_PLAY_WORDS.start); freePlaySetText($('freePlayBack'),FREE_PLAY_WORDS.backButton);
@@ -14727,6 +14806,7 @@ function endFreePlay(){
   syncGPXControl(); renderBags(); renderKit(); renderBikeProfiles(true);
   if(S.step === 4) renderResult();
   drawRig();
+  if(S.kitLink) renderFreePlayBar();
   FREE_PLAY_BACK=DRAFT_SIGNATURE;
   notifyDraftSaveStatus();
   checkOtherTabs();   // a newer trip's plan from another tab is taken now, as from any other tab
@@ -15594,7 +15674,7 @@ function go(n){
   if(n === 4 && S.step_prev !== 4) S.baseNights = S.nights;
   if(n === 2){renderBags();renderBikeProfiles();}
   if(n === 3){ renderKit(); renderModeBar(); }
-  if(n === 1) renderRideSummary();
+  if(n === 1){ if(S.kitLink) renderRoutePlan(); renderRideSummary(); }
   if(n === 4) renderResult();   // the bike's maximum weight is asked from its own line only, never by itself (owner, 14 Nov 2026, sweep #34)
   drawRig();
   window.scrollTo({ top:0, behavior:'smooth' });
@@ -15637,9 +15717,10 @@ $('sleepChips').querySelectorAll('.chip').forEach(ch => ch.onclick = () => {
 });
 $('addBag').onclick = () => addBag('top');
 $('rigPick').onclick = () => {
+  releaseViewportAnchor();   // the list is the intentional destination, even before the next scroll event
   const list=$('quickPick');
   list.querySelector('.pick:not(:disabled)')?.focus({preventScroll:true});
-  list.scrollIntoView({block:'start'});
+  list.scrollIntoView({block:'start',behavior:'instant'});
 };
 $('rigMode').onclick = () => {
   S.editMode = S.editMode === 'remove' ? 'add' : 'remove';
@@ -15751,6 +15832,12 @@ $('rigSvg').addEventListener('focusin', e => {
 });
 $('rigSvg').addEventListener('focusout', () => $('rigTip').classList.add('hidden'));
 document.querySelectorAll('[data-to]').forEach(b => b.onclick = () => go(+b.dataset.to));
+$('jumpToKit').onclick=()=>{
+  const title=$('kitListStart');
+  title.focus({preventScroll:true});
+  title.scrollIntoView({block:'start'});
+};
+$('skipRide').onclick = () => go(2);
 
 // The poll is on by default now — it is the only route from guessed numbers to
 // measured ones. #quiet in the URL hides it.
@@ -15820,7 +15907,8 @@ function initialiseGear(){
     // Opening a review is read-only. go(3) draws the rig and would save a
     // working draft even for a rider who has never started a bag plan.
     dialog.addEventListener('close',()=>{
-      if(dialog.returnValue==='review'){
+      // Native Escape can clear returnValue before close.
+      if(review || dialog.returnValue==='review'){
         if(document.referrer && new URL(document.referrer).origin===location.origin && history.length>1) history.back();
         return;
       }
@@ -15870,11 +15958,30 @@ window.applyCalibration = applyCalibration;
   const eff = await store.get('loadcheck:packEff');
   if(dataNumber(eff,0.7,1) !== null) S.packEff = dataNumber(eff,0.7,1);
   renderRecall();                     // saved setups arrive after first paint
-  const kitLink=/^#(?:copilot-handoff=.*&kit=|kit=)/.test(location.hash);
-  if(kitLink && !await startTripKit()) return;
-  const savedDraft = kitLink ? null : await store.get(DRAFT_KEY);
-  const recovered=kitLink || validPlan(savedDraft);
+  // A new visit from Tools starts on Ride. Consume the link once so reloading resumes the working step.
+  const startOnRide=location.hash==='#ride';
+  if(startOnRide){
+    history.replaceState(history.state,'',location.pathname+location.search);
+    $('backToWayfinch').textContent=sayBag('← Tools');
+  }
+  if(startOnRide || document.documentElement.classList.contains('opening-kit')){
+    window.addEventListener('keydown',event=>{
+      if(event.key!=='Escape' || event.defaultPrevented || event.repeat || DIALOGS.length || ADVISOR.open ||
+        document.querySelector('dialog[open]') || event.target.closest?.('input,textarea,select,[contenteditable]'))return;
+      event.preventDefault();
+      $('backToWayfinch').click();
+    });
+  }
+  const kitLink=document.documentElement.classList.contains('opening-kit');
+  if(kitLink){
+    const opened=await startTripKit();
+    document.documentElement.classList.remove('opening-kit');
+    if(!opened)return;
+  }
+  const storedDraft = kitLink ? null : await store.get(DRAFT_KEY);
+  const recovered=kitLink || validPlan(storedDraft);
   if(recovered && !kitLink){
+    const savedDraft=startOnRide ? {...storedDraft,step:1} : storedDraft;
     restorePlan(savedDraft, true);
     showRecoveredDraft();
   } else if(!kitLink){
@@ -16077,7 +16184,7 @@ $('tellInput').oninput = () => {
 };
 $('tellInput').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); $('tellGo').click(); } };
 renderFeedback();
-renderClimate(); renderBags(); drawRig();
+if(!document.documentElement.classList.contains('opening-kit')){ renderClimate(); renderBags(); drawRig(); }
 
 /* ==== 98-legal.js ==== */
 /* ---- Impressum and privacy, reachable from every screen ---- */

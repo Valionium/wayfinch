@@ -4,8 +4,10 @@ import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import type { Plugin } from 'vite';
+import { parseAst, type Plugin } from 'vite';
 import { STEP_PARTS } from '../../../src/core/parts/links.ts';
+import { EDGES } from '../../../src/core/parts/learn.ts';
+import { WORK_STEPS } from '../../../src/core/parts/works.ts';
 import { STEP_PICTURES } from '../../../src/core/care/pictures.ts';
 import { GUIDE } from '../../../src/core/parts/guide.ts';
 import { ROAD_CARD_INDEX, CARRY } from '../../../src/core/wording/en-care.ts';
@@ -179,12 +181,28 @@ test('[TRIP-KIT] screen descriptions and tables are complete, local, precached a
     return list;
   });
   expect(words).toContain('Edit kit');
+  for (const phrase of ['Uses this route and keeps your bags.', 'Bottle details incomplete. Check your bag plan.',
+    'Climbing is unknown, so the days are split by distance.', 'Check your lowest gear',
+    'This GPX has more than 200,000 points. Export a simplified track and try again.']) {
+    expect(words).toContain(phrase);
+    expect(scripts).not.toContain(phrase);
+  }
   expect(words).toContain('Ausrüstung anpassen');
   expect(words).toContain(JSON.stringify(ROAD_CARD_INDEX));
   expect(words).toContain(JSON.stringify(CARRY));
   expect(words).toContain(JSON.stringify(STEP_PARTS));
   expect(words).toContain(JSON.stringify(STEP_PICTURES));
   expect(words).toContain(JSON.stringify(GUIDE));
+  expect(words).toContain(JSON.stringify(EDGES));
+  expect(words).toContain(JSON.stringify(WORK_STEPS));
+  for (const phrase of ['No rain window in the saved forecast.', 'Check train times and bicycle carriage.']) {
+    expect(words.some(v => v.includes(phrase))).toBe(true);
+    expect(scripts).not.toContain(phrase);
+  }
+  const readers = assets.filter(f => f.endsWith('.js') && text(on, f).includes('Screen text unavailable'));
+  expect(readers).toHaveLength(1);
+  expect(text(on, 'offline-worker.js')).toContain(readers[0]!);
+  expect(measure(on).firstFiles).not.toContain(readers[0]);
 });
 
 test('[PERF-JS-LAZY] trip editors share one precached text file and the first screen never asks for it', () => {
@@ -196,6 +214,7 @@ test('[PERF-JS-LAZY] trip editors share one precached text file and the first sc
   expect(new Set(catalog).size).toBe(catalog.length);
   expect(catalog).toContain('Battery plan saved for this trip.');
   expect(catalog).toContain('Use a previous ride');
+  expect(catalog).toContain('You logged distances for %1 of %2 planned stages.');
   expect(buildJson(on).files['/' + file]).toBe(sha256(readFileSync(join(on, file))));
   expect(text(on, 'offline-worker.js')).toContain(file);
   expect(measure(on).firstFiles.map(f => text(on, f)).join('')).not.toContain(file);
@@ -250,6 +269,16 @@ test('[AH-FORMS-LAZY] En route forms share one offline script outside the initia
   expect(bundle).toHaveLength(1);
   const file = bundle[0]!;
   expect(measure(on).firstFiles).not.toContain(file);
+  // A static dependency in a lazy route chunk can pull the forms in before
+  // the first edit even when the shell itself passes the size check.
+  for (const script of files(on).filter(f => f.startsWith('assets/') && f.endsWith('.js'))) {
+    const source = text(on, script);
+    if (!source.includes('ride-forms-')) continue;
+    for (const node of parseAst(source).body) {
+      if (node.type === 'ImportDeclaration' || node.type === 'ExportAllDeclaration' || node.type === 'ExportNamedDeclaration')
+        expect(node.source?.value ?? '', script).not.toContain('ride-forms-');
+    }
+  }
   const code = text(on, file);
   for (const mark of ['ah-picker-fields', 'data-water-question', '"progress"']) expect(code).toContain(mark);
   expect(text(on, 'offline-worker.js')).toContain('/' + file);

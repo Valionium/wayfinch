@@ -3,53 +3,18 @@
 // left on it are one figure. Unknown heights read unknown, never 0 m, and the card is never a warning.
 import { formatAbout, makeAnswer } from '../answers/index.ts';
 import { wallClock } from '../answers/time.ts';
-import { effortProfile, shownAscentM } from '../route/effort.ts';
-import type { Answer, Climb, DayRide, Km, Route, ZoneSpan } from '../types.ts';
+import { shownAscentM } from '../route/effort.ts';
+import type { Answer, Climb, DayRide, Route, ZoneSpan } from '../types.ts';
 import { showKm, W } from '../wording/en.ts';
 import { fillText } from '../wording/template.ts';
 import { routeZoneAt } from './leaveby.ts';
-import type { Schedule } from './pace.ts';
+import { climbingBetween, type Schedule } from './pace.ts';
 import { weekdayOf } from './weather-windows.ts';
 
 export type ClimbingFacts = { route: Route; ride: DayRide; schedule: Schedule; climbs: Climb[]; routeZones: ZoneSpan[] };
 type NextClimb = { start: string; length: string; gain: string; average: string; steepest: string; at: Date | null; tz: string; later: boolean };
 export type ClimbingReadout = { atEnd: boolean; toStop: string; stopKm: string; toEnd: string; next: NextClimb | null };
 
-type Up = { kms: Float64Array; ups: Float64Array };
-const profiles = new WeakMap<Route, Up | null>();
-
-/** Cumulative smoothed climbing by kilometre, or null when the route's climbing cannot be placed along it. */
-function upProfile(route: Route): Up | null {
-  const known = profiles.get(route);
-  if (known !== undefined) return known;
-  let result: Up | null = null;
-  const heights = route.ascentM !== null && Number.isFinite(route.ascentM) && route.points.length >= 2 && route.points.every((p) => p.ele !== null && Number.isFinite(p.ele));
-  if (heights) {
-    const { samples } = effortProfile(route);
-    if (samples.length >= 2 && samples.every((s) => s.upExact !== null && Number.isFinite(s.upExact))) {
-      result = { kms: Float64Array.from(samples, (s) => s.kmExact), ups: Float64Array.from(samples, (s) => s.upExact as number) };
-    }
-  }
-  profiles.set(route, result);
-  return result;
-}
-
-/** Climbing from the route start to `km`, linear between samples and held to the route's ends. */
-function upAt(p: Up, km: Km): number {
-  const last = p.kms.length - 1;
-  if (km <= p.kms[0]!) return p.ups[0]!;
-  if (km >= p.kms[last]!) return p.ups[last]!;
-  let lo = 0;
-  let hi = last;
-  while (lo + 1 < hi) {
-    const mid = (lo + hi) >> 1;
-    if (p.kms[mid]! <= km) lo = mid; else hi = mid;
-  }
-  const span = p.kms[hi]! - p.kms[lo]!;
-  return span > 0 ? p.ups[lo]! + ((p.ups[hi]! - p.ups[lo]!) * (km - p.kms[lo]!)) / span : p.ups[lo]!;
-}
-
-const between = (p: Up, a: Km, b: Km): number => Math.max(0, upAt(p, b) - upAt(p, a));
 const validClimb = (c: Climb): boolean =>
   [c.startKm, c.topKm, c.gainM, c.avgGradePct, c.steepest500mPct].every((v) => Number.isFinite(v)) && c.topKm > c.startKm;
 
@@ -60,8 +25,8 @@ const shortDay = (t: Date, tz: string): string => {
 
 export function climbingAnswer(f: ClimbingFacts, onReadout?: (readout: ClimbingReadout) => void): Answer {
   const freshness = { dataDates: {}, stale: false };
-  const up = upProfile(f.route);
-  if (!up) {
+  const between = climbingBetween(f.route);
+  if (!between) {
     return makeAnswer({
       topic: 'climbing', status: 'unknown', title: W.climbUnknown, stamp: null, detail: '', items: [],
       basis: [W.climbBasisNoHeights], freshness, missing: ['heights'],
@@ -73,8 +38,8 @@ export function climbingAnswer(f: ClimbingFacts, onReadout?: (readout: ClimbingR
     return makeAnswer({ topic: 'climbing', status: 'unknown', title: W.climbCantWorkOut, stamp: null, detail: '', items: [], basis: [W.climbBasis], freshness });
   }
 
-  const toEnd = String(shownAscentM(between(up, startKm, lengthKm)));
-  const toStop = String(shownAscentM(between(up, startKm, stopKm)));
+  const toEnd = String(shownAscentM(between(startKm, lengthKm)));
+  const toStop = String(shownAscentM(between(startKm, stopKm)));
   const atEnd = stopKm >= lengthKm;
   const km = showKm(stopKm);
   const title = atEnd ? fillText(W.climbLeftToEnd, toEnd) : fillText(W.climbLeft, toStop, km, toEnd);

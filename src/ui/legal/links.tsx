@@ -5,18 +5,23 @@ import { Card } from '../card.tsx';
 import { language } from '../language.ts';
 
 export const LEGAL_PAGES = [
-  { href: '/legal/imprint/', label: Y.youImprint },
-  { href: '/legal/privacy/', label: Y.youPrivacy },
-  { href: '/legal/licences/', label: Y.youLicences },
+  { href: '/legal/imprint/', label: Y.youImprint, de: 'Impressum', note: Y.youImprintLanguage },
+  { href: '/legal/privacy/', label: Y.youPrivacy, de: 'Datenschutz', anchor: '#de' },
+  { href: '/legal/licences/', label: Y.youLicences, de: 'Lizenzen und Daten (Englisch)' },
 ] as const;
 
 export function LegalLinks() {
+  const de = language.value === 'de';
   return (
-    <Card title={Y.youLegalTitle}>
+    <Card title={de ? 'Rechtliches' : Y.youLegalTitle}>
       <ul class="you-legal" data-legal-links>
-        {LEGAL_PAGES.map((page) => <li key={page.href}><a class="btn" href={language.value === 'de' && page.href === '/legal/privacy/' ? `${page.href}#de` : page.href}>{page.label}</a></li>)}
+        {LEGAL_PAGES.map(page => <li key={page.href}>
+          <a class="btn" href={page.href + (de && 'anchor' in page ? page.anchor : '')}
+            aria-describedby={!de && 'note' in page ? 'imprint-language' : undefined}>{de ? page.de : page.label}</a>
+          {!de && 'note' in page && <span id="imprint-language" class="muted"> {page.note}</span>}
+        </li>)}
       </ul>
-      <p class="muted">{Y.youLegalNote}</p>
+      <p class="muted">{de ? 'Wayfinch hilft bei der Planung. Wasserbedarf, Wetter und Reifendruck sind Schätzungen.' : Y.youLegalNote}</p>
     </Card>
   );
 }

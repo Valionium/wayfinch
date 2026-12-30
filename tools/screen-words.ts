@@ -22,16 +22,34 @@ function literal(node: ts.Node): unknown {
 // Like the editor catalogue, only data goes in these immutable offline assets.
 // Keep controls and short labels together with their code. Long descriptions
 // are resolved once, when their owning screen is first loaded.
-const pages = ['you', 'care', 'tyre', 'tyre-calc', 'tyre-notes', 'trip', 'trip-fields', 'climb'];
+const pages = ['you', 'care', 'tyre', 'tyre-calc', 'tyre-notes', 'trip', 'trip-fields', 'prep', 'climb', 'import', 'import-refuse', 'ride-refuse',
+  'tyre-screen', 'tyre-fields', 'tyre-labels', 'finder', 'learn', 'paint', 'climb-gear', 'trip-summary', 'track',
+  'care-pictures', 'beds', 'hint', 'remove', 'tyre-card', 'tools', 'handoff', 'route-file'];
 export function screenWords(): Plugin {
   const phrases: string[] = [];
+  // All lazy catalogues use the same check. Keep its module out of the shell
+  // and give it a content hash like the catalogues themselves.
+  const reader = `export async function read(url,size){
+    const response=await fetch(url);
+    if(!response.ok)throw Error('Screen text unavailable');
+    const words=await response.json();
+    if(!Array.isArray(words)||words.length!==size||words.some(w=>typeof w!=='string'))throw Error('Invalid screen text');
+    return words;
+  }`;
+  const moduleName = 'catalogue-' + createHash('sha256').update(reader).digest('hex').slice(0, 12) + '.js';
   return {
     name: 'wf-screen-words', enforce: 'pre', apply: 'build',
+    buildStart() {
+      this.emitFile({ type: 'asset', source: reader, fileName: 'assets/' + moduleName });
+    },
     transform(code, id) {
       const path = normalizePath(id);
       const match = /\/src\/core\/wording\/en-([a-z-]+)\.ts$/.exec(path);
-      const panel = /\/src\/ui\/trip\/(summary|tour-check|stage-packing|personal-stops|add-route|stops|getready|climb-check|settings|stage-supply-estimate)\.tsx$/.test(path);
-      if (panel) {
+      const panel = /\/src\/ui\/trip\/(summary|plan-changes|tour-check|stage-packing|personal-stops|add-route|stops|getready|offline-status|climb-check|settings|stage-supply-estimate)\.tsx$/.test(path)
+        || /\/src\/tools\/care\/service\.tsx$/.test(path)
+        || path.endsWith('/src/ui/ahead/day-brief.tsx') || path.endsWith('/src/ui/carry-check.tsx');
+      // The backup panel and its preview already load alongside the profile's offline text.
+      if (panel || /\/src\/ui\/you\/(data\.tsx|services\.ts)$/.test(path)) {
         for (const { start, end, text } of tripPhrases(id, code))
           code = code.slice(0, start) + '__screenText(' + (phrases.push(text) - 1) + ')' + code.slice(end);
         return code;
@@ -39,10 +57,16 @@ export function screenWords(): Plugin {
       const table = path.endsWith('/core/parts/links.ts') ? { name: 'STEP_PARTS', data: STEP_PARTS } :
         path.endsWith('/core/parts/guide.ts') ? { name: 'GUIDE', data: GUIDE } :
         path.endsWith('/core/care/pictures.ts') ? { name: 'STEP_PICTURES', data: STEP_PICTURES } : undefined;
-      const kit = /\/src\/ui\/trip\/(kit|departure|transfer)\.tsx$/.test(path);
-      const germanKit = path.endsWith('/src/core/wording/de-kit.ts');
-      if (!table && !kit && !germanKit && (!match || !pages.includes(match[1]!))) return;
-      const file = ts.createSourceFile(id, code, ts.ScriptTarget.Latest, false, kit ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+      const bilingual = /\/src\/(ui\/trip\/(kit|departure|transfer)|tools\/care\/(passport|pass-editor))\.tsx$/.test(path);
+      const tables = path.endsWith('/src/core/wording/de-kit.ts') ? ['kitNamesDE'] :
+        path.endsWith('/src/ui/trip/pack-names.ts') ? ['names'] :
+        path.endsWith('/src/ui/trip/departure.tsx') ? ['words'] :
+        path.endsWith('/src/core/parts/learn.ts') ? ['EDGES', 'CLASS_STEP', 'TAGS'] :
+        path.endsWith('/src/core/parts/works.ts') ? ['WORK_STEPS'] :
+        path.endsWith('/src/ui/trip/alternatives.tsx') ? ['names', 'advice', 'weatherText'] :
+        path.endsWith('/src/core/wording/en-part-names.ts') ? ['PART_SHORT'] : undefined;
+      if (!table && !bilingual && !tables && (!match || !pages.includes(match[1]!))) return;
+      const file = ts.createSourceFile(id, code, ts.ScriptTarget.Latest, false, bilingual ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
       const uses: { start: number; end: number; text: string; template?: boolean; table?: boolean }[] = [];
       const templateText = (part: ts.TemplateLiteralLikeNode) => {
         if (part.text.length < 14 || !part.text.includes(' ')) return;
@@ -57,11 +81,18 @@ export function screenWords(): Plugin {
         }
         if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && (
           match?.[1] === 'care' && ['ROAD_CARD_INDEX', 'CARRY'].includes(node.name.text) ||
-          germanKit && node.name.text === 'kitNamesDE')) {
+          match?.[1] === 'learn' && ['NAMES', 'GROUP_NAMES', 'STEP_NAMES', 'KIND_NAMES'].includes(node.name.text) ||
+          match?.[1] === 'finder' && ['FN_QUESTIONS', 'FN_ANSWERS', 'FN_TYPES'].includes(node.name.text) ||
+          tables?.includes(node.name.text))) {
           uses.push({ start: node.initializer.getStart(file), end: node.initializer.end, text: JSON.stringify(literal(node.initializer)), table: true });
           return;
         }
-        if (kit && ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 't') {
+        // Only the static choice and name tables move. Explanations stay with the lesson and ranking logic.
+        if (match?.[1] === 'learn' || match?.[1] === 'finder') {
+          ts.forEachChild(node, visit);
+          return;
+        }
+        if (bilingual && ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 't') {
           for (const arg of node.arguments) if (ts.isStringLiteral(arg))
             uses.push({ start: arg.getStart(file), end: arg.end, text: arg.text });
         }
@@ -97,19 +128,20 @@ export function screenWords(): Plugin {
       if (chunk.isEntry || chunk.name === 'shell') throw Error('Unexpected text dependency on startup');
       const words: string[] = [];
       const offsets = new Map<string, number>();
-      const script = code.replace(/__screenText\((\d+)\)/g, (_, id) => {
+      // A minifier may format catalogue indices such as 1000 as 1e3.
+      const script = code.replace(/__screenText\((\d+(?:e\d+)?)\)/g, (_, id) => {
         const word = phrases[Number(id)]!;
         if (word === undefined) throw Error('Missing screen text');
         if (!offsets.has(word)) offsets.set(word, words.push(word) - 1);
         return '__wording[' + offsets.get(word) + ']';
       });
-      if (script.includes('__screenText')) throw Error('Unresolved screen text');
+      if (script.includes('__screenText')) throw Error('Unresolved screen text in ' + chunk.name);
       const source = JSON.stringify(words);
       const hash = createHash('sha256').update(source).digest('hex').slice(0, 12);
       const fileName = 'assets/screen-' + hash + '.json';
       this.emitFile({ type: 'asset', source, fileName });
-      return `const __wording=await (await fetch('/${fileName}')).json();
-        if(!Array.isArray(__wording)||__wording.length!==${words.length}||__wording.some(w=>typeof w!=='string'))throw Error('Screen text unavailable');
+      return `import {read as __read} from './${moduleName}';
+        const __wording=await __read('/${fileName}',${words.length});
         ` + script;
     },
   };

@@ -68,6 +68,7 @@ test("[TRIP-PREP-ITEMS] [TRIP-PREP-LINKS] a three-day trip on the sample bike: B
     await expect(prep.getByRole('checkbox', { name, exact: true })).toBeVisible();
   }
   await expect(prep.getByRole('checkbox', { name: /rim brake pads/ })).toHaveCount(0);
+  await expect(prep.locator('[data-brake-option]')).toHaveCount(0);
   await expect(prep).not.toContainText(/\bready\b|\bsafe\b|\d+ of \d+/i);
   // done outside the app: telling someone (En route's Share progress needs a position on the route), charging, the first night
   for (const id of ['tell', 'charge', 'night']) await expect(page.locator(`[data-prep-item="${id}"] a, [data-prep-item="${id}"] button`)).toHaveCount(0);

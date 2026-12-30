@@ -15,11 +15,11 @@ export function NeedReady({ actions, failed, before = true }: { actions: AheadAc
   const missing = run.reports ? run.reports.filter((s) => !s.ok) : failed;
   return (
     <section class="card ah-need" data-need-ready aria-labelledby="ah-need-title" lang={german ? 'de' : 'en'}>
-      <h2 class="ah-need-title" id="ah-need-title">{say(before ? OFFLINE.title : W.appTripMissingHeading)}</h2>
+      <h2 class="ah-need-title" id="ah-need-title">{say(before ? OFFLINE.title : 'Not saved this time')}</h2>
       {before ? <p>{say(OFFLINE.body)}</p> : null}
       <div class="with-info">
         {/* While a run is going (here or on Trip), a tap joins it: never a second run (review of PR 73, I1). */}
-        <button type="button" class="btn btn-primary" onClick={() => void run.go()} aria-busy={run.progress ? 'true' : undefined}>
+        <button type="button" class="btn linky" onClick={() => void run.go()} aria-busy={run.progress ? 'true' : undefined}>
           {say(run.failure || missing.length > 0 ? W.appTripRetryButton : W.appTripGetReadyButton)}
         </button>
         <InfoHelp title={say(appTripPrepareHelp)} closeLabel={say(W.appAheadClose)}>
@@ -28,7 +28,7 @@ export function NeedReady({ actions, failed, before = true }: { actions: AheadAc
         </InfoHelp>
       </div>
       <RunProgress run={run} say={say} />
-      {/* After a partial run "Not saved" is already the card's heading. */}
+      {/* After a partial run the heading already describes this attempt. */}
       {run.progress ? null : <NotSaved failed={missing} head={before} say={say} />}
     </section>
   );

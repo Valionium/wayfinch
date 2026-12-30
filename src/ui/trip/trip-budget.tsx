@@ -8,6 +8,7 @@ import { NewerDataError } from '../../store/changed.ts';
 import { editBudget, MAX_EXPENSES, NOTE_LIMIT, readBudget, type BudgetEdit } from '../../store/trip-budget.ts';
 import type { AppLanguage, Translate } from '../language.ts';
 import './trip-budget.css';
+import { recapRevision } from './recap-panel.tsx';
 
 type Props = { trip: Trip; today: string; say: Translate; lang: AppLanguage };
 type Editor = Props & { data: Budget; count: number; save: (edit: BudgetEdit) => void; close: () => void };
@@ -90,7 +91,8 @@ function PlanForm({ data, count, trip, say, lang, save, close }: Editor) {
   while (plan.nights.length && plan.nights.at(-1) === null) plan.nights.pop();
   const custom = plan.nights.slice(0, count - 1).filter((n) => n !== null).length;
   const more = (plan.daily ?? 0) * count + (plan.travel ?? 0) + (plan.extra ?? 0);
-  return <form data-cost-form onSubmit={(e) => { e.preventDefault(); if (!invalid) save({ type: 'plan', before, plan }); }}>
+  return <form data-cost-form data-dirty={currency !== before.currency || Object.keys(draft).length || undefined}
+    onSubmit={(e) => { e.preventDefault(); if (!invalid) save({ type: 'plan', before, plan }); }}>
     <p class="muted">{say('Enter your estimates. Blank fields are left out.')}</p>
     <div class="cost-amounts">
       {inputs.limit}
@@ -268,6 +270,7 @@ export function TripBudget(props: Props) {
     if (busy) return;
     saving(true);
     void editBudget(trip, edit).then((budget) => {
+      recapRevision.value++;
       revision.current++;
       saving(false);
       setData(budget);

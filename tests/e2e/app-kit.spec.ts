@@ -41,16 +41,19 @@ async function preview(page: Page, nights: number, de = false, calendar = false)
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await goOffline(page);
   const bags = page.locator('[data-step=bags]');
-  await bags.locator('h2 button').click();
   const before = await original(page);
   const requests: string[] = [];
   page.on('request', r => { if (/weather|forecast|open-meteo/.test(r.url())) requests.push(r.url()); });
-  await bags.locator('[data-kit-start]').click();
+  await bags.locator('h2 button').click();
+  await expect(bags.locator('[data-kit-start]')).toHaveCount(0);
   const card = bags.locator('[data-kit-preview]');
   await expect(card).toBeVisible();
+  await expect(bags.locator('[data-planner-options] > summary')).toBeVisible();
+  await expect(bags.locator('[data-handoff] button').first()).toBeHidden();
+  await expect(bags.locator('a[href="/tools/bags/#ride"]')).toBeHidden();
   await expect(card.locator('svg').first()).toBeVisible();
   await expect(card.locator('strong')).toContainText(de ? '1 Tasche' : '1 bag');
-  await expect(card).toContainText(de ? 'Sattel' : 'Seat');
+  await expect(card).toContainText(de ? 'Satteltasche' : 'Seat pack');
   expect(await original(page)).toBe(before);
   expect(await copies(page)).toEqual([]);
   expect(await page.evaluate(() => localStorage.getItem('copilot:handoff:v2'))).toBeNull();
@@ -63,7 +66,7 @@ for (const nights of [0, 2]) test(`[TRIP-KIT] ${nights} nights, offline preview 
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
   const { before, card, requests } = await preview(page, nights, nights === 2);
-  const edit = card.getByRole('button', { name: nights ? 'Ausrüstung anpassen' : 'Edit kit' });
+  const edit = card.getByRole('button', { name: nights ? 'Taschen & Ausrüstung' : 'Bag details & kit' });
   const volume = await card.locator('.kit-meter + div').textContent();
   await edit.click();
   await expect(page.locator('#s3')).toBeVisible();
@@ -78,6 +81,8 @@ for (const nights of [0, 2]) test(`[TRIP-KIT] ${nights} nights, offline preview 
   await page.evaluate('S.packed.phone=true;flushDraft()');
   await page.locator('#backToWayfinch').click();
   await expect(card).toBeVisible();
+  await expect(edit).toBeFocused();
+  await expect(edit).toBeInViewport();
   await expect(page.locator('[data-step=bags]')).toHaveAttribute('data-state', 'done');
   await edit.click();
   await expect(page.locator('#s3')).toBeVisible();
@@ -87,9 +92,36 @@ for (const nights of [0, 2]) test(`[TRIP-KIT] ${nights} nights, offline preview 
   expect(errors).toEqual([]);
 });
 
+test('[TRIP-KIT] slow handoff skips the empty Ride screen and draws the route only on visiting Ride', async ({ page }) => {
+  const { card, before, requests } = await preview(page, 2);
+  await page.addInitScript(() => {
+    if (!location.hash.includes('&kit=2')) return;
+    const databases = indexedDB.databases.bind(indexedDB);
+    const release = new Promise<void>(ready => window.addEventListener('continue-kit', () => ready(), { once: true }));
+    indexedDB.databases = async () => {
+      await release;
+      return databases();
+    };
+  });
+  await card.getByRole('button', { name: 'Bag details & kit' }).click();
+  await expect(page.locator('#kitOpening')).toBeVisible();
+  await expect(page.locator('#s1')).toBeHidden();
+  await expect(page.locator('#s3')).toBeHidden();
+  await page.evaluate(() => window.dispatchEvent(new Event('continue-kit')));
+  await expect(page.locator('#s3')).toBeVisible();
+  await expect(page.locator('#kitOpening')).toBeHidden();
+  await expect(page.locator('#routePlan')).toBeEmpty();
+  await page.locator('#crumbs [data-to="1"]').click();
+  await expect(page.locator('#s1')).toBeVisible();
+  await expect(page.locator('#routePlan')).toContainText('km');
+  await expect(page.locator('#nights')).toHaveValue('2');
+  expect(await original(page)).toBe(before);
+  expect(requests).toEqual([]);
+});
+
 test('[TRIP-KIT] Undo removes only the untouched new copy', async ({ page }) => {
   const { before, card } = await preview(page, 0);
-  await card.getByRole('button', { name: 'Edit kit' }).click();
+  await card.getByRole('button', { name: 'Bag details & kit' }).click();
   await page.locator('#handoffUndo').click();
   await expect(card).toBeVisible();
   expect(await original(page)).toBe(before);
@@ -98,7 +130,7 @@ test('[TRIP-KIT] Undo removes only the untouched new copy', async ({ page }) => 
 
 test('[TRIP-LEAVE] inherit an explicit Kit check from this trip and let the rider clear it offline', async ({ page }) => {
   const { card } = await preview(page, 2);
-  await card.getByRole('button', { name: 'Edit kit' }).click();
+  await card.getByRole('button', { name: 'Bag details & kit' }).click();
   await expect(page.locator('#s3')).toBeVisible();
   await page.evaluate('S.packed.phone=true;flushDraft()');
   await page.locator('#backToWayfinch').click();
@@ -125,7 +157,7 @@ test('[TRIP-KIT] a failed summary write leaves the original intact and no orphan
       set.call(this, k, v);
     };
   });
-  await card.getByRole('button', { name: 'Edit kit' }).click();
+  await card.getByRole('button', { name: 'Bag details & kit' }).click();
   await expect(page.locator('#handoffText')).toContainText('Could not open');
   expect(await original(page)).toBe(before);
   expect(await copies(page)).toEqual([]);
@@ -136,7 +168,7 @@ test('[TRIP-KIT] a change in another tab during the handoff cannot be overwritte
   await page.addInitScript(() => {
     if (location.hash.includes('&kit=2')) localStorage.setItem('loadcheck:draft', '{"newer":true}');
   });
-  await card.getByRole('button', { name: 'Edit kit' }).click();
+  await card.getByRole('button', { name: 'Bag details & kit' }).click();
   await expect(page.locator('#handoffText')).toContainText('Could not open');
   expect(await original(page)).toBe('{"newer":true}');
   expect(await copies(page)).toEqual([]);
@@ -152,7 +184,7 @@ test('[TRIP-KIT] a rest day, a shared tent and two riding stages transfer offlin
   await who.selectOption('1');
   await expect(card).toHaveAttribute('aria-busy', 'false');
   expect(await volume() - without).toBeCloseTo(4.4);
-  await card.getByRole('button', { name: 'Edit kit' }).click();
+  await card.getByRole('button', { name: 'Bag details & kit' }).click();
   await expect(page.locator('#s3')).toBeVisible();
   expect(await page.evaluate('({nights:S.nights,calendar:S.kitLink.calendar.days.map(d=>d.ride),stops:S.gpx.copilotStops.length,kg:S.custom.tent.kg})'))
     .toEqual({ nights: 2, calendar: [false, true, true], stops: 1, kg: 2.1 });
@@ -172,12 +204,19 @@ test('[TRIP-KIT] no prior plan or bike required, browser Back restores the card 
   await page.reload();
   const bags = page.locator('[data-step=bags]');
   await bags.locator('h2 button').click();
-  await bags.locator('[data-kit-start]').click();
+  await expect(bags.locator('[data-kit-start]')).toHaveCount(0);
   const card = bags.locator('[data-kit-preview]');
   await expect(card).toContainText('Example bike');
-  await expect(card.locator('strong')).toHaveText(/^[1-9]\d* bags? ·/);
+  await expect(card).toContainText('Suggested for this trip');
+  await expect(card.locator('li').first()).toBeVisible();
+  await expect(bags.locator('[data-planner-options]')).not.toHaveAttribute('open', '');
+  expect(await original(page)).toBeNull();
+  expect(await copies(page)).toEqual([]);
+  const count = await card.locator(':scope > ul > li').count();
+  expect(count).toBeGreaterThan(0);
+  await expect(card.locator('strong')).toHaveText('Suggested for this trip · ' + count + (count === 1 ? ' bag' : ' bags'));
   expect(await card.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
-  await card.getByRole('button', { name: 'Edit kit' }).click();
+  await card.getByRole('button', { name: 'Bag details & kit' }).click();
   await expect(page.locator('#s3')).toBeVisible();
   await page.goBack();
   await expect(card).toBeVisible();
@@ -197,7 +236,7 @@ test('[TRIP-KIT] a German overflow names individual items and a saved bike stays
   const volume = (await card.locator('.kit-meter + div').innerText()).split(' · ').map(s => parseFloat(s.replace(',', '.')));
   const spare = parseFloat((await card.locator(':scope > b').innerText()).replace(',', '.'));
   expect(spare).toBeCloseTo(volume[0]! - volume[1]!, 2);
-  await card.getByRole('button', { name: 'Ausrüstung anpassen' }).click();
+  await card.getByRole('button', { name: 'Taschen & Ausrüstung' }).click();
   await expect(page.locator('#s3')).toBeVisible();
   expect(await page.evaluate('S.bikeProfile.name')).toEqual('Tourenrad');
   const [key] = await copies(page);
@@ -206,7 +245,7 @@ test('[TRIP-KIT] a German overflow names individual items and a saved bike stays
 
 test('[TRIP-KIT] two journeys of equal length on the very same route have independent copies', async ({ page }) => {
   const { card } = await preview(page, 2);
-  const edit = card.getByRole('button', { name: 'Edit kit' });
+  const edit = card.getByRole('button', { name: 'Bag details & kit' });
   await edit.click();
   await expect(page.locator('#s3')).toBeVisible();
   const [first] = await copies(page);
@@ -232,7 +271,7 @@ test('[TRIP-KIT] a future handoff version never falls back to the older route im
   await page.addInitScript(() => {
     if (location.hash.includes('&kit=2')) history.replaceState(null, '', location.hash.replace('&kit=2', '&kit=3'));
   });
-  await card.getByRole('button', { name: 'Edit kit' }).click();
+  await card.getByRole('button', { name: 'Bag details & kit' }).click();
   await expect(page.locator('#handoffText')).toContainText('Could not open');
   expect(await original(page)).toBe(before);
   expect(await copies(page)).toEqual([]);

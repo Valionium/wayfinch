@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { resolveBikeSpec } from '../../core/bike/index.ts';
+import type { Preview } from './kit-request.ts';
+import { manifest } from './manifest.ts';
+import { planForList, PackProgress } from './pack-progress.tsx';
 import { groups, packingList, type PackItem } from '../../core/route/packing-list.ts';
 import type { ScreenInputs, Trip } from '../../core/types.ts';
 import { readInputs } from '../../store/inputs.ts';
-import { readLoadSummary } from '../../store/loadcheck-read.ts';
 import { editChecklist, EXTRA_LIMIT, MAX_EXTRA, readChecklist, type Checklist, type ListEdit } from '../../store/packing-list.ts';
 import { readSupplyRates, type SupplyRates } from '../../store/stage-packing.ts';
 import { bikeSource } from '../bike/live.ts';
@@ -17,7 +18,8 @@ const missing = {
   undated: 'Set a date to include the weather.', stale: 'Forecast too old to use.',
   partial: 'Forecast covers part of the ride.', missing: 'No forecast for the ride.',
 };
-type Props = { trip: Trip; now: Date; say: Translate; lang: AppLanguage };
+type Props = { trip: Trip; now: Date; say: Translate; lang: AppLanguage; preview: Preview | undefined; refresh: () => void;
+  jacket?: number; handled?: (reset: number) => void };
 type Plan = ReturnType<typeof packingList>;
 type Data = { inputs: ScreenInputs; rates: SupplyRates; list: Checklist };
 
@@ -53,7 +55,7 @@ function Provisions({ stages, say, number }: { stages: Plan['stages']; say: Tran
   </details>;
 }
 
-export function PackingList({ trip, now, say, lang }: Props) {
+export function PackingList({ trip, now, say, lang, preview, refresh, jacket, handled }: Props) {
   const [data, setData] = useState<Data | null>(null);
   const [failed, fail] = useState(false);
   const [saveError, warn] = useState(false);
@@ -79,24 +81,38 @@ export function PackingList({ trip, now, say, lang }: Props) {
     return () => { current = false; };
   }, [trip, now]);
   const { inputs, rates, list } = data ?? {};
+  // Wait for the lazy editor and its saved ticks. A hidden jacket can be restored only by the rider.
+  useEffect(() => {
+    if (!jacket || !list) return;
+    if (!editing && list.skipped.includes('rain')) { edit(true); return; }
+    const target = document.querySelector<HTMLElement>('[data-item=rain] :enabled');
+    const group = target?.closest('details');
+    if (group && target) {
+      group.open = true;
+      target.focus();
+      target.scrollIntoView({ block: 'center' });
+    }
+    handled?.(0);
+  }, [jacket, list, editing, handled]);
   const cold = list?.cold;
   const cook = list?.cook;
   const plan = useMemo(() => {
-    if (!inputs) return null;
-    const { bike, summary } = source;
-    return packingList({
-      trip, now, forecast: inputs.forecast, routeZones: inputs.routeZones, saved: inputs, rates, cold, cook,
-      bikeId: bike?.id, bikeType: bike ? resolveBikeSpec(bike, null).type.value : undefined,
-      tyres: bike?.tyres, drive: bike?.drive, shifting: bike?.shifting,
-      ebike: bike?.look?.ebike ?? inputs.profile.ebike, bags: readLoadSummary('loadcheck:trip-kit:' + (trip.journey?.id ?? trip.route.id)) ?? summary,
-    });
+    if (!inputs || cold === undefined || cook === undefined) return null;
+    return planForList(trip, now, inputs, cold, cook, rates);
   }, [inputs, rates, cold, cook, source, trip, now]);
+  // A tick can reuse the quantities. A different trip or selection needs a new preview.
+  const load = useMemo(() => {
+    if (!list || preview?.trip !== trip) return;
+    const selection = (l: Checklist) => JSON.stringify([l.cold, l.cook, l.skipped, l.extra]);
+    if (selection(list) === selection(preview.checklist)) return manifest(preview);
+  }, [preview, trip, list]);
   const number = useMemo(() => new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }), [lang]);
 
   function save(change: ListEdit) {
     warn(false);
     if (change.type === 'add') add(true);
     void editChecklist(trip, change).then((next) => {
+      if (change.type !== 'tick') refresh();
       setData((prior) => prior && { ...prior, list: next });
       if (change.type === 'remove') removeItem('');
       if (change.type === 'add') {
@@ -114,8 +130,6 @@ export function PackingList({ trip, now, say, lang }: Props) {
   const visible = (i: PackItem) => !list.skipped.includes(i.id);
   const active = items.filter(visible);
   const done = active.filter(checked).length;
-  const complete = active.length > 0 && done === active.length;
-  const count = say('%1 of %2 packed', done, active.length);
   const hints: Record<string, string | undefined> = {
     power: days === 1 ? say('For a long ride') : undefined,
     filter: say('From your bag plan'),
@@ -131,12 +145,12 @@ export function PackingList({ trip, now, say, lang }: Props) {
   ].filter(Boolean).join(' · ');
   return <div class="pack-list">
     <div class="pack-head">
-      <strong role="status">{complete ? '✓ ' + say('Everything packed') : count}</strong>
+      <PackProgress list={list} items={plan.items} load={list.manifest ?? load} de={lang === 'de'} />
       <div class="pack-track" aria-hidden="true"><div style={{ width: (100 * done / (active.length || 1)) + '%' }} /></div>
       <div>{context}</div>
       {weather.status !== 'covered' && <small>{say(missing[weather.status])}</small>}
       {bags ? <small>{bags.bags.count === 1 ? say('1 bag') : say('%1 bags', bags.bags.count)} · {say('Water capacity')} {number.format(bags.water.totalL)} L</small>
-        : source.summary && !('empty' in source.summary) && <small>{say('No bag plan matches these details.')}</small>}
+        : !preview && source.summary && !('empty' in source.summary) && <small>{say('No bag plan matches these details.')}</small>}
     </div>
     <LastReview de={lang === 'de'} active={active.map(i => list.extra.find(x => x.id === i.id)?.name ?? say(names[i.id]!))}
       add={name => save({ type: 'add', name })} disabled={adding || !!draft || list.extra.length >= MAX_EXTRA} />

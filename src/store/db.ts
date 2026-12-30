@@ -14,6 +14,7 @@ export const CURRENT = 'current';
 
 /** Records of `meta` under this prefix belong to the route, and go with it. */
 export const ROUTE_META_PREFIX = 'route:';
+export const CHECKLIST_KEY = ROUTE_META_PREFIX + 'pack-list';
 
 /** Every store that holds data of one route: what `replaceRoute` empties. Calibration and handoffs are the rider's. */
 export const ROUTE_STORES = [

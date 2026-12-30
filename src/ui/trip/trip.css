@@ -1,4 +1,4 @@
-[data-kit-start] { margin: 6px 0 12px; max-width: 100%; white-space: normal; }
+[data-planner-options] > summary { max-width: 100%; white-space: normal; }
 /* Trip (spec section 3.3). The bike comes first and stays at most 120 px tall with its caption (section 3.3). */
 /* The empty subtitle reserves the same space. Keep the two 44 px tap rows apart. */
 .screen[data-screen='trip'] > .tab-sub { margin-block: 16px 14px; }
@@ -61,6 +61,7 @@
   background: var(--ground); border: 1px solid var(--line); border-inline-start: 4px solid var(--blaze); border-radius: 10px;
 }
 .trip-check .check-day { color: var(--blaze); font-weight: 650; font-size: .9375rem; }
+.trip-check .check-day time { display: block; }
 .card .trip-check h3 { margin: 4px 0; line-height: 1.2; font-size: 1.3rem; text-wrap: balance; }
 .trip-check p { margin: 3px 0; }
 .trip-check .muted { font-size: .9375rem; }
@@ -158,12 +159,20 @@
 .trip-lowest-gear-fields input { min-width: 0; width: 100%; min-height: 44px; }
 .trip-lowest-gear output { display: block; margin-top: 8px; }
 .trip-steps { margin: 4px 0 8px; padding-left: 1.25rem; }
+.trip-steps strong { display: block; }
+.trip-steps li + li { margin-top: 8px; }
 progress { width: 100%; accent-color: var(--blaze); }
 .card h3 { font-family: var(--font-display); font-size: 1.125rem; margin: 12px 0 4px; }
 
 /* The guided Trip (design of 8 Nov 2026): the trip line, then the four steps on one line of dots. */
 .trip-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin: 0 0 8px; }
 .trip-line strong { flex-basis: 100%; font-family: var(--font-display); font-size: 1.375rem; line-height: 1.15; overflow-wrap: anywhere; }
+.trip-optional { grid-column: 1 / -1; margin: 4px 0 8px; position: relative; background: var(--panel); }
+.trip-resume .btn { display: flex; flex: 1 1 7rem; align-self: stretch; align-items: center; justify-content: center; text-align: center; white-space: normal; padding-inline: 8px; }
+.trip-resume [data-resume] { flex-direction: column; gap: 2px; color: var(--ground); background: var(--blaze); border-color: var(--blaze); font-weight: 600; }
+.trip-resume [data-resume] small { font-size: .9rem; font-weight: 400; color: inherit; }
+.trip-schedule { display: block; color: var(--muted); font-size: .94rem; line-height: 1.4; margin: 0 0 8px; }
+[data-summary] [data-trip-group] { margin: 18px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); font: 650 1.16rem/1.3 var(--font-display); }
 .trip-step-head [data-trip-line] { font-size: 0.9375rem; }
 /* A change of nights says once that the stops are chosen afresh (review of PR 101, M4); empty, the line takes no room. */
 [data-nights-stops]:empty, [data-plan-stops]:empty { margin: 0; }
@@ -173,7 +182,7 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-step:last-child::before { display: none; }
 .trip-dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; border: 2px solid var(--line); background: var(--ground); color: var(--muted); position: relative; z-index: 1; box-sizing: border-box; margin-top: 8px; }
 .trip-step-done .trip-dot { background: var(--sage); border-color: var(--sage); color: var(--panel); }
-.trip-step-next .trip-dot { background: var(--blaze); border-color: var(--blaze); color: var(--panel); }
+.trip-step-next .trip-dot, .trip-step-done .trip-dot[data-review="true"] { background: var(--blaze); border-color: var(--blaze); color: var(--panel); }
 .trip-step-body { min-width: 0; padding: 0 0 12px; }
 .trip-step-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
 .trip-step-head h2 { font-family: var(--font-display); font-size: 1.25rem; margin: 0; }
@@ -225,8 +234,9 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-details .choice-option input { margin-inline: 0; }
 .trip-step[data-open='true'] { margin-bottom: 12px; border-radius: 12px; padding: 4px 12px 0 8px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
 .trip-step[data-open='true']::before { bottom: -12px; }
-/* The route form disappears on import. Do not anchor the page to a disappearing input. */
-.screen[data-screen='trip'] { overflow-anchor: none; }
+/* Do not anchor to the disappearing route form. After jumping to the
+   summary, keep it in place while the pack list above it finishes loading. */
+.screen[data-screen='trip']:not(:has(.trip-side:focus-within)) { overflow-anchor: none; }
 .trip-step[data-open='true'] .trip-step-head { margin-bottom: 4px; }
 .trip-step[data-open='true'] .trip-step-body { padding-bottom: 6px; }
 .trip-step-body, .trip-step-head > * { overflow-wrap: anywhere; }
@@ -236,6 +246,13 @@ progress { width: 100%; accent-color: var(--blaze); }
 [data-getready] > div:first-child > .with-info { flex-wrap: nowrap; }
 [data-getready] > div:first-child > .with-info > .btn { flex: 1 1 auto; padding-inline: 8px; overflow-wrap: anywhere; }
 .trip-side h2 { scroll-margin-top: 16px; }
+.trip-main .plan-changes { border-left: 5px solid var(--amber); margin-block: 12px; overflow-wrap: anywhere; }
+.plan-changes h2 { margin-top: 0; }
+.plan-changes ul { margin: 8px 0; padding-left: 1.15em; }
+.plan-changes li::marker { color: var(--amber); }
+.plan-changes li + li { margin-top: 6px; }
+.plan-changes summary { min-height: 44px; padding-block: 10px; cursor: pointer; color: var(--sage); }
+.plan-changes p { margin: 8px 0; }
 .trip-jump { display: flex; gap: 8px; align-items: center; padding: 0; }
 .trip-jump::before { content: ''; width: 20px; height: 20px; background: currentColor; mask: url('./profile.svg') center / contain no-repeat; flex: none; }
 @media (min-width: 840px) { .trip-jump { display: none; } }
@@ -261,7 +278,7 @@ progress { width: 100%; accent-color: var(--blaze); }
 /* The colour preview is optional. Keep the route choices together above the phone tabs. */
 .trip-bike.bike-hint { display: grid; grid-template-columns: minmax(0, 1fr) 220px; align-items: center; max-width: 24rem; margin-bottom: 6px; }
 .bike-hint .bike { grid-row: 1 / 3; --line: color-mix(in srgb, var(--muted) 65%, var(--ground)); }
-.bike-hint .bike-tap { min-width: 0; width: 100%; }
+.bike-hint .bike-tap { min-width: 44px; min-height: 44px; width: 100%; display: grid; align-items: center; }
 .bike-hint .bike-art .bk { width: 100%; max-width: none; height: auto; }
 .bike-hint h2 { font-size: 1.125rem; line-height: 1.2; margin: 0; text-align: center; overflow-wrap: anywhere; }
 .bike-hint .bike-hint-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; padding-inline: 8px; font-size: 0.9375rem; line-height: 1.35; }
@@ -273,6 +290,9 @@ progress { width: 100%; accent-color: var(--blaze); }
 .bike-hint-dots { min-height: 44px; }
 /* On a 320 px phone the dots give way: the card keeps its height of before, so Choose a GPX file stays clear of the tab bar (review of PR 111) */
 @media (max-width: 339px) {
+  .trip-resume [data-resume] { flex-basis: 9.5rem; }
+  [data-step='route'] .trip-step-head { column-gap: 4px; }
+  [data-step='route'] .trip-remove > .btn { padding-inline: 3px; }
   .trip-bike.bike-hint { grid-template-columns: 35% minmax(0, 1fr); }
   .bike-hint .bike { grid-row: 1; }
   .bike-hint-dots { display: none; }
@@ -300,6 +320,15 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-ab-toggle::before { content: ''; width: 20px; height: 20px; flex: none; background: currentColor; mask: url('./waypoints.svg') center / contain no-repeat; }
 .trip-saved-routes .trip-ab-toggle::before, .trip-library .trip-ab-toggle::before { mask-image: url('./bookmark.svg'); }
 .trip-library { margin: 0 0 12px; overflow-wrap: anywhere; }
+.trip-library > [data-together] { width: 100%; margin-block: 4px; text-align: left; }
+/* Share the first row when both labels fit. Longer translations get full rows. */
+.trip-main > .trip-library { display: flex; flex-wrap: wrap; gap: 4px; }
+.trip-main > .trip-library > * { flex: 1 1 100%; min-width: 0; }
+.trip-main > .trip-library > button {
+  flex-basis: auto; width: auto; margin: 0; padding-inline: 8px; gap: 6px; justify-content: center;
+}
+.trip-library .proposals > summary { scroll-margin-block-start: 16px; }
+.trip-check [data-today-stage] { font-size: .94rem; margin-block: 2px 6px; }
 .trip-library fieldset {
   border: 1px solid var(--line); background: var(--ground); border-radius: 12px;
   padding: 12px; min-width: 0; margin: 8px 0 0;
@@ -336,8 +365,13 @@ progress { width: 100%; accent-color: var(--blaze); }
   transform: translateY(-0.15em) rotate(45deg);
 }
 .trip-ab-toggle[aria-expanded='true']::after, .trip-details .trip-step-change[aria-expanded='true']::after, .tour-entry[aria-expanded='true']::after { transform: translateY(0.15em) rotate(225deg); }
-.trip-route-or { display: flex; align-items: center; gap: 12px; margin: 4px 0 8px; }
-.trip-route-or::before, .trip-route-or::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+.trip-route-or { margin: 12px 0 6px; font-size: .9375rem; }
+[data-add-route] :is(.route-file .file-pick, [data-plan-ab] .trip-ab-toggle) {
+  min-height: 48px; background: var(--ground); color: var(--blaze); border: 1px solid currentColor;
+  white-space: normal; font-size: 1rem; font-weight: 650; border-radius: 10px;
+}
+[data-add-route] :is(.route-file .file-pick, [data-plan-ab] .trip-ab-toggle):hover { background: var(--panel); }
+.trip-saved-routes { margin-top: 12px; }
 #trip-ab-form { margin: 12px 0; }
 #trip-ab-form .field { margin-bottom: 8px; }
 #trip-ab-form .row { margin-top: 0; }
@@ -359,9 +393,7 @@ progress { width: 100%; accent-color: var(--blaze); }
   .trip-library { margin-bottom: 6px; }
   .trip-step-next[data-step='route'] .trip-step-head { min-height: 36px; }
   .trip-step-next[data-step='route'] #gpx-meaning { margin: 4px 0; line-height: 1.25; }
-  .trip-step-next[data-step='route'] .trip-route-or { margin: 4px 0 6px; font-size: .9375rem; line-height: 1.25; }
-  .trip-step-next[data-step='route'] .trip-route-or::before,
-  .trip-step-next[data-step='route'] .trip-route-or::after { display: none; }
+  .trip-step-next[data-step='route'] .trip-route-or { margin: 12px 0 4px; line-height: 1.25; }
 }
 .trip-prepare-result { max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - 12px); overflow: auto; }
 [data-plan-ab] .btn[aria-disabled='true'] { opacity: 0.6; cursor: progress; }
@@ -387,5 +419,5 @@ progress { width: 100%; accent-color: var(--blaze); }
 @media (max-width: 359px) {
   .trip-library:has(.receive-trip) > .trip-ab-toggle { padding-inline: 6px; gap: 5px; }
   .trip-library:has(.receive-trip) > .trip-ab-toggle, .receive-trip summary { font-size: .9375rem; }
-  .trip-step-next[data-step='route'] .trip-route-or { margin: 0 0 2px; }
+  .trip-step-next[data-step='route'] .trip-route-or { margin: 10px 0 4px; }
 }

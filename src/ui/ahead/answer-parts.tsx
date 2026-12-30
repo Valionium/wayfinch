@@ -14,21 +14,21 @@ const SEPARATOR = ' · ';
  * sent before the tap. The button's name is its own words ("Call +49 7221 123456"), and it is described by the item's label, which
  * names the place; the question names it too.
  */
-function LinkButton({ link, describedBy }: { link: ItemLink; describedBy?: string | undefined }) {
+function LinkButton({ link, describedBy, de }: { de: boolean; link: ItemLink; describedBy?: string | undefined }) {
   return link.kind === 'web'
     ? <a class="btn ah-link" href={link.href} target="_blank" rel="noopener noreferrer" aria-describedby={describedBy}>{link.shown}</a>
-    : <CallButton cls={`btn ah-link${link.secondary ? ' ah-link-secondary' : ''}`} href={link.href} shown={link.shown} who={link.label} describedBy={describedBy} />;
+    : <CallButton de={de} cls={`btn ah-link${link.secondary ? ' ah-link-secondary' : ''}`} href={link.href} shown={link.shown} who={link.label} describedBy={describedBy} />;
 }
 
 /** The detail as the engine wrote it; a part that is a button's own words becomes that button. */
-export function Detail({ text, links, describedBy }: { text: string; links?: ItemLink[] | undefined; describedBy?: string | undefined }) {
+export function Detail({ text, links, describedBy, de = false }: { de?: boolean; text: string; links?: ItemLink[] | undefined; describedBy?: string | undefined }) {
   if (!links || links.length === 0) return <span class="ah-detail">{text}</span>;
   const parts = text.split(SEPARATOR);
   const out: ComponentChildren[] = [];
   parts.forEach((part, i) => {
     if (i > 0) out.push(SEPARATOR);
     const link = links.find((l) => l.shown === part);
-    out.push(link ? <LinkButton key={i} link={link} describedBy={describedBy} /> : part);
+    out.push(link ? <LinkButton de={de} key={i} link={link} describedBy={describedBy} /> : part);
   });
   return <span class="ah-detail">{out}</span>;
 }
@@ -40,7 +40,7 @@ export function Item({ item, children, plain = false, copy }: { item: AnswerItem
     <>
       <span class="ah-item-label" id={id}>{item.label}</span>
       {item.status !== 'fine' && !plain ? <> <StatusBadge status={item.status} copy={copy} /></> : null}
-      {item.detail ? <> <Detail text={item.detail} links={item.links} describedBy={id} /></> : null}
+      {item.detail ? <> <Detail de={copy?.lang === 'de'} text={item.detail} links={item.links} describedBy={id} /></> : null}
       {children}
     </>
   );

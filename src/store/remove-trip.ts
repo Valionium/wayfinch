@@ -72,7 +72,7 @@ export function removeTrip(expected: Route | null): Promise<void> {
 type Replacement = {
   load: (tx: Tx, before: Trip | undefined, nights: number | null) => Promise<{
     trip: Trip; nights: number | null; heights: boolean; restoreDetails?: () => Promise<void>;
-  }>;
+  } | null>; // Finishing saves the outgoing tour without opening another one.
 };
 
 export function resetTrip(expected: Route | null, replacement?: Replacement): Promise<void> {

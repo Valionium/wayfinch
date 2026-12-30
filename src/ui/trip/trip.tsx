@@ -1,6 +1,7 @@
 // Trip retains the route-only entry and adds the personal bike check to an active itinerary.
 import { guideFor, saveGuide, steps, type StepName } from '../../store/trip-guide.ts';
 import type { ComponentChildren } from 'preact';
+import type { Review } from '../../core/screen/plan-changes.ts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { legacyPacking, travel } from '../../core/route/travel.ts';
 import { localIsoDate } from '../../core/answers/time.ts';
@@ -10,6 +11,7 @@ import { bikeSource } from '../bike/live.ts';
 import { DEPARTURE_CHECKLIST_HREF, incomingGpx, type IncomingGpx } from '../nav.ts';
 import { degradedSignal, noteTripFacts } from '../degraded.ts';
 import { Card } from '../card.tsx';
+import { reveal } from '../section-focus.ts';
 import { InfoHelp } from '../info-help.tsx';
 import { installedHere, installOffer, promptInstall, type DeviceFacts } from '../install.ts';
 import { fillText, germanTripText, language, useGermanTripText } from '../language.ts';
@@ -17,7 +19,7 @@ import type { Translate } from '../language.ts';
 import { runningSignal } from './run-state.ts';
 import { TripBike } from './bike-hint.tsx';
 import type { RouteLead } from './add-route.tsx';
-import { lineKey, routeDoneLine, suggestedNights, tripLineOf } from './trip-info.ts';
+import { lineKey, offlineResult, routeDoneLine, suggestedNights, tripLineOf } from './trip-info.ts';
 import { lazy } from '../lazy.tsx';
 import type { TripServices, TripSnapshot } from './services.ts';
 import './trip.css';
@@ -71,18 +73,18 @@ type StepState = 'done' | 'next' | 'later';
  * One of the steps (guided Trip design §2.2). Open, it shows its body; folded, one line: done, its summary and Change (or
  * Update); otherwise what it will do, its title a button when it can be opened.
  */
-function Step({ name, n, title: heading, state, open, line, change, canOpen, onOpen, say, children, below, beside }: {
+function Step({ name, n, title: heading, state, open, line, change, canOpen, onOpen, say, children, below, beside, after, review }: {
   name: StepName; n: number; title: string; state: StepState; open: boolean; line: ComponentChildren; change?: string; canOpen: boolean;
   onOpen: () => void; say: Translate; children?: ComponentChildren; below?: ComponentChildren;
   /** The empty trip line, or a folded step's second action after Change. */
-  beside?: ComponentChildren;
+  beside?: ComponentChildren; after?: ComponentChildren; review?: boolean;
 }) {
   const no = <span class="visually-hidden">{say(W.appTripStepNo('%1'), n)}</span>;
   const title = say(heading);
   const word = say(change ?? W.appTripStepChange);
   return (
     <li class={`trip-step trip-step-${state}`} data-step={name} data-state={state} data-open={open ? 'true' : undefined}>
-      <span class="trip-dot" aria-hidden="true">{state === 'done' ? '✓' : n}</span>
+      <span class="trip-dot" data-review={review} aria-hidden="true">{state === 'done' ? review ? '!' : '✓' : n}</span>
       <div class="trip-step-body">
         <div class="trip-step-head">
           {/* Opened from its title or Change, the step's heading takes the focus (review of PR 73, I4). */}
@@ -95,6 +97,7 @@ function Step({ name, n, title: heading, state, open, line, change, canOpen, onO
         {open ? children : line ? <p class={state === 'done' ? 'trip-step-line' : 'trip-step-line muted'}>{typeof line === 'string' ? say(line) : line}</p> : null}
         {below}
       </div>
+      {after}
     </li>
   );
 }
@@ -127,6 +130,8 @@ export function TripScreen({ services }: { services: TripServices }) {
     globalThis.location?.hash === DEPARTURE_CHECKLIST_HREF ? 'getready' : globalThis.location?.hash === '#/trip?kit' ? 'bags' : null);
   // The message after a route was added, which goes on to Get ready offline.
   const [added, setAdded] = useState<RouteLead | null>(null);
+  const [finished, setFinished] = useState(false);
+  const receipt = useRef<HTMLParagraphElement>(null);
   // A GPX dropped anywhere on Trip (spec 3.8) goes to the Route step, which asks before it replaces a route (review of PR 73, I3).
   const [dropped, setDropped] = useState<IncomingGpx | null>(null);
   // The step the rider opened by a tap, whose heading takes the focus once it shows.
@@ -145,7 +150,13 @@ export function TripScreen({ services }: { services: TripServices }) {
     el?.addEventListener('filedrop', drop);
     return () => { stop(); el?.removeEventListener('filedrop', drop); };
   }, []);
-  const focusStep = (name: StepName) => list.current?.querySelector<HTMLElement>(`[data-step="${name}"] h2`)?.focus();
+  const focusStep = (name: StepName) => {
+    const step = list.current?.querySelector<HTMLElement>(`[data-step="${name}"]`);
+    const heading = step?.querySelector('h2');
+    if (!heading) return;
+    heading.focus({ preventScroll: true });
+    reveal(heading, step);
+  };
   // Focus the newly opened step before its controls become interactive. A later
   // effect could steal Enter from a rider who has already reached the picker.
   useLayoutEffect(() => {
@@ -160,6 +171,7 @@ export function TripScreen({ services }: { services: TripServices }) {
     const next = await services.load();
     if (!alive.current || mine !== latest.current) return;
     setSnap(next);
+    if (next.trip) setFinished(false);
     if (next.available) noteTripFacts(next.trip !== null, next.prepared !== null);
     else noteTripFacts(null, null);
   }, [services]);
@@ -172,10 +184,32 @@ export function TripScreen({ services }: { services: TripServices }) {
 
   const bike = bikeSource.value;
   const trip = snap?.trip;
+  const today = snap && localIsoDate(snap.now, snap.zone);
+  useLayoutEffect(() => {
+    if (finished && !trip) receipt.current?.focus();
+  }, [finished, trip]);
+  const [, tick] = useState(0);
+  // Only the offline readouts need the minute clock. Keep the route summary on the last stored snapshot.
+  const timed = snap?.forecastTo ? { ...snap, now: services.now() } : snap;
+  useEffect(() => {
+    if (!trip || !snap) return;
+    const update = (resume?: Event) => {
+      if (document.hidden) return;
+      if (snap.forecastTo) tick(n => n + 1);
+      if (resume || localIsoDate(services.now(), snap.zone) !== today) void reload();
+    };
+    const timer = setInterval(update, 60_000);
+    document.addEventListener('visibilitychange', update);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', update); };
+  }, [trip, snap?.zone, snap?.forecastTo, today, services, reload]);
   const activeLine = trip ? lineKey(trip.route) : undefined;
+  const [review, publish] = useState<Review>();
+  const [jacket, requestJacket] = useState(0);
   const hasTrip = !!trip;
   // Get ready offline is done once a run ended with every step through; one with a step missing stays the step to do.
   const readyDone = !!snap?.prepared?.steps.every((x) => x.ok);
+  // Keep the rider's step selection, but do not show a success tick after records have gone missing.
+  const verified = !!timed && offlineResult(timed).ok;
   // Only legacy records lack a trip link. The general bike drawing remains available
   // independently of whether that older plan can complete this trip's Bags step.
   const nights = snap?.trip ? trip?.journey?.days ? trip.journey.days.length - 1 : snap.settings.nights ?? suggestedNights(snap.trip) : null;
@@ -190,6 +224,10 @@ export function TripScreen({ services }: { services: TripServices }) {
   const complete = readyDone && (resume === 'getready' || resume === 'bags' && plan);
   const active = chosen ?? (complete && resume && !guide?.marks[resume] ? undefined : resume);
   const openStep: StepName = active && (hasTrip || active === 'route' || active === 'go') ? active : suggested;
+  const headings = {
+    route: W.appTripStepRoute, getready: W.appTripGetReadyTitle, bags: W.appTripStepBags,
+    bike: t('Plan maintenance', 'Wartung planen'), go: W.appTripStepGo,
+  };
   const stateOf = (name: StepName, done: boolean): StepState => {
     const mark = guide?.marks[name];
     return mark === 'later' ? 'later' : mark === 'review' ? 'next' : done ? 'done' : name === suggested ? 'next' : 'later';
@@ -212,9 +250,9 @@ export function TripScreen({ services }: { services: TripServices }) {
     const next = steps[steps.indexOf(step) + 1] ?? 'route';
     return <>
       {mark && <small class="trip-mark" data-mark={mark}>{mark === 'later' ? t('Later', 'Später') :
-        mark === 'review' ? t('Details changed · check again', 'Angaben geändert · prüfen') : t('Reviewed', 'Geprüft')}</small>}
+        mark === 'review' ? t('Details changed · check again', 'Angaben geändert · prüfen') : step === 'bike' ? t('Viewed', 'Angesehen') : t('Reviewed', 'Geprüft')}</small>}
       {step === openStep && <div class="trip-next">
-        {step !== 'go' && <button class={step === 'bike' ? 'btn btn-primary' : 'btn'} type="button" onClick={choose(next, undefined, step)}>{t('Reviewed · next', 'Geprüft · weiter')}</button>}
+        {step !== 'go' && <button class={step === 'bike' ? 'btn btn-primary' : 'btn'} type="button" onClick={choose(next, undefined, step)}>{step === 'bike' ? t('Continue to departure', 'Weiter zum Start') : t('Reviewed · next', 'Geprüft · weiter')}</button>}
         <button class="btn linky" type="button" onClick={choose(next, step)}>{t('Later', 'Später')}</button>
       </div>}
     </>;
@@ -222,47 +260,64 @@ export function TripScreen({ services }: { services: TripServices }) {
   const line = snap ? tripLineOf(snap.trip, localIsoDate(snap.now, snap.zone), german?.calendar) : null;
   const stays = trip && travel(trip).count > 1;
   const goLink = <p><a class={openStep === 'go' ? 'btn btn-primary' : 'btn'} href="#/ahead">{say(W.appTripOpenAhead)}</a></p>;
+  const bikeCard = <TripBike bike={snap?.kit ? { ...bike, summary: snap.kit } : bike} trip={snap ? hasTrip : null} say={say} />;
+  const library = snap?.available && <MyTrips snap={snap} review={review} pack={() => { choose('bags')(); requestJacket(++asks); }}
+    opened={done => { setAdded(null); setDetails(null); setFinished(!!done); setChosen(done ? 'route' : 'getready'); }} />;
   const panes = (
     <div class="trip" aria-busy={!snap || undefined} data-trip-loaded={snap ? 'true' : undefined} data-trip-drop ref={zone}>
-      {/* Two panes on a wide screen: the bike, the trip line and the steps; then the route's summary (design §2.2). */}
+      {/* Two panes on a wide screen: trip line, bike and steps; then the route's summary (design §2.2). */}
       <div class="trip-main" lang={german ? 'de' : 'en'}>
-        <TripBike bike={snap?.kit ? { ...bike, summary: snap.kit } : bike} trip={snap ? hasTrip : null} say={say} />
+        {finished && !trip && <p class="notice" role="status" tabIndex={-1} data-trip-finished ref={receipt}>
+          {t('Trip finished. Find your recap in Saved trips.', 'Tour abgeschlossen. Deinen Rückblick findest du unter „Gespeicherte Reisen“.')}
+        </p>}
         {trip && line ? <p class="trip-line" data-trip-line><strong>{line.name}</strong><span>{line.when}</span>
           <button type="button" class="trip-step-change" onClick={() => setDetails({ date: ++asks })}>{say(W.appTripChangeDate)}</button></p> : null}
         {/* The shell says it already when the browser refuses storage outright; once is enough. */}
         {snap && !snap.available && !degradedSignal.value.includes('storageBlocked') ? <p class="notice" role="status">{W.appStorageBlocked}</p> : null}
-        {snap?.available && <MyTrips snap={snap} opened={() => { setAdded(null); setDetails(null); setChosen('getready'); }} />}
+        {trip && <div class="trip-next trip-resume">
+          <button type="button" class="btn" data-resume onClick={() => focusStep(openStep)}>
+            {t('Continue planning', 'Weiterplanen')}
+            <small>{say(headings[openStep])}</small>
+          </button>
+          <a class="btn" data-ride-now href="#/ahead">{t('Ride view', 'Zur Fahrt')}</a>
+        </div>}
+        {hasTrip && bikeCard}
+        {hasTrip && library}
         {unsaved && <p role="status">{t('Progress not saved. Reload to check for changes.', 'Fortschritt nicht gespeichert. Zum Prüfen neu laden.')}</p>}
-        {snap ? <ol class="trip-steps-list" aria-label={say(W.appTripStepsLabel)} ref={list}>
+        {/* The saved bike is the return transition target. Mount it in its route slot from the first paint. */}
+        {snap || bike.bike ? <ol class="trip-steps-list" aria-label={say(W.appTripStepsLabel)} ref={list}>
           <Step
-            name="route" say={say} n={1} title={W.appTripStepRoute} state={stateOf('route', hasTrip)} open={openStep === 'route'} canOpen onOpen={choose('route')}
+            name="route" say={say} n={1} title={headings.route} state={stateOf('route', hasTrip)} open={openStep === 'route'} canOpen={!!snap} onOpen={choose('route')}
             line={trip ? german?.routeDone(trip) ?? routeDoneLine(trip) : null}
-            below={(
+            below={snap && (
               // With a trip, departure date and nights are the first fields (TRIP-DETAILS-ALL).
               <div class="trip-details" data-trip-details>
                 <div class="with-info">
-                  <button type="button" class="trip-step-change" aria-expanded={!!details} onClick={() => setDetails(details ? null : {})}>{say(W.appTripDetails)}</button>
+                  <button type="button" class="trip-step-change" aria-expanded={!!details} onClick={() => setDetails(details ? null : trip?.journey?.days ? { date: ++asks } : {})}>{say(trip ? W.appTripDetails : 'Pace and overnight stay')}</button>
                   <InfoHelp title={say(W.appTripDetailsHelp)} closeLabel={say(W.appAheadClose)}>
                     <p>{detailLine(snap, nights, german)}</p>
                   </InfoHelp>
                 </div>
+                {trip && <small class="trip-schedule" data-trip-schedule>{detailLine(snap, nights, german)}</small>}
                 {trip && <TripSettings services={services} snap={snap} reload={reload} part="calendar" focusField={trip.journey?.days && details?.date} />}
                 {details && trip && !trip.journey?.days ? <TripSettings services={services} snap={snap} reload={reload} part="when" focusField={details.date} /> : null}
                 {details ? <TripSettings services={services} snap={snap} reload={reload} part="details" focusField={details.start} /> : null}
                 {action('route')}
               </div>
             )}
+            after={!hasTrip && <div class="trip-optional">{library}{bikeCard}</div>}
             beside={hasTrip ? <TripSettings services={services} snap={snap} reload={reload} part="remove" /> : <span class="muted" data-trip-line>{line?.name}</span>}
           >
-            <AddRoute services={services} snap={snap} reload={reload} dropped={dropped} onDropTaken={() => setDropped(null)} onAdded={(said) => {
+            {snap && <AddRoute services={services} snap={snap} reload={reload} dropped={dropped} onDropTaken={() => setDropped(null)} onAdded={(said) => {
               setAdded(said);
               // Keep a step opened while this write was in progress.
               if (said) setChosen((current) => current === chosen ? 'getready' : current);
-            }} />
+            }} />}
           </Step>
+          {snap && <>
           <Step
-            name="getready" say={say} n={2} title={W.appTripGetReadyTitle} state={stateOf('getready', readyDone)} open={openStep === 'getready'} canOpen={hasTrip}
-            onOpen={choose('getready')} change={W.appTripUpdateButton} line={runningSignal.value ? W.appTripWorking : snap.prepared ? <GetReady snap={snap} statusOnly clock={services.now} locale={german?.saved} /> : W.appTripGetReadyLater}
+            name="getready" say={say} n={2} title={headings.getready} state={stateOf('getready', readyDone)} review={readyDone && !verified} open={openStep === 'getready'} canOpen={hasTrip}
+            onOpen={choose('getready')} change={W.appTripUpdateButton} line={runningSignal.value ? W.appTripWorking : snap.prepared ? <GetReady snap={timed!} statusOnly locale={german?.saved} /> : W.appTripGetReadyLater}
             below={<>{stays && openStep !== 'getready' && <small class="trip-mark">{t('Overnight stays', 'Übernachtungen')} · {travel(trip!).count - 1}</small>}{hasTrip && snap.nothingSaved ? <p class="notice trip-need" data-need>{say(W.appAheadNeedTitle)}</p> : null}{action('getready')}</>} beside={readyDone ? <GetReady snap={snap} /> : null}
           >
             {stays && <button type="button" class="btn trip-stays" onClick={() => {
@@ -271,40 +326,41 @@ export function TripScreen({ services }: { services: TripServices }) {
             }}>{t('Plan overnight stays', 'Übernachtungen planen')}</button>}
             {trip ? (
               <GetReady
-                key={activeLine} services={services} snap={snap} reload={reload}
+                key={activeLine} services={services} snap={timed!} reload={reload}
                 lead={added?.id === trip.route.id && added.name === trip.route.name ? added : null}
                 onRun={() => { setAdded(null); setChosen('getready'); }}
               />
             ) : null}
           </Step>
-          <Step name="bags" say={say} n={3} title={W.appTripStepBags} state={stateOf('bags', plan !== null)} open={openStep === 'bags'} canOpen={hasTrip} onOpen={choose('bags')}
+          <Step name="bags" say={say} n={3} title={headings.bags} state={stateOf('bags', plan !== null)} open={openStep === 'bags'} canOpen={hasTrip} onOpen={choose('bags')}
             below={action('bags')} line={plan ? W.tyreBagCardLine(plan.bags.count, plan.weight.carriedKg) : W.appTripBagsLater}
           >
-            <PlanBags handOff={services.handOff} say={say} snap={snap} />
-            <p><a class="btn" href="/tools/bags/" onClick={() => {
-              // This leaves the journey for the independent planner. Return to
-              // the next suggested step, keeping all the rider's marks.
-              if (guide) warn(!saveGuide(guide, undefined));
-            }}>{say(W.appTripOpenBagPlanner)}</a></p>
+            <PlanBags handOff={services.handOff} say={say} snap={snap} jacket={jacket} handled={requestJacket}>
+              <p><a class="btn" href="/tools/bags/#ride" onClick={() => {
+                // Return to the next suggested step, keeping all the rider's marks.
+                if (guide) warn(!saveGuide(guide, undefined));
+              }}>{say(W.appTripOpenBagPlanner)}</a></p>
+            </PlanBags>
           </Step>
-          {trip && <Step name="bike" n={4} canOpen say={say} title={t('Prepare your bike', 'Fahrrad vorbereiten')}
+          {trip && <Step name="bike" n={4} canOpen say={say} title={headings.bike}
             state={stateOf('bike', guide?.marks.bike === 'checked')} open={openStep === 'bike'} onOpen={choose('bike')}
             line={bike.bike?.name || t('Service and equipment', 'Wartung und Ausstattung')} below={action('bike')}>
-            <Check snap={snap} bike={bike.bike} de={!!german} />
+            <Check clock={services.now} snap={snap} bike={bike.bike} de={!!german} />
           </Step>}
           {/* Open En route shows as soon as Get ready offline is done, whichever step is open (owner's finding J, 8 Nov 2026). */}
           <Step
-            name="go" say={say} n={trip ? 5 : 4} title={W.appTripStepGo} state={stateOf('go', false)} open={openStep === 'go'} canOpen onOpen={choose('go')} line={trip ? t('Pack & leave', 'Packen & starten') : W.appTripGoLater}
+            name="go" say={say} n={trip ? 5 : 4} title={headings.go} state={stateOf('go', false)} open={openStep === 'go'} canOpen onOpen={choose('go')} line={trip ? t('Pack & leave', 'Packen & starten') : W.appTripGoLater}
             below={<>{readyDone && openStep !== 'go' ? goLink : null}{action('go')}</>}
           >
-            {trip && <><h3>{t('Pack & leave', 'Packen & starten')}</h3><Check snap={snap} bike={bike.bike} de={!!german} pack prepare={choose('getready')} /></>}
-            <p>{say(W.appTripFlightMode)}</p>
             {goLink}
+            {trip && <><h3>{t('Pack & leave', 'Packen & starten')}</h3><Check clock={services.now} snap={timed!} bike={bike.bike} de={!!german} pack prepare={choose('getready')} /></>}
+            <p>{say(W.appTripFlightMode)}</p>
           </Step>
+          </>}
         </ol> : null}
       </div>
       <div class="trip-side">
-        {snap ? <RouteSummary key={activeLine} snap={snap} stops={services.stops} beds={services.dayBeds}
+        {snap ? <RouteSummary key={activeLine} snap={snap} stops={services.stops} beds={services.dayBeds} publish={publish}
           onEdit={(field) => field === 'prepare' ? choose('getready')() : setDetails({ [field]: ++asks })} /> : null}
       </div>
     </div>

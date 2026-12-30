@@ -193,7 +193,7 @@ export function PlanAB({ services, onRoute, beginPlan, ends, under, words = engl
 
   return (
     <div data-plan-ab lang={lang}>
-      <Heading><button type="button" class="btn trip-ab-toggle" aria-expanded={open} aria-controls="trip-ab-form" onClick={() => setOpen(!open)}>{words.appAbTitle}</button></Heading>
+      <Heading><button type="button" class="btn trip-ab-toggle" aria-describedby="ab-meaning" aria-expanded={open} aria-controls="trip-ab-form" onClick={() => setOpen(!open)}>{words.appAbTitle}</button></Heading>
       <div id="trip-ab-form" ref={form} hidden={!open}>
         <PlaceChoice id="ab-from" label={words.appAbFrom} words={words} services={services} chosen={picked.from} onChoose={choose('from')} />
         <PlaceChoice id="ab-to" label={words.appAbTo} words={words} services={services} chosen={picked.to} onChoose={choose('to')} />

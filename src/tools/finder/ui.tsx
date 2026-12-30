@@ -1,3 +1,4 @@
+import { ToolBack } from '../../ui/back-bar/back-bar.tsx';
 // The Bike finder (design of 14 November 2026): Tools' page at #/tools?finder, its own chunk loaded from the Tools chunk. Five questions as
 // radios (the tyre tool's look), then the bike types that fit, best first, each with its reasons, what to look for and a link to its
 // drawing in How a bike is built. It keeps the answers in its one copilot:* key (answers.ts), and never changes a saved bike.
@@ -116,6 +117,7 @@ export function FinderScreen({ back }: { back: boolean }) {
   }, [showingResults, retry]);
   return (
     <div class="bf" ref={root} lang={german ? 'de' : 'en'}>
+      <ToolBack />
       <div class="with-info">
         <h2 class="bf-title" tabIndex={-1} ref={title}>{t(FN.title)}</h2>
         <InfoHelp title={t(FN.title)} closeLabel={t(W.appAheadClose)}>{t(FN.intro)}</InfoHelp>

@@ -45,35 +45,45 @@ const writeStamp = (cache: Cache, stamp: Stamp) => cache.put(COMPLETE, new Respo
 const ownedCacheNames = async () => (await caches.keys()).filter((name) => name.startsWith(CACHE_PREFIX));
 
 /** Rule: never store a redirected response, and never answer a page load with one. */
-async function plainCopy(response: Response): Promise<Response> {
+async function plainCopy(response: Response, sha256?: string): Promise<Response> {
   const headers = new Headers(response.headers);
   // The body below is already decoded, so these would describe something else.
   headers.delete('content-encoding');
   headers.delete('content-length');
-  return new Response(await response.arrayBuffer(), { status: response.status, statusText: response.statusText, headers });
+  const body = await response.arrayBuffer();
+  if (sha256 !== undefined && hexOf(await crypto.subtle.digest('SHA-256', body)) !== sha256)
+    throw new Error('Offline file does not match its hash.');
+  return new Response(body, { status: response.status, statusText: response.statusText, headers });
 }
 
 const hexOf = (digest: ArrayBuffer) => Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
-/** Rule: fetch past the HTTP cache; require ok, the listed sha256, and text/html for a page. Anything else throws. */
-async function fetchChecked(path: string, sha256: string): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  let response: Response;
-  let copy: Response;
-  try {
-    response = await fetch(path, { cache: 'no-cache', credentials: 'same-origin', signal: controller.signal });
-    if (!response.ok) throw new Error(`${path} answered ${response.status}.`);
-    copy = await plainCopy(response);
-  } finally {
-    clearTimeout(timer);
-  }
+/** Both sources must pass the new build's checks. A cache entry's name alone proves nothing. */
+async function checked(path: string, sha256: string, response: Response): Promise<Response> {
+  if (!response.ok) throw new Error(`${path} answered ${response.status}.`);
   if ((path.endsWith('/') || path.endsWith('.html')) && !(response.headers.get('content-type') ?? '').toLowerCase().includes('text/html')) {
     throw new Error(`${path} is not a page.`);
   }
-  const actual = hexOf(await crypto.subtle.digest('SHA-256', await copy.clone().arrayBuffer()));
-  if (actual !== sha256) throw new Error(`${path} does not match its hash.`);
-  return copy;
+  return plainCopy(response, sha256);
+}
+
+async function fetchChecked(path: string, sha256: string, previous: Cache | null): Promise<Response> {
+  // Always ask the server for the shell. Read only the previous activated cache,
+  // never a partial install, a waiting build or the browser's general HTTP cache.
+  if (previous && path !== '/') {
+    try {
+      const saved = await previous.match(path);
+      if (saved && saved.status === 200 && !saved.redirected) return await checked(path, sha256, saved);
+    } catch { /* Missing, unreadable or different bytes need the normal network path. */ }
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const response = await fetch(path, { cache: 'no-cache', credentials: 'same-origin', signal: controller.signal });
+    return await checked(path, sha256, response);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -83,18 +93,14 @@ async function fetchChecked(path: string, sha256: string): Promise<Response> {
  * no other install owns such a cache. Only a build that has been active makes this one "not first".
  */
 async function install(): Promise<void> {
-  let first = true;
-  for (const name of await ownedCacheNames()) {
-    const stamp = await readStamp(await caches.open(name));
-    if (!stamp) await caches.delete(name);
-    else if (stamp.activated) first = false;
-  }
+  const previous = await previousCache(true);
+  const first = !previous;
   const ownWasComplete = await caches.has(CACHE_NAME);
   try {
     const cache = await caches.open(CACHE_NAME);
     // A release changing only the worker reuses this cache: it keeps its place in the order.
     const own = await readStamp(cache);
-    for (const [path, sha256] of LISTED) await cache.put(path, await fetchChecked(path, sha256));
+    for (const [path, sha256] of LISTED) await cache.put(path, await fetchChecked(path, sha256, own ? null : previous));
     await writeStamp(cache, { first, order: own?.order ?? 0, activated: own?.activated ?? false });
     // The handle above keeps working on a deleted cache, so a write succeeding proves nothing.
     if (!(await caches.has(CACHE_NAME))) throw new Error('The precache was removed during the install.');
@@ -143,14 +149,15 @@ async function activate(): Promise<void> {
   if (stamp.first) await sw.clients.claim();
 }
 
-/** The precache of the build before this one, if there is one. */
-async function previousCache(): Promise<Cache | null> {
+/** Only installation may discard interrupted caches and count a worker-only update as a prior activation. */
+async function previousCache(installing = false): Promise<Cache | null> {
   let best: Cache | null = null;
   let bestOrder = 0;
   for (const name of await ownedCacheNames()) {
-    if (name === CACHE_NAME) continue;
+    if (!installing && name === CACHE_NAME) continue;
     const cache = await caches.open(name);
     const stamp = await readStamp(cache);
+    if (installing && !stamp) await caches.delete(name);
     if (stamp?.activated && stamp.order > bestOrder) {
       best = cache;
       bestOrder = stamp.order;
@@ -213,6 +220,16 @@ sw.addEventListener('fetch', (event) => {
 });
 
 // Rule: old pages keep working (§9.5 step 4). Answers from an installing or waiting worker too.
+// Check this worker's own installation without fetching, writing or trusting an older build's cache.
+async function offlineFiles(): Promise<boolean> {
+  if (!await caches.has(CACHE_NAME)) return false;
+  const cache = await caches.open(CACHE_NAME);
+  if (!(await readStamp(cache))?.activated) return false;
+  const files = new Set((await cache.keys()).map(request => request.url));
+  for (const path of LISTED.keys()) if (!files.has(new URL(path, sw.location.origin).href)) return false;
+  return true;
+}
+
 // Only a rider's tap reaches LOADCHECK_ACTIVATE or WF_APPLY: the old page's offline button or the update prompt.
 sw.addEventListener('message', (event) => {
   const sourceUrl = (event.source as Client | null)?.url;
@@ -220,7 +237,9 @@ sw.addEventListener('message', (event) => {
   const source = new URL(sourceUrl);
   if (source.origin !== sw.location.origin || !MESSAGE_PAGES.has(source.pathname)) return;
   const type = (event.data as { type?: unknown } | null)?.type;
-  if (type === 'LOADCHECK_ACTIVATE' || type === 'WF_APPLY') {
+  if (type === 'WF_CHECK_FILES') {
+    event.waitUntil(offlineFiles().catch(() => false).then(ok => event.ports[0]?.postMessage(ok)));
+  } else if (type === 'LOADCHECK_ACTIVATE' || type === 'WF_APPLY') {
     event.waitUntil(sw.skipWaiting());
   } else if (type === 'LOADCHECK_OFFLINE_INFO' || type === 'LOADCHECK_SAVE_APP') {
     event.ports[0]?.postMessage({ ok: true, cached: true });

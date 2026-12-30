@@ -41,7 +41,7 @@ test('[UI-OUTCOME] the GPX error leaves the file picker visible for another atte
   app = await loadApp(page);
   const picker = page.locator('[data-add-route] .file-pick').first();
   const input = picker.locator('input');
-  // The picker can be near the top edge after closing Saved routes.
+  // The picker can be near the top edge after closing Imported GPX tracks.
   await input.focus();
   await picker.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 24));
   const choice = page.waitForEvent('filechooser');
