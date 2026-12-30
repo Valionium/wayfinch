@@ -1,0 +1,30 @@
+[data-trip-recap] { min-width: 0; }
+[data-trip-recap] > summary { white-space: normal; }
+.trip-recap {
+  padding: clamp(10px, 3vw, 18px); margin-block: 4px 12px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.trip-recap > h2 { font-size: 1.25rem; margin: 0; }
+.recap-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; color: var(--muted); }
+.recap-total strong { font-size: 2rem; color: var(--sage); line-height: 1.1; }
+.trip-recap dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap: 8px; }
+.trip-recap dl > div { background: var(--ground); border-radius: 8px; padding: 10px; }
+.trip-recap dt, .trip-recap time, .trip-recap .muted { color: var(--muted); font-size: .9375rem; }
+.trip-recap dd { font-weight: 600; margin: 3px 0 0; }
+.trip-recap dl:empty { display: none; }
+.recap-cost { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+.recap-days > summary { cursor: pointer; min-height: 44px; padding-block: 10px; font-weight: 700; }
+.recap-insight { padding-inline-start: 10px; border-inline-start: 3px solid var(--sage); }
+[data-recap-day] { padding-block: 10px; border-top: 1px solid var(--line); }
+[data-recap-day] strong { display: block; }
+.recap-key, .recap-values { display: flex; flex-wrap: wrap; gap: 4px 18px; font-weight: 600; }
+.recap-key { margin-block: 4px 10px; }
+.recap-bars { margin-block: 6px; display: grid; gap: 3px; }
+.recap-bars b, :is(.recap-key,.recap-values) > span::before {
+  display: block; border-radius: 3px; height: 7px; background: var(--muted);
+}
+.recap-bars b + b, :is(.recap-key,.recap-values) > span + span::before { background: var(--blaze); }
+:is(.recap-key,.recap-values) > span::before { display: inline-block; content: ""; width: 10px; margin-inline-end: 6px; vertical-align: middle; }
+.recap-actions { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.recap-actions .btn { display: block; margin-top: 6px; width: 100%; max-width: 100%; white-space: normal; }

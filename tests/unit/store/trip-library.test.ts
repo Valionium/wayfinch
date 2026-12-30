@@ -5,9 +5,11 @@ import { openDb } from '../../../src/store/db.ts';
 import { removeTrip } from '../../../src/store/remove-trip.ts';
 import { readSettings, writeSettings } from '../../../src/store/settings.ts';
 import { readTrip, saveTrip } from '../../../src/store/trip.ts';
-import { forgetTour, listTours, openTour, renameTour, saveTour, SectionConflictError, tourPeriod } from '../../../src/store/trip-library.ts';
+import { finishTour, forgetTour, listTours, openTour, readRecap, renameTour, saveTour, SectionConflictError, tourPeriod } from '../../../src/store/trip-library.ts';
 import { testTrip, flatRoute } from '../../fixtures/build.ts';
 import { freshStore } from './helpers.ts';
+import { readJournal, writeDay } from '../../../src/store/journal.ts';
+import { editBudget } from '../../../src/store/trip-budget.ts';
 
 const may = testTrip({ departureDate: '2026-05-30', pace: 'steady', stops: {
   routeId: 'test-route', basis: [78, 150, 222],
@@ -22,6 +24,56 @@ beforeEach(async () => {
   await saveTrip(may);
   await readSettings();
   await writeSettings({ nights: 3 });
+});
+
+const log = { date: '2026-05-30', km: 61.2, up: 820, title: 'The pass', note: 'Private', photos: [] };
+test('[TRIP-RECAP] finish updates the linked copy once, preserves its name, costs and journal and opens no other trip', async () => {
+  const saved = await saveTour(may, 'Spring', 3);
+  await writeDay(may, null, log);
+  await editBudget(may, { type: 'add', currency: 'EUR', expense: { day: 1, amount: 1250, kind: 'food', note: '' } });
+  const preview = await readRecap(may);
+  expect(preview).toMatchObject({ km: 61.2, spent: 1250 });
+  expect(JSON.stringify(preview)).not.toContain('Private');
+  await finishTour(may, 3, preview);
+  expect(await readTrip()).toBeNull();
+  const tours = await listTours();
+  expect(tours).toHaveLength(1);
+  expect(tours[0]).toMatchObject({ id: saved.id, name: 'Spring' });
+  await saveTrip(other);
+  expect(await readRecap(tours[0]!)).toEqual(preview);
+  expect((await readTrip())?.route.id).toBe(other.route.id);
+  expect(await readJournal(other)).toEqual([]);
+  await openTour(tours[0]!, other, null, may.departureDate);
+  expect(await readJournal((await readTrip())!)).toEqual([log]);
+});
+
+test('[TRIP-RECAP] unreadable costs cannot silently disappear when finishing', async () => {
+  const preview = await readRecap(may);
+  const db = await openDb();
+  const broken = { expenses: [{ amount: 1250 }] };
+  await db.put('meta', broken, 'route:budget');
+  await expect(finishTour(may, 3, preview)).rejects.toThrow();
+  expect((await readTrip())?.route.id).toBe(may.route.id);
+  expect(await db.get('meta', 'route:budget')).toEqual(broken);
+  expect(await listTours()).toEqual([]);
+});
+
+test('[TRIP-RECAP] a changed entry, plan, or a failed archive cannot clear the current ride', async () => {
+  const empty = await readRecap(may);
+  await writeDay(may, null, log);
+  await expect(finishTour(may, 3, empty)).rejects.toThrow();
+  const current = await readRecap(may);
+  await expect(finishTour(autumn, 3, current)).rejects.toThrow();
+  await expect(finishTour(may, 2, current)).rejects.toThrow();
+  expect(await listTours()).toEqual([]);
+  expect(await readJournal(may)).toEqual([log]);
+  const fail = vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementationOnce(() => { throw Error('abort'); });
+  try { await expect(finishTour(may, 3, current)).rejects.toThrow(); } finally { fail.mockRestore(); }
+  expect(await listTours()).toEqual([]);
+  expect(await readJournal(may)).toEqual([log]);
+  await finishTour(may, 3, current);
+  await expect(finishTour(may, 3, current)).rejects.toThrow();
+  expect(await listTours()).toHaveLength(1);
 });
 
 test('[TRIP-LIBRARY] a different section break must never attach a new plan to an existing track', async () => {

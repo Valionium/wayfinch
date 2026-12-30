@@ -23,7 +23,7 @@ function literal(node: ts.Node): unknown {
 // Keep controls and short labels together with their code. Long descriptions
 // are resolved once, when their owning screen is first loaded.
 const pages = ['you', 'care', 'tyre', 'tyre-calc', 'tyre-notes', 'trip', 'trip-fields', 'prep', 'climb', 'import', 'import-refuse', 'ride-refuse',
-  'tyre-screen', 'tyre-fields', 'tyre-labels', 'finder', 'learn', 'paint',
+  'tyre-screen', 'tyre-fields', 'tyre-labels', 'finder', 'learn', 'paint', 'climb-gear', 'trip-summary', 'track',
   'care-pictures', 'beds', 'hint', 'remove', 'tyre-card', 'tools', 'handoff', 'route-file'];
 export function screenWords(): Plugin {
   const phrases: string[] = [];
@@ -63,6 +63,7 @@ export function screenWords(): Plugin {
         path.endsWith('/src/ui/trip/departure.tsx') ? ['words'] :
         path.endsWith('/src/core/parts/learn.ts') ? ['EDGES', 'CLASS_STEP', 'TAGS'] :
         path.endsWith('/src/core/parts/works.ts') ? ['WORK_STEPS'] :
+        path.endsWith('/src/ui/trip/alternatives.tsx') ? ['names', 'advice', 'weatherText'] :
         path.endsWith('/src/core/wording/en-part-names.ts') ? ['PART_SHORT'] : undefined;
       if (!table && !bilingual && !tables && (!match || !pages.includes(match[1]!))) return;
       const file = ts.createSourceFile(id, code, ts.ScriptTarget.Latest, false, bilingual ? ts.ScriptKind.TSX : ts.ScriptKind.TS);

@@ -7,6 +7,7 @@ import type { MapStop } from '../../core/route/trip-map.ts';
 import type { TourCheck } from '../../core/screen/tour-check.ts';
 import type { Review } from '../../core/screen/plan-changes.ts';
 import { PlanChanges } from './plan-changes.tsx';
+import { RecapPanel } from './recap-panel.tsx';
 import { TripCheck, type EditPlan } from './tour-check.tsx';
 import { CarryCheck } from '../carry-check.tsx';
 import { windowKm } from '../../core/engines/day-beds.ts';
@@ -63,7 +64,7 @@ const Alternatives = editor(() => import('./alternatives.tsx').then((m) => m.Alt
 const TripBudget = editor(() => import('./trip-budget.tsx').then((m) => m.TripBudget));
 const Journal = editor(() => import('./journal.tsx').then((m) => m.Journal));
 
-export function MyTrips({ snap, opened, review, pack }: { snap: TripSnapshot; opened: () => void; review?: Review; pack?: () => void }) {
+export function MyTrips({ snap, opened, review, pack }: { snap: TripSnapshot; opened: (finished?: boolean) => void; review?: Review; pack?: () => void }) {
   const german = useGermanTrip();
   const say = german?.tripText ?? fillText;
   const [open, setOpen] = useState(false);
@@ -77,6 +78,8 @@ export function MyTrips({ snap, opened, review, pack }: { snap: TripSnapshot; op
     {snap.trip && <button class="btn" type="button" data-together onClick={() => {
       setOpen(true); setNote(''); ask(n => n + 1);
     }}>{say('Plan together')}</button>}
+    {snap.trip && <RecapPanel source={snap.trip} say={say} de={!!german} nights={snap.settings.nights}
+      finish={() => { opened(true); announceHere('all'); }} />}
     <details data-private-trip class={!snap.trip && !open && !transfer ? 'receive-trip' : ''} onToggle={e => select(e.currentTarget.open)}>
       <summary class="btn linky">{snap.trip ? german ? 'Tour auf anderes Gerät kopieren' : 'Copy a trip between devices'
         : german ? 'Tour empfangen' : 'Receive trip'}</summary>

@@ -6,6 +6,7 @@ import { NewerDataError, onChanged } from '../../store/changed.ts';
 import { journalStats, PHOTO_COUNT, PHOTO_SIZE, readJournal, writeDay, type JournalDay } from '../../store/journal.ts';
 import type { LocalizedWords } from '../language.ts';
 import { ReviewButton } from './review.tsx';
+import { recapRevision } from './recap-panel.tsx';
 import './journal.css';
 
 type Props = LocalizedWords & { trip: Trip; today: string };
@@ -49,6 +50,7 @@ export function Journal({ trip, today, say, lang }: Props) {
     setBusy(true);
     try {
       setDays(await writeDay(trip, before, after));
+      recapRevision.value++;
       setLoading((n) => n + 1);
       cancel();
       setNote(say(after ? 'Entry saved on this device.' : 'Entry removed.'));

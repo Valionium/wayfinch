@@ -8,6 +8,7 @@ import { runningSignal } from './run-state.ts';
 import { lazy } from '../lazy.tsx';
 import { reveal, watchInteraction } from '../section-focus.ts';
 import { lineKey } from './model.ts';
+import { RecapPanel } from './recap-panel.tsx';
 import type { TripSnapshot } from './services.ts';
 
 type Props = { snap: TripSnapshot; together?: number; opened: () => void; german: boolean; say: Translate; km: (n: number) => string };
@@ -155,6 +156,7 @@ export function Library({ snap, together, opened, say, german, km }: Props) {
           </div>
         </div> : <>
           <p>{route.name !== t.name && <>{route.name} · </>}{km(t.plan.flatKph)} km/h{route.ascentM !== null && <> · {say('%1 m up', Math.round(route.ascentM))}</>}</p>
+          <RecapPanel source={t} current={same && trip || undefined} say={say} de={german} />
           <form onSubmit={(e) => {
             e.preventDefault();
             if (runningSignal.peek() || (same && p.date === (t.plan.departureDate ?? ''))) return;

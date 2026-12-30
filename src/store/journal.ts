@@ -11,15 +11,7 @@ const KEY = ROUTE_META_PREFIX + 'journal';
 const LINK = KEY + ':tour';
 const saved = (id: string) => 'tour-journal:' + id;
 
-export function journalStats(days: JournalDay[]) {
-  let total = 0, up = 0, longest = 0;
-  for (const d of days) {
-    total += Math.round((d.km ?? 0) * 10);
-    up += d.up ?? 0;
-    longest = Math.max(longest, d.km ?? 0);
-  }
-  return { km: total / 10, up, days: days.length, longest };
-}
+export { journalStats } from '../core/route/trip-recap.ts';
 
 // Only small JPEG data URLs from the local photo editor. A backup cannot point
 // to an outside host or inject markup. Project every field on import.

@@ -151,6 +151,12 @@
 .bl-steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
 .bl-steps button { flex: 1 0 6rem; padding: 6px; }
 .bl-steps .bl-next { flex-grow: 2; }
+/* On a short screen the mode switch and Next fit together between the two bars.
+   The lesson needs only the actual back bar height above the switch. */
+@media (max-height: 700px) {
+  .bl:has(.bw-works) .bl-modes, .bw-topic { margin-bottom: 5px; }
+  .bw-works { margin-top: 6px; }
+}
 @container (min-width: 760px) {
   .bl-main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: start; }
   .bl-picker { max-width: 25rem; }

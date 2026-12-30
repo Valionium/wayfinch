@@ -194,7 +194,9 @@ export function Departure(props: Props) {
   return <div class="departure">
     <Bike {...props} />
     <OfflineStatus snap={snap} />
-    <button class="btn" onClick={props.prepare}>{t('Check offline data', 'Offline-Daten prüfen')}</button>
+    <button class="btn" onClick={props.prepare}>
+      {snap.offline?.coverage !== 'whole' && t('Places · ', 'Orte · ')}{t('Check offline data', 'Offline-Daten prüfen')}
+    </button>
     <button class="btn" onClick={() => jump('[data-nav-export]')}>{t('GPS export', 'GPS-Export')}</button>
   </div>;
 }

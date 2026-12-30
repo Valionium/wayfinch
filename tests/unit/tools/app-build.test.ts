@@ -182,6 +182,7 @@ test('[TRIP-KIT] screen descriptions and tables are complete, local, precached a
   });
   expect(words).toContain('Edit kit');
   for (const phrase of ['Uses this route and keeps your bags.', 'Bottle details incomplete. Check your bag plan.',
+    'Climbing is unknown, so the days are split by distance.', 'Check your lowest gear',
     'This GPX has more than 200,000 points. Export a simplified track and try again.']) {
     expect(words).toContain(phrase);
     expect(scripts).not.toContain(phrase);
@@ -194,6 +195,10 @@ test('[TRIP-KIT] screen descriptions and tables are complete, local, precached a
   expect(words).toContain(JSON.stringify(GUIDE));
   expect(words).toContain(JSON.stringify(EDGES));
   expect(words).toContain(JSON.stringify(WORK_STEPS));
+  for (const phrase of ['No rain window in the saved forecast.', 'Check train times and bicycle carriage.']) {
+    expect(words.some(v => v.includes(phrase))).toBe(true);
+    expect(scripts).not.toContain(phrase);
+  }
   const readers = assets.filter(f => f.endsWith('.js') && text(on, f).includes('Screen text unavailable'));
   expect(readers).toHaveLength(1);
   expect(text(on, 'offline-worker.js')).toContain(readers[0]!);
@@ -209,6 +214,7 @@ test('[PERF-JS-LAZY] trip editors share one precached text file and the first sc
   expect(new Set(catalog).size).toBe(catalog.length);
   expect(catalog).toContain('Battery plan saved for this trip.');
   expect(catalog).toContain('Use a previous ride');
+  expect(catalog).toContain('You logged distances for %1 of %2 planned stages.');
   expect(buildJson(on).files['/' + file]).toBe(sha256(readFileSync(join(on, file))));
   expect(text(on, 'offline-worker.js')).toContain(file);
   expect(measure(on).firstFiles.map(f => text(on, f)).join('')).not.toContain(file);

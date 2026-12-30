@@ -130,6 +130,8 @@ export function TripScreen({ services }: { services: TripServices }) {
     globalThis.location?.hash === DEPARTURE_CHECKLIST_HREF ? 'getready' : globalThis.location?.hash === '#/trip?kit' ? 'bags' : null);
   // The message after a route was added, which goes on to Get ready offline.
   const [added, setAdded] = useState<RouteLead | null>(null);
+  const [finished, setFinished] = useState(false);
+  const receipt = useRef<HTMLParagraphElement>(null);
   // A GPX dropped anywhere on Trip (spec 3.8) goes to the Route step, which asks before it replaces a route (review of PR 73, I3).
   const [dropped, setDropped] = useState<IncomingGpx | null>(null);
   // The step the rider opened by a tap, whose heading takes the focus once it shows.
@@ -169,6 +171,7 @@ export function TripScreen({ services }: { services: TripServices }) {
     const next = await services.load();
     if (!alive.current || mine !== latest.current) return;
     setSnap(next);
+    if (next.trip) setFinished(false);
     if (next.available) noteTripFacts(next.trip !== null, next.prepared !== null);
     else noteTripFacts(null, null);
   }, [services]);
@@ -182,6 +185,9 @@ export function TripScreen({ services }: { services: TripServices }) {
   const bike = bikeSource.value;
   const trip = snap?.trip;
   const today = snap && localIsoDate(snap.now, snap.zone);
+  useLayoutEffect(() => {
+    if (finished && !trip) receipt.current?.focus();
+  }, [finished, trip]);
   const [, tick] = useState(0);
   // Only the offline readouts need the minute clock. Keep the route summary on the last stored snapshot.
   const timed = snap?.forecastTo ? { ...snap, now: services.now() } : snap;
@@ -256,11 +262,14 @@ export function TripScreen({ services }: { services: TripServices }) {
   const goLink = <p><a class={openStep === 'go' ? 'btn btn-primary' : 'btn'} href="#/ahead">{say(W.appTripOpenAhead)}</a></p>;
   const bikeCard = <TripBike bike={snap?.kit ? { ...bike, summary: snap.kit } : bike} trip={snap ? hasTrip : null} say={say} />;
   const library = snap?.available && <MyTrips snap={snap} review={review} pack={() => { choose('bags')(); requestJacket(++asks); }}
-    opened={() => { setAdded(null); setDetails(null); setChosen('getready'); }} />;
+    opened={done => { setAdded(null); setDetails(null); setFinished(!!done); setChosen(done ? 'route' : 'getready'); }} />;
   const panes = (
     <div class="trip" aria-busy={!snap || undefined} data-trip-loaded={snap ? 'true' : undefined} data-trip-drop ref={zone}>
       {/* Two panes on a wide screen: trip line, bike and steps; then the route's summary (design §2.2). */}
       <div class="trip-main" lang={german ? 'de' : 'en'}>
+        {finished && !trip && <p class="notice" role="status" tabIndex={-1} data-trip-finished ref={receipt}>
+          {t('Trip finished. Find your recap in Saved trips.', 'Tour abgeschlossen. Deinen Rückblick findest du unter „Gespeicherte Reisen“.')}
+        </p>}
         {trip && line ? <p class="trip-line" data-trip-line><strong>{line.name}</strong><span>{line.when}</span>
           <button type="button" class="trip-step-change" onClick={() => setDetails({ date: ++asks })}>{say(W.appTripChangeDate)}</button></p> : null}
         {/* The shell says it already when the browser refuses storage outright; once is enough. */}

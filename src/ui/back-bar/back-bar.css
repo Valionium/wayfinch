@@ -7,6 +7,9 @@
 
 /* Wayfinch's tools (the tyre tool, Bike care): a solid bar clear of the notch, a 44 px link; a jump or a focused field lands below it. */
 html:has(.wf-bar-app) { scroll-padding-top: calc(var(--wf-bar-h, 3.5rem) + 69px); }
+@media (max-height: 700px) {
+  html:has(.wf-bar-app):has(.bw-works):not(:has(.update-bar)) { scroll-padding-top: var(--wf-bar-h, 3.5rem); }
+}
 /* Across the whole screen, with the screen's own side padding inside it, so nothing scrolls past beside it. */
 /* Keep the tab's feedback link and colour switch reachable above the solid bar. */
 .screen:has(.wf-bar-app) { padding-top: 0; }
