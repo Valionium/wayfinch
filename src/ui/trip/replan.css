@@ -1,4 +1,5 @@
 [data-replan] .replan {
+  container-type:inline-size;
   --rp-soft: color-mix(in srgb, var(--sage) 10%, var(--panel));
   padding:12px; margin:4px 0 16px; border:1px solid var(--line); background:var(--ground);
   border-radius:14px; overflow-wrap:anywhere; line-height:1.4;
@@ -17,6 +18,19 @@
 .replan [tabindex] { scroll-margin-block:90px; }
 .replan [tabindex]:focus { outline:none; }
 .replan .rp-result { padding-block:14px; }
+.replan .rp-compare {
+  display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
+  margin:0; align-items:baseline; gap:0 10px; font-variant-numeric:tabular-nums;
+}
+.rp-compare :is(dt,dd) { margin:0; border-top:1px solid var(--line); padding-block:7px; }
+.rp-compare dd { text-align:right; }
+.rp-compare dt { color:var(--muted); font-size:.94rem; }
+.rp-compare b { color:var(--sage); }
+@container (max-width: 22rem) {
+  .replan .rp-compare { grid-template-columns:minmax(0,1fr); }
+  .rp-compare dt { padding-bottom:1px; }
+  .rp-compare dd { text-align:left; border:0; padding-top:0; }
+}
 .replan .rp-stat { padding:12px; border-radius:10px; gap:4px; background:var(--rp-soft); }
 .replan .rp-stat strong { font-size:1.3rem; color:var(--sage); }
 .replan p { margin:8px 0; }

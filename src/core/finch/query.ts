@@ -19,7 +19,7 @@ const patterns = [
   ['@gear library', 'gegenstand|gegenstande|item|ausrustung|gear', 'hinzuf|anlegen|erganz|add |new ', '^(?!.*(gruppe|group|shared|gemeinsam|delete|losch))'],
   ['+service', 'wartung|inspektion|service|maintenance', 'steht|fallig|vor .*reise|vor .*tour|due|before|coming up'],
   ['+split', 'aufteil|in zwei .*teil|split|break .*up|divide', 'etappe|\\bstage\\b|\\b(die|sie) (aufteil|in zwei)|\\b(it|that|this one)\\b', '^(?!.*(gruppe|group|gear|kit|packing|aufgeteilt|split cost|kosten|nicht |don t|do not))'],
-  ['+shorten', 'verkurz|kurzer (machen|fahren|planen)|shorten|make .*shorter|cut .*short', 'etappe|tagesstrecke|stage|ride|tomorrow|morgen', '^(?!.*(nicht|don t|do not|never|keine|\\d+ ?km|shorter than|kurzer als|time|fahrzeit))'],
+  ['+shorten', 'verkurz|kurzer (machen|fahren|planen)|shorten|make .*shorter|cut .*short|(?:km|kilometer) (weniger|less)', 'etappe|tagesstrecke|stage|ride|tomorrow|morgen|heute|today', '^(?!.*(nicht|don t|do not|never|keine|shorter than|kurzer als|time|fahrzeit))'],
   ['+lower', 'weniger (hohen|anstieg|bergauf)|less (climb|ascent|elevation)|fewer (vertical|metres)', 'davon|variante|welche|which|option'],
   ['+A', '^(und |and |zeig |show )?(variante|option) a( bitte| please)?$'],
   ['+B', '^(und |and |zeig |show )?(variante|option) b( bitte| please)?$'],

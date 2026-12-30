@@ -40,6 +40,33 @@ test('[FINCH-ACTION] never offer a shorter ride for a rest day or a conflicting 
   }
 });
 
+test('[TRIP-REPLAN] distinguish a reduction by kilometres from an absolute distance, keep the same target through option and camping questions', async () => {
+  const input = example();
+  input.trip.departureDate = '2026-10-16';
+  input.now = new Date('2026-10-17T06:00:00Z');
+  const before = structuredClone(input.trip);
+  for (const text of ['Ich möchte heute 20 km weniger fahren', 'I want to ride 20km less today', 'Etappe 2 um 20 Kilometer verkürzen', 'Shorten stage two by 20 km']) {
+    const question = intent(text);
+    expect(question.subject, text).toBe('shorten');
+    const first = await suggestions(input, question, undefined, true);
+    expect(first.answer).toMatch(/Etappe 2.*A · 80 km.*B · 90 km/s);
+    const select = intent('Option A');
+    const picked = await suggestions(input, select, { ...first, question }, true);
+    expect(picked.review).toBeTypeOf('function');
+    expect(picked.answer).toMatch(/80 km.*\d\d:\d\d/);
+    const camp = await suggestions(input, intent('Kann ich dort zelten?'), { ...picked, question: select }, true);
+    expect(camp.answer).toMatch(/A · 80 km/);
+  }
+  const exact = await suggestions(input, intent('Etappe 2 um 16,5 km verkürzen'), undefined, true);
+  expect(exact.answer).toMatch(/A · 83,5 km/);
+  const unsafe = await suggestions(input, intent('Shorten stage 2 by 105 km'), undefined, false);
+  expect(unsafe.split).toBeUndefined();
+  for (const text of ['Heute nicht 20 km weniger fahren', 'Etappe 2 auf 20 km verkürzen', 'Etappe 2 ist 20 km kürzer als Etappe 1',
+    'ride 0 km less today', 'Can you shorten stage 2 to 25 km?', 'Shorten stage 2 by 10 km or 20 km'])
+    expect(intent(text).subject, text).not.toBe('shorten');
+  expect(input.trip).toEqual(before);
+});
+
 function example() {
   const route = flatRoute(160, { stageEnds: [30, 130] });
   route.ascentM = 1600;

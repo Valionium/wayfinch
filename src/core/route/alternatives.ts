@@ -20,8 +20,8 @@ type Option = MapStop & { label: string };
 type Weather = 'missing' | 'undated' | 'stale' | 'past' | 'thunder' | 'rain' | 'possible' | 'gusts' | 'partial' | 'quiet';
 
 // A stage preview starts at the planned time, never at the rider's last position.
-export function alternatives(input: Facts, index: number) {
-  const { trip, now, forecast } = input;
+export function plannedRide(input: Facts, index: number) {
+  const { trip, now } = input;
   const { route, departureDate } = trip;
   const stage = route.stages[index];
   if (!stage) return null;
@@ -37,8 +37,17 @@ export function alternatives(input: Facts, index: number) {
     routeEndReachedOn: null, noRide: false, note: null, keepDayStart: null,
   };
   const schedule = scheduleFor(ride, trip, input);
-  const f = { ...input, positions: [], ride, schedule, position: null, baseline: null };
   const timed = departureDate && usableFlatKph(trip.flatKph) && Number.isFinite(departure.getTime());
+  return { ride, schedule, timed, c, zone, date, startKm, endKm };
+}
+
+export function alternatives(input: Facts, index: number) {
+  const planDay = plannedRide(input, index);
+  if (!planDay) return null;
+  const { trip, now, forecast } = input;
+  const { route, departureDate } = trip;
+  const { ride, schedule, timed, c, zone, date, startKm, endKm } = planDay;
+  const f = { ...input, positions: [], ride, schedule, position: null, baseline: null };
   const past = timed && schedule.atKm(endKm) < now;
   const usable = timed && !past;
   const hours = hoursLookup(f);

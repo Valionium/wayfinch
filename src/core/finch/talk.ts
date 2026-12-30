@@ -6,6 +6,7 @@ import { selection, stageAnswer, type Selection } from './stages.ts';
 
 type Topic = 'help' | 'ride' | 'rain' | 'water' | 'bags' | 'plan' | 'history' | 'unsupported';
 export type Question = { topic: Topic; tomorrow: boolean; today?: boolean; details: boolean; stages?: Selection;
+  less?: number;
   stage?: number | null; calendar?: boolean; part?: number | null; start?: string; on?: string; guide?: string; subject?: string; also?: 'water' };
 
 // Like the offline prototype, normalise German compounds and ignore filler.
@@ -16,7 +17,15 @@ export function intent(input: string, last?: Question): Question {
   const details = /\b(mehr|details?|genauer|warum|more|explain|why)\b/.test(q);
   const tomorrow = /\b(morgen|tomorrow|morgige[nr]?|next stage|next leg|next day|nachsten tag|nachsten etappe|nachsten tagesstrecke)\b/.test(q);
   const route = purpose(text);
+  let less: number | undefined;
+  if (route === '+shorten' && /\d ?(km|kilomet)/.test(text)) {
+    const amounts = [...input.matchAll(/\b(\d+(?:[.,]\d+)?)\s*(km|kilometers?|kilometres?)\b/gi)];
+    less = Number(amounts[0]?.[1]?.replace(',', '.'));
+    if (amounts.length !== 1 || !less || !/\b(um|by) \d|(?:km|kilometers?|kilometres?) (weniger|less)\b/.test(text))
+      return { topic: 'unsupported', details, tomorrow };
+  }
   if (route) return { details, tomorrow, today: /\b(today|heute|heutige[nr]?)\b/.test(q), ...period,
+    less,
     topic: route === 'unsupported' ? 'unsupported' : route === '+water' ? 'water' : 'help',
     guide: route.startsWith('@') ? route.slice(1) : undefined,
     subject: route.startsWith('+') ? route.slice(1) : undefined };
