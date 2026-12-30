@@ -39,7 +39,7 @@ const TAGS: Partial<Record<LearnId, LearnTag>> = {
 };
 
 /** Every part, in the list's order, with its step. */
-export const LEARN_PARTS: readonly { id: LearnId; step: LearnStep }[] = ([
+const STEP_GROUPS: [LearnStep, LearnId[]][] = [
   ['frame', ['frame', 'head-tube', 'top-tube', 'down-tube', 'seat-tube', 'chainstay', 'seatstay', 'dropouts', 'shock']],
   ['fork', ['fork', 'stanchions', 'headset']],
   ['wheels', ['wheel', 'hub', 'thru-axle', 'wheel-qr', 'spokes', 'rim', 'tyre', 'bead', 'tube', 'valve', 'tubeless-valve']],
@@ -48,7 +48,9 @@ export const LEARN_PARTS: readonly { id: LearnId; step: LearnStep }[] = ([
   ['cockpit', ['stem', 'handlebar', 'grips', 'bar-tape', 'shifter', 'gear-cable', 'barrel']],
   ['saddle', ['seatpost', 'seat-clamp', 'saddle']],
   ['ebike', ['motor', 'battery', 'display']],
-] as [LearnStep, LearnId[]][]).flatMap(([step, ids]) => ids.map((id) => ({ id, step })));
+];
+export const LEARN_PARTS: readonly { id: LearnId; step: LearnStep }[] =
+  STEP_GROUPS.flatMap(([step, ids]) => ids.map((id) => ({ id, step })));
 
 export const stepOf = (id: LearnId): LearnStep => LEARN_PARTS.find((p) => p.id === id)!.step;
 export const tagOf = (id: LearnId): LearnTag | undefined => TAGS[id];

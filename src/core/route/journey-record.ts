@@ -3,7 +3,8 @@ import { addDaysIso, goodDate } from '../answers/time.ts';
 import type { JourneyDay } from './journey.ts';
 
 /** The existing departureDate remains the first ride. The order fixes every other date. */
-export type SavedJourney = { id: string; days?: readonly JourneyDay[] };
+export type SavedJourney = { id: string; days?: readonly JourneyDay[]; starts?: Readonly<Record<string, string>> };
+export const goodStartTime = (x: unknown): boolean => typeof x === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x) && x >= '04:00' && x <= '14:00';
 type Stored = { journey?: SavedJourney; departureDate: string | null };
 const key = (s: string) => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(s);
 const mode = (s?: string) => s === undefined || ['train', 'bus', 'car', 'ferry', 'other'].includes(s);
@@ -12,6 +13,8 @@ export function validJourney(t: Stored, rides: number): boolean {
   const j = t.journey;
   if (j === undefined) return true;
   if (!j || !key(j.id)) return false;
+  if (j.starts !== undefined && (!j.starts || typeof j.starts !== 'object' || Array.isArray(j.starts) ||
+    Object.keys(j.starts).length > 31 || Object.entries(j.starts).some(([d, time]) => !goodDate(d) || !goodStartTime(time)))) return false;
   const days = j.days;
   if (days === undefined) return true;
   if (!Array.isArray(days) || !rides || days.length > 31) return false;
@@ -45,6 +48,7 @@ export function validJourney(t: Stored, rides: number): boolean {
 export function journeyFields({ journey }: Pick<Stored, 'journey'>): Pick<Stored, 'journey'> {
   if (!journey) return {};
   const out: SavedJourney = { id: journey.id };
+  if (journey.starts) out.starts = { ...journey.starts };
   if (journey.days) out.days = journey.days.map(({ id, ride, arriveBy, returnBy, night }) => {
     const day: JourneyDay = { id, ride };
     if (arriveBy) day.arriveBy = arriveBy;

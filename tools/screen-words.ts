@@ -57,11 +57,12 @@ export function screenWords(): Plugin {
       const table = path.endsWith('/core/parts/links.ts') ? { name: 'STEP_PARTS', data: STEP_PARTS } :
         path.endsWith('/core/parts/guide.ts') ? { name: 'GUIDE', data: GUIDE } :
         path.endsWith('/core/care/pictures.ts') ? { name: 'STEP_PICTURES', data: STEP_PICTURES } : undefined;
-      const bilingual = /\/src\/(ui\/trip\/(kit|departure|transfer)|tools\/care\/(passport|pass-editor))\.tsx$/.test(path);
+      const bilingual = /\/src\/(ui\/trip\/(kit|departure|transfer)|tools\/care\/(passport|pass-editor))\.tsx$/.test(path)
+        || /\/src\/(ui|core)\/finch\/.*\.tsx?$/.test(path);
       const tables = path.endsWith('/src/core/wording/de-kit.ts') ? ['kitNamesDE'] :
         path.endsWith('/src/ui/trip/pack-names.ts') ? ['names'] :
         path.endsWith('/src/ui/trip/departure.tsx') ? ['words'] :
-        path.endsWith('/src/core/parts/learn.ts') ? ['EDGES', 'CLASS_STEP', 'TAGS'] :
+        path.endsWith('/src/core/parts/learn.ts') ? ['EDGES', 'CLASS_STEP', 'TAGS', 'STEP_GROUPS'] :
         path.endsWith('/src/core/parts/works.ts') ? ['WORK_STEPS'] :
         path.endsWith('/src/ui/trip/alternatives.tsx') ? ['names', 'advice', 'weatherText'] :
         path.endsWith('/src/core/wording/en-part-names.ts') ? ['PART_SHORT'] : undefined;
@@ -80,9 +81,9 @@ export function screenWords(): Plugin {
           return;
         }
         if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && (
-          match?.[1] === 'care' && ['ROAD_CARD_INDEX', 'CARRY'].includes(node.name.text) ||
-          match?.[1] === 'learn' && ['NAMES', 'GROUP_NAMES', 'STEP_NAMES', 'KIND_NAMES'].includes(node.name.text) ||
-          match?.[1] === 'finder' && ['FN_QUESTIONS', 'FN_ANSWERS', 'FN_TYPES'].includes(node.name.text) ||
+          match?.[1] === 'care' && ['ROAD_CARD_INDEX', 'CARRY', 'VALUE_WORDS', 'RIM_WORDS', 'FIELD_WORDS', 'PART_LABEL', 'SECTION_LABEL'].includes(node.name.text) ||
+          match?.[1] === 'learn' && ['NAMES', 'GROUP_NAMES', 'STEP_NAMES', 'KIND_NAMES', 'MORE_TAGS'].includes(node.name.text) ||
+          match?.[1] === 'finder' && ['FN_QUESTIONS', 'FN_ANSWERS', 'FN_TYPES', 'FN_NEED'].includes(node.name.text) ||
           tables?.includes(node.name.text))) {
           uses.push({ start: node.initializer.getStart(file), end: node.initializer.end, text: JSON.stringify(literal(node.initializer)), table: true });
           return;

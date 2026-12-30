@@ -186,13 +186,55 @@ export function packHours(code: string, dictionary: Dictionary): string {
   return packCalendar(script, dictionary, { messages: tables, corrections, regions });
 }
 
+// Like projection-build, project the pinned library onto the actual app API.
+// Drop only optional output (formatting, diagnostics and comparisons).
+// spans.ts catches all parse failures alike. Keep each throw and every
+// warning index used by token correction, without composing translated
+// diagnostic text. There is no catch inspecting the message in this build.
+export function hoursForApp(source: string) {
+  const tree = parseAst(source);
+  const ctor = tree.body.find(node => node.type === 'FunctionDeclaration' && node.id?.name === 'index');
+  if (ctor?.type !== 'FunctionDeclaration' || !ctor.body) throw Error('Missing opening_hours constructor');
+  const omit = new Set(['getStateString', 'getComment', 'getPublicHolidayContext', 'getWarnings',
+    'getStructuredWarnings', 'prettifyValue', 'getNextChange', 'isWeekStable', 'isEqualTo', 'getOpenDuration']);
+  const sections = ctor.body.body.filter(n => n.type === 'ExpressionStatement' &&
+    n.expression.type === 'AssignmentExpression' && n.expression.left.type === 'MemberExpression' &&
+    n.expression.left.object.type === 'ThisExpression' && n.expression.left.property.type === 'Identifier' &&
+    omit.delete(n.expression.left.property.name));
+  if (omit.size) throw Error('Unexpected opening_hours methods');
+  const edits: { start: number; end: number; value: string }[] = sections.map(n => ({ start: n.start, end: n.end, value: '' }));
+  function visit(node: ESTree.Node) {
+    if (node.type === 'ThrowStatement') {
+      edits.push({ start: node.argument.start, end: node.argument.end, value: "'Invalid opening hours'" });
+      return;
+    }
+    if (node.type === 'CallExpression' && node.callee.type === 'MemberExpression' &&
+      node.callee.object.type === 'Identifier' && node.callee.object.name === 'parsing_warnings' &&
+      node.callee.property.type === 'Identifier' && node.callee.property.name === 'push') {
+      const row = node.arguments[0];
+      if (row?.type !== 'ArrayExpression') throw Error('Unexpected opening_hours warning');
+      edits.push({ start: row.start, end: row.end, value: '[]' });
+      return;
+    }
+    for (const child of Object.values(node)) {
+      if (Array.isArray(child)) {
+        for (const item of child) if (item?.type) visit(item);
+      } else if (child?.type) visit(child);
+    }
+  }
+  for (const node of ctor.body.body) if (!sections.includes(node)) visit(node);
+  for (const edit of edits.sort((a, b) => b.start - a.start))
+    source = source.slice(0, edit.start) + edit.value + source.slice(edit.end);
+  return source.replace('const warnings = getWarnings();', 'const warnings = null;');
+}
+
 export const holidayAsset: Plugin = {
   name: 'wf-holiday-data', apply: 'build', enforce: 'pre',
   transform(code, id) {
     if (!id.replaceAll('\\', '/').endsWith('/opening_hours/build/opening_hours.esm.mjs')) return;
     // Like the guide's vocabulary, this is data. Precache it under its own
     // content hash so changes to the parser do not invalidate the dictionary.
-    return packHours(code, (rows) => {
+    return packHours(hoursForApp(code), (rows) => {
       const hash = createHash('sha256').update(rows).digest('hex').slice(0, 12);
       const fileName = `assets/hours-spellings-${hash}.txt`;
       this.emitFile({ type: 'asset', fileName, source: rows });

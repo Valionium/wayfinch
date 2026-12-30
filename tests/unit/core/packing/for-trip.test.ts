@@ -4,6 +4,7 @@ import { blankItem } from '../../../../src/core/gear/library.ts';
 import * as engine from '../../../../src/core/packing/engine.js';
 import { packForTrip, type TripPacking } from '../../../../src/core/packing/for-trip.ts';
 import { flatRoute, testTrip } from '../../../fixtures/build.ts';
+import { trySmaller } from '../../../../src/core/finch/packing.ts';
 
 const trip = testTrip({ route: flatRoute(80, { stageEnds: [40] }), stay: 'camping', departureDate: '2026-07-01' });
 const ctx = { trip, now: new Date('2026-06-11T07:00:00Z'), routeZones: [], forecast: null };
@@ -16,6 +17,21 @@ const group = {
     { name: 'Radio', by: 0, grams: 610, ml: 840, packed: false }],
 };
 const pack = (options: Partial<TripPacking> = {}) => packForTrip({ ctx, checklist, ...options }, engine, bike);
+
+test('[FINCH-TALK] a smaller set really carries the same kit and leaves the original and pinned items alone', () => {
+  const preview = packForTrip({
+    ctx: { ...ctx, trip: testTrip({ route: flatRoute(35), departureDate: '2026-07-01' }) }, checklist,
+    setup: { bags: [{ uid: 1, pos: 'frame', L: 3 }, { uid: 2, pos: 'seat', L: 12 }, { uid: 3, pos: 'bar', L: 10 }] },
+  }, engine, bike);
+  const copy = structuredClone(preview);
+  const calc = (trial: engine.PackingInput) => engine.calculatePacking(trial, bike);
+  const smaller = trySmaller(preview, calc);
+  expect(smaller.alternative?.length).toBeLessThan(smaller.count);
+  expect(trySmaller(preview, trial => ({ ...calc(trial), items: [] })).alternative).toBeUndefined();
+  expect(preview).toEqual(copy);
+  preview.result.plan.hand.kept.push('tent');
+  expect(trySmaller(preview, () => { throw Error('Must not move pinned kit'); }).alternative).toBeUndefined();
+});
 
 test('[TRIP-PACK-RULES] the journey starts on arrival, includes nights off the bike and respects sleeping choices', () => {
   const p = pack({ ctx: { ...ctx, trip: { ...trip, stay: 'accommodation', journey: { id: 'my-trip', days: [

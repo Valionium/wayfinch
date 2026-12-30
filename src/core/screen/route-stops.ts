@@ -3,7 +3,7 @@
 // Pure: the inputs are the very ScreenInputs Ahead reads, and the clock is theirs.
 import { instantAt, localIsoDate } from '../answers/time.ts';
 import { zoneLookupOf } from '../engines/tripday.ts';
-import { travel } from '../route/travel.ts';
+import { startOn, travel } from '../route/travel.ts';
 import type { ScreenInputs } from '../types.ts';
 import { buildScreen } from './screen.ts';
 import type { StripIcon } from './screen.ts';
@@ -41,7 +41,7 @@ export function routeStops(i: ScreenInputs, report?: Report, onlyDay?: number): 
     if (onlyDay !== undefined && k + 1 !== onlyDay) return;
     const date = calendar.date(calendar.index(k + 1))!;
     // The morning of that day, an hour before the daily start, with no position: the day the stage plan gives, from its start.
-    const now = new Date(instantAt(date, trip.startTime, zone(stage.startKm).timeZone).getTime() - HOUR_MS);
+    const now = new Date(instantAt(date, startOn(trip, date), zone(stage.startKm).timeZone).getTime() - HOUR_MS);
     const { screen, parts } = buildScreen({
       ...i, trip: { ...trip, departureDate: first }, now, positions: [], dayStarts: [], planTomorrow: null, routeEndDate: null,
     });

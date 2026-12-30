@@ -1,0 +1,23 @@
+button[data-ask-finch] { color: var(--sage); border-color: currentColor; }
+dialog[data-finch] {
+  width: min(32rem, calc(100vw - 20px)); max-width: none; max-height: calc(100dvh - 24px);
+  background: var(--panel); color: var(--ink); padding: 14px; border: 1px solid var(--line);
+  border-radius: 16px; overflow-wrap: anywhere; overscroll-behavior: contain; text-align: left;
+}
+[data-finch]::backdrop { background: rgb(0 0 0 / 60%); }
+[data-finch] > header { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 12px; }
+[data-finch] > header h2 { font-size: 1.5rem; margin: 0; }
+[data-finch] > header small { color: var(--muted); font-size: .86rem; }
+[data-finch] > header .btn { margin-left: auto; font-size: 1.5rem; min-width: 44px; padding: 0; }
+[data-finch] .btn { white-space: normal; min-height: 44px; max-width: 100%; }
+[data-finch] > .btn { margin-top: 12px; width: 100%; }
+.finch-log { max-height: 32dvh; overflow-y: auto; margin-block: 12px; }
+.finch-log small { display: block; color: var(--sage); text-align: right; }
+.finch-log p { white-space: pre-line; margin: 4px 0; padding: 10px; background: var(--ground); border-radius: 12px; }
+.finch-options, [data-finch] form { display: flex; gap: 6px; margin-top: 10px; }
+.finch-options { flex-wrap: wrap; }
+.finch-opt, .finch-ride { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; margin-block: 8px; }
+.finch-opt { flex-wrap: nowrap; text-align: left; }
+[data-finch] .finch-opt input { flex: none; width: 20px; height: 20px; }
+.finch-options .btn { padding: 6px 10px; font-size: .94rem; text-transform: none; letter-spacing: normal; border-radius: 22px; }
+[data-finch] input { flex: 1; background: var(--ground); border: 1px solid var(--muted); min-width: 0; color: var(--ink); padding: 8px; border-radius: 8px; font: inherit; }

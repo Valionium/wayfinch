@@ -5,6 +5,7 @@
 import { formatAbout, formatLeaveBy, makeAnswer } from '../answers/index.ts';
 import { addDaysIso, formatHm, formatNearestHm, instantAt, localIsoDate, roundedLeaveBy, wallClock } from '../answers/time.ts';
 import { pointAtRouteKm } from '../geo/project.ts';
+import { startOn } from '../route/travel.ts';
 import type { Answer, AnswerItem, DayRide, Km, Missing, Status, SunTimes } from '../types.ts';
 import { showKm, W } from '../wording/en.ts';
 import { newestMapDate, savedCovers, shortMapDate } from './covers.ts';
@@ -80,7 +81,7 @@ function reasonOf(f: LeaveFacts, ride: DayRide, r: LeaveBy): string {
   return ride.phase === 'after-ride' ? W.leavebyPlaceBefore(place, day, at.closes) : W.leavebyLastShop(day, place, at.closes);
 }
 
-const usualStart = (f: LeaveFacts, ride: DayRide): Date => instantAt(ride.date, f.trip.startTime, zoneAt(f, ride.startKm));
+const usualStart = (f: LeaveFacts, ride: DayRide): Date => instantAt(ride.date, startOn(f.trip, ride.date), zoneAt(f, ride.startKm));
 
 function titleOf(f: LeaveFacts, ride: DayRide, r: LeaveBy, sun: SunTimes): Pick<Answer, 'title' | 'localizedTitle'> & { detail: string[] } {
   const stopTz = zoneAt(f, ride.stopKm);

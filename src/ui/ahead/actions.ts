@@ -58,6 +58,7 @@ export type AheadTrip = {
   /** The prepared route starts today in its start zone, and the rider has not yet set a position. */
   departureChecklist: boolean;
   brief?: ScreenParts;
+  rideDate?: string;
   readout: PositionReadout | null;
   weatherHeadline: WeatherHeadline;
   waterHeadline: WaterHeadline;

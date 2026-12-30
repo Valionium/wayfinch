@@ -1524,3 +1524,13 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - Personal riding time uses only completed days entered by the rider, separately with and without luggage. Compare recent effort-adjusted moving times without changing stop or safety calculations. Keep the records private across routes and support correction, deletion and backup. [TRIP-PERSONAL-PACE]
 - Estimate e-bike range on the actual route profile with explicit assumptions. Keep the reserve separate from depletion, count only reachable charging stops up to capacity, never assume a night charge and keep the plan private across saves and backups. [TRIP-EBIKE]
 - Plan provisions by riding time and overnight stops. Split the list only at shopping points the rider selects, count each portion once, separate food from fuel and protect private settings and ticks on transfer, edits and repeats. [TRIP-MEALS]
+
+## Finch
+
+- Read the active route on demand without sweeping records. Use the same date, position, schedule and weather as the ride cards and distinguish missing information from zero. [FINCH-READ]
+- Finch starts off. Keep the choice in this tab, clear questions on close and support disabling, keyboard control and offline operation in both languages. [FINCH-UI]
+- Clarify unrecognised questions and carry the topic across follow-ups. Only suggest a smaller bag set after recalculating the same kit. [FINCH-TALK]
+- Compare recorded ride days on request. Exclude absent or future rides and private text, and compare only the corresponding planned dates. [FINCH-HISTORY]
+- A start-time proposal requires specific confirmation, applies to its one riding date only and expires when the plan or day changes. [FINCH-ACTION]
+- Offer at most one current warning from the open ride view after opt-in. Let the rider dismiss it without changing a card. [FINCH-HINT]
+- Dictation and reading require on-device services. Review dictated text before submission and stop voice work on cancellation or leaving the panel. [FINCH-VOICE]

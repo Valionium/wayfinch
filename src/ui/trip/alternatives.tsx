@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { travel } from '../../core/route/travel.ts';
+import { startOn, travel } from '../../core/route/travel.ts';
 import { alternatives, groups, type Group } from '../../core/route/alternatives.ts';
 import type { MapStop } from '../../core/route/trip-map.ts';
 import type { ScreenInputs, Trip } from '../../core/types.ts';
@@ -64,7 +64,7 @@ export function Alternatives({ trip, now, today, tick, say, km, onEdit, onMap }:
       </option>)}
     </select>}
     <div class={storm ? 'alt-weather storm' : 'alt-weather'} role="status" data-conditions={weather}>
-      {!changeDate && <small>{say('Stage plan from %1', trip.startTime)}</small>}
+      {!changeDate && <small>{say('Stage plan from %1', startOn(trip, c.date(c.index(index + 1))!))}</small>}
       <strong>{say(weatherText[weather])}</strong>
       {hazardKm !== null && <span>{say('Near route km %1', km(hazardKm))}</span>}
       {nightStorm && <strong>{say('Thunderstorms possible at the overnight stop.')}</strong>}
