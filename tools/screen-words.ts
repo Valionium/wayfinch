@@ -24,7 +24,17 @@ function literal(node: ts.Node): unknown {
 // are resolved once, when their owning screen is first loaded.
 const pages = ['you', 'care', 'tyre', 'tyre-calc', 'tyre-notes', 'trip', 'trip-fields', 'prep', 'climb', 'import', 'import-refuse', 'ride-refuse',
   'tyre-screen', 'tyre-fields', 'tyre-labels', 'finder', 'learn', 'paint', 'climb-gear', 'trip-summary', 'track',
-  'care-pictures', 'beds', 'hint', 'remove', 'tyre-card', 'tools', 'handoff', 'route-file'];
+  'prepare-steps', 'moved', 'care-pictures', 'beds', 'hint', 'remove', 'tyre-card', 'tools', 'handoff', 'route-file'];
+// These dictionaries contain only literal data. Keep their aliased keys and
+// values together, with the same cache and validation as the rest of the text.
+const dictionaries: Record<string, string[]> = {
+  trip: ['TR'], 'trip-fields': ['OFFLINE'], tools: ['TL'], 'care-pictures': ['KIND_WORDS', 'IF_WORDS'],
+  'tyre-notes': ['TN'], 'tyre-screen': ['TS'], 'tyre-labels': ['TF'], tyre: ['T', 'TS'],
+  'ride-refuse': ['YR'], 'import-refuse': ['IR'], import: ['IM'],
+  care: ['ROAD_CARD_INDEX', 'CARRY', 'VALUE_WORDS', 'RIM_WORDS', 'FIELD_WORDS', 'PART_LABEL', 'SECTION_LABEL'],
+  learn: ['NAMES', 'GROUP_NAMES', 'STEP_NAMES', 'KIND_NAMES', 'MORE_TAGS'],
+  finder: ['FN_QUESTIONS', 'FN_ANSWERS', 'FN_TYPES', 'FN_NEED'],
+};
 export function screenWords(): Plugin {
   const phrases: string[] = [];
   // All lazy catalogues use the same check. Keep its module out of the shell
@@ -65,8 +75,9 @@ export function screenWords(): Plugin {
         path.endsWith('/src/core/parts/learn.ts') ? ['EDGES', 'CLASS_STEP', 'TAGS', 'STEP_GROUPS'] :
         path.endsWith('/src/core/parts/works.ts') ? ['WORK_STEPS'] :
         path.endsWith('/src/ui/trip/alternatives.tsx') ? ['names', 'advice', 'weatherText'] :
-        path.endsWith('/src/core/wording/en-part-names.ts') ? ['PART_SHORT'] : undefined;
-      if (!table && !bilingual && !tables && (!match || !pages.includes(match[1]!))) return;
+        path.endsWith('/src/core/wording/en-part-names.ts') ? ['PART_SHORT'] : match ? dictionaries[match[1]!] : undefined;
+      const tripText = /\/src\/ui\/trip\/(gpx-words|handoff)\.ts$/.test(path);
+      if (!table && !bilingual && !tables && !tripText && (!match || !pages.includes(match[1]!))) return;
       const file = ts.createSourceFile(id, code, ts.ScriptTarget.Latest, false, bilingual ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
       const uses: { start: number; end: number; text: string; template?: boolean; table?: boolean }[] = [];
       const templateText = (part: ts.TemplateLiteralLikeNode) => {
@@ -80,11 +91,7 @@ export function screenWords(): Plugin {
           uses.push({ start: node.initializer.getStart(file), end: node.initializer.end, text: JSON.stringify(table.data), table: true });
           return;
         }
-        if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && (
-          match?.[1] === 'care' && ['ROAD_CARD_INDEX', 'CARRY', 'VALUE_WORDS', 'RIM_WORDS', 'FIELD_WORDS', 'PART_LABEL', 'SECTION_LABEL'].includes(node.name.text) ||
-          match?.[1] === 'learn' && ['NAMES', 'GROUP_NAMES', 'STEP_NAMES', 'KIND_NAMES', 'MORE_TAGS'].includes(node.name.text) ||
-          match?.[1] === 'finder' && ['FN_QUESTIONS', 'FN_ANSWERS', 'FN_TYPES', 'FN_NEED'].includes(node.name.text) ||
-          tables?.includes(node.name.text))) {
+        if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && tables?.includes(node.name.text)) {
           uses.push({ start: node.initializer.getStart(file), end: node.initializer.end, text: JSON.stringify(literal(node.initializer)), table: true });
           return;
         }
@@ -93,7 +100,8 @@ export function screenWords(): Plugin {
           ts.forEachChild(node, visit);
           return;
         }
-        if (bilingual && ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 't') {
+        if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) &&
+          ((bilingual && node.expression.text === 't') || (match?.[1] === 'climb' && node.expression.text === 'say'))) {
           for (const arg of node.arguments) if (ts.isStringLiteral(arg))
             uses.push({ start: arg.getStart(file), end: arg.end, text: arg.text });
         }

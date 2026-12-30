@@ -186,24 +186,31 @@ export function packHours(code: string, dictionary: Dictionary): string {
   return packCalendar(script, dictionary, { messages: tables, corrections, regions });
 }
 
-// Like projection-build, project the pinned library onto the actual app API.
-// Drop only optional output (formatting, diagnostics and comparisons).
-// spans.ts catches all parse failures alike. Keep each throw and every
-// warning index used by token correction, without composing translated
-// diagnostic text. There is no catch inspecting the message in this build.
+// Keep the full parser, including the warning pass that orders selectors for
+// prettifyValue(). Wayfinch never displays parser diagnostics. Retain the
+// warning indices for token correction but omit building messages for them.
 export function hoursForApp(source: string) {
   const tree = parseAst(source);
   const ctor = tree.body.find(node => node.type === 'FunctionDeclaration' && node.id?.name === 'index');
   if (ctor?.type !== 'FunctionDeclaration' || !ctor.body) throw Error('Missing opening_hours constructor');
-  const omit = new Set(['getStateString', 'getComment', 'getPublicHolidayContext', 'getWarnings',
-    'getStructuredWarnings', 'prettifyValue', 'getNextChange', 'isWeekStable', 'isEqualTo', 'getOpenDuration']);
+  const omit = new Set(['getStateString', 'getComment', 'getPublicHolidayContext', 'getStructuredWarnings',
+    'getNextChange', 'isWeekStable', 'isEqualTo', 'getOpenDuration']);
   const sections = ctor.body.body.filter(n => n.type === 'ExpressionStatement' &&
     n.expression.type === 'AssignmentExpression' && n.expression.left.type === 'MemberExpression' &&
     n.expression.left.object.type === 'ThisExpression' && n.expression.left.property.type === 'Identifier' &&
     omit.delete(n.expression.left.property.name));
   if (omit.size) throw Error('Unexpected opening_hours methods');
   const edits: { start: number; end: number; value: string }[] = sections.map(n => ({ start: n.start, end: n.end, value: '' }));
+  const warnings = ctor.body.body.find(n => n.type === 'FunctionDeclaration' && n.id?.name === 'getWarnings');
+  if (warnings?.type !== 'FunctionDeclaration' || !warnings.body) throw Error('Missing opening_hours diagnostics');
+  const [list, loop, result] = warnings.body.body.slice(-3);
+  if (list?.type !== 'VariableDeclaration' || list.declarations[0]?.id.type !== 'Identifier' ||
+    list.declarations[0].id.name !== 'warnings' || loop?.type !== 'ForStatement' ||
+    result?.type !== 'ReturnStatement' || result.argument?.type !== 'Identifier' || result.argument.name !== 'warnings')
+    throw Error('Unexpected opening_hours diagnostics');
+  edits.push({ start: loop.start, end: loop.end, value: '' });
   function visit(node: ESTree.Node) {
+    if (node === loop) return;
     if (node.type === 'ThrowStatement') {
       edits.push({ start: node.argument.start, end: node.argument.end, value: "'Invalid opening hours'" });
       return;
@@ -225,7 +232,7 @@ export function hoursForApp(source: string) {
   for (const node of ctor.body.body) if (!sections.includes(node)) visit(node);
   for (const edit of edits.sort((a, b) => b.start - a.start))
     source = source.slice(0, edit.start) + edit.value + source.slice(edit.end);
-  return source.replace('const warnings = getWarnings();', 'const warnings = null;');
+  return source;
 }
 
 export const holidayAsset: Plugin = {

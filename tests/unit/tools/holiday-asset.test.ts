@@ -5,21 +5,24 @@ import { packCalendar, appDiagnostics, packHours, hoursForApp } from '../../../t
 import OpeningHours from 'opening_hours';
 import { getTimes } from 'suncalc';
 
-test('[PERF-JS-LAZY] only the public opening-hours queries Wayfinch needs, with identical parsing and intervals', () => {
+test('[PERF-JS-LAZY] the offline parser preserves normalised rules and intervals for route stops', () => {
   const source = readFileSync(new URL('../../../node_modules/opening_hours/build/opening_hours.esm.mjs', import.meta.url), 'utf8');
-  const projected = hoursForApp(source);
-  expect(projected).not.toContain('this.prettifyValue =');
-  const Slim = runInNewContext(projected.replace(/^import .*$/m, '').replace(/export \{ (\w+) as default \};/, '$1'), { getTimes, Date }) as typeof OpeningHours;
-  for (const tag of ['24/7', 'PH off', 'Sa-Su sunrise-sunset', 'unknown', 'Mo-Fr 8-18', 'Mo 22:00-01:00', 'Mo 08:00+', 'Di 13:15-16:30', 'Mo garbage', 'invalid']) {
+  let dictionary = '';
+  const packed = packHours(hoursForApp(source), rows => { dictionary = rows; return '/dictionary'; });
+  expect(packed).not.toContain('this.isEqualTo =');
+  const Offline = runInNewContext(packed.replace(/^import .*$/m, '').replace(/export \{ (\w+) as default \};/,
+    '$1.spellings.fill(dictionary); $1'), { getTimes, Date, dictionary }) as typeof OpeningHours;
+  for (const tag of ['24/7', 'PH off', 'Sa-Su sunrise-sunset', 'unknown', 'Mo-Fr 8-18', 'Mo 22:00-01:00', 'Mo 08:00+', 'Di 13:15-16:30', 'Mo-Fr 09.00-17.00; PH off', 'Mo garbage', 'invalid']) {
     function check(Parser: typeof OpeningHours) {
       try {
         const o = new Parser(tag, { lat: 49, lon: 8, address: { country_code: 'de', state: 'Bayern' } });
         const d = new Date('2026-06-08T11:00:00Z');
-        return JSON.stringify([o.getState(d), o.getUnknown(d), o.getMatchingRule(d), o.getOpenIntervals(d, new Date('2026-06-16T12:00Z'))]);
+        const rules = [0, 1, 2].map(rule_index => o.prettifyValue({ rule_index }));
+        return JSON.stringify([o.getState(d), o.getUnknown(d), o.getMatchingRule(d), o.getOpenIntervals(d, new Date('2026-06-16T12:00Z')), o.prettifyValue(), rules]);
       } catch { return null; }
     }
-    expect(check(Slim), tag).toEqual(check(OpeningHours));
-    if (tag === '24/7') expect(check(Slim)).toBeTruthy();
+    expect(check(Offline), tag).toEqual(check(OpeningHours));
+    if (tag === '24/7' || tag === 'Mo-Fr 8-18') expect(check(Offline)).toBeTruthy();
   }
 });
 

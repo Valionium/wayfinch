@@ -8,6 +8,7 @@ import type { TourCheck } from '../../core/screen/tour-check.ts';
 import type { Review } from '../../core/screen/plan-changes.ts';
 import { PlanChanges } from './plan-changes.tsx';
 import { RecapPanel } from './recap-panel.tsx';
+import { ReviewButton } from './review.tsx';
 import { AskFinch } from '../finch/ask.tsx';
 import { TripCheck, type EditPlan } from './tour-check.tsx';
 import { CarryCheck } from '../carry-check.tsx';
@@ -74,9 +75,9 @@ export function MyTrips({ snap, opened, review, pack }: { snap: TripSnapshot; op
   const [together, ask] = useState(0);
   const button = useRef<HTMLButtonElement>(null);
   const library = <section class="trip-library" data-library>
-    {snap.trip && <AskFinch key={snap.trip.journey?.id ?? snap.trip.route.id} />}
     <button ref={button} class="btn trip-ab-toggle" type="button" aria-expanded={open}
       onClick={() => { setOpen(!open); setNote(''); ask(0); }}>{say('Saved trips')}</button>
+    {snap.trip && <AskFinch key={snap.trip.journey?.id ?? snap.trip.route.id} />}
     {snap.trip && <button class="btn" type="button" data-together onClick={() => {
       setOpen(true); setNote(''); ask(n => n + 1);
     }}>{say('Plan together')}</button>}
@@ -510,6 +511,8 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
         <h3 data-trip-group>{say('Journal and sharing')}</h3>
         <details data-journal onToggle={(e) => { if (e.currentTarget.open) setJournaling(true); }}>
             <summary class="btn linky">{say('Travel journal')}</summary>
+            {/* Back from the gear review can restore focus before the editor and journal entries load. */}
+            <ReviewButton key={trip.journey?.id ?? trip.route.id} trip={trip} lang={german ? 'de' : 'en'} say={say} />
             {journaling && <Journal key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate}
               trip={trip} today={localIsoDate(snap.now, snap.zone)} say={say} lang={german ? 'de' : 'en'} />}
           </details>

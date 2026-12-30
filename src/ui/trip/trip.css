@@ -321,11 +321,18 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-saved-routes .trip-ab-toggle::before, .trip-library .trip-ab-toggle::before { mask-image: url('./bookmark.svg'); }
 .trip-library { margin: 0 0 12px; overflow-wrap: anywhere; }
 .trip-library > [data-together] { width: 100%; margin-block: 4px; text-align: left; }
-/* Share the first row when both labels fit. Longer translations get full rows. */
+/* Keep the trip actions together when the words fit, even on a narrow phone. */
 .trip-main > .trip-library { display: flex; flex-wrap: wrap; gap: 4px; }
 .trip-main > .trip-library > * { flex: 1 1 100%; min-width: 0; }
 .trip-main > .trip-library > button {
   flex-basis: auto; width: auto; margin: 0; padding-inline: 8px; gap: 6px; justify-content: center;
+}
+@media (max-width: 440px) {
+  .trip-main > .trip-library > button {
+    flex-basis: min-content; overflow-wrap: break-word; padding: 2px 6px;
+    font-size: .9375rem; line-height: 1.25; text-align: center;
+  }
+  .trip-main > .trip-library > .trip-ab-toggle::before { display: none; }
 }
 .trip-library .proposals > summary { scroll-margin-block-start: 16px; }
 .trip-check [data-today-stage] { font-size: .94rem; margin-block: 2px 6px; }

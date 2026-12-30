@@ -1,3 +1,4 @@
+[data-journal]:has(.journal form) > [data-review-gear] { display: none; }
 .journal { overflow-wrap: anywhere; padding-block: 4px 12px; }
 .journal fieldset, .journal label, .journal dl, .journal-length { display: grid; min-width: 0; gap: 8px; }
 .journal fieldset { border: 0; margin: 0; padding: 6px 0; }
