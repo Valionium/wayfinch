@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { localSpeech, speechAvailable } from './local-speech.ts';
 import { rideFacts, type Facts } from '../../core/finch/ride.ts';
+import { outlook } from '../../core/finch/outlook.ts';
 import { readInputs } from '../../store/inputs.ts';
 import { intent, reply, unavailable, type Question } from '../../core/finch/talk.ts';
 import { needsReference } from '../../core/finch/vocabulary.ts';
@@ -117,11 +118,11 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
           t('Check daylight, opening times and weather.', 'Prüfe Tageslicht, Öffnungszeiten und Wetter.')].join('\n')
         : /schlafen|später starten|sleep in|hour later/.test(raw.toLowerCase()) || reset
           ? t('I can’t shift this stage. Check the date and the 04:00–14:00 start range.', 'Ich kann diese Etappe nicht verschieben. Prüfe das Datum und die Startzeit von 04:00 bis 14:00 Uhr.')
-          : reply(current, question, de, previous);
+          : outlook(inputs, question, de) ?? reply(current, question, de, previous);
       chat([...turns.slice(-2), { text: raw, question, answer }]);
     } catch {
       show(null);
-      const answer = question.topic === 'help'
+      const answer = question.topic === 'help' && !question.subject
         ? t('Do you mean importing a route, installing the app or using a tool? Try naming the feature.', 'Meinst du den Streckenimport, die Installation oder ein Werkzeug? Nenne mir die Funktion.')
         : t('Open a trip for ride details. I can already help with the app.', 'Öffne für Fahrtdaten eine Tour. Fragen zur App kann ich schon jetzt beantworten.');
       chat([...turns.slice(-2), { text: raw, question, answer }]);

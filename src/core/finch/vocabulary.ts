@@ -1,7 +1,7 @@
 // Static bilingual terms travel with Finch’s offline dictionary. They are
 // literal substrings. Grammar and capture groups stay in the code.
 const words = {
-  history: 'letzte tour|letzten tour|letzter tour|letzten ausflug|letzte fahrt|letzten fahrt|letzte reise|letzten reise|vorherigen tour|ruckblick|last ride|last trip|last tour|last journey|previous ride|previous trip|recent bike trip|recap|history',
+  history: 'letzte tour|letzten tour|letzte radreise|letzten radreise|letzter tour|letzten ausflug|letzte fahrt|letzten fahrt|letzte reise|letzten reise|vorherigen tour|ruckblick|last ride|last trip|last tour|last journey|previous ride|previous trip|recent bike trip|recap|history',
   weather: 'regen|regnet|regn|reegn|schauer|schietwetter|niedersch|nass|wetter|gewitter|rain|storm|weather|showers|shwrs|wet | be wet|drizzle|precipitation|ranin',
   bags: 'tasch|gepack|rucksack|bag|luggage|pannier|packliste',
   water: 'wasser|wassr|waser|auffull|nachfullstation|nachfullstopp|brunnen|trink|water|watr|waater|refill|bottle|next tap',
@@ -12,7 +12,7 @@ const words = {
   ascent: 'hoehenmeter|hohenmeter|bergauf|anstieg|climb|ascent|elevation|hohengewinn|steigleistung|uphill|vertical',
   low: 'kurzest|kuerzest|wenigst|geringst|shortest|least|fewest',
   high: 'grosst|hochst|greatest|highest|langst|laengst|weitest|meist|anstrengendst|longest|farthest|furthest|most|hardest',
-  distance: 'kilomet|km|distance|mileage|strecke|distanz|entfernung|weitest|farthest|furthest',
+  distance: 'kilomet|km|distance|mileage|route|strecke|distanz|entfernung|weitest|farthest|furthest',
   time: 'zeit|dauer|dauert|stunde|anstrengend|time|hour|takes|hardest|sattel|saddle',
   trouble: 'no weather|klappt nicht|geht nicht|geht das nicht|funktioniert nicht|fehlt|fehlen|fehler|failed|is missing|not working',
   app: 'bremse|brake|rain risk|regenrisiko|regenwahrscheinlichkeit|warten|wait |group gear|gruppengepäck|where|journal|estimate|planer|planner|advisor|beratung|kaufen|buy |gpx|öffnen|bearbeiten|anzeigen|aktualisier|find|einstell|karte|card|open|edit|update|refresh|change|set |plan |planen|eintragen|laden|show|tool|funktioniert|berechn|calculat|how does|reichweite',

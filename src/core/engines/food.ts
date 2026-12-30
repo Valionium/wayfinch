@@ -5,7 +5,7 @@ import { openAtArrival, stateAt } from '../hours/check.ts';
 import type { Answer, AnswerItem, StopIdea } from '../types.ts';
 import { showKm, W } from '../wording/en.ts';
 import { newestMapDate, shortMapDate, spotName } from './covers.ts';
-import { arrivalRidingOn, hoursIndex, insideRadius, isFoodPlace, open247, passesOf, zoneOfPass } from './leaveby.ts';
+import { arrivalRidingOn, hoursIndex, insideRadius, isFoodPlace, isFoodShop, open247, passesOf, zoneOfPass } from './leaveby.ts';
 import { cardNoteFor } from './tripday.ts';
 import { routeForecast, gridOf } from './weather-windows.ts';
 import type { FoodFacts, Ideas } from './stop-ideas.ts';
@@ -18,22 +18,30 @@ const itemOf = (x: StopIdea): AnswerItem => ({
   label: x.reason, stamp: x.km === null ? null : { km: x.km, ...(x.arrival ? { at: x.arrival } : {}) }, status: x.status, detail: x.lines.join(' '),
 });
 
-/** The next places open at the arrival itself, with when they close (section 6.4). */
-function nextOpenItems(f: FoodFacts): AnswerItem[] {
-  if (f.trip.departureDate === null || !validDate(f.ride.departure)) return [];
+/** The next places open at arrival (section 6.4). Shopping before camp
+ * excludes restaurants and the card's extra kilometre beyond the finish. */
+export function foodStops(f: FoodFacts, shops = false) {
   const hoursOf = hoursIndex(f);
   const { startKm, stopKm } = f.ride;
-  const onRide = passesOf(f).filter((x) => isFoodPlace(x.place) && x.match.km >= startKm && x.match.km <= stopKm + AT_STOP_KM);
+  const onRide = passesOf(f).filter((x) => x.match.km >= startKm && (shops
+    ? isFoodShop(x.place) && x.match.km <= stopKm : isFoodPlace(x.place) && x.match.km <= stopKm + AT_STOP_KM));
+  const open = onRide.filter(x => !insideRadius(f.ride, x.match.km))
+    .map(x => ({ x, arrival: arrivalRidingOn(f.schedule, stopKm, f.trip.flatKph, x.match) }))
+    .filter(({ x, arrival }) => openAtArrival(hoursOf(x.place.id), arrival))
+    .sort((a, b) => a.arrival.getTime() - b.arrival.getTime());
+  return { onRide, open, hoursOf };
+}
+
+function nextOpenItems(f: FoodFacts): AnswerItem[] {
+  if (f.trip.departureDate === null || !validDate(f.ride.departure)) return [];
+  const { startKm } = f.ride;
+  const { onRide, open, hoursOf } = foodStops(f);
   // Inside an approximate position's radius it may already be behind: no distance, no arrival (section 8).
   const near: AnswerItem[] = onRide.filter((x) => insideRadius(f.ride, x.match.km)).sort((a, b) => a.match.km - b.match.km || compareFinal(a.place, b.place)).map((x) => ({
     label: spotName({ place: x.place, roof: null, match: x.match }), stamp: { km: x.match.km }, status: 'unknown', detail: W.waterNearYou,
   }));
   const named = new Set<string>();
-  const next = onRide
-    .filter((x) => !insideRadius(f.ride, x.match.km))
-    .map((x) => ({ x, arrival: arrivalRidingOn(f.schedule, stopKm, f.trip.flatKph, x.match) }))
-    .filter(({ x, arrival }) => openAtArrival(hoursOf(x.place.id), arrival))
-    .sort((a, b) => a.arrival.getTime() - b.arrival.getTime())
+  const next = open
     .filter(({ x }) => {
       if (named.has(x.place.id)) return false; // its next pass
       named.add(x.place.id);

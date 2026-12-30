@@ -6,17 +6,17 @@ import { selection, stageAnswer, type Selection } from './stages.ts';
 
 type Topic = 'help' | 'ride' | 'rain' | 'water' | 'bags' | 'plan' | 'history' | 'unsupported';
 export type Question = { topic: Topic; tomorrow: boolean; details: boolean; stages?: Selection;
-  stage?: number | null; part?: number | null; start?: string; on?: string; guide?: string; subject?: string; also?: 'water' };
+  stage?: number | null; calendar?: boolean; part?: number | null; start?: string; on?: string; guide?: string; subject?: string; also?: 'water' };
 
 // Like the offline prototype, normalise German compounds and ignore filler.
 // Unknown topics trigger a choice. A follow-up never repeats an action.
 export function intent(input: string, last?: Question): Question {
   const text = input.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9:]+/g, ' ').trim();
-  const { q, stage, part, start, on } = scope(text);
+  const { q, ...period } = scope(text);
   const details = /\b(mehr|details?|genauer|warum|more|explain|why)\b/.test(q);
-  const tomorrow = /\b(morgen|tomorrow|morgigen|next stage|next leg|nachsten etappe)\b/.test(q);
+  const tomorrow = /\b(morgen|tomorrow|morgigen|next stage|next leg|next day|nachsten etappe|nachsten tagesstrecke)\b/.test(q);
   const route = purpose(text);
-  if (route) return { details, tomorrow, stage, start, part, on,
+  if (route) return { details, tomorrow, ...period,
     topic: route === 'unsupported' ? 'unsupported' : 'help',
     guide: route.startsWith('@') ? route.slice(1) : undefined,
     subject: route.startsWith('+') ? route.slice(1) : undefined };
@@ -35,12 +35,13 @@ export function intent(input: string, last?: Question): Question {
     return 'help';
   };
   const kind = topic();
+  if (kind === 'history' && mentions(q, 'history')) return { topic: kind, tomorrow, details };
   if (kind !== 'water' && kind !== 'rain' && kind !== 'bags') {
     const stages = selection(q, last?.topic === 'plan' ? last.stages ?? {} : undefined);
     if (stages) return { topic: 'plan', tomorrow: false, details, stages };
   }
   return { topic: kind, tomorrow: tomorrow || (!!last?.tomorrow && details && !/today|heute/.test(q)), details,
-    stage, part, start, on, also: kind === 'rain' && mentions(q, 'water') && /\b(und|and)\b/.test(q) ? 'water' : undefined };
+    ...period, also: kind === 'rain' && mentions(q, 'water') && /\b(und|and)\b/.test(q) ? 'water' : undefined };
 }
 
 const bagNames: Record<string, [string, string]> = {

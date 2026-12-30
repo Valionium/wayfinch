@@ -146,7 +146,8 @@ export function screenWords(): Plugin {
         // labels like a dictionary, preserving property order and leaving the
         // formatters and standalone installation instructions in the module.
         if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer &&
-          ['you:Y', 'care:C', 'trip-fields:TF', 'tyre-calc:TC', 'advisor:GA'].includes(match?.[1] + ':' + node.name.text)) {
+          ['you:Y', 'care:C', 'trip-fields:TF', 'tyre-calc:TC', 'advisor:GA', 'tyre-fields:TQ',
+            'learn:LN', 'finder:FN', 'prep:PR', 'climb:CC', 'remove:RT', 'beds:BD'].includes(match?.[1] + ':' + node.name.text)) {
           const fields = ts.isAsExpression(node.initializer) ? node.initializer.expression : node.initializer;
           if (!ts.isObjectLiteralExpression(fields)) throw Error('Expected a screen dictionary');
           let labels: ts.PropertyAssignment[] = [];
@@ -158,7 +159,7 @@ export function screenWords(): Plugin {
           };
           for (const p of fields.properties) {
             if (ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && ts.isStringLiteral(p.initializer)
-              && !p.name.text.startsWith('youInstall')) labels.push(p);
+              && !p.name.text.startsWith('youInstall') && p.name.text !== 'intro') labels.push(p);
             else { flush(); visit(p); }
           }
           flush();

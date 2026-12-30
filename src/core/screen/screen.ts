@@ -311,6 +311,7 @@ export type ScreenParts = {
   climbReadout: ClimbingReadout | null;
   schedule: Schedule; position: Position | null; readout: PositionReadout | null; forecast: StoredForecast | null; stop: StopFacts; water: WaterFacts; leave: LeaveFacts; weather: WeatherFacts; food: StopFacts & Pick<ScreenInputs, 'holidays'>;
   windows: RainWindow[]; plans: RainPlan[]; lb: LeaveBy | null; wg: WaitOrGo | null; targets: ReturnType<typeof findS1S2> | null; ideas: Ideas | null;
+  refillLitres: number | null;
 };
 
 export function buildScreen(raw: ScreenInputs, makeEmergency = emergencyCard): { screen: Screen; faults: string[]; parts: ScreenParts } {
@@ -354,10 +355,12 @@ export function buildScreen(raw: ScreenInputs, makeEmergency = emergencyCard): {
 
   let climbReadout: ClimbingReadout | null = null;
   let waterHeadline: WaterHeadline = ({ say }) => say(W.waterCantWorkOut);
+  let refillLitres: number | null = null;
   let weatherHeadline: WeatherHeadline = (words) => words.weatherCantWorkOut;
   let daylightHeadline: DaylightHeadline | null = null;
   const cards: Record<CardName, Answer> = {
-    water: part('water', () => waterAnswer(water, (heading) => { waterHeadline = heading; }, targets), () => fallbackAnswer('water', W.waterCantWorkOut)),
+    water: part('water', () => waterAnswer(water, (heading) => { waterHeadline = heading; }, targets,
+      litres => { refillLitres = litres; }), () => fallbackAnswer('water', W.waterCantWorkOut)),
     food: part('food', () => {
       if (!ideas) throw new Error('no stop ideas');
       return foodAnswer(food, ideas);
@@ -398,7 +401,7 @@ export function buildScreen(raw: ScreenInputs, makeEmergency = emergencyCard): {
     stamps: stampsOf(i, ride, cards, chips),
   };
   const shareIn: ScreenParts['shareIn'] = (words) => ({ text: share(false, words), mapText: share(true, words) });
-  return { screen, faults, parts: { schedule, position, readout, shareIn, weatherHeadline, daylightHeadline, waterHeadline, climbReadout, forecast, stop, water, leave, weather, food, windows, plans, lb, wg, targets, ideas } };
+  return { screen, faults, parts: { schedule, position, readout, shareIn, weatherHeadline, daylightHeadline, waterHeadline, climbReadout, forecast, stop, water, leave, weather, food, windows, plans, lb, wg, targets, refillLitres, ideas } };
 }
 
 export const screen = (inputs: ScreenInputs): Screen => buildScreen(inputs).screen;

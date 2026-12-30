@@ -148,6 +148,19 @@ for (const de of [true, false]) test('[FINCH-UI] compare stages offline without 
   await entry.press('Enter');
   await expect(last).toContainText('1 − 2');
   await expect(last).toContainText('min');
+  // A hypothetical plan must not update the stored start time or reuse
+  // today's position. Run from the installed offline build at phone width.
+  await entry.fill(t('Will the second half be wet tomorrow if I start at 10:00?',
+    'Werde ich morgen auf der zweiten Hälfte der Etappe nass, wenn ich erst um 10 Uhr losfahre?'));
+  await entry.press('Enter');
+  await expect(last).toContainText('2026-06-11');
+  await expect(last).toContainText('10:00');
+  await expect(last).toContainText(t('Second half', 'Zweite Hälfte'));
+  await expect(last).toContainText(t('forecast is missing', 'Vorhersage fehlt'));
+  await entry.fill(t('When is sunset on the second stage?', 'Wann geht auf Etappe 2 die Sonne unter?'));
+  await entry.press('Enter');
+  await expect(last).toContainText(t('Sunset at the finish', 'Sonnenuntergang am Ziel'));
+  await expect(last).toHaveText(/2026-06-11[^]*\d\d:\d\d$/);
   await expect(panel.getByRole('button', { name: t('Save for tomorrow', 'Für morgen speichern') })).toHaveCount(0);
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   expect(await read()).toBe(before);

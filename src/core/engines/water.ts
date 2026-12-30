@@ -633,7 +633,8 @@ const inputsUsable = (f: WaterFacts): boolean =>
   && f.trip.route.lengthKm >= 0 && f.trip.route.lengthKm < Infinity
   && validDate(f.now) && validDate(f.ride.departure) && Number.isFinite(f.ride.startKm);
 
-export function waterAnswer(f: WaterFacts, onHeadline?: (headline: WaterHeadline) => void, targets?: ReturnType<typeof findS1S2> | null): Answer {
+export function waterAnswer(f: WaterFacts, onHeadline?: (headline: WaterHeadline) => void, targets?: ReturnType<typeof findS1S2> | null,
+  onNeed?: (litres: number) => void): Answer {
   if (!inputsUsable(f)) return cantWorkOut(f);
 
   const { s1, s2 } = targets ?? findS1S2(f);
@@ -658,6 +659,7 @@ export function waterAnswer(f: WaterFacts, onHeadline?: (headline: WaterHeadline
     : 0;
   if (![useS1, expectedS1, asideS1, useS2, asideS2, needS1S2, s1.km, s2.km].every(Number.isFinite)) return cantWorkOut(f);
 
+  if (s1.kind === 'place') onNeed?.(upToTenth(useS1 + asideS1));
   const edge = s1.kind === 'edge' || s2.kind === 'edge';
   const missing: Missing[] = [];
   if (!dated(f)) missing.push('date');

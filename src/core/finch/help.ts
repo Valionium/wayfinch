@@ -208,7 +208,9 @@ function nearest(input: string, screen: string) {
 }
 
 export function appHelp(input: string, de: boolean, screen: string, question = intent(input), previous?: string): Result | undefined {
-  if (question.stages || question.subject || question.topic === 'unsupported' || /hour later|sleep in|stunde (später|länger)/i.test(input)) return;
+  if (question.stages || question.subject || question.topic === 'history' || question.topic === 'unsupported' || /hour later|sleep in|stunde (später|länger)/i.test(input)) return;
+  if ((question.topic === 'rain' || question.topic === 'water') &&
+    (question.tomorrow || question.on || question.stage != null || question.part || question.start || question.also)) return;
   screen = screen.split(/=|\?bike=|&/)[0]!;
   let doc: Entry | undefined;
   const last = previous && entries.find(d => d.id === previous);

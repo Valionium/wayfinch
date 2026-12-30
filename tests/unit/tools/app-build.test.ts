@@ -276,6 +276,16 @@ test('[PERF-JS-LAZY] all lazy chunks together sit under 260 KB gzipped (260,000 
   expect(figures.lazyJsGzip).toBeLessThanOrEqual(260_000);
 });
 
+test('[PERF-JS-LAZY] static labels for the learn controls and bike questionnaire share their offline dictionaries', () => {
+  const assets = files(on).filter(f => f.startsWith('assets/'));
+  const textFiles = assets.filter(f => /^assets\/screen-.*\.json$/.test(f)).map(f => text(on, f)).join('\n');
+  const scripts = assets.filter(f => f.endsWith('.js')).map(f => text(on, f)).join('\n');
+  for (const phrase of ['Open the matching lesson', 'The bike types are updated for your answers.', 'No saved bike, so nothing is filled in.']) {
+    expect(textFiles).toContain(phrase);
+    expect(scripts).not.toContain(phrase);
+  }
+});
+
 test('[TRIP-KIT] screen descriptions and tables are complete, local, precached and outside startup', () => {
   const assets = files(on).filter(f => f.startsWith('assets/'));
   const scripts = assets.filter(f => f.endsWith('.js')).map(f => text(on, f)).join('\n');

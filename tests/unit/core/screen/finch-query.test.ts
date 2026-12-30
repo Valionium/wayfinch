@@ -34,6 +34,10 @@ test('[FINCH-TALK] separate conditions, period, stage, road section and departur
   expect(intent('Water on the 2nd half of stage 5?')).toMatchObject({ part: 2, stage: 5 });
   expect(intent('Which day has the highest mileage?')).toMatchObject({ stages: { metric: 'km' } });
   expect(intent('What stage has the greatest vertical gain?')).toMatchObject({ stages: { metric: 'up' } });
+  expect(intent('Wie weit war meine letzte Radreise?').topic).toBe('history');
+  expect(intent('Was steht im Tagebuch auf der letzten Radreise?').topic).toBe('history');
+  expect(intent('Where is the longest route planned?').stages?.metric).toBe('km');
+  expect(intent('Show me the stage with the highest mileage.').stages?.metric).toBe('km');
   expect(intent('Rain on the second half of stage 1 at 09:30?')).toMatchObject({ stage: 1, part: 2, start: '09:30' });
 });
 
@@ -85,6 +89,12 @@ test.each([
   ['How can I save offline places for a GPX route?', '#/trip', /prepare/i],
   ['Wie ändere ich Etappenziele nach dem GPX-Import?', '#/trip', /stage/i],
   ['Where do I add bicycle details to my profile?', '#/you', /edit/i],
+  ['Where do I get an app icon on a phone?', '#/trip', /install/i],
+  ['Wo finde ich Hilfe bei der Taschenwahl?', '/tools/bags/#gear-advisor&back=tools', /advisor/i],
+  ['Wo ist die Luftdruckberechnung?', '#/tools/tyre', /open/i],
+  ['Can you show me the bagg planner?', '/tools/bags/#ride', /skip/],
+  ['Wie trage ich unser Essen ein?', '#/trip', /meals/i],
+  ['Wie unterscheiden sich Reifen mit und ohne Schlauch?', '#/tools/tyre', /inner tube/i],
 ] as const)('[FINCH-KNOW] route a paraphrase to a specific answer %s', (q, target, detail) => {
   const guide = appHelp(q, false, '#/trip');
   expect(guide?.href).toBe(target);
