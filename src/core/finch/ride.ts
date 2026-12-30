@@ -1,0 +1,53 @@
+import { addDaysIso, formatHm, formatRainOnset, localIsoDate } from '../answers/time.ts';
+import { routeZoneAt } from '../engines/leaveby.ts';
+import { climbingBetween, usableFlatKph } from '../engines/pace.ts';
+import { startOn, travel } from '../route/travel.ts';
+import { buildScreen } from '../screen/screen.ts';
+import type { ScreenInputs } from '../types.ts';
+
+export type Bags = { count: number; kg: number; over: boolean; alternative?: string[]; estimated?: boolean };
+export type Facts = ReturnType<typeof rideFacts>;
+
+// Use the same schedule, coverage and weather windows as En route. Neither raw
+// coordinates nor user text nor any source records belong in the conversation.
+export function rideFacts(input: ScreenInputs, bags: Bags | null) {
+  const { trip, now } = input;
+  const { route } = trip;
+  const today = localIsoDate(now, routeZoneAt(input, 0));
+  const calendar = travel(trip, today);
+  const stages = route.stages.map(s => ({
+    date: calendar.date(calendar.index(s.day)), number: s.day,
+    km: s.endKm - s.startKm, up: s.ascentM, hours: s.ridingHours,
+  }));
+  const tomorrow = addDaysIso(today, 1);
+  const next = stages.find(d => d.date === tomorrow);
+  const plan = { today, km: route.lengthKm, usual: trip.startTime, start: startOn(trip, tomorrow), next, stages, bags };
+  const { screen, parts, faults } = buildScreen({ ...input, planTomorrow: null });
+  const { cards, ride: r } = screen;
+  const { schedule, position, targets, forecast, windows } = parts;
+  const stage = stages.find(s => s.date === today);
+  if (!stage || faults.length || r.pause || r.noRide || r.date !== today ||
+    !(r.stopKm > r.startKm) || !['before-ride', 'riding'].includes(r.phase)) return { ...plan, day: null };
+  const end = schedule.atKm(r.stopKm);
+  const zone = routeZoneAt(input, r.stopKm);
+  const fix = position && localIsoDate(position.at, routeZoneAt(input, 0)) === today ? position.at : null;
+  const live = !!fix;
+  const arrival = usableFlatKph(trip.flatKph) && end >= now && (r.phase !== 'riding' || live) && localIsoDate(end, zone) === today
+    ? formatHm(end, zone) : null;
+  const water = targets?.s1;
+  const ahead = windows.filter(w => w.toKm >= r.startKm && w.fromKm <= r.stopKm);
+  const wet = ahead.find(w => w.kind === 'thunder') ?? ahead[0];
+  const w = cards.weather;
+  const weather = !forecast || w.freshness.stale ? null : wet ? wet.kind :
+    w.status === 'unknown' || w.missing.length ? null : w.status === 'fine' ? 'clear' as const : 'check' as const;
+  return { ...plan, day: {
+    ...stage, live, arrival, weather, km: r.stopKm - r.startKm + schedule.startLegKm,
+    minutes: arrival ? Math.round(schedule.ridingMinTo(r.stopKm)) : null,
+    rain: weather === 'rain' && wet?.detail === '30min' && wet.onset && wet.onset >= now
+      ? formatRainOnset(wet.onset, routeZoneAt(input, wet.fromKm), time => time) : null,
+    age: fix ? Math.floor((now.getTime() - fix.getTime()) / 60000) : null,
+    up: climbingBetween(route)?.(r.startKm, r.stopKm) ?? null,
+    refill: water?.kind === 'place' && water.km >= r.startKm && water.km <= r.stopKm ? water.km : null,
+    water: cards.water.status, light: cards.daylight.status, food: cards.food.status,
+  } };
+}

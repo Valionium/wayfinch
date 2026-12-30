@@ -1,4 +1,4 @@
-import { campNights } from '../route/travel.ts';
+import { campNights, startOn } from '../route/travel.ts';
 // The Weather card (spec sections 6.6, 3.2 and 8): status, title, what it shows and its basis. Windows and plans come in
 // as arguments, so the screen computes each once. Whatever the forecast does not cover is named, never read as calm.
 import { formatAbout, formatRainEnd, makeAnswer } from '../answers/index.ts';
@@ -125,7 +125,8 @@ function nightSpan(f: WeatherFacts, ride: DayRide): { km: Km; from: Date; to: Da
   const from = here ? f.now : f.schedule.atKm(km);
   if (ride.phase === 'after-ride' && !ride.noRide) return { km, from, to: ride.departure };
   const date = here ? ride.date : f.schedule.rideOf(km).date;
-  return { km, from, to: later(from, instantAt(addDaysIso(date, 1), f.trip.startTime, zoneAt(f, km))) };
+  const next = addDaysIso(date, 1);
+  return { km, from, to: later(from, instantAt(next, startOn(f.trip, next), zoneAt(f, km))) };
 }
 
 /** The night's low (raw) and thunderstorm hours at the grid point nearest tonight's stop. */

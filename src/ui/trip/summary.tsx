@@ -8,6 +8,8 @@ import type { TourCheck } from '../../core/screen/tour-check.ts';
 import type { Review } from '../../core/screen/plan-changes.ts';
 import { PlanChanges } from './plan-changes.tsx';
 import { RecapPanel } from './recap-panel.tsx';
+import { ReviewButton } from './review.tsx';
+import { AskFinch } from '../finch/ask.tsx';
 import { TripCheck, type EditPlan } from './tour-check.tsx';
 import { CarryCheck } from '../carry-check.tsx';
 import { windowKm } from '../../core/engines/day-beds.ts';
@@ -75,6 +77,7 @@ export function MyTrips({ snap, opened, review, pack }: { snap: TripSnapshot; op
   const library = <section class="trip-library" data-library>
     <button ref={button} class="btn trip-ab-toggle" type="button" aria-expanded={open}
       onClick={() => { setOpen(!open); setNote(''); ask(0); }}>{say('Saved trips')}</button>
+    {snap.trip && <AskFinch key={snap.trip.journey?.id ?? snap.trip.route.id} />}
     {snap.trip && <button class="btn" type="button" data-together onClick={() => {
       setOpen(true); setNote(''); ask(n => n + 1);
     }}>{say('Plan together')}</button>}
@@ -439,7 +442,10 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
             const held = dayStopOf(trip, i);
             const stop = !ready && trip.stops?.fixedThrough && !held?.placeId ? null
               : dayEndWords(trip, i, stage.text, near?.town ?? null, say, km);
-            const night = trip.journey?.days?.[travel(trip).index(i + 1)]?.night;
+              const calendar = travel(trip);
+              const index = calendar.index(i + 1);
+              const night = trip.journey?.days?.[index]?.night;
+              const start = trip.journey?.starts?.[calendar.date(index) ?? ''];
             const suggested = trip.journey?.days && held?.by === 'auto' && !held.placeId && near?.bed;
             const bed = (!stop || suggested) && day ? bedLine(near, day.endKm - day.startKm, say, km) : null;
             const site = stop && !suggested ? held : near?.bed;
@@ -448,6 +454,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
             return (
               <li key={i}>
                 <span>{stop ? stop.text : stage.text}</span>
+                  {start && <strong> · Start {start}</strong>}
                 <span class="muted trip-day-detail">{stage.detail}</span>
                 {night?.name && night.name !== held?.name && <span class="muted trip-day-detail">{say('Overnight stay')} · {night.name}</span>}
                 {stop?.below && !suggested && (!night?.name || held?.closed || held?.was) ? <span class="muted trip-day-detail" data-day-stop>{stop.below}</span> : null}
@@ -504,6 +511,8 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
         <h3 data-trip-group>{say('Journal and sharing')}</h3>
         <details data-journal onToggle={(e) => { if (e.currentTarget.open) setJournaling(true); }}>
             <summary class="btn linky">{say('Travel journal')}</summary>
+            {/* Back from the gear review can restore focus before the editor and journal entries load. */}
+            <ReviewButton key={trip.journey?.id ?? trip.route.id} trip={trip} lang={german ? 'de' : 'en'} say={say} />
             {journaling && <Journal key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate}
               trip={trip} today={localIsoDate(snap.now, snap.zone)} say={say} lang={german ? 'de' : 'en'} />}
           </details>

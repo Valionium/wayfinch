@@ -12,6 +12,8 @@ import { addPosition, backToToday, confirmWater, keptPositions, readPlanTomorrow
 import { readTrip, replaceRoute, saveTrip } from '../../../src/store/trip.ts';
 import { at, pos, sun, testTrip, zonesOf } from '../../fixtures/build.ts';
 import { scenario } from '../../gen/index.ts';
+import { delay } from '../../../src/core/finch/delay.ts';
+import { confirmStart } from '../../../src/store/finch.ts';
 
 beforeEach(freshStore);
 
@@ -26,6 +28,21 @@ const stored = async (): Promise<Position[]> => (await (await openDb()).getAll('
 const kms = (list: Position[]): number[] => list.map((p) => p.km).sort((a, b) => a - b);
 const put = async (...list: Position[]): Promise<void> => { const db = await openDb(); for (const p of list) await db.add('positions', p); };
 const withInputs = async (now: Date) => (await readInputs(now))!;
+
+test('[FINCH-ACTION] a confirmation cannot cross midnight or overwrite a changed plan, or apply twice', async () => {
+  const now = () => at('2026-10-17 10:00');
+  await onTrip({ journey: { id: 'my-trip' } });
+  const make = async () => delay('Morgen eine Stunde später starten', await withInputs(now()))!;
+  const proposal = await make();
+  expect(await confirmStart(proposal, () => at('2026-10-18 00:01'))).toBe(false);
+  await saveTrip({ ...(await readTrip())!, startTime: '07:30' });
+  expect(await confirmStart(proposal, now)).toBe(false);
+  expect((await readTrip())!.journey?.starts).toBeUndefined();
+  const next = await make();
+  expect(await confirmStart(next, now)).toBe(true);
+  expect(await confirmStart(next, now)).toBe(false);
+  expect((await readTrip())!.journey!.starts).toEqual({ '2026-10-18': '08:30' });
+});
 const rideOf = (s: { ride: { keepDayStart: { day: string; km: number } | null; routeEndReachedOn: string | null } }) => s;
 
 describe('positions kept', () => {
@@ -295,6 +312,13 @@ describe('water', () => {
       const { screen: s } = buildScreen({ ...i, waterLeft: flipped });
       expect(s.cards.water.status).not.toBe('fine');
     }), { numRuns: Math.min(Number(process.env.FC_RUNS ?? 100), 50) });
+  });
+
+  test('[FINCH-READ] the assistant excludes expired water without deleting it', async () => {
+    await onTrip();
+    await confirmWater(1, T1400);
+    expect((await readInputs(minutes(181), 'readonly'))?.waterLeft).toBeNull();
+    expect(await (await openDb()).get('waterLeft', CURRENT)).toMatchObject({ litres: 1 });
   });
 
   test('[ST-WATER-FLIP] an amount past its 3 hours is gone from the phone', async () => {

@@ -1,4 +1,4 @@
-import { travel } from './travel.ts';
+import { startOn, travel } from './travel.ts';
 import { instantAt, localIsoDate } from '../answers/time.ts';
 import { coverOfSpot, hoursLookup, isCover, savedCovers, spotsOf, type StopFacts } from '../engines/covers.ts';
 import { usableFlatKph } from '../engines/pace.ts';
@@ -30,7 +30,7 @@ export function alternatives(input: Facts, index: number) {
   const tz = zone(startKm).timeZone;
   const c = travel(trip);
   const date = c.date(c.index(index + 1)) ?? localIsoDate(now, tz);
-  const departure = instantAt(date, trip.startTime, tz);
+  const departure = instantAt(date, startOn(trip, date), tz);
   const ride: DayRide = {
     date, departure, startKm, stopKm: endKm, tonightKm: endKm, tomorrowKm: c.at(c.index(index + 1) + 1) ? route.stages[index + 1]?.endKm ?? null : null,
     phase: 'before-ride', r: 1, startOffRouteM: 0, behindFromKm: startKm, dayStartKm: startKm, nightKm: null,

@@ -2,6 +2,10 @@ import type { Trip } from '../types.ts';
 import { addDaysIso } from '../answers/time.ts';
 import type { SavedJourney } from './journey-record.ts';
 
+export function startOn(trip: Pick<Trip, 'journey' | 'startTime'>, date: string) {
+  return trip.journey?.starts?.[date] ?? trip.startTime;
+}
+
 type Plan = { departureDate: string | null; journey?: SavedJourney; route: { stages: readonly unknown[] } };
 
 /** Calendar indices are zero-based, stage numbers start at one. Without dates the order still applies. */

@@ -15,11 +15,13 @@ import { RouteStrip } from './strip.tsx';
 import { ActionNotice } from '../card.tsx';
 import { fillText, useGermanTripText } from '../language.ts';
 import { lazy } from '../lazy.tsx';
+import { access } from '../finch/session.ts';
 import { railSignal } from '../wide/wide.ts';
 import './ahead.css';
 
 // The top card's button and progress before Get ready offline: a chunk only a rider without it loads (AH-BEFORE-READY).
 const Pause = lazy(() => import('../tab-top.tsx').then(m => m.Pause));
+const RideHelp = lazy(() => import('../finch/ask.tsx').then(m => m.RideHelp), () => null);
 const NeedReady = lazy(() => import('./need-ready.tsx').then((m) => m.NeedReady));
 const PersonalStops = lazy(() => import('../trip/personal-stops.tsx').then((m) => m.PersonalStops));
 const ProgressShare = lazy(() => import('./progress-share.tsx').then((m) => m.ProgressShare));
@@ -188,6 +190,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
         {v.beforeReady ? null : need}
       </div>
       {v.stopRoute ? <PersonalStops {...v.stopRoute} say={say} german={!!german} /> : null}
+      {access.value && <RideHelp screen={s} today={v.rideDate ?? ''} open={openCard} />}
       {!s.ride.pause && <details class="ah-cards" ref={details} onToggle={(event) => { if (event.currentTarget.open) setWaterReady(true); }}>
         <summary class="btn" aria-controls="ah-ride-details" lang={lang}>{say(W.appAheadRideDetails)}</summary>
         <div id="ah-ride-details">{RIDE_DETAILS.map(topic)}</div>

@@ -5,7 +5,6 @@ import type { Trip } from '../../core/types.ts';
 import { NewerDataError, onChanged } from '../../store/changed.ts';
 import { journalStats, PHOTO_COUNT, PHOTO_SIZE, readJournal, writeDay, type JournalDay } from '../../store/journal.ts';
 import type { LocalizedWords } from '../language.ts';
-import { ReviewButton } from './review.tsx';
 import { recapRevision } from './recap-panel.tsx';
 import './journal.css';
 
@@ -106,7 +105,6 @@ export function Journal({ trip, today, say, lang }: Props) {
         {hasKm && <div><dt>{say('Longest ride')}</dt><dd>{decimal(stats.longest)} km</dd></div>}
       </dl> : <p>{say('Keep a memory of each day, even offline. Only the distances you enter count.')}</p>}
       <button class="btn btn-primary" ref={newDay} onClick={() => start(null)}>{say('Add a day')}</button>
-      <ReviewButton trip={trip} lang={lang} say={say} />
       {note && <p role="status">{note}</p>}
       {days.map((day) => <article key={day.date} aria-label={display(day.date)}>
         <time dateTime={day.date}>{display(day.date)}</time>{planned(day.date)}

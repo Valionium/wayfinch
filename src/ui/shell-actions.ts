@@ -7,7 +7,7 @@
 // queue, so two taps in a row never write over each other.
 import { effect, signal, untracked } from '@preact/signals';
 import type { Signal } from '@preact/signals';
-import { formatHm } from '../core/answers/time.ts';
+import { formatHm, localIsoDate } from '../core/answers/time.ts';
 import { emergency } from './ahead/emergency-copy.ts';
 import type { Fix } from '../core/engines/locate.ts';
 import { usableFlatKph } from '../core/engines/pace.ts';
@@ -171,6 +171,7 @@ export function browserAhead(deps: AheadDeps = browserDeps()): AheadShell {
     const departureChecklist = !beforeReady && p === null && pendingFix === null
       && s.ride.phase === 'before-ride' && s.ride.date === i.trip.departureDate;
     const next: AheadTrip = {
+      rideDate: !pendingFix && !shareOld && p && !i.demo ? localIsoDate(now, zoneLookupOf(i.routeZones)(0).timeZone) : undefined,
       brief: !beforeReady && !pendingFix && s.ride.phase === 'before-ride' && !s.ride.pause ? built.parts : undefined,
       // The strip can already show tomorrow's plan. Only a position or the day's start advances personal stops.
       stopRoute: i.trip.route.gpxStops?.length ? { route: i.trip.route, fromKm: p?.km ?? s.ride.dayStartKm } : undefined,

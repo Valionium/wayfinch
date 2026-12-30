@@ -38,9 +38,10 @@ const dayStartsKept = (list: unknown[], now: Date, zones: ZoneSpan[]): DayStart[
 /**
  * Everything `screen()` needs, read in one transaction, so a route replaced meanwhile can't mix in. What has expired is
  * removed from the phone on the way, and never passed on. A damaged record counts as none and never stops the read, or the
- * rider would have no answers at all. Null with no trip.
+ * rider would have no answers at all. Null with no trip. Read-only callers
+ * get the same filtered records without running the housekeeping writes.
  */
-export async function readInputs(now: Date): Promise<ScreenInputs | null> {
+export async function readInputs(now: Date, mode: 'normal' | 'readonly' = 'normal'): Promise<ScreenInputs | null> {
   const local = readLocalSettings().settings;
   const read = await inTx([...ROUTE_STORES, 'trip', 'meta'], 'readonly', async (tx) => {
     const all = async <T>(name: string): Promise<T[]> => (await tx.objectStore(name).getAll()) as T[];
@@ -69,7 +70,7 @@ export async function readInputs(now: Date): Promise<ScreenInputs | null> {
   const dayStarts = clock ? dayStartsKept(read.dayStarts, now, routeZones) : read.dayStarts.filter(goodDayStart);
   const waterOver = water !== null && clock && now.getTime() - water.at.getTime() > DEFAULT_FOR_MS;
   const waterBad = read.waterLeft !== undefined && water === null;
-  if (clock) await sweep(now, trip, routeZones, positions.length !== read.positions.length, dayStarts.length !== read.dayStarts.length, waterOver || waterBad);
+  if (clock && mode === 'normal') await sweep(now, trip, routeZones, positions.length !== read.positions.length, dayStarts.length !== read.dayStarts.length, waterOver || waterBad);
 
   const profile = usableProfile(read.profile);
   const loadSummary = readLoadSummary();

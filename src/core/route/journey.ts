@@ -81,7 +81,7 @@ export function journeyOf({ departureDate, route, stops, journey }: Trip): Journ
 /** Assign a new id once at the storage boundary. A subsequent edit keeps the trip's id. */
 export function withJourney(trip: Trip, draft: Journey, id = trip.journey?.id): Trip {
   const first = calendarOf(draft).rides[0]!;
-  const proposed = { ...trip, departureDate: first.date, journey: { id: id ?? '', days: draft.days } };
+  const proposed = { ...trip, departureDate: first.date, journey: { ...trip.journey, id: id ?? '', days: draft.days } };
   if (!validJourney(proposed, trip.route.stages.length)) throw new RangeError('journey');
   return { ...proposed, ...journeyFields(proposed) };
 }

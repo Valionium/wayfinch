@@ -1,4 +1,4 @@
-import { travel } from '../../core/route/travel.ts';
+import { startOn, travel } from '../../core/route/travel.ts';
 import { shortIsoDay } from '../../core/wording/en.ts';
 import { localIsoDate } from '../../core/answers/time.ts';
 import type { TourCheck } from '../../core/screen/tour-check.ts';
@@ -55,6 +55,7 @@ export function TripCheck({ snap, check, ready, onEdit, onDetour, say, km, dayNa
   // The check stores a calendar day. Arrival and rest days have no stage number.
   const stage = calendar.at(day - 1);
   const checkedDate = calendar.date(day - 1)!;
+  const planned = startOn(trip, checkedDate);
   const label = trip.route.stages.length === 1 ? title : shorten ? say('Too little daylight') : say('Least time to spare');
   const review = shorten || passed || beforeDawn;
   const { partial, heading } = checkHeadline(snap, check, say);
@@ -72,7 +73,7 @@ export function TripCheck({ snap, check, ready, onEdit, onDetour, say, km, dayNa
       </div>
       <h3 id="check-heading">{heading}</h3>
       <p>{kind === 'water' ? say('Water stop') + ' · ' : kind === 'food' ? say('Food stop') + ' · ' : ''}{reason}</p>
-      {!shorten && <p class="muted">{say('Planned start %1', trip.startTime)}{review || window ? ' · ' + say('latest about %1', time!) : ''}</p>}
+      {!shorten && <p class="muted">{say('Planned start %1', planned)}{review || window ? ' · ' + say('latest about %1', time!) : ''}</p>}
       {partial ? <p>{say('Incomplete data. Check supplies and opening hours.')}</p> : null}
       {onEdit && <button class="trip-step-change" type="button" onClick={() => onEdit(review ? 'date' : 'start')}>
         {say(review ? 'Review dates and nights' : 'Review start time')}
@@ -84,7 +85,7 @@ export function TripCheck({ snap, check, ready, onEdit, onDetour, say, km, dayNa
           <table aria-label={say('What if I start 45 min later?')}>
             <thead><tr><td /><th scope="col">{say('Start')}</th><th scope="col">{say('Finish (est.)')}</th></tr></thead>
             <tbody>
-              <tr><th scope="row">{say('Plan')}</th><td>{say('%1 hrs', trip.startTime)}</td><td>{say('%1 hrs', later.arrival)}</td></tr>
+              <tr><th scope="row">{say('Plan')}</th><td>{say('%1 hrs', planned)}</td><td>{say('%1 hrs', later.arrival)}</td></tr>
               <tr><th scope="row">{say('+45 min')}</th><td>{say('%1 hrs', later.start)}</td><td>{say('%1 hrs', later.laterArrival)}</td></tr>
             </tbody>
           </table>

@@ -24,7 +24,7 @@ const values = (engine: PackingEngine, id: string, revision: string) =>
   engine.kitSourceKeys(id, revision).map(key => localStorage.getItem('loadcheck:' + key));
 
 export async function makePreview(trip: Trip, now: Date, member?: number) {
-  const [inputs, checklist, group, engine] = await Promise.all([readInputs(now), readChecklist(trip), readGroup(trip), loadPacking()]);
+  const [inputs, checklist, group, engine] = await Promise.all([readInputs(now, 'readonly'), readChecklist(trip), readGroup(trip), loadPacking()]);
   if (!inputs || tripStamp(inputs.trip) !== tripStamp(trip)) throw Error('Trip changed');
   const id = trip.journey?.id ?? trip.route.id;
   const source = values(engine, id, '').slice(0, -1);
@@ -56,8 +56,9 @@ export async function makePreview(trip: Trip, now: Date, member?: number) {
   const copy: Saved | null = JSON.parse(current.at(-1) ?? 'null');
   if (copy) {
     const { bags, kit, kitTouched, pinned, carried, mode, pockets, custom, qty, foodMode, decks, placements, settings, addedKit } = copy;
-    p.result = replay(engine, { ...p.input, mode: 'current', addedKit, state: { ...p.input.state, bags, kit, kitTouched, pinned,
-      carried, mode, pockets, custom, qty, foodMode, decks, placements, packEff: settings?.packEff } });
+    p.input = { ...p.input, mode: 'current', addedKit, state: { ...p.input.state, bags, kit, kitTouched, pinned,
+      carried, mode, pockets, custom, qty, foodMode, decks, placements, packEff: settings?.packEff } };
+    p.result = replay(engine, p.input);
   }
   const catalog = [...engine.packingCatalogue(), ...(copy?.addedKit ?? p.input.addedKit ?? [])];
   const labels = new Map([...catalog, ...checklist.extra].map(k => [k.id, k.name]));

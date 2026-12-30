@@ -1,6 +1,6 @@
 // What the store accepts (spec section 3.3's settings table), in one place. A bad flat speed or start time must never reach
 // `screen()`: the time formatters throw on an Invalid Date, and an unusable speed reads as unknown.
-import { validJourney } from '../core/route/journey-record.ts';
+import { validJourney, goodStartTime } from '../core/route/journey-record.ts';
 import { goodDate } from '../core/answers/time.ts';
 import { usablePosition } from '../core/engines/locate.ts';
 import { validStops } from '../core/route/personal-stops.ts';
@@ -28,7 +28,6 @@ const PACES = ['steady', 'sporting', 'hard'] as const;
 const STAYS = ['camping', 'mixed', 'accommodation'] as const;
 const inRange = (x: unknown, lo: number, hi: number): boolean => typeof x === 'number' && x >= lo && x <= hi; // NaN fails
 
-const goodStartTime = (x: unknown): boolean => typeof x === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x) && x >= '04:00' && x <= '14:00';
 
 export const goodFlatKph = (x: unknown): x is number => typeof x === 'number' && usableFlatKph(x);
 

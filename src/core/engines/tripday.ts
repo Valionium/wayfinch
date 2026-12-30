@@ -2,7 +2,7 @@
 // phase is derived from the positions, the clock, the Plan tomorrow choice and the stored route-end date, never stored.
 import { addDaysIso, instantAt, localIsoDate } from '../answers/time.ts';
 import { pointAtRouteKm } from '../geo/project.ts';
-import { travel } from '../route/travel.ts';
+import { startOn, travel } from '../route/travel.ts';
 import type { Status, DayPhase, DayRide, DayNote, DayStart, Km, PlanTomorrow, Position, SunSource, Trip, ZoneLookup, ZoneSpan } from '../types.ts';
 import { W } from '../wording/en.ts';
 import { arrivalStatus, fineLimit } from './daylight.ts';
@@ -82,7 +82,7 @@ function readDay(tripAsSet: Trip, positions: Position[], now: Date, env: DayEnv,
   const base: Km | null = isDayOne ? 0 : kept ?? before?.km ?? null;
   const settled = base !== null || first !== null;
   if (base !== null) {
-    const nightFurther = first !== null && beyondMoved(first, base) && first.at.getTime() < instantAt(today, trip.startTime, zone(first.km).timeZone).getTime();
+    const nightFurther = first !== null && beyondMoved(first, base) && first.at.getTime() < instantAt(today, startOn(trip, today), zone(first.km).timeZone).getTime();
     dayStartKm = nightFurther ? first.km : base;
   } else if (first) dayStartKm = first.km;
   else {
@@ -240,19 +240,19 @@ const later = (a: Date, b: Date): Date => (a.getTime() > b.getTime() ? a : b);
  * input of that name. Without a clock (`now` is no date) no position can be judged: day 1 is planned from the route start.
  */
 export function dayRide(trip: Trip, positions: Position[], planTomorrow: PlanTomorrow | null, routeEndDate: string | null, now: Date, env: DayEnv, dayStarts: DayStart[] = []): DayRide {
-  const { route, departureDate, startTime } = trip;
+  const { route, departureDate } = trip;
   const length = route.lengthKm;
   if (!Number.isFinite(now.getTime())) {
     const stopKm = stopRule(route.stages, 0, length);
     return {
       phase: 'before-trip', date: departureDate ?? '', startKm: 0, startOffRouteM: 0,
-      departure: departureDate === null ? now : instantAt(departureDate, startTime, zoneLookupOf(env.routeZones)(0).timeZone),
+      departure: departureDate === null ? now : instantAt(departureDate, startOn(trip, departureDate), zoneLookupOf(env.routeZones)(0).timeZone),
       stopKm, tonightKm: null, tomorrowKm: null, dayStartKm: 0, nightKm: null, r: 1, behindFromKm: 0, noRide: false,
       routeEndReachedOn: null, note: null, keepDayStart: null,
     };
   }
   const d = readDay(trip, positions, now, env, dayStarts);
-  const dailyStart = (date: string, km: Km): Date => instantAt(date, startTime, d.zone(km).timeZone);
+  const dailyStart = (date: string, km: Km): Date => instantAt(date, startOn(trip, date), d.zone(km).timeZone);
   const stopAfter = (km: Km): Km => stopRule(route.stages, km, length);
   const calendar = trip.journey?.days && departureDate ? travel(trip, d.today) : null;
   const pause = (tomorrow: boolean, km: number): DayRide => {
@@ -407,17 +407,18 @@ export function daylightAt(s: Schedule, km: Km, trip: Trip, env: DayEnv): { stat
  * arrival there. After the day's ride the ride already is tomorrow's. With no tomorrow, the result has `noRide`.
  */
 export function tomorrowRide(ride: DayRide, trip: Trip, env: DayEnv): DayRide {
+  const tomorrow = addDaysIso(ride.date, 1);
   if (ride.breakTomorrow || ride.pause) {
     if (ride.pause && ride.tomorrowKm !== null)
-      return dayRide(trip, [], null, null, instantAt(addDaysIso(ride.date, 1), trip.startTime, zoneLookupOf(env.routeZones)(0).timeZone), env);
+      return dayRide(trip, [], null, null, instantAt(tomorrow, startOn(trip, tomorrow), zoneLookupOf(env.routeZones)(0).timeZone), env);
     return { ...ride, noRide: true, tomorrowKm: null };
   }
   if (ride.phase === 'after-ride') return ride;
-  const { route, startTime } = trip;
+  const { route } = trip;
   const from = ride.tonightKm ?? ride.stopKm;
   if (ride.phase === 'route-end' || from >= route.lengthKm) return { ...ride, tomorrowKm: null, noRide: true };
   const zone = zoneLookupOf(env.routeZones);
-  const startAt = instantAt(addDaysIso(ride.date, 1), startTime, zone(from).timeZone);
+  const startAt = instantAt(tomorrow, startOn(trip, tomorrow), zone(from).timeZone);
   const departure = later(startAt, scheduleFor(ride, trip, env).atKm(from));
   const stopKm = stopRule(route.stages, from, route.lengthKm);
   return {

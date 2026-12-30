@@ -10,6 +10,7 @@ import { testTrip, flatRoute } from '../../fixtures/build.ts';
 import { freshStore } from './helpers.ts';
 import { readJournal, writeDay } from '../../../src/store/journal.ts';
 import { editBudget } from '../../../src/store/trip-budget.ts';
+import { previousRide } from '../../../src/store/finch.ts';
 
 const may = testTrip({ departureDate: '2026-05-30', pace: 'steady', stops: {
   routeId: 'test-route', basis: [78, 150, 222],
@@ -27,6 +28,19 @@ beforeEach(async () => {
 });
 
 const log = { date: '2026-05-30', km: 61.2, up: 820, title: 'The pass', note: 'Private', photos: [] };
+test('[FINCH-HISTORY] use the last saved journal without activating a tour or returning private text', async () => {
+  await writeDay(may, null, log);
+  await finishTour(may, 3, await readRecap(may));
+  await saveTrip(other);
+  const active = await readTrip();
+  expect(await previousRide('2026-05-30')).toBeNull();
+  expect(await previousRide('2026-06-05')).toEqual({
+    date: log.date, km: 61.2, up: 820, days: 1, average: 61.2, delta: -16.8,
+  });
+  expect(await readTrip()).toEqual(active);
+  expect(await readJournal(other)).toEqual([]);
+});
+
 test('[TRIP-RECAP] finish updates the linked copy once, preserves its name, costs and journal and opens no other trip', async () => {
   const saved = await saveTour(may, 'Spring', 3);
   await writeDay(may, null, log);
