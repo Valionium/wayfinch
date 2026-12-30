@@ -2,6 +2,7 @@
 // task full screen, one step at a time, each with its picture where one is drawn. Back and Next only, no swiping (answer 4). Opening it adds
 // one history entry, so the phone's back gesture closes it in one go. While a roadside card is open the screen is kept awake (answer 5).
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { FinchButton } from '../../ui/finch/button.tsx';
 import { fillText } from '../../ui/language.ts';
 import type { LocalizedWords, Translate } from '../../ui/language.ts';
 import type { BikeRecord } from '../../core/bike/normalise.ts';
@@ -310,6 +311,7 @@ export function StepView({ source, bike = null, addHref = null, onClose, words }
           {all || !onStep ? null : <span class="care-steps-count">{label}</span>}
         </div>
         <button type="button" class="btn care-steps-all" aria-pressed={all} onClick={toggleAll}>{say(C.careStepsAll)}</button>
+        <FinchButton />
       </div>
       {all ? null : (
         <div class="care-steps-progress" aria-hidden="true">

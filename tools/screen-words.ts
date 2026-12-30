@@ -70,6 +70,7 @@ export function screenWords(): Plugin {
       const bilingual = /\/src\/(ui\/trip\/(kit|departure|transfer)|tools\/care\/(passport|pass-editor))\.tsx$/.test(path)
         || /\/src\/(ui|core)\/finch\/.*\.tsx?$/.test(path);
       const tables = path.endsWith('/src/core/wording/de-kit.ts') ? ['kitNamesDE'] :
+        path.endsWith('/src/core/finch/help.ts') ? ['guides', 'filler'] :
         path.endsWith('/src/ui/trip/pack-names.ts') ? ['names'] :
         path.endsWith('/src/ui/trip/departure.tsx') ? ['words'] :
         path.endsWith('/src/core/parts/learn.ts') ? ['EDGES', 'CLASS_STEP', 'TAGS', 'STEP_GROUPS'] :
@@ -79,7 +80,7 @@ export function screenWords(): Plugin {
       const tripText = /\/src\/ui\/trip\/(gpx-words|handoff)\.ts$/.test(path);
       if (!table && !bilingual && !tables && !tripText && (!match || !pages.includes(match[1]!))) return;
       const file = ts.createSourceFile(id, code, ts.ScriptTarget.Latest, false, bilingual ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-      const uses: { start: number; end: number; text: string; template?: boolean; table?: boolean }[] = [];
+      const uses: { start: number; end: number; text: string; template?: boolean; table?: boolean; spread?: boolean }[] = [];
       const templateText = (part: ts.TemplateLiteralLikeNode) => {
         if (part.text.length < 14 || !part.text.includes(' ')) return;
         const start = part.getStart(file) + 1;
@@ -87,6 +88,28 @@ export function screenWords(): Plugin {
         uses.push({ start, end, text: part.text, template: true });
       };
       const visit = (node: ts.Node) => {
+        // These screens mix static labels with formatters. Group consecutive
+        // labels like a dictionary, preserving property order and leaving the
+        // formatters and standalone installation instructions in the module.
+        if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer &&
+          ['you:Y', 'care:C', 'trip-fields:TF', 'tyre-calc:TC'].includes(match?.[1] + ':' + node.name.text)) {
+          const fields = ts.isAsExpression(node.initializer) ? node.initializer.expression : node.initializer;
+          if (!ts.isObjectLiteralExpression(fields)) throw Error('Expected a screen dictionary');
+          let labels: ts.PropertyAssignment[] = [];
+          const flush = () => {
+            if (labels.length < 4) labels.forEach(visit);
+            else uses.push({ start: labels[0]!.getStart(file), end: labels.at(-1)!.end, spread: true, table: true,
+              text: JSON.stringify(literal(ts.factory.createObjectLiteralExpression(labels))) });
+            labels = [];
+          };
+          for (const p of fields.properties) {
+            if (ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && ts.isStringLiteral(p.initializer)
+              && !p.name.text.startsWith('youInstall')) labels.push(p);
+            else { flush(); visit(p); }
+          }
+          flush();
+          return;
+        }
         if (table && ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === table.name && node.initializer) {
           uses.push({ start: node.initializer.getStart(file), end: node.initializer.end, text: JSON.stringify(table.data), table: true });
           return;
@@ -124,9 +147,10 @@ export function screenWords(): Plugin {
       };
       visit(file);
       if (!uses.length) return;
-      for (const { start, end, text, template, table } of uses.sort((a,b) => b.start - a.start)) {
+      for (const { start, end, text, template, table, spread } of uses.sort((a,b) => b.start - a.start)) {
         const expression = '__screenText(' + (phrases.push(text) - 1) + ')';
-        code = code.slice(0, start) + (template ? '${' + expression + '}' : table ? 'JSON.parse(' + expression + ')' : expression) + code.slice(end);
+        code = code.slice(0, start) + (spread ? '...' : '') +
+          (template ? '${' + expression + '}' : table ? 'JSON.parse(' + expression + ')' : expression) + code.slice(end);
       }
       return code;
     },

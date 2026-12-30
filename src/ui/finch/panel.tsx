@@ -3,6 +3,7 @@ import { localSpeech, speechAvailable } from './local-speech.ts';
 import { rideFacts, type Facts } from '../../core/finch/ride.ts';
 import { readInputs } from '../../store/inputs.ts';
 import { intent, reply, type Question } from '../../core/finch/talk.ts';
+import { appHelp } from '../../core/finch/help.ts';
 import { tryBags } from './packing.ts';
 import { delay, type Change } from '../../core/finch/delay.ts';
 import { confirmStart, previousRide } from '../../store/finch.ts';
@@ -16,7 +17,8 @@ export function Panel({ de, close }: { de: boolean; close: () => void }) {
   const [facts, show] = useState<Facts | null>();
   const [text, edit] = useState('');
   const [busy, wait] = useState(false);
-  const [turns, chat] = useState<{ text: string; question: Question; answer: string }[]>([]);
+  const [turns, chat] = useState<{ text: string; question: Question; answer: string; href?: string }[]>([]);
+  const page = window.frameElement?.getAttribute('data-finch-frame');
   const last = turns.at(-1);
   const [change, propose] = useState<Change | null>(null);
   const [mic, available] = useState(false);
@@ -63,6 +65,11 @@ export function Panel({ de, close }: { de: boolean; close: () => void }) {
     const question = intent(raw, last?.question);
     const now = new Date();
     try {
+      const guide = !reset && appHelp(raw, de, page || location.hash || '#/trip', question);
+      if (guide) {
+        chat([...turns.slice(-2), { text: raw, question: { topic: 'help', tomorrow: false, details: false }, ...guide }]);
+        return;
+      }
       const inputs = await readInputs(now, 'readonly');
       if (!inputs) throw Error();
       const bags = question.topic === 'bags' ? await tryBags(inputs.trip, now).catch(() => null) : null;
@@ -79,7 +86,13 @@ export function Panel({ de, close }: { de: boolean; close: () => void }) {
           ? t('I can’t shift this stage. Check the date and the 04:00–14:00 start range.', 'Ich kann diese Etappe nicht verschieben. Prüfe das Datum und die Startzeit von 04:00 bis 14:00 Uhr.')
           : reply(current, question, de, previous);
       chat([...turns.slice(-2), { text: raw, question, answer }]);
-    } catch { show(null); chat([]); }
+    } catch {
+      show(null);
+      const answer = question.topic === 'help'
+        ? t('Do you mean importing a route, installing the app or using a tool? Try naming the feature.', 'Meinst du den Streckenimport, die Installation oder ein Werkzeug? Nenne mir die Funktion.')
+        : t('Open a trip for ride details. I can already help with the app.', 'Öffne für Fahrtdaten eine Tour. Fragen zur App kann ich schon jetzt beantworten.');
+      chat([...turns.slice(-2), { text: raw, question, answer }]);
+    }
     finally { wait(false); }
   }
   useEffect(() => {
@@ -94,6 +107,15 @@ export function Panel({ de, close }: { de: boolean; close: () => void }) {
       .then(result => { if (active) show(result); });
     return () => { active = false; };
   }, [on]);
+  function suggestions() {
+    if (last && last.href !== '') {
+      return facts && last.question.topic !== 'help' ? [t('More detail', 'Mehr Details'), t('App help', 'App-Hilfe')] : [];
+    }
+    if (facts && !last) return [t('How far?', 'Wie weit?'), t('Rain?', 'Regen?'), t('Water', 'Wasser'), t('Bags', 'Taschen'),
+      t('Last trip', 'Letzte Tour'), t('All stages', 'Alle Etappen'), t('App help', 'App-Hilfe')];
+    return [t('What can I do here?', 'Was kann ich hier tun?'), t('Import GPX', 'GPX importieren'),
+      t('Edit bike', 'Fahrrad bearbeiten'), t('Bag planner', 'Gepäckplaner'), facts ? t('How far?', 'Wie weit?') : t('Install app', 'App installieren')];
+  }
   function enable(next: boolean) {
     if (!next) dialog.current?.close();
     remember(next ? 'on' : '');
@@ -110,60 +132,59 @@ export function Panel({ de, close }: { de: boolean; close: () => void }) {
       <button class="btn" type="button" onClick={() => dialog.current?.close()} aria-label={t('Close', 'Schließen')}>×</button>
     </header>
     {!on ? <>
-      <h3>{t('What’s ahead on your ride?', 'Was liegt heute vor dir?')}</h3>
-      <p>{t('Ask about your route, last position, saved weather and bags. Finch uses your trip on this device only.',
-        'Frag mich nach deiner Strecke, letzten Position, gespeichertem Wetter und Gepäck. Deine Tour bleibt auf diesem Gerät.')}</p>
+      <h3>{t('Questions about Wayfinch?', 'Fragen zu Wayfinch?')}</h3>
+      <p>{t('I can help you use the app, even without a trip. With a trip I can also check your route, last position, saved weather and bags. Questions and trip data stay on this device.',
+        'Ich zeige dir, wie du die App nutzt, auch ohne Tour. Mit einer Tour kann ich auch Strecke, letzte Position, gespeichertes Wetter und Gepäck prüfen. Fragen und Tourdaten bleiben auf diesem Gerät.')}</p>
       <p class="muted">{t('On request I compare saved ride totals. Enabled for this tab. Closing clears the conversation.', 'Auf Wunsch vergleiche ich frühere Fahrdaten. Gilt für diesen Tab. Beim Schließen wird der Chat gelöscht.')}</p>
       <button type="button" class="btn btn-primary" onClick={() => enable(true)}>{t('Enable Finch', 'Finch einschalten')}</button>
     </> : <>
       <div role="status">{facts ? <strong>{facts.km.toLocaleString(lang, { maximumFractionDigits: 1 })} km · {facts.stages.length} {facts.stages.length === 1 ? t('stage', 'Etappe') : t('stages', 'Etappen')}</strong> :
-        facts === null ? t('Open a trip first.', 'Öffne zuerst eine Tour.') : '…'}</div>
-      {facts && <>
-        <div class="finch-log" tabIndex={0} role="log" aria-live="polite" aria-busy={busy} ref={el => { if (el) el.scrollTop = el.scrollHeight; }}>
-          {!last && <p>{t('Where shall we start?', 'Womit wollen wir anfangen?')}</p>}
-          {turns.map(turn => <div>
-            <small>{turn.text}</small>
-            <p>{turn.answer}</p>
-          </div>)}
-        </div>
-        {change && <div class="finch-options">
-          <button type="button" class="btn btn-primary" onClick={() => void apply(change)}>{t('Save for tomorrow', 'Für morgen speichern')}</button>
-          <button type="button" class="btn" onClick={() => propose(null)}>{t('Cancel', 'Abbrechen')}</button>
-        </div>}
-        <div class="finch-options">
-          {[t('How far?', 'Wie weit?'), t('Rain?', 'Regen?'), t('Water', 'Wasser'), t('Bags', 'Taschen'),
-            t('Last trip', 'Letzte Tour'), last ? t('More detail', 'Mehr Details') : t('All stages', 'Alle Etappen')].map(label =>
-            <button type="button" class="btn" key={label} disabled={busy} onClick={() => void ask(label)}>{label}</button>)}
-        </div>
-        {facts.next && !change && (facts.start === facts.usual ?
-          <button class="btn linky" type="button" disabled={busy}
-            onClick={() => void ask(t('Start an hour later tomorrow', 'Morgen eine Stunde später starten'))}>
-            {t('Tomorrow +1 h?', 'Morgen +1 Std.?')}
-          </button> :
-          <button class="btn linky" type="button" disabled={busy}
-            onClick={() => void ask(t('Restore usual start', 'Übliche Startzeit wiederherstellen'), true)}>
-            {t('Reset tomorrow to ', 'Morgen zurück auf ')}{facts.usual}
-          </button>)}
-        <form onSubmit={e => { e.preventDefault(); void ask(text); }}>
-          <input aria-label={t('Question', 'Frage')} placeholder={t('Ask Finch…', 'Frag Finch…')} maxLength={240}
-            autoComplete="off" value={text} onInput={e => edit(e.currentTarget.value)} />
-          <button type="submit" class="btn btn-primary" disabled={busy || listening || !text.trim()}>{busy ? '…' : t('Ask', 'Fragen')}</button>
-        </form>
-        <div class="finch-options">
-          {listening || reading ? <button class="btn" type="button" onClick={voice.cancel}>{t('Stop', 'Stopp')}</button> : <>
-            {mic && <button class="btn" type="button" disabled={busy} onClick={() => { fail(false); voice.listen(lang); }}>
-              {t('Dictate', 'Diktieren')}</button>}
-            {last && <button type="button" class="btn" disabled={busy} onClick={() => { fail(false); voice.speak(last.answer, lang); }}>
-              {t('Read aloud', 'Vorlesen')}</button>}
-          </>}
-        </div>
-        <small role="status">{listening ? t('Listening on device…', 'Ich höre lokal zu…') : error
-          ? t('Device speech unavailable. Use text.', 'Lokale Sprache nicht verfügbar. Nutze das Textfeld.')
-          : !mic ? t('No offline dictation on this device.', 'Offline-Diktat hier nicht verfügbar.') : ''}</small>
-      </>}
-      <label class="finch-opt"><input type="checkbox" checked={access.value === 'hints'}
+        facts === null ? t('App help', 'App-Hilfe') : '…'}</div>
+      <div class="finch-log" tabIndex={0} role="log" aria-live="polite" aria-busy={busy} ref={el => { if (el) el.scrollTop = el.scrollHeight; }}>
+        {!last && <p>{t('What would you like to do in Wayfinch?', 'Was möchtest du in Wayfinch machen?')}</p>}
+        {turns.map(turn => <div>
+          <small>{turn.text}</small>
+          <p>{turn.answer}</p>
+        </div>)}
+      </div>
+      {last?.href && page !== 'bike' && page !== 'gear' && last.href !== page && <a class="btn" href={page && last.href.startsWith('#') ? '/' + last.href : last.href}
+        target={page ? '_parent' : undefined} onClick={() => dialog.current?.close()}>{t('Open section', 'Zum Bereich')} →</a>}
+      {change && <div class="finch-options">
+        <button type="button" class="btn btn-primary" onClick={() => void apply(change)}>{t('Save for tomorrow', 'Für morgen speichern')}</button>
+        <button type="button" class="btn" onClick={() => propose(null)}>{t('Cancel', 'Abbrechen')}</button>
+      </div>}
+      <div class="finch-options">
+        {suggestions().map(label =>
+          <button type="button" class="btn" key={label} disabled={busy} onClick={() => void ask(label)}>{label}</button>)}
+      </div>
+      {facts?.next && !change && (facts.start === facts.usual ?
+        <button class="btn linky" type="button" disabled={busy}
+          onClick={() => void ask(t('Start an hour later tomorrow', 'Morgen eine Stunde später starten'))}>
+          {t('Tomorrow +1 h?', 'Morgen +1 Std.?')}
+        </button> :
+        <button class="btn linky" type="button" disabled={busy}
+          onClick={() => void ask(t('Restore usual start', 'Übliche Startzeit wiederherstellen'), true)}>
+          {t('Reset tomorrow to ', 'Morgen zurück auf ')}{facts.usual}
+        </button>)}
+      <form onSubmit={e => { e.preventDefault(); void ask(text); }}>
+        <input aria-label={t('Question', 'Frage')} placeholder={t('Ask Finch…', 'Frag Finch…')} maxLength={240}
+          autoComplete="off" value={text} onInput={e => edit(e.currentTarget.value)} />
+        <button type="submit" class="btn btn-primary" disabled={busy || listening || !text.trim()}>{busy ? '…' : t('Ask', 'Fragen')}</button>
+      </form>
+      <div class="finch-options">
+        {listening || reading ? <button class="btn" type="button" onClick={voice.cancel}>{t('Stop', 'Stopp')}</button> : <>
+          {mic && <button class="btn" type="button" disabled={busy} onClick={() => { fail(false); voice.listen(lang); }}>
+            {t('Dictate', 'Diktieren')}</button>}
+          {last && <button type="button" class="btn" disabled={busy} onClick={() => { fail(false); voice.speak(last.answer, lang); }}>
+            {t('Read aloud', 'Vorlesen')}</button>}
+        </>}
+      </div>
+      <small role="status">{listening ? t('Listening on device…', 'Ich höre lokal zu…') : error
+        ? t('Device speech unavailable. Use text.', 'Lokale Sprache nicht verfügbar. Nutze das Textfeld.')
+        : !mic ? t('No offline dictation on this device.', 'Offline-Diktat hier nicht verfügbar.') : ''}</small>
+      {facts && <label class="finch-opt"><input type="checkbox" checked={access.value === 'hints'}
         onChange={e => remember(e.currentTarget.checked ? 'hints' : 'on')} />
-        {t('Show ride hints in En route', 'Hinweise unterwegs anzeigen')}</label>
+        {t('Show ride hints in En route', 'Hinweise unterwegs anzeigen')}</label>}
       <button class="btn linky" type="button" onClick={() => enable(false)}>{t('Turn off Finch', 'Finch ausschalten')}</button>
     </>}
   </dialog>;

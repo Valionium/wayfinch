@@ -190,7 +190,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
         {v.beforeReady ? null : need}
       </div>
       {v.stopRoute ? <PersonalStops {...v.stopRoute} say={say} german={!!german} /> : null}
-      {access.value && <RideHelp screen={s} today={v.rideDate ?? ''} open={openCard} />}
+      {access.value === 'hints' && <RideHelp screen={s} today={v.rideDate ?? ''} open={openCard} />}
       {!s.ride.pause && <details class="ah-cards" ref={details} onToggle={(event) => { if (event.currentTarget.open) setWaterReady(true); }}>
         <summary class="btn" aria-controls="ah-ride-details" lang={lang}>{say(W.appAheadRideDetails)}</summary>
         <div id="ah-ride-details">{RIDE_DETAILS.map(topic)}</div>

@@ -1,6 +1,7 @@
 // The app's shell: the update bar, the current screen and the four tabs (spec section 3.1).
 // The screens are placeholders until their groups arrive; the shell already opens on Trip when no trip runs.
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { askedBy, FinchButton } from './finch/button.tsx';
 import { W } from '../core/wording/en.ts';
 import { AheadScreen } from './ahead/ahead.tsx';
 import { trackHeight } from './bar-h.ts';
@@ -57,6 +58,7 @@ const TABS: Record<TabName, Record<AppLanguage, string>> = {
   you: { en: W.appTabYou, de: 'Du' },
 };
 const TAB_ORDER = Object.keys(TABS) as TabName[];
+export const Finch = lazy(() => import('./finch/panel.tsx').then(m => m.Panel));
 
 // En route puts its subtitle beside Emergency. Trip reserves its own line until the words arrive.
 const loadTabTop = () => import('./tab-top.tsx');
@@ -106,6 +108,7 @@ function UpdateBar({ updater }: { updater: Updater }) {
 }
 
 export function App({ updater = null }: { updater?: Updater | null }) {
+  const opener = askedBy.value;
   const current = screenSignal.value;
   const lang = language.value;
   const active = tabOf(current);
@@ -120,7 +123,9 @@ export function App({ updater = null }: { updater?: Updater | null }) {
         {TAB_ORDER.map((tab) => (
           <a key={tab} class="tab" href={`#/${tab}`} aria-current={tab === active ? 'page' : undefined}>{TABS[tab][lang]}</a>
         ))}
+        <FinchButton nav />
       </nav>
+      {opener && <Finch de={lang === 'de'} close={() => { askedBy.value = null; opener.focus({ preventScroll: true }); }} />}
     </div>
   );
 }

@@ -1528,8 +1528,8 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 ## Finch
 
 - Read the active route on demand without sweeping records. Use the same date, position, schedule and weather as the ride cards and distinguish missing information from zero. [FINCH-READ]
-- Finch starts off. Keep the choice in this tab, clear questions on close and support disabling, keyboard control and offline operation in both languages. [FINCH-UI]
-- Clarify unrecognised questions and carry the topic across follow-ups. Only suggest a smaller bag set after recalculating the same kit. [FINCH-TALK]
+- Offer Finch from the app navigation and standalone pages, even before a trip. Finch starts off. Keep the choice in this tab, clear questions on close and support disabling, keyboard control and offline operation in both languages. [FINCH-UI]
+- Match app questions locally to bilingual instructions and fixed internal destinations. Navigation requires a tap. Clarify unrecognised questions and carry the ride topic across follow-ups. Only suggest a smaller bag set after recalculating the same kit. [FINCH-TALK]
 - Compare recorded ride days on request. Exclude absent or future rides and private text, and compare only the corresponding planned dates. [FINCH-HISTORY]
 - A start-time proposal requires specific confirmation, applies to its one riding date only and expires when the plan or day changes. [FINCH-ACTION]
 - Offer at most one current warning from the open ride view after opt-in. Let the rider dismiss it without changing a card. [FINCH-HINT]
