@@ -27,6 +27,8 @@ For eligible app and component answers, **Explain with local AI** uses the quest
 
 ## Verification
 
+The [offline quality benchmark](finch-quality.md) checks 4,000 cases in the built dialog. It reports the answers and misses by area and language. The separate 200-case wording check stays out of normal runs.
+
 Run the following with the repository’s Node 24 setup.
 
 ```sh
