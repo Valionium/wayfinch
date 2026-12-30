@@ -64,7 +64,7 @@ test('[TB-TOOLS-LANGUAGE] German Tools labels and saved values survive a first o
   await goOffline(page);
   await page.getByRole('link', { name: 'Werkzeuge' }).click();
   for (const [name, href] of [
-    ['Gepäckplaner', '/tools/bags/'], ['Taschenberatung', '/tools/bags/#gear-advisor&back=tools'],
+    ['Gepäckplaner', '/tools/bags/#ride'], ['Taschenberatung', '/tools/bags/#gear-advisor&back=tools'],
     ['Reifendruck', '#/tools/tyre'], ['Fahrradpflege', '#/tools/care'],
     ['Fahrradtyp finden', '#/tools?finder'], ['Fahrradteile erklärt', '#/tools?learn'],
   ] as const) {
@@ -86,6 +86,11 @@ test('[TB-TOOLS-LANGUAGE] German Tools labels and saved values survive a first o
   await expect(page).toHaveURL(/#\/tools\?learn$/);
   await page.goBack();
   await expect(page.getByRole('link', { name: 'Fahrradteile erklärt öffnen' })).toBeFocused();
+  // Tools starts on Ride even with a saved plan. The planner consumes the fragment once.
+  await page.getByRole('link', { name: 'Gepäckplaner öffnen', exact: true }).click();
+  await expect(page).toHaveURL(app.origin + '/tools/bags/');
+  await expect(page.locator('#s1')).toBeVisible();
+  await expect(page.locator('#s3')).toBeHidden();
 });
 
 test('[TB-TOOLS-ICONS] the five lazy Tools cards draw cached SVG icons on their first offline visit', async ({ page }) => {

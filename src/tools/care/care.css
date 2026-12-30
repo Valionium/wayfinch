@@ -56,6 +56,14 @@
   align-items: center; padding: 8px 14px; text-align: left; min-height: 45px; border-radius: 12px;
 }
 .care-period::before { color: var(--sage); }
+/* Keep all seven intervals above the tabs on short phones. Allow larger type to wrap. */
+@media (max-height: 700px) {
+  .care-intro:has(.fit-line) { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; margin-top: -8px; }
+  .care-intro:has(.fit-line) .care-title { font-size: 1.35rem; }
+  .care-intro .fit-line { flex: 1 1 10rem; text-align: end; line-height: 1.25; text-wrap: balance; }
+  .care-tabs { margin-bottom: 5px; }
+  .care-period { min-height: 44px; }
+}
 .care-period[aria-expanded='true'] { color: var(--sage); background: color-mix(in srgb, var(--sage) 9%, transparent); }
 .care-total { font-size: .875rem; font-weight: 400; color: var(--muted); }
 .care-period::after, .care-open::after, .care-kit::after, .care-road-hit::after, .care-where::after {

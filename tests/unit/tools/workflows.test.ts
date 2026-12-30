@@ -43,15 +43,18 @@ test('[CI-WEBKIT-RUNTIME] WebKit runs in the same versioned Playwright image as 
   expect(webkit).toContain('npx playwright test --project=app-webkit-smoke');
 });
 
-test('[CI-BROWSER-SHARDS] all three desktop parts, seven phone parts and budgets stay in the required browser check', () => {
+test('[CI-BROWSER-SHARDS] all three desktop parts, ten phone parts and budgets stay in the required browser check', () => {
   const shards = job('pull-request.yml', 'browser-shard');
   const matrix = headOf(shards).match(/^ +part: \[(.*)\]$/m)?.[1];
   expect(matrix?.split(', ')).toEqual([
     "'1/3'", "'2/3'", "'3/3'",
-    ...Array.from({ length: 7 }, (_, i) => `'phone ${i + 1}/7'`),
+    ...Array.from({ length: 10 }, (_, i) => `'phone ${i + 1}/10'`),
     "'budgets'",
   ]);
   expect(shards).toContain('WAYFINCH_PHONE_APART=1 npx playwright test --shard="$part"');
+  expect(shards).toContain('timeout-minutes: 15');
+  expect(shards).toContain('fail-fast: false');
+  expect(shards).toContain('This part ran no test.');
   expect(shards).toContain('npx playwright test --project=app-phone --project=app-phone-light --workers=1 --shard="${part#phone }"');
   expect(shards).toContain('node tools/build.mjs --launch=on --out="$WAYFINCH_E2E_SITES/launch"');
   expect(shards).toContain('node tools/build.mjs --launch=on --test-hooks --out="$WAYFINCH_E2E_SITES/hooks"');

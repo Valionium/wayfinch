@@ -281,7 +281,8 @@ export function TripScreen({ services }: { services: TripServices }) {
           </button>
           <a class="btn" data-ride-now href="#/ahead">{t('Ride view', 'Zur Fahrt')}</a>
         </div>}
-        {hasTrip && bikeCard}
+        {/* The return transition needs the saved bike before IndexedDB resolves the trip. */}
+        {(hasTrip || (!snap && bike.bike)) && bikeCard}
         {hasTrip && library}
         {unsaved && <p role="status">{t('Progress not saved. Reload to check for changes.', 'Fortschritt nicht gespeichert. Zum Prüfen neu laden.')}</p>}
         {snap ? <ol class="trip-steps-list" aria-label={say(W.appTripStepsLabel)} ref={list}>

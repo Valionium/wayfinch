@@ -275,12 +275,14 @@ export function CareScreen({ services }: { services: TyreServices }) {
   return (
     <div class="care" data-tick={tick} lang={words.lang}>
       <ToolBack />
-      <div class="with-info">
-        <h2 class="care-title" tabIndex={-1} ref={title}>{say(C.careTitle)}</h2>
-        <InfoHelp title={say(C.careTitle)} closeLabel={say(C.careStepsClose)}>{say(C.careIntro)}</InfoHelp>
+      <div class="care-intro">
+        <div class="with-info">
+          <h2 class="care-title" tabIndex={-1} ref={title}>{say(C.careTitle)}</h2>
+          <InfoHelp title={say(C.careTitle)} closeLabel={say(C.careStepsClose)}>{say(C.careIntro)}</InfoHelp>
+        </div>
+        {/* With no saved bike, the "fits better" line in the bike line's place (wish 17). */}
+        <BikeLine services={services} tick={tick} words={words} none={<FitLine before={HN.hintFitCare} after={HN.hintFitCareAfter} back="care" say={say} />} />
       </div>
-      {/* With no saved bike, the "fits better" line in the bike line's place (wish 17). */}
-      <BikeLine services={services} tick={tick} words={words} none={<FitLine before={HN.hintFitCare} after={HN.hintFitCareAfter} back="care" say={say} />} />
       {tab !== 'passport' && told.length > 0 ? <CareFit details={told} words={words} all={all} onToggle={() => setShowAll(!all)} /> : null}
       <div class={hasPass ? 'care-tabs with-pass' : 'care-tabs'} role="tablist" aria-label={say(C.careTabsLabel)}>
         {tabs.map((t, i) => (

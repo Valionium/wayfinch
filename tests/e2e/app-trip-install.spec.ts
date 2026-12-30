@@ -11,6 +11,10 @@ test('[TRIP-INSTALL-TOP] Trip offers install help beside the theme, switches to 
   await expect(button).toHaveText('Install app');
   await expect(button).toHaveAttribute('lang', 'en');
   const layout = async () => {
+    // Trip renders first. The other header controls arrive together in the deferred tab header.
+    await expect(page.locator('.theme-btn')).toBeVisible();
+    await expect(page.locator('.app-feedback-link')).toBeVisible();
+    await expect(page.locator('.trip-language')).toBeVisible();
     const positions = await page.evaluate(() => {
       const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
       const install = rect('.trip-install'), theme = rect('.theme-btn'), feedback = rect('.app-feedback-link');
