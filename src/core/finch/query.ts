@@ -29,9 +29,9 @@ const patterns = [
   ['@du', 'fahrerangaben|fahrereinstell|meine angaben|korpergewicht|mein gewicht|my (rider |body )?weight|rider settings|personal details|mein profil|my profile', '^(?!.*(berechn|calcula|reifendruck|water|wasser|bike|fahrrad))'],
   ['@tour vorbereiten', 'tour|route|strecke|track|reise|trip|ride', 'flugmodus|offline|vorbereit|prepare|flight mode|ohne netz|without reception', '^(?!.*(weather|wetter|karte|water|wasser|ki | ai |model|fehl))'],
   ['@etappen neu planen', 'etappe|tagesstrecke|ubernachtungsstopp|stage|daily leg|overnight stop', 'verschieb|einteil|passe .*an|ander|anpassen|neu plan|replan|rearrange|adjust|change|move '],
-  ['@export gpx', 'garmin|navi\\b|gps export|bike computer|\\bgpx\\b', 'export|gerat|herunterlad|speicher|laden|aufs navi|download |save |send |put .*on(to)? |onto |computer', '^(?!.*(downloads|offline|downloaded|heruntergeladen|upload|import|hochlad))'],
+  ['@export gpx', 'garmin|navi\\b|radcomputer|gps export|bike computer|\\bgpx\\b', 'export|gerat|herunterlad|speicher|auf(s| (mein|den|das))? (garmin|navi|radcomputer)|download |save |send |put .*on(to)? |onto |computer', '^(?!.*(downloads|offline|downloaded|heruntergeladen|upload|import|hochlad))'],
   ['@plan from a to b', 'a nach b|a to b|ohne (eine )?gpx|without (a )?gpx|start und ziel|start and end|no gpx|fehlt eine gpx|place names|eingabe der orte'],
-  ['@gpx', 'gpx|gpz|komoot|gps track', 'import|imprt|upload|uplod|hochlad|offne|rein|einles|wohin|put |open |load |loaden|what next|lade ich|can .*get |get a |heruntergeladen|downloads|komoot', '^(?!.*(export|fehl|unreadable|too |private|kaputt|error|fehlgeschlagen|nicht|cannot|can t|failed|punkte|points|gross|size|refus|won t|invalid))'],
+  ['@gpx', 'gpx|gpz|komoot|gps track', 'import|imprt|upload|uplod|hochlad|offne|wahl|select|laden|rein|einles|wohin|put |open |load |loaden|what next|lade ich|can .*get |get a |heruntergeladen|downloads|komoot', '^(?!.*(export|fehl|unreadable|too |private|kaputt|error|fehlgeschlagen|nicht|cannot|can t|failed|punkte|points|gross|size|refus|won t|invalid))'],
   ['@startdatum', 'abfahrtsdatum|startdatum|reisetermin|datum .*tour|nach(t|te) (fur|in)|zahl der (uber)?nacht|number of nights|overnight count|departure date|trip date|start date|date .*departure'],
   ['@streckenkarte', '\\bkarte\\b|kartenansicht|streckenkarte|\\bmap\\b', 'track|verlauf|route|strecke|tour|stop|trip|course', '^(?!.*(water|wasser|regen|weather|wetter|gewicht|weight|climb|versorgung|verpflegung))'],
   ['@unterwegs', 'standort|ortung|positionsbestimmung|\\bgps\\b|location|position tracking', 'erlaub|aktivier|einschalt|freigeb|nutz|enable|permission|allow|turn on|use |access', '^(?!.*(stale|veraltet|track|fehl|export|import))'],
@@ -76,6 +76,17 @@ const patterns = [
 const routes = patterns.map(([dest, ...terms]) => ({ dest: dest!, tests: terms.map(s => new RegExp(s)) }));
 export function purpose(q: string) {
   return routes.find(r => r.tests.every(t => t.test(q)))?.dest;
+}
+
+// These phrases are meaningful only in their original conversation.
+// Match the complete sentence so a new topic can always take over.
+const continuations = {
+  day: '(and |und |auch |what about |how about |was ist mit |wie sieht es |wie ist es )?(on |auf |am |an |der |dem |the )*(heute|today|morgen|tomorrow|nachsten tag|next day|next stage|(stage|etappe|day|tag) \\d+|\\d+ (day|tag|etappe|stage))( auch| too| aus| please| bitte)?',
+  time: '(and |und )?(what if i (leave|start) |wenn ich |wie ware es |what about )?(at|um|ab) \\d\\d?(:\\d\\d)? ?(am|pm|uhr)?( starte| losfahre)?',
+  reverse: '(und |jetzt |and |now |what about |can you |kannst du )?(die reihenfolge |the )?(umdrehen|andersherum|andersrum|umgekehrt|reverse( the order)?|opposite|other way (a)?round)',
+};
+export function continues(key: keyof typeof continuations, q: string) {
+  return new RegExp('^(' + continuations[key] + ')$').test(q);
 }
 
 const grammar = [

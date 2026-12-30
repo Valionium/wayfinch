@@ -2,7 +2,7 @@
 // literal substrings. Grammar and capture groups stay in the code.
 const words = {
   history: 'letzte tour|letzten tour|letzte radreise|letzten radreise|letzter tour|letzten ausflug|letzte fahrt|letzten fahrt|letzte reise|letzten reise|vorherigen tour|ruckblick|last ride|last trip|last tour|last journey|previous ride|previous trip|recent bike trip|recap|history',
-  weather: 'regen|regnet|regn|reegn|schauer|schietwetter|niedersch|nass|wetter|gewitter|rain|storm|weather|showers|shwrs|wet | be wet|drizzle|precipitation|ranin',
+  weather: 'waterproofs|regen|regnet|regn|reegn|schauer|schietwetter|niedersch|nass|wetter|gewitter|rain|storm|weather|showers|shwrs|wet | be wet|drizzle|precipitation|ranin',
   bags: 'tasch|gepack|rucksack|bag|luggage|pannier|packliste',
   water: 'wasser|wassr|waser|auffull|nachfullstation|nachfullstopp|brunnen|trink|water|watr|drinking wter|waater|refill|bottle|next tap',
   plan: 'etappen|gesamt|ganze tour|whole trip|overview|uberblick|all stages|both stages|planned stages|tagesstrecken|alle fahrtage|daily legs|all riding days',
@@ -14,14 +14,14 @@ const words = {
   high: 'grosst|hochst|greatest|highest|langst|laengst|weitest|meist|anstrengendst|longest|farthest|furthest|most|hardest',
   distance: 'kilomet|km|distance|mileage|route|strecke|distanz|entfernung|weitest|farthest|furthest',
   time: 'zeit|dauer|dauert|stunde|anstrengend|time|hour|takes|hardest|sattel|saddle',
-  trouble: 'no weather|klappt nicht|geht nicht|geht das nicht|funktioniert nicht|fehlt|fehlen|fehler|failed|is missing|not working',
+  trouble: 'fehlschl|bricht ab|import stops|fails|nicht geklappt|no weather|klappt nicht|geht nicht|geht das nicht|funktioniert nicht|fehlt|fehlen|fehler|failed|is missing|not working',
   app: 'bremse|brake|rain risk|regenrisiko|regenwahrscheinlichkeit|warten|wait |group gear|gruppengepäck|where|journal|estimate|planer|planner|advisor|beratung|kaufen|buy |gpx|öffnen|bearbeiten|anzeigen|aktualisier|find|einstell|karte|card|open|edit|update|refresh|change|set |plan |planen|eintragen|laden|show|tool|funktioniert|berechn|calculat|how does|reichweite',
 };
 export function mentions(text: string, key: keyof typeof words) {
   return words[key].split('|').some(term => text.includes(term));
 }
 
-export const problem = (lower: string) => mentions(lower, 'trouble') || /doesn.t work|won.t work/.test(lower);
+export const problem = (lower: string) => mentions(lower, 'trouble') || /doesn.t work|didn.t work|won.t work/.test(lower);
 
 // Keep the gate beside its vocabulary so the panel can skip downloading and
 // indexing the manuals for a ride question. Follow-ups may need the last entry.

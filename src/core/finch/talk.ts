@@ -1,5 +1,5 @@
 import { mentions } from './vocabulary.ts';
-import { purpose, scope } from './query.ts';
+import { continues, purpose, scope } from './query.ts';
 import type { Facts } from './ride.ts';
 import type { experience } from './history.ts';
 import { selection, stageAnswer, type Selection } from './stages.ts';
@@ -14,12 +14,18 @@ export function intent(input: string, last?: Question): Question {
   const text = input.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9:]+/g, ' ').trim();
   const { q, ...period } = scope(text);
   const details = /\b(mehr|details?|genauer|warum|more|explain|why)\b/.test(q);
-  const tomorrow = /\b(morgen|tomorrow|morgigen|next stage|next leg|next day|nachsten etappe|nachsten tagesstrecke)\b/.test(q);
+  const tomorrow = /\b(morgen|tomorrow|morgigen|next stage|next leg|next day|nachsten tag|nachsten etappe|nachsten tagesstrecke)\b/.test(q);
   const route = purpose(text);
   if (route) return { details, tomorrow, today: /\b(today|heute|heutigen)\b/.test(q), ...period,
     topic: route === 'unsupported' ? 'unsupported' : route === '+water' ? 'water' : 'help',
     guide: route.startsWith('@') ? route.slice(1) : undefined,
     subject: route.startsWith('+') ? route.slice(1) : undefined };
+  if (last && (['rain', 'water', 'ride'].includes(last.topic) ||
+      /^(battery|shopping|sunset|leave|wind|offline|bottles)$/.test(last.subject ?? ''))) {
+    if (continues('day', q)) return { ...period, details, tomorrow, today: /heute|today/.test(q),
+      topic: last.topic, subject: last.subject, also: last.also };
+    if (period.start && continues('time', q)) return { ...last, start: period.start };
+  }
   const topic = (): Topic => {
     if (mentions(q, 'history')) return 'history';
     if (mentions(q, 'weather')) return 'rain';
@@ -35,6 +41,8 @@ export function intent(input: string, last?: Question): Question {
     return 'help';
   };
   const kind = topic();
+  if (kind === 'ride' && (period.calendar || period.on) && (mentions(q, 'distance') || /\b(weit|far|lang|long)\b/.test(q)))
+    return { ...period, topic: kind, tomorrow, details };
   if (kind === 'history' && mentions(q, 'history')) return { topic: kind, tomorrow, details };
   if (kind !== 'water' && kind !== 'rain' && kind !== 'bags') {
     const stages = selection(q, last?.topic === 'plan' ? last.stages ?? {} : undefined);

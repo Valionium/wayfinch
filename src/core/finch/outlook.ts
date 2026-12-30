@@ -37,13 +37,19 @@ export function period({ trip, now, routeZones }: ScreenInputs, q: Partial<Quest
 
 export function outlook(input: ScreenInputs, q: Question, de: boolean): string | undefined {
   const topic = q.subject ?? q.topic;
-  if (!['rain', 'water', 'shopping', 'leave', 'bottles', 'sunset', 'wind', 'offline'].includes(topic)) return;
+  const distance = topic === 'ride' && (q.on || q.stage != null);
+  if (!distance && !['rain', 'water', 'shopping', 'leave', 'bottles', 'sunset', 'wind', 'offline'].includes(topic)) return;
   const t = (en: string, german: string) => de ? german : en;
   const n = (v: number) => v.toLocaleString(de ? 'de' : 'en', { maximumFractionDigits: 1 });
   const { today, tomorrow, date, stage, zone } = period(input, q);
   if (!date || !stage || date < today) return t('No upcoming riding stage for that day.', 'Keine geplante Etappe für diesen Tag.');
   const { trip, now } = input;
   const time = q.start ?? startOn(trip, date);
+  if (distance) {
+    const ride = trip.route.stages[stage - 1]!;
+    return [date, t('Stage ', 'Etappe ') + stage, n(ride.endKm - ride.startKm) + ' km', time,
+      ride.ascentM != null && n(Math.round(ride.ascentM)) + ' m ↑'].filter(Boolean).join(' · ');
+  }
   if (!goodStartTime(time)) return t('Choose a start between 04:00 and 14:00.', 'Wähle einen Start zwischen 04:00 und 14:00 Uhr.');
   const preview = date !== today || !!q.start;
   // Simulate only the ride clock. The stored forecast ages against the actual

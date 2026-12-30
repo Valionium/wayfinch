@@ -1,4 +1,5 @@
 import { mentions } from './vocabulary.ts';
+import { continues } from './query.ts';
 import type { Facts } from './ride.ts';
 
 type Metric = 'km' | 'minutes' | 'up';
@@ -8,6 +9,14 @@ export type Selection = { metric?: Metric; low?: boolean; numbers?: number[] };
 // pauses or journal. A bare superlative can refer back to a plan question.
 export function selection(q: string, last?: Selection): Selection | undefined {
   if (mentions(q, 'other')) return;
+  if (last && continues('reverse', q)) {
+    if (last.metric) return { ...last, low: !last.low };
+    if (last.numbers?.length === 2) return { numbers: [...last.numbers].reverse() };
+  }
+  if (last?.numbers?.length === 2) {
+    const swap = /^(?:and |und |compare |vergleiche )?(\d+) (?:mit|und|and|with|vs) (\d+)$/.exec(q);
+    if (swap) return { numbers: [+swap[1]!, +swap[2]!] };
+  }
   const stage = mentions(q, 'stage') || /\b(days?|tag|leg|abschnitt)\b/.test(q);
   const pair = /(?:etappen?|fahrtag|tag|stages?|days?) (?:nr |number )?(\d+)\b(?: (?:und|mit|and|with|vs|to|gegen) (?:etappe |stage |tag |day )?(\d+)\b)?/.exec(q)
     ?? /\b(\d+) (?:und|mit|and|with) (\d+) (?:etappen?|stages?|tage?|days?)\b/.exec(q);

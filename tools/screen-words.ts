@@ -102,7 +102,7 @@ export function screenWords(): Plugin {
         path.endsWith('/src/ui/finch/model.ts') ? ['files', 'prompts', 'connectors'] :
         path.endsWith('/src/core/finch/help.ts') ? ['guides', 'filler', 'related'] :
         path.endsWith('/src/core/finch/vocabulary.ts') ? ['words'] :
-        path.endsWith('/src/core/finch/query.ts') ? ['patterns', 'grammar', 'months'] :
+        path.endsWith('/src/core/finch/query.ts') ? ['patterns', 'grammar', 'months', 'continuations'] :
         path.endsWith('/src/core/finch/stages.ts') ? ['titles'] :
         path.endsWith('/src/core/finch/details.ts') ? ['locations', 'synonyms'] :
         path.endsWith('/src/core/finch/talk.ts') ? ['bagNames'] :

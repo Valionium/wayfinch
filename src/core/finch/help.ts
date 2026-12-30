@@ -219,15 +219,16 @@ export function appHelp(input: string, de: boolean, screen: string, question = i
     doc = book.find(row => row.id === screen);
   if (last) {
     const key = keyOf(last);
-    if (!doc && trouble && /^(das |it |that |es )/i.test(input)) {
+    if (!doc && trouble && /^(das |it |that |es |(und |was,? )?wenn das |what if (it|that) |(the |der )?import )/i.test(input)) {
       const problem = key === 'installieren' ? 'install' : key === 'wetter aktualisieren' ? 'weather' : key === 'gpx' ? 'gpx' : '';
       doc = book.find(row => row.id === 'problem-' + problem);
     }
     const options = related[key];
     const q = input.trim().toLowerCase().replace(/[?.!]+$/, '');
     let target = options?.find(([, en, german]) => [en, german].some(label => label.toLowerCase().replace(/\?$/, '') === q));
-    if (key === 'gpx' && /^(und |and )?(wie |how )?export/.test(q)) target = options?.[0];
-    if (/^(und |and )?(mehr|mehr details|genauer|warum|wieso|wie berechnet ihr das|more|more details?|details?|why|how so|how is that calculated)$/.test(q)) {
+    if (key === 'gpx' && /^(und |and )?(wie |how (do i |can i )?)?(export|auf mein garmin|kriege ich (sie|das) wieder raus|get it back out)/.test(q)) target = options?.[0];
+    if (key === 'reifendruck' && /^(warum (vorne|hinten) anders|why different at the (front|rear))$/.test(q)) target = options?.[0];
+    if (/^(und |and )?(mehr|mehr details|genauer|warum|wieso|wie berechnet ihr das|wie wird das ermittelt|more|more details?|details?|why|how so|how is that calculated|how do you work that out)( please| bitte)?$/.test(q)) {
       if (last.more && !last.guided) return { id: last.id, href: last.href, answer: last.more[+de]! };
       if (options?.[0]?.[0].startsWith('calc-')) target = options[0];
     }
