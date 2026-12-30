@@ -54,6 +54,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
   const savedBox = useRef<HTMLDivElement>(null);
   const savedFollow = useRef<(() => boolean) | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<string>();
   const [said, setSaid] = useState<string | null>(null);
   const [pending, setPending] = useState<RouteChoice | null>(null);
   const [savedOpen, setSavedOpen] = useState(false);
@@ -88,6 +89,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
     request.current++;
     setPending(null);
     setSaid(null);
+    setRefusal(undefined);
     setError(pending || busy ? say(W.appStoreChangedElsewhere) : null);
     setBusy(null);
     setRound((n) => n + 1);
@@ -98,6 +100,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
     follow.current = watchInteraction();
     opener.current = source;
     if (!reading) setPending(null);
+    setRefusal(undefined);
     setError(null);
     setSaid(null);
     setBusy(reading ? 'reading' : null);
@@ -227,7 +230,10 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
       const found = await routeFromGpx(text, file.name, services.parseXml, file.size >= 128 * 1024 ? progress : undefined);
       if (current()) await chooseRoute(found);
     } catch (e) {
-      if (current()) refused(e instanceof GpxError ? german?.errors[e.reason] ?? e.message : words.appTripFileFailed);
+      if (current()) {
+        if (e instanceof GpxError) setRefusal('gpx-' + e.reason);
+        refused(e instanceof GpxError ? german?.errors[e.reason] ?? e.message : words.appTripFileFailed);
+      }
     } finally {
       if (current()) setBusy(null);
     }
@@ -311,7 +317,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
                 </li>)}
               </ul>)}
           </div>
-          {error ? <p class="notice" role="alert">{error}<ActionNotice text={error} error /></p> : null}
+          {error ? <p class="notice" role="alert" data-gpx-refusal={refusal}>{error}<ActionNotice text={error} error /></p> : null}
           {said ? <p role="status">{said}<ActionNotice text={said} /></p> : null}
           {pending && old ? (
             <div class="notice" role="alertdialog" aria-labelledby="trip-replace-title" data-replace

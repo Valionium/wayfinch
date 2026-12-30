@@ -8,16 +8,32 @@ import { tryBags } from './packing.ts';
 import { delay, type Change } from '../../core/finch/delay.ts';
 import { confirmStart, previousRide } from '../../store/finch.ts';
 import { access, remember } from './session.ts';
+import { Assistant } from './assistant.tsx';
 import './panel.css';
 
-export function Panel({ de, close }: { de: boolean; close: () => void }) {
+// Only known section identifiers leave the view. Never scrape arbitrary
+// text, field values, journal entries or identifiers from the URL.
+function currentSection() {
+  const frame = window.frameElement?.getAttribute('data-finch-frame');
+  if (frame) return frame;
+  const refusal = document.querySelector<HTMLElement>('[data-gpx-refusal]')?.dataset.gpxRefusal;
+  if (refusal) return refusal;
+  for (const element of document.querySelectorAll('main details[open]')) {
+    const box = element.getBoundingClientRect();
+    if (box.bottom > 0 && box.top < innerHeight)
+      for (const key of element.getAttributeNames()) if (key.startsWith('data-')) return key.slice(5);
+  }
+  return location.hash || '#/' + (document.querySelector('main')?.dataset.screen || 'trip');
+}
+
+export function Panel({ de, close, install }: { de: boolean; close: () => void; install?: boolean }) {
   const t = (en: string, german: string) => de ? german : en;
   const dialog = useRef<HTMLDialogElement>(null);
   const on = !!access.value;
   const [facts, show] = useState<Facts | null>();
   const [text, edit] = useState('');
   const [busy, wait] = useState(false);
-  const [turns, chat] = useState<{ text: string; question: Question; answer: string; href?: string }[]>([]);
+  const [turns, chat] = useState<{ text: string; question: Question; answer: string; href?: string; more?: string; id?: string; choices?: string[] }[]>([]);
   const page = window.frameElement?.getAttribute('data-finch-frame');
   const last = turns.at(-1);
   const [change, propose] = useState<Change | null>(null);
@@ -65,8 +81,12 @@ export function Panel({ de, close }: { de: boolean; close: () => void }) {
     const question = intent(raw, last?.question);
     const now = new Date();
     try {
-      const guide = !reset && appHelp(raw, de, page || location.hash || '#/trip', question);
+      const guide = !reset && appHelp(raw, de, currentSection(), question, last?.id);
       if (guide) {
+        if (guide.id === 'calc-pressure') {
+          const split = document.querySelector('.tyre-split strong')?.textContent;
+          if (split) guide.answer = split + '\n' + guide.answer;
+        }
         chat([...turns.slice(-2), { text: raw, question: { topic: 'help', tomorrow: false, details: false }, ...guide }]);
         return;
       }
@@ -103,16 +123,18 @@ export function Panel({ de, close }: { de: boolean; close: () => void }) {
   useEffect(() => {
     if (!on) return;
     let active = true;
+    if (install) void ask(t('Cannot install the app', 'Kann die App nicht installieren'));
     void readInputs(new Date(), 'readonly').then(i => i && rideFacts(i, null)).catch(() => null)
       .then(result => { if (active) show(result); });
     return () => { active = false; };
   }, [on]);
   function suggestions() {
+    if (last?.choices) return last.choices;
     if (last && last.href !== '') {
       return facts && last.question.topic !== 'help' ? [t('More detail', 'Mehr Details'), t('App help', 'App-Hilfe')] : [];
     }
     if (facts && !last) return [t('How far?', 'Wie weit?'), t('Rain?', 'Regen?'), t('Water', 'Wasser'), t('Bags', 'Taschen'),
-      t('Last trip', 'Letzte Tour'), t('All stages', 'Alle Etappen'), t('App help', 'App-Hilfe')];
+      t('Last trip', 'Letzte Tour'), t('All stages', 'Alle Etappen'), t('What can I do here?', 'Was kann ich hier tun?'), t('App help', 'App-Hilfe')];
     return [t('What can I do here?', 'Was kann ich hier tun?'), t('Import GPX', 'GPX importieren'),
       t('Edit bike', 'Fahrrad bearbeiten'), t('Bag planner', 'Gepäckplaner'), facts ? t('How far?', 'Wie weit?') : t('Install app', 'App installieren')];
   }
@@ -145,6 +167,7 @@ export function Panel({ de, close }: { de: boolean; close: () => void }) {
         {turns.map(turn => <div>
           <small>{turn.text}</small>
           <p>{turn.answer}</p>
+          {turn.more && <details><summary>{t('Original instructions', 'Originalanleitung')}</summary><p>{turn.more}</p></details>}
         </div>)}
       </div>
       {last?.href && page !== 'bike' && page !== 'gear' && last.href !== page && <a class="btn" href={page && last.href.startsWith('#') ? '/' + last.href : last.href}
@@ -182,6 +205,7 @@ export function Panel({ de, close }: { de: boolean; close: () => void }) {
       <small role="status">{listening ? t('Listening on device…', 'Ich höre lokal zu…') : error
         ? t('Device speech unavailable. Use text.', 'Lokale Sprache nicht verfügbar. Nutze das Textfeld.')
         : !mic ? t('No offline dictation on this device.', 'Offline-Diktat hier nicht verfügbar.') : ''}</small>
+      <Assistant de={de} source={last} />
       {facts && <label class="finch-opt"><input type="checkbox" checked={access.value === 'hints'}
         onChange={e => remember(e.currentTarget.checked ? 'hints' : 'on')} />
         {t('Show ride hints in En route', 'Hinweise unterwegs anzeigen')}</label>}

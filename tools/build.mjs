@@ -208,6 +208,13 @@ export async function buildDist({ out = join(ROOT, 'dist'), launch, emergency = 
     writeImprint(target);
     // The one top bar of the bag planner and the legal pages (src/ui/back-bar/): /back-bar.js and /back-bar.css, precached with the rest.
     writeBackBar(target);
+    // The pinned third-party loader is precached like Leaflet. The model
+    // and WASM binary are separate, user-initiated downloads.
+    const wllama = join(ROOT, 'node_modules', '@wllama', 'wllama');
+    const vendor = join(target, 'vendor', 'wllama-4.1.0');
+    mkdirSync(vendor, { recursive: true });
+    cpSync(join(wllama, 'esm', 'index.min.js'), join(vendor, 'index.js'));
+    cpSync(join(wllama, 'LICENCE'), join(vendor, 'LICENCE.txt'));
     writeCarePictures(target);
     // The app's own Source Sans 3 for the bag planner's header and step labels: /tools/bags/font.css, precached like every other file.
     writePageFont(target);

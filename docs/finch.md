@@ -1,0 +1,30 @@
+# Finch in Wayfinch
+
+Open Finch from the navigation or a standalone page header and enable it for this tab. The help works without a trip. A prepared trip adds the same readings that the planning and riding screens use. Closing Finch clears the conversation. Only the tab preference survives closing the panel.
+
+## What happens to a question
+
+1. A local search compares the question with German and English headings, examples and synonyms. Character trigrams give distinctive words more weight and tolerate some misspellings. Longer passages are a fallback. The build assembles the reference from the existing component descriptions, lessons, maintenance tasks, roadside cards, bike types, GPX refusals and explanatory screen text. The offline worker stores the hashed catalogue.
+2. The current view supplies a section identifier. A rejected GPX supplies one of the known error codes. The pressure explanation can also include the displayed wheel split. The assistant does not collect the contents of forms or journal entries.
+3. Related questions can refer to the preceding topic. An ambiguous puncture or rubbing brake prompts a choice before any repair instructions. Equipment-specific steps and workshop procedures direct the rider to Bike care. Pressure, battery, arrival, water, stage and cost explanations describe the app’s assumptions. Dynamic bag explanations use the actual packing preview.
+4. Ride questions use current local records. The only proposed write is the existing change to tomorrow’s start, with separate confirmation and a fresh check of the plan. A question, a suggested follow-up or generated text cannot confirm a proposal.
+
+## Optional model
+
+Open **Offline AI** and choose **Download model**. On a device with enough memory and browser storage this installs [Qwen2.5 0.5B Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) and the [wllama](https://github.com/ngxson/wllama) WebAssembly runtime. The two downloads total about 501 MB. They use fixed versions, SHA-256 integrity checks, omitted credentials and no referrer. Only installation contacts the file providers. There is no AI service key or per-question API charge.
+
+For eligible app and component answers, **Explain with local AI** uses the question and its public reference text in a local worker. This can take time and use substantially more RAM than the file size. The original remains visible. A vocabulary and control-name check rejects some unsupported wording. It cannot verify meaning. The optional generator has no tools or access to app actions. Calculations, live trip records, repair instructions and diagnostic decisions stay out of its input.
+
+**Remove model** deletes the dedicated model cache. Browser eviction, a storage limit, missing WebAssembly support or a failed download can leave the model unavailable. The local help remains usable. Offline use assumes the app has finished its initial installation. Fresh forecasts and map services still have their normal online requirements.
+
+## Verification
+
+Run the following with the repository’s Node 24 setup.
+
+```sh
+npm run fast
+npx vitest run tests/unit/core/screen/finch tests/unit/ui/finch-model.test.ts tests/unit/tools/app-build.test.ts
+npx playwright test app-finch.spec app-finch-help.spec app-finch-knowledge.spec --project=app-laptop
+```
+
+The question sets in `finch-evaluation.test.ts` are regression cases. They do not measure accuracy on every possible phrasing. Tests for the downloaded artifacts use fixtures to avoid network access and a half-gigabyte download on every run. To verify the real model separately, install it, reload offline, ask where the bag planner is, request a local explanation and check the Tools destination. Ask for the pressure calculation and confirm that no generator is offered. Remove the model, reload and verify that the download option returns.

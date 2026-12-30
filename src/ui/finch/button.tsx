@@ -3,7 +3,7 @@ import { language } from '../language.ts';
 
 // Native dialogs make the navigation inert. Their buttons open the same panel
 // above the current task and return focus to the exact place that opened it.
-export const askedBy = signal<HTMLButtonElement | null>(null);
+export const askedBy = signal<HTMLButtonElement | HTMLAnchorElement | null>(null);
 
 export function FinchButton({ nav = false }: { nav?: boolean }) {
   return <button type="button" class={nav ? 'tab' : 'btn'} data-ask-finch

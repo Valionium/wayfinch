@@ -15,7 +15,12 @@ import { browserTripServices } from './trip/services.ts';
 
 applyTheme(firstTheme(readLocalSettings().settings.theme));
 const host = location.hash === '#/finch' && window.frameElement?.closest<HTMLDialogElement>('dialog.wf-finch-box');
-if (host) {
+if (location.hash === '#/finch?install') {
+  render(<Finch de={language.value === 'de'} install close={() => {
+    history.replaceState(null, '', '/#/trip');
+    location.reload();
+  }} />, document.getElementById('app')!);
+} else if (host) {
   render(<Finch de={language.value === 'de'} close={() => host.close()} />, document.getElementById('app')!);
 } else {
   void loadRiderKg();

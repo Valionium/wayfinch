@@ -125,7 +125,8 @@ export function App({ updater = null }: { updater?: Updater | null }) {
         ))}
         <FinchButton nav />
       </nav>
-      {opener && <Finch de={lang === 'de'} close={() => { askedBy.value = null; opener.focus({ preventScroll: true }); }} />}
+      {opener && <Finch de={lang === 'de'} install={opener instanceof HTMLAnchorElement}
+        close={() => { askedBy.value = null; opener.focus({ preventScroll: true }); }} />}
     </div>
   );
 }

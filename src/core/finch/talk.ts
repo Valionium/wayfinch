@@ -15,7 +15,7 @@ export function intent(input: string, last?: Question): Question {
     : /tasch|gepack|rucksack|bag|luggage|pannier|packliste|kit\b/.test(q) ? 'bags'
     : /wasser|auffull|trink|water|refill|bottle/.test(q) ? 'water'
     : /etappen|gesamt|ganze tour|whole trip|overview|uberblick|all stages/.test(q) ? 'plan'
-    : /weit|kilomet|\bkm\b|distanz|hohen|anstieg|ankunft|ankomm|ziel|etappe|lange|tempo|dauer|fahrzeit|far\b|distance|climb|ascent|arrival|arrive|long|ride|stage|eta\b|pace/.test(q) ? 'ride'
+    : /\bweit\b|kilomet|\bkm\b|distanz|hohen|anstieg|ankunft|ankomm|ziel|etappe|lange|tempo|dauer|fahrzeit|far\b|distance|climb|ascent|arrival|arrive|long|ride|stage|eta\b|pace/.test(q) ? 'ride'
     : /^(und |and |what about |wie sieht es )?(morgen|tomorrow|today|heute|mehr|warum|wieso|genauer|more|explain|why|details?)( details?| bitte| please| aus)?$/.test(q)
       ? last?.topic ?? 'help' : 'help';
   return { topic, tomorrow: tomorrow || (!!last?.tomorrow && details && !/today|heute/.test(q)), details };
@@ -42,7 +42,10 @@ export function reply(f: Facts, q: Question, de: boolean, previous?: ReturnType<
     const positions = ['bar','seat','top','frame','rack','fork','pack'];
     const names = de ? ['Lenker','Sattel','Oberrohr','Rahmen','Gepäckträger','Gabel','Rucksack']
       : ['Handlebar','Seat','Top tube','Frame','Rack','Fork','Backpack'];
-    return (bags.estimated ? t('Estimate · ', 'Schätzung · ') : '') + bags.count + (bags.count === 1 ? t(' bag', ' Tasche') : t(' bags', ' Taschen')) + ' · ' + n(bags.kg) + ' kg\n' + (bags.over
+    const volume = bags.kitL != null && bags.mountedL != null && q.details
+      ? n(bags.kitL) + t(' l of gear · ', ' l Gepäck · ') + n(bags.mountedL) +
+        t(' l mounted. Fit and access also matter.\n', ' l montiert. Auch Passform und Erreichbarkeit zählen.\n') : '';
+    return (bags.estimated ? t('Estimate · ', 'Schätzung · ') : '') + bags.count + (bags.count === 1 ? t(' bag', ' Tasche') : t(' bags', ' Taschen')) + ' · ' + n(bags.kg) + ' kg\n' + volume + (bags.over
       ? t('Some kit is still unplaced. Check Bags first.', 'Es ist noch Gepäck ohne Platz. Prüfe zuerst deine Taschen.')
       : bags.alternative ? t('Try this smaller set and check the fit', 'Teste diese kleinere Auswahl und prüfe die Befestigung') + ' · ' +
         bags.alternative.map(x => names[positions.indexOf(x)] ?? x).join(', ')

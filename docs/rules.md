@@ -1534,3 +1534,5 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - A start-time proposal requires specific confirmation, applies to its one riding date only and expires when the plan or day changes. [FINCH-ACTION]
 - Offer at most one current warning from the open ride view after opt-in. Let the rider dismiss it without changing a card. [FINCH-HINT]
 - Dictation and reading require on-device services. Review dictated text before submission and stop voice work on cancellation or leaving the panel. [FINCH-VOICE]
+- Build the offline reference from app content in both languages. Keep workshop instructions together with warnings, and distinguish instructions from personal readings. [FINCH-KNOW]
+- Download the optional language model only on request, with integrity checks. Work offline from public reference text. Keep original answers, warnings and controls independent of model output. Allow cancellation and removal. [FINCH-MODEL]

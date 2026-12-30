@@ -1,6 +1,6 @@
 // Trip retains the route-only entry and adds the personal bike check to an active itinerary.
 import { guideFor, saveGuide, steps, type StepName } from '../../store/trip-guide.ts';
-import { FinchButton } from '../finch/button.tsx';
+import { askedBy } from '../finch/button.tsx';
 import type { ComponentChildren } from 'preact';
 import type { Review } from '../../core/screen/plan-changes.ts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -45,7 +45,11 @@ function TripInstall({ env }: { env: DeviceFacts }) {
       </button>
       <dialog ref={dialog} class="info-help-dialog" lang={language.value} aria-label={title}>
         <InstallAdvice env={env} />
-        <FinchButton />
+        <a href="#/finch?install" aria-haspopup="dialog" onClick={event => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          askedBy.value = event.currentTarget;
+        }}>{de ? 'Installationshilfe von Finch' : 'Finch installation help'}</a>
         <button type="button" class="btn" onClick={() => dialog.current?.close()}>{de ? 'Schließen' : W.appAheadClose}</button>
       </dialog>
     </>

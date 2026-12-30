@@ -37,6 +37,10 @@ dialog[data-finch] {
 [data-finch] > .btn { margin-top: 12px; width: 100%; }
 .finch-log { max-height: 32dvh; overflow-y: auto; margin-block: 12px; }
 .finch-log small { display: block; color: var(--sage); text-align: right; }
+[data-finch] summary { padding: 10px 0; cursor: pointer; min-height: 44px; color: var(--sage); }
+.finch-model { margin-top: 8px; border-top: 1px solid var(--line); font-size: .94rem; }
+.finch-model [role=status]:not(:empty) { white-space: pre-line; background: var(--ground); padding: 10px; border-radius: 10px; }
+.finch-model .btn { margin: 8px 0; }
 .finch-log p { white-space: pre-line; margin: 4px 0; padding: 10px; background: var(--ground); border-radius: 12px; }
 .finch-options, [data-finch] form { display: flex; gap: 6px; margin-top: 10px; }
 .finch-options { flex-wrap: wrap; }
