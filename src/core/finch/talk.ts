@@ -5,7 +5,7 @@ import type { experience } from './history.ts';
 import { selection, stageAnswer, type Selection } from './stages.ts';
 
 type Topic = 'help' | 'ride' | 'rain' | 'water' | 'bags' | 'plan' | 'history' | 'unsupported';
-export type Question = { topic: Topic; tomorrow: boolean; details: boolean; stages?: Selection;
+export type Question = { topic: Topic; tomorrow: boolean; today?: boolean; details: boolean; stages?: Selection;
   stage?: number | null; calendar?: boolean; part?: number | null; start?: string; on?: string; guide?: string; subject?: string; also?: 'water' };
 
 // Like the offline prototype, normalise German compounds and ignore filler.
@@ -16,8 +16,8 @@ export function intent(input: string, last?: Question): Question {
   const details = /\b(mehr|details?|genauer|warum|more|explain|why)\b/.test(q);
   const tomorrow = /\b(morgen|tomorrow|morgigen|next stage|next leg|next day|nachsten etappe|nachsten tagesstrecke)\b/.test(q);
   const route = purpose(text);
-  if (route) return { details, tomorrow, ...period,
-    topic: route === 'unsupported' ? 'unsupported' : 'help',
+  if (route) return { details, tomorrow, today: /\b(today|heute|heutigen)\b/.test(q), ...period,
+    topic: route === 'unsupported' ? 'unsupported' : route === '+water' ? 'water' : 'help',
     guide: route.startsWith('@') ? route.slice(1) : undefined,
     subject: route.startsWith('+') ? route.slice(1) : undefined };
   const topic = (): Topic => {

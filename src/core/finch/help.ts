@@ -210,7 +210,7 @@ function nearest(input: string, screen: string) {
 export function appHelp(input: string, de: boolean, screen: string, question = intent(input), previous?: string): Result | undefined {
   if (question.stages || question.subject || question.topic === 'history' || question.topic === 'unsupported' || /hour later|sleep in|stunde (später|länger)/i.test(input)) return;
   if ((question.topic === 'rain' || question.topic === 'water') &&
-    (question.tomorrow || question.on || question.stage != null || question.part || question.start || question.also)) return;
+    (question.tomorrow || question.on || question.stage != null || question.part || question.start || question.also || /unterwegs/i.test(input))) return;
   screen = screen.split(/=|\?bike=|&/)[0]!;
   let doc: Entry | undefined;
   const last = previous && entries.find(d => d.id === previous);
@@ -244,6 +244,7 @@ export function appHelp(input: string, de: boolean, screen: string, question = i
     if (/^(mehr|more|details?|genauer|mehr details|more detail)$/i.test(input)) return;
     doc = (question.guide && entries.find(d => keyOf(d) === question.guide)) || nearest(input, screen);
   }
-  return doc && { id: doc.id, href: doc.href, answer: de ? doc.de : doc.en, more: doc.guided ? undefined : doc.more?.[+de],
+  const stage = question.guide === 'export gpx' && question.stage ? (de ? 'Etappe ' : 'Stage ') + question.stage + '\n' : '';
+  return doc && { id: doc.id, href: doc.href, answer: stage + (de ? doc.de : doc.en), more: doc.guided ? undefined : doc.more?.[+de],
     choices: related[keyOf(doc)]?.map(row => de ? row[2] : row[1]) };
 }

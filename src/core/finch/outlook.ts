@@ -1,5 +1,6 @@
 import { addDaysIso, formatHm, instantAt, localIsoDate, roundedLeaveBy } from '../answers/time.ts';
 import { sunAt } from '../engines/daylight-card.ts';
+import { savedCovers } from '../engines/covers.ts';
 import { foodStops } from '../engines/food.ts';
 import { routeZoneAt, zoneOfPass } from '../engines/leaveby.ts';
 import { usableFlatKph } from '../engines/pace.ts';
@@ -16,7 +17,7 @@ import type { Question } from './talk.ts';
 
 // A riding stage and a calendar day differ on a trip with rest days.
 // Only accept an unambiguous date inside this trip.
-export function period({ trip, now, routeZones }: ScreenInputs, q: Question) {
+export function period({ trip, now, routeZones }: ScreenInputs, q: Partial<Question> = {}) {
   const zone = routeZoneAt({ routeZones }, 0);
   const today = localIsoDate(now, zone);
   const days = travel(trip, today);
@@ -36,7 +37,7 @@ export function period({ trip, now, routeZones }: ScreenInputs, q: Question) {
 
 export function outlook(input: ScreenInputs, q: Question, de: boolean): string | undefined {
   const topic = q.subject ?? q.topic;
-  if (!['rain', 'water', 'shopping', 'leave', 'bottles', 'sunset', 'wind'].includes(topic)) return;
+  if (!['rain', 'water', 'shopping', 'leave', 'bottles', 'sunset', 'wind', 'offline'].includes(topic)) return;
   const t = (en: string, german: string) => de ? german : en;
   const n = (v: number) => v.toLocaleString(de ? 'de' : 'en', { maximumFractionDigits: 1 });
   const { today, tomorrow, date, stage, zone } = period(input, q);
@@ -97,7 +98,13 @@ export function outlook(input: ScreenInputs, q: Question, de: boolean): string |
     }
     const wind = key === 'wind';
     const missing = wind ? t('Wind data missing.', 'Winddaten fehlen.') : t('A current, complete forecast is missing.', 'Eine aktuelle, vollständige Vorhersage fehlt.');
-    if (!forecast || isStale(forecast, now) || firstGap(parts.weather) !== null || from >= to) return missing;
+    const gap = !forecast || isStale(forecast, now) || firstGap(parts.weather) !== null || from >= to;
+    if (key === 'offline') return [
+      savedCovers(input, from, to) ? t('Places saved', 'Ortsdaten gespeichert') : t('Place coverage incomplete', 'Ortsdaten unvollständig'),
+      gap ? missing : t('Forecast saved', 'Vorhersage gespeichert'),
+      t('Check opening hours and files in Trip → Offline preparation.', 'Prüfe Öffnungszeiten und Dateien unter Tour → Offline-Vorbereitung.'),
+    ].join('\n');
+    if (gap || !forecast) return missing;
     if (wind) {
       const samples = ridePoints(forecast, schedule).filter(p => p.km >= from && p.km <= to)
         .map(p => hourAt(p.g.hours, p.t)?.windMs ?? NaN);

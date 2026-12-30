@@ -4,7 +4,7 @@ const words = {
   history: 'letzte tour|letzten tour|letzte radreise|letzten radreise|letzter tour|letzten ausflug|letzte fahrt|letzten fahrt|letzte reise|letzten reise|vorherigen tour|ruckblick|last ride|last trip|last tour|last journey|previous ride|previous trip|recent bike trip|recap|history',
   weather: 'regen|regnet|regn|reegn|schauer|schietwetter|niedersch|nass|wetter|gewitter|rain|storm|weather|showers|shwrs|wet | be wet|drizzle|precipitation|ranin',
   bags: 'tasch|gepack|rucksack|bag|luggage|pannier|packliste',
-  water: 'wasser|wassr|waser|auffull|nachfullstation|nachfullstopp|brunnen|trink|water|watr|waater|refill|bottle|next tap',
+  water: 'wasser|wassr|waser|auffull|nachfullstation|nachfullstopp|brunnen|trink|water|watr|drinking wter|waater|refill|bottle|next tap',
   plan: 'etappen|gesamt|ganze tour|whole trip|overview|uberblick|all stages|both stages|planned stages|tagesstrecken|alle fahrtage|daily legs|all riding days',
   ride: 'kilomet|distanz|hohen|wie lang|anstieg|ankunft|ankomm|ziel|etappe|lange|tempo|dauer|fahrzeit|distance|climb|ascent|arrival|arrive|long|ride|stage|pace',
   stage: 'etappe|fahrtag|stage|riding day',

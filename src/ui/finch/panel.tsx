@@ -118,7 +118,8 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
           t('Check daylight, opening times and weather.', 'Prüfe Tageslicht, Öffnungszeiten und Wetter.')].join('\n')
         : /schlafen|später starten|sleep in|hour later/.test(raw.toLowerCase()) || reset
           ? t('I can’t shift this stage. Check the date and the 04:00–14:00 start range.', 'Ich kann diese Etappe nicht verschieben. Prüfe das Datum und die Startzeit von 04:00 bis 14:00 Uhr.')
-          : outlook(inputs, question, de) ?? reply(current, question, de, previous);
+          : outlook(inputs, question, de) ?? (question.subject &&
+            await (await import('./details.ts')).details(inputs, question, raw, de)) ?? reply(current, question, de, previous);
       chat([...turns.slice(-2), { text: raw, question, answer }]);
     } catch {
       show(null);
