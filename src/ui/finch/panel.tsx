@@ -35,7 +35,7 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
   const [facts, show] = useState<Facts | null>();
   const [text, edit] = useState('');
   const [busy, wait] = useState(false);
-  const [turns, chat] = useState<(Thread & { text: string; answer: string; href?: string; more?: string; id?: string; choices?: string[]; open?: () => void })[]>([]);
+  const [turns, chat] = useState<(Thread & { text: string; answer: string; href?: string; more?: string; id?: string; choices?: string[]; open?: () => void; consent?: string })[]>([]);
   const page = window.frameElement?.getAttribute('data-finch-frame');
   const last = turns.at(-1);
   const [change, propose] = useState<Change | null>(null);
@@ -73,14 +73,14 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
     chat([...turns.slice(0, -1), { ...last!, answer }]);
     wait(false);
   }
-  async function ask(raw: string, reset = false) {
+  async function ask(raw: string, reset = false, loaded?: boolean) {
     if (!raw.trim() || busy) return;
     voice.cancel();
     fail(false);
     wait(true);
     edit('');
     propose(null);
-    const question = intent(raw, last?.question);
+    const question = loaded === undefined ? intent(raw, last?.question) : last!.question;
     const now = new Date();
     try {
       if (question.topic === 'unsupported') {
@@ -127,6 +127,11 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
       const bags = question.topic === 'bags' ? await tryBags(inputs.trip, now).catch(() => null) : null;
       const current = rideFacts(inputs, bags);
       show(current);
+      if (question.subject === 'personal') {
+        const reply = await (await import('./details.ts')).personal(inputs, question, de, loaded, last?.consent);
+        chat([...turns.slice(-2), { text: raw, question, ...reply }]);
+        return;
+      }
       if (question.subject && ['split', 'shorten', 'lower', 'camp', 'A', 'B'].includes(question.subject)) {
         const reply = await (await import('./details.ts')).suggestions(inputs, question, last, de);
         chat([...turns.slice(-2), { text: raw, question, guard: stamp(inputs.trip), ...reply }]);
@@ -180,7 +185,7 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
       return facts && last.question.topic !== 'help' ? [t('More detail', 'Mehr Details'), t('App help', 'App-Hilfe')] : [];
     }
     if (facts && !last) return [t('How far?', 'Wie weit?'), t('Rain?', 'Regen?'), t('Water', 'Wasser'), t('Bags', 'Taschen'),
-      t('Last trip', 'Letzte Tour'), t('All stages', 'Alle Etappen'), t('What can I do here?', 'Was kann ich hier tun?'), t('App help', 'App-Hilfe')];
+      t('Personal ride advice', 'Persönliche Tourberatung'), t('Last trip', 'Letzte Tour'), t('All stages', 'Alle Etappen'), t('What can I do here?', 'Was kann ich hier tun?'), t('App help', 'App-Hilfe')];
     return [t('What can I do here?', 'Was kann ich hier tun?'), t('Import GPX', 'GPX importieren'),
       t('Edit bike', 'Fahrrad bearbeiten'), t('Bag planner', 'Gepäckplaner'), facts ? t('How far?', 'Wie weit?') : t('Install app', 'App installieren')];
   }
@@ -203,7 +208,7 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
       <h3>{t('Questions about Wayfinch?', 'Fragen zu Wayfinch?')}</h3>
       <p>{t('I can help you use the app, even without a trip. With a trip I can also check your route, last position, saved weather and bags. Questions and trip data stay on this device.',
         'Ich zeige dir, wie du die App nutzt, auch ohne Tour. Mit einer Tour kann ich auch Strecke, letzte Position, gespeichertes Wetter und Gepäck prüfen. Fragen und Tourdaten bleiben auf diesem Gerät.')}</p>
-      <p class="muted">{t('On request I compare saved ride totals. Enabled for this tab. Closing clears the conversation.', 'Auf Wunsch vergleiche ich frühere Fahrdaten. Gilt für diesen Tab. Beim Schließen wird der Chat gelöscht.')}</p>
+      <p class="muted">{t('On request I compare saved ride totals and costs. Enabled for this tab. Closing clears the conversation.', 'Auf Wunsch vergleiche ich frühere Fahrdaten und Kosten. Gilt für diesen Tab. Beim Schließen wird der Chat gelöscht.')}</p>
       <button type="button" class="btn btn-primary" onClick={() => enable(true)}>{t('Enable Finch', 'Finch einschalten')}</button>
     </> : <>
       <div role="status">{facts ? <strong>{facts.km.toLocaleString(lang, { maximumFractionDigits: 1 })} km · {facts.stages.length} {facts.stages.length === 1 ? t('stage', 'Etappe') : t('stages', 'Etappen')}</strong> :
@@ -228,6 +233,10 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
         <button type="button" class="btn" onClick={() => propose(null)}>{t('Cancel', 'Abbrechen')}</button>
       </div>}
       <div class="finch-options">
+        {last?.consent && [t('With luggage', 'Mit Gepäck'), t('Without luggage', 'Ohne Gepäck')].map((label, i) =>
+          <button type="button" class="btn" key={label} disabled={busy} onClick={() => void ask(label, false, i === 0)}>{label}</button>)}
+        {last?.consent && <button type="button" class="btn" disabled={busy} onClick={() =>
+          chat([...turns.slice(0, -1), { ...last, consent: undefined, answer: t('No comparison.', 'Kein Vergleich.') }])}>{t('Cancel', 'Abbrechen')}</button>}
         {suggestions().map(label =>
           <button type="button" class="btn" key={label} disabled={busy} onClick={() => void ask(label)}>{label}</button>)}
       </div>

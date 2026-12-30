@@ -1,14 +1,36 @@
 import type { ScreenInputs } from '../../core/types.ts';
 import { batteryAnswer, budgetAnswer, findGear, todayNights, whoCarries } from '../../core/finch/details.ts';
 import { period } from '../../core/finch/outlook.ts';
+import { comparePace, spending } from '../../core/finch/history.ts';
+import { stamp } from '../../core/finch/delay.ts';
+import { readTimes } from '../../store/ride-times.ts';
 import type { Question } from '../../core/finch/talk.ts';
 import { travel } from '../../core/route/travel.ts';
-import { readBudget } from '../../store/trip-budget.ts';
-import { readBattery, readGroup, readRecap } from '../../store/trip-library.ts';
+import { readBudget, validBudget } from '../../store/trip-budget.ts';
+import { readBattery, readGroup, readRecap, listTours } from '../../store/trip-library.ts';
 import { readBike } from '../../store/loadcheck-read.ts';
 import { readLog, due, localDay } from '../../store/service-log.ts';
 import { readChecklist } from '../../store/packing-list.ts';
 export { suggestions } from './split.ts';
+
+export async function personal(input: ScreenInputs, q: Question, de: boolean, loaded?: boolean, consent?: string) {
+  const { trip } = input;
+  const t = (en: string, german: string) => de ? german : en;
+  const { today, stage } = period(input, q);
+  const date = q.today || q.tomorrow || q.on || q.calendar;
+  const day = date ? stage : q.stage ?? (stage || 1);
+  const guard = today + stamp(trip);
+  if (!trip.route.stages[day - 1] || (loaded !== undefined && guard !== consent))
+    return { answer: t('Choose a riding stage in the current plan.', 'Wähle eine Radetappe im aktuellen Plan.') };
+  if (loaded === undefined) return { consent: guard, answer: t('Stage ', 'Etappe ') + day +
+    t(' · Compare with up to 12 past rides from Personal riding time on this device for this question only?',
+      ' · Nur für diese Frage mit bis zu 12 früheren Fahrten aus der persönlichen Fahrzeitprognose auf diesem Gerät vergleichen?') };
+  const answer = comparePace(trip.route, day, await readTimes(), loaded, today, de);
+  return answer ? { answer, choices: [de ? 'Etappe ' + day + ' verkürzen' : 'Shorten stage ' + day,
+    t('What did my last trip cost?', 'Was hat meine letzte Tour gekostet?')] } :
+    { answer: t('No matching past rides. Log riding time in Trip.', 'Keine passenden früheren Fahrten. Trage unter Tour eine Fahrzeit ein.'),
+      choices: [t('Personal pace', 'Persönliches Tempo')] };
+}
 
 // Read only the feature being asked about. Names and counts go straight to
 // this answer. Do not retain source records or pass them to the language model.
@@ -16,6 +38,13 @@ export async function details(input: ScreenInputs, q: Question, raw: string, de:
   const { trip, now } = input;
   const t = (en: string, german: string) => de ? german : en;
   switch (q.subject) {
+    case 'pastCost': {
+      const { today } = period(input);
+      const [a, b] = (await listTours()).map(tour => ({ tour, ...travel(tour.plan) }))
+        .filter(row => row.end && row.end < today).sort((a, b) => b.end!.localeCompare(a.end!));
+      const budget = a && a.end !== b?.end ? validBudget(a.tour.budget) : undefined;
+      return spending(budget ?? undefined, a?.count ?? 0, await readBudget(trip), de);
+    }
     case 'budget': return budgetAnswer(input, await readBudget(trip), de);
     case 'battery': return batteryAnswer(input, q, await readBattery(trip), de);
     case 'group': return whoCarries(await readGroup(trip), de);

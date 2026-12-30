@@ -12,6 +12,8 @@ const patterns = [
   ['@problem-install', 'install', 'fehlt|kein knopf|geht nicht|nicht install|cannot|can t|failed|unable|won t|missing|doesn t work'],
   ['@problem-weather', 'wetter|prognose|weather|forecast|vorhersage|rain outlook', 'fehl|nicht mehr|lade.*nicht|missing|can t (i )?see|won t load|not updating|no weather|stale|geblieben|nicht angezeigt'],
   ['+offline', 'daten|offline|data', 'fehl|missing|bereit|ready|enough|need|vollstandig', 'morgen|etappe|heute|tomorrow|today|stage|next day|nachste'],
+  ['+personal', 'personliche tourberatung|personal ride advice|my own pace|my usual pace|meinem tempo|mein tempo|realistisch fur mich|schaffe ich .*etappe|zu (schwer|lang|anstrengend) fur mich|too (long|hard|much) for me|can i manage .*stage|realistic for me', 'tourberatung|ride advice|stage|etappe|morgen|heute|tomorrow|today', '^(?!.*(wasser|akku|battery|water|gefahr|sicher|safe|wetter|weather|regen|rain|nass|gewitter|storm|bahnhof|station))'],
+  ['+pastCost', '(letzte[nr]?|vorherige[nr]?) (tour|reise|radreise)|(?:last|previous) (trip|tour|journey)', 'ausgegeben|ausgaben|gekostet|kosten pro tag|spend|expenses|spent|cost'],
   ['@wartungserinnerung', 'wartung|maintenance|service', 'erinner|remind'],
   ['@ruhetag', 'ruhetag|rest day|day off', 'einleg|hinzuf|einfug|plane|machen|morgen|take|want|tomorrow|add|insert|plan', '^(?!.*(nicht|don t|do not|kein|wann|when|wie viele|how many))'],
   ['@gear library', 'gegenstand|gegenstande|item|ausrustung|gear', 'hinzuf|anlegen|erganz|add |new ', '^(?!.*(gruppe|group|shared|gemeinsam|delete|losch))'],
