@@ -1,0 +1,63 @@
+import { parseAst, type ESTree, type Plugin } from 'vite';
+import { layouts } from '../src/ui/element.ts';
+
+const ids = new Map(layouts.map((key, index) => [key, index]));
+
+// Only compress a complete, known layout of a DOM element. Standalone
+// expressions are copied in place. Components, spreads and computed keys
+// keep normal Preact behavior and there is no runtime template evaluation.
+export function compactElements(code: string) {
+  const edits: [number, number, string][] = [];
+  function replace(node: ESTree.CallExpression) {
+    if (node.callee.type !== 'Identifier' || node.callee.name !== 'wfH' || node.optional) return;
+    const [tag, props] = node.arguments;
+    if (tag?.type !== 'Literal' || typeof tag.value !== 'string' || !/^[a-z0-9]+$/.test(tag.value)) return;
+    let generic = tag.value, specific = tag.value;
+    const values: { value: ESTree.Node; fixed: boolean }[] = [];
+    if (props?.type === 'ObjectExpression' && props.properties.length) {
+      for (const p of props.properties) {
+        if (p.type !== 'Property' || p.computed || p.method || p.kind !== 'init') return;
+        const key = p.key.type === 'Identifier' ? p.key.name : p.key.type === 'Literal' ? p.key.value : null;
+        if (typeof key !== 'string' || !/^[\w-]+$/.test(key)) return;
+        const { value } = p;
+        const literal = value.type === 'Literal' && typeof value.value === 'string' && /^[\w -]+$/.test(value.value) ? value.value : '';
+        generic += ' ' + key;
+        specific += ' ' + key + (literal ? '=' + literal.replaceAll(' ', '~') : '');
+        values.push({ value, fixed: !!literal });
+      }
+    } else if (props?.type !== 'Literal' || props.value !== null) return;
+    const full = ids.get(specific);
+    const index = full ?? ids.get(generic);
+    if (index === undefined) return;
+    let prefix = 'wfElement(' + index;
+    let from = node.start;
+    for (const { value, fixed } of values) {
+      if (fixed && full !== undefined) continue;
+      edits.push([from, value.start, prefix + ',(']);
+      prefix = ')';
+      from = value.end;
+    }
+    edits.push([from, props.end, prefix]);
+  }
+  function visit(node: ESTree.Node) {
+    if (node.type === 'CallExpression') replace(node);
+    for (const child of Object.values(node)) {
+      if (Array.isArray(child)) {
+        for (const item of child) if (item?.type) visit(item);
+      } else if (child?.type) visit(child);
+    }
+  }
+  visit(parseAst(code));
+  for (const [from, to, str] of edits.sort((a, b) => b[0] - a[0])) code = code.slice(0, from) + str + code.slice(to);
+  return code;
+}
+
+export const compactJsx: Plugin = {
+  name: 'wf-compact-jsx', apply: 'build', enforce: 'post',
+  transform(code, id) {
+    if (!id.endsWith('.tsx') || !code.includes('wfH(')) return;
+    if (code.includes('wfElement')) throw Error('Reserved JSX helper name');
+    const result = compactElements(code);
+    if (result !== code) return "import { element as wfElement } from '/src/ui/element.ts';\n" + result;
+  },
+};
