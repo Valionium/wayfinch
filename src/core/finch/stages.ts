@@ -36,6 +36,21 @@ export function selection(q: string, last?: Selection): Selection | undefined {
 }
 
 type Stage = Facts['stages'][number];
+const rounded = (stages: Stage[]) => stages.map(s => ({ ...s, km: Math.round(s.km * 10) / 10,
+  minutes: Math.round(s.hours * 60), up: s.up === null ? null : Math.round(s.up) }));
+
+function ranked(rows: ReturnType<typeof rounded>, metric: Metric, low?: boolean) {
+  if (metric === 'up' && rows.some(s => s.up === null)) return [];
+  const best = (low ? Math.min : Math.max)(...rows.map(s => s[metric]!));
+  return rows.filter(s => s[metric] === best);
+}
+
+export function uniqueStage(stages: Stage[], selection?: Selection) {
+  if (!selection) return;
+  const { numbers, metric, low } = selection;
+  const chosen = numbers ?? (metric && ranked(rounded(stages), metric, low).map(s => s.number));
+  return chosen?.length === 1 ? chosen[0] : undefined;
+}
 const titles: Record<Metric, { high: [string, string]; low: [string, string] }> = {
   minutes: { high: ['Longest planned riding time', 'Längste geplante Fahrzeit'], low: ['Shortest planned riding time', 'Kürzeste geplante Fahrzeit'] },
   up: { high: ['Most climbing', 'Meiste Höhenmeter'], low: ['Least climbing', 'Wenigste Höhenmeter'] },
@@ -47,7 +62,7 @@ export function stageAnswer(stages: Stage[], { metric, low, numbers }: Selection
   if (!stages.length) return t('No planned stages.', 'Keine Etappen geplant.');
   const unknown = t('Ascent unknown.', 'Höhenmeter fehlen.');
   // Rank and subtract what the rider sees, at 0.1 km, whole metres and minutes.
-  const rows = stages.map(s => ({ ...s, km: Math.round(s.km * 10) / 10, minutes: Math.round(s.hours * 60), up: s.up === null ? null : Math.round(s.up) }));
+  const rows = rounded(stages);
   let title = t('Planned riding time', 'Geplante Fahrzeit');
   let chosen = rows;
   if (numbers) {
@@ -55,9 +70,8 @@ export function stageAnswer(stages: Stage[], { metric, low, numbers }: Selection
     if (numbers[0] === numbers[1]) return t('Choose two different stages.', 'Wähle zwei verschiedene Etappen.');
     chosen = numbers.map(i => rows[i - 1]!);
   } else if (metric) {
-    if (metric === 'up' && rows.some(s => s.up === null)) return unknown + ' ' + t('I can’t rank the stages.', 'Kein vollständiger Vergleich möglich.');
-    const best = (low ? Math.min : Math.max)(...rows.map(s => s[metric]!));
-    chosen = rows.filter(s => s[metric] === best);
+    chosen = ranked(rows, metric, low);
+    if (!chosen.length) return unknown + ' ' + t('I can’t rank the stages.', 'Kein vollständiger Vergleich möglich.');
     title = t(...titles[metric][low ? 'low' : 'high']);
   }
   const lines = chosen.map(s => [

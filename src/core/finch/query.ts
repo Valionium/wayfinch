@@ -13,6 +13,10 @@ const patterns = [
   ['@problem-weather', 'wetter|prognose|weather|forecast|vorhersage|rain outlook', 'fehl|nicht mehr|lade.*nicht|missing|can t (i )?see|won t load|not updating|no weather|stale|geblieben|nicht angezeigt'],
   ['+offline', 'daten|offline|data', 'fehl|missing|bereit|ready|enough|need|vollstandig', 'morgen|etappe|heute|tomorrow|today|stage|next day|nachste'],
   ['+service', 'wartung|inspektion|service|maintenance', 'steht|fallig|vor .*reise|vor .*tour|due|before|coming up'],
+  ['+split', 'aufteil|in zwei .*teil|split|break .*up|divide', 'etappe|\\bstage\\b|\\b(die|sie) (aufteil|in zwei)|\\b(it|that|this one)\\b', '^(?!.*(gruppe|group|gear|kit|packing|aufgeteilt|split cost|kosten|nicht |don t|do not))'],
+  ['+lower', 'weniger (hohen|anstieg|bergauf)|less (climb|ascent|elevation)|fewer (vertical|metres)', 'davon|variante|welche|which|option'],
+  ['+A', '^(und |and |zeig |show )?(variante|option) a( bitte| please)?$'],
+  ['+B', '^(und |and |zeig |show )?(variante|option) b( bitte| please)?$'],
   ['+progress', 'weich|ruckstand|hinterher|bisher|abweichung|ahead|behind|on track|differ|so far', 'plan|tagebuch|journal|im soll', '^(?!.*(stage|etappe|vergleich|compare|kosten|budget))'],
   ['@export gpx', 'etappe|stage|fahrtag', 'export|garmin|herunterlad|download.*gpx'],
   ['@problem-places', 'offline|flight mode|flugmodus|download', 'fehl|nicht|missing|can t see|no stops|not working', 'ort|stop|place|supply point|store|shop|laden|versorgung'],
@@ -70,6 +74,7 @@ const patterns = [
   ['+bottles', 'flasch|wasser|vorrat|bottle|water|refill|next tap', 'genug|reichen|reicht|auskommen|ausreich|schaff|enough|sufficient|last until|make it|reach .*tap'],
   ['+leave', 'losfahr|losradel|starten|abfahren|set off|leave|start riding|ride out', 'wann|um wie viel|best|when|what time', '^(?!.*(spater|later|berechn|calculat))'],
   ['+water', 'wasser|wassr|waser|trink|water|wter|watr|refill', 'wo |where', '^(?!.*(forecast|rain|wetter|regen|karte|card|how|wie |planer|planner|tour vorbereit|einstell|bottles|flasche|berechn|button|knopf|tool|app|pack|tasche))'],
+  ['+camp', 'zelt|camp', '\\b(da|dort|hier|there|nearby|at that stop)\\b', '^(?!.*(ausrustung|kit|gepack|pack|tasch|bag|laden|shop|water|wasser))'],
   ['+raincoat', 'regenjacke|regenzeug|rain (jacket|shell|gear)', '^(?!.*(brauche|need|anzieh|wear))'],
 ];
 

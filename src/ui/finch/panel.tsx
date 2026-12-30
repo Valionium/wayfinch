@@ -3,10 +3,11 @@ import { localSpeech, speechAvailable } from './local-speech.ts';
 import { rideFacts, type Facts } from '../../core/finch/ride.ts';
 import { outlook } from '../../core/finch/outlook.ts';
 import { readInputs } from '../../store/inputs.ts';
-import { intent, reply, unavailable, type Question } from '../../core/finch/talk.ts';
+import { intent, reply, unavailable } from '../../core/finch/talk.ts';
 import { needsReference } from '../../core/finch/vocabulary.ts';
 import { tryBags } from './packing.ts';
-import { delay, type Change } from '../../core/finch/delay.ts';
+import { delay, stamp, startRequest, type Change } from '../../core/finch/delay.ts';
+import type { Thread } from './split.ts';
 import { confirmStart, previousRide } from '../../store/finch.ts';
 import { access, remember } from './session.ts';
 import { Assistant } from './assistant.tsx';
@@ -34,7 +35,7 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
   const [facts, show] = useState<Facts | null>();
   const [text, edit] = useState('');
   const [busy, wait] = useState(false);
-  const [turns, chat] = useState<{ text: string; question: Question; answer: string; href?: string; more?: string; id?: string; choices?: string[] }[]>([]);
+  const [turns, chat] = useState<(Thread & { text: string; answer: string; href?: string; more?: string; id?: string; choices?: string[] })[]>([]);
   const page = window.frameElement?.getAttribute('data-finch-frame');
   const last = turns.at(-1);
   const [change, propose] = useState<Change | null>(null);
@@ -86,7 +87,8 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
         chat([...turns.slice(-2), { text: raw, question, answer: unavailable(de) }]);
         return;
       }
-      const lookup = !reset && !question.stages && !question.subject && (last?.id || needsReference(raw, question.topic));
+      const start = reset || startRequest(raw);
+      const lookup = !start && !question.stages && !question.subject && (last?.id || needsReference(raw, question.topic));
       const section = lookup && currentSection();
       const reference = lookup && await import('../../core/finch/help.ts').catch(() => null);
       if (reference === null) {
@@ -109,6 +111,11 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
       const bags = question.topic === 'bags' ? await tryBags(inputs.trip, now).catch(() => null) : null;
       const current = rideFacts(inputs, bags);
       show(current);
+      if (question.subject && ['split', 'lower', 'camp', 'A', 'B'].includes(question.subject)) {
+        const reply = await (await import('./details.ts')).suggestions(inputs, question, last, de);
+        chat([...turns.slice(-2), { text: raw, question, guard: stamp(inputs.trip), ...reply }]);
+        return;
+      }
       const previous = question.topic === 'history' ? await previousRide(current.today) : null;
       const request = delay(raw, inputs, reset);
       propose(request);
@@ -116,11 +123,11 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
         t('Stage finish around ', 'Etappenziel gegen ') + request.arrival,
         request.light === 'fine' ? t('Check opening times and weather.', 'Prüfe Öffnungszeiten und Wetter.') :
           t('Check daylight, opening times and weather.', 'Prüfe Tageslicht, Öffnungszeiten und Wetter.')].join('\n')
-        : /schlafen|später starten|sleep in|hour later/.test(raw.toLowerCase()) || reset
+        : /schlafen|später starten|sleep in|hour later/.test(raw.toLowerCase()) || start
           ? t('I can’t shift this stage. Check the date and the 04:00–14:00 start range.', 'Ich kann diese Etappe nicht verschieben. Prüfe das Datum und die Startzeit von 04:00 bis 14:00 Uhr.')
           : outlook(inputs, question, de) ?? (question.subject &&
             await (await import('./details.ts')).details(inputs, question, raw, de)) ?? reply(current, question, de, previous);
-      chat([...turns.slice(-2), { text: raw, question, answer }]);
+      chat([...turns.slice(-2), { text: raw, question, answer, guard: question.stages && stamp(inputs.trip) }]);
     } catch {
       show(null);
       const answer = question.topic === 'help' && !question.subject

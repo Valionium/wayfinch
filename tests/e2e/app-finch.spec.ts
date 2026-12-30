@@ -91,6 +91,12 @@ for (const de of [true, false]) test('[FINCH-UI] ' + (de ? 'DE' : 'EN') + ' opti
   await expect(panel.getByRole('log')).toContainText('09:30 → 08:30');
   await button('Save for tomorrow', 'Für morgen speichern').click();
   await expect.poll(saved).toBeUndefined();
+  const precise = t('Can you propose this? Start at 10:15 instead of 08:30 tomorrow.',
+    'Kannst du das vorschlagen? Morgen um 10:15 statt um 08:30 starten.');
+  await expect(await ask(precise)).toContainText('08:30 → 10:15');
+  expect(await saved()).toBeUndefined();
+  await button('Cancel', 'Abbrechen').click();
+  expect(await saved()).toBeUndefined();
   const hints = panel.getByRole('checkbox');
   await expect(hints).not.toBeChecked();
   await hints.check();

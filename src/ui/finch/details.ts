@@ -8,6 +8,7 @@ import { readBattery, readGroup, readRecap } from '../../store/trip-library.ts';
 import { readBike } from '../../store/loadcheck-read.ts';
 import { readLog, due, localDay } from '../../store/service-log.ts';
 import { readChecklist } from '../../store/packing-list.ts';
+export { suggestions } from './split.ts';
 
 // Read only the feature being asked about. Names and counts go straight to
 // this answer. Do not retain source records or pass them to the language model.

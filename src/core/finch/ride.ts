@@ -10,15 +10,19 @@ export type Facts = ReturnType<typeof rideFacts>;
 
 // Use the same schedule, coverage and weather windows as En route. Neither raw
 // coordinates nor user text nor any source records belong in the conversation.
+export function stageFacts({ trip }: ScreenInputs) {
+  const calendar = travel(trip);
+  return trip.route.stages.map(s => ({
+    date: calendar.date(calendar.index(s.day)), number: s.day,
+    km: s.endKm - s.startKm, up: s.ascentM, hours: s.ridingHours,
+  }));
+}
+
 export function rideFacts(input: ScreenInputs, bags: Bags | null) {
   const { trip, now } = input;
   const { route } = trip;
   const today = localIsoDate(now, routeZoneAt(input, 0));
-  const calendar = travel(trip, today);
-  const stages = route.stages.map(s => ({
-    date: calendar.date(calendar.index(s.day)), number: s.day,
-    km: s.endKm - s.startKm, up: s.ascentM, hours: s.ridingHours,
-  }));
+  const stages = stageFacts(input);
   const tomorrow = addDaysIso(today, 1);
   const next = stages.find(d => d.date === tomorrow);
   const plan = { today, km: route.lengthKm, usual: trip.startTime, start: startOn(trip, tomorrow), next, stages, bags };
