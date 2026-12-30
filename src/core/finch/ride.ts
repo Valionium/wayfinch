@@ -5,7 +5,7 @@ import { startOn, travel } from '../route/travel.ts';
 import { buildScreen } from '../screen/screen.ts';
 import type { ScreenInputs } from '../types.ts';
 
-export type Bags = { count: number; kg: number; over: boolean; alternative?: string[]; estimated?: boolean };
+export type Bags = { count: number; kg: number; kitL?: number; mountedL?: number; over: boolean; alternative?: string[]; estimated?: boolean };
 export type Facts = ReturnType<typeof rideFacts>;
 
 // Use the same schedule, coverage and weather windows as En route. Neither raw

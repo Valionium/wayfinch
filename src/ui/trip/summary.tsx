@@ -9,7 +9,6 @@ import type { Review } from '../../core/screen/plan-changes.ts';
 import { PlanChanges } from './plan-changes.tsx';
 import { RecapPanel } from './recap-panel.tsx';
 import { ReviewButton } from './review.tsx';
-import { AskFinch } from '../finch/ask.tsx';
 import { TripCheck, type EditPlan } from './tour-check.tsx';
 import { CarryCheck } from '../carry-check.tsx';
 import { windowKm } from '../../core/engines/day-beds.ts';
@@ -77,7 +76,6 @@ export function MyTrips({ snap, opened, review, pack }: { snap: TripSnapshot; op
   const library = <section class="trip-library" data-library>
     <button ref={button} class="btn trip-ab-toggle" type="button" aria-expanded={open}
       onClick={() => { setOpen(!open); setNote(''); ask(0); }}>{say('Saved trips')}</button>
-    {snap.trip && <AskFinch key={snap.trip.journey?.id ?? snap.trip.route.id} />}
     {snap.trip && <button class="btn" type="button" data-together onClick={() => {
       setOpen(true); setNote(''); ask(n => n + 1);
     }}>{say('Plan together')}</button>}

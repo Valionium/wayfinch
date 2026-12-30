@@ -1,20 +1,17 @@
 import type { VNode } from 'preact';
-import { useState } from 'preact/hooks';
 import { dayBrief } from '../../core/screen/day-brief.ts';
 import type { CardName, Screen, ScreenParts } from '../../core/screen/screen.ts';
 import { showKm, W } from '../../core/wording/en.ts';
 import type { LocalizedWords } from '../language.ts';
 import './day-brief.css';
 
-type Props = {
+export type BriefProps = {
   screen: Screen; parts: ScreenParts; copy: LocalizedWords; weather: VNode; open: (card: CardName) => void;
 };
 
 const key = 'wf:started-day';
-export function DayBrief({ screen, parts, copy: { say, lang }, weather, open }: Props) {
-  const [started, setStarted] = useState(() => {
-    try { return sessionStorage.getItem(key); } catch { return null; }
-  });
+export function renderBrief({ screen, parts, copy: { say, lang }, weather, open }: BriefProps,
+  started: string | null, setStarted: (value: string | null) => void) {
   const id = parts.stop.trip.route.id + '/' + screen.ride.date;
   const toggle = (start: boolean) => {
     setStarted(start ? id : null);
@@ -29,13 +26,13 @@ export function DayBrief({ screen, parts, copy: { say, lang }, weather, open }: 
     });
   };
   let b;
-  try { b = dayBrief(screen, parts); } catch { return weather; }
-  if (!b) return weather;
+  try { b = dayBrief(screen, parts); } catch { return null; }
+  if (!b) return null;
   if (started === id) return (
-    <div data-day-brief="folded">
+    <section data-day-brief="folded">
       <button type="button" class="btn" lang={lang} onClick={() => toggle(false)}>{say('Show day plan')}</button>
       {weather}
-    </div>
+    </section>
   );
   const km = (n: number) => lang === 'de' ? showKm(n).replace('.', ',') : showKm(n);
   const hint = (name: CardName, text: string, alert = false) => (

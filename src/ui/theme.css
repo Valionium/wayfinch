@@ -103,7 +103,7 @@ button, a { font: inherit; }
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
 }
-.tab {
+.tab, :where(.tabs button[data-ask-finch]) {
   flex: 1;
   min-height: 56px;
   min-width: 44px;

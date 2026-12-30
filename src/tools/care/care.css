@@ -165,7 +165,8 @@ dialog.care-steps::backdrop { background: var(--ground); }
 .care-steps-count { color: var(--muted); font-size: 0.875rem; }
 .care-steps-all { flex: none; }
 @container care-dialog (max-width: 17rem) {
-  .care-steps-top { display: grid; grid-template-columns: 1fr auto; gap: 4px; }
+  .care-steps-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px; }
+  .care-steps-top .care-steps-all { min-width: 0; padding-inline: 4px; }
   .care-steps-icon { justify-self: start; }
   .care-steps-where { grid-column: 1 / -1; grid-row: 2; }
 }

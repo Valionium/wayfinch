@@ -1,4 +1,28 @@
-button[data-ask-finch] { color: var(--sage); border-color: currentColor; }
+.tabs button[data-ask-finch] {
+  border: 0; background: var(--sage); color: var(--ground); align-self: stretch; justify-content: center;
+  cursor: pointer; margin: 5px; border-radius: 12px; min-height: 46px; gap: 6px; padding: 0 5px;
+}
+.tabs button[data-ask-finch]:focus-visible { outline-offset: 1px; }
+dialog button[data-ask-finch] {
+  min-width: 48px; min-height: 44px; padding: 4px 6px; border-radius: 10px; text-transform: none;
+  letter-spacing: normal; font-size: .94rem; background: var(--sage); color: var(--ground);
+}
+.tabs button[data-ask-finch]::before, .care-steps-top button[data-ask-finch]::before {
+  content: ''; width: 23px; height: 23px; background: currentColor; mask: url('./bird.svg') center / contain no-repeat;
+}
+@container care-dialog (min-width: 17.01rem) {
+  .care-steps-top button[data-ask-finch]::before { display: none; }
+}
+@container care-dialog (max-width: 17rem) {
+  .care-steps-top button[data-ask-finch] { display: grid; place-items: center; font-size: 0; width: 48px; }
+}
+@media (max-width: 459px) {
+  .tabs .tab { flex: 1 1 auto; font-size: 1rem; padding-inline: 2px; }
+  .tabs button[data-ask-finch] { flex: 0 0 auto; font-size: .9375rem; flex-direction: column; gap: 0; line-height: 1.1; }
+}
+@media (min-width: 840px) {
+  .tabs button[data-ask-finch] { margin: 14px 12px; }
+}
 dialog[data-finch] {
   width: min(32rem, calc(100vw - 20px)); max-width: none; max-height: calc(100dvh - 24px);
   background: var(--panel); color: var(--ink); padding: 14px; border: 1px solid var(--line);
@@ -13,9 +37,14 @@ dialog[data-finch] {
 [data-finch] > .btn { margin-top: 12px; width: 100%; }
 .finch-log { max-height: 32dvh; overflow-y: auto; margin-block: 12px; }
 .finch-log small { display: block; color: var(--sage); text-align: right; }
+[data-finch] summary { padding: 10px 0; cursor: pointer; min-height: 44px; color: var(--sage); }
+.finch-model { margin-top: 8px; border-top: 1px solid var(--line); font-size: .94rem; }
+.finch-model [role=status]:not(:empty) { white-space: pre-line; background: var(--ground); padding: 10px; border-radius: 10px; }
+.finch-model .btn { margin: 8px 0; }
 .finch-log p { white-space: pre-line; margin: 4px 0; padding: 10px; background: var(--ground); border-radius: 12px; }
 .finch-options, [data-finch] form { display: flex; gap: 6px; margin-top: 10px; }
 .finch-options { flex-wrap: wrap; }
+.finch-options:empty { display: none; }
 .finch-opt, .finch-ride { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; margin-block: 8px; }
 .finch-opt { flex-wrap: nowrap; text-align: left; }
 [data-finch] .finch-opt input { flex: none; width: 20px; height: 20px; }

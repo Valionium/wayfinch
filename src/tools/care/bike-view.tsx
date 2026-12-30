@@ -8,6 +8,7 @@
 import { fillText, language, useGermanTripText, type Translate } from '../../ui/language.ts';
 import germanUrl from '../../core/wording/de-learn.json?url';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { FinchButton } from '../../ui/finch/button.tsx';
 import { bikeArt } from '../../core/bike/art.ts';
 import type { P } from '../../core/bike/art.ts';
 import { PART_PLACES } from '../../core/bike/part-points.ts';
@@ -355,6 +356,7 @@ export function BikeView({ card, tapped: first, type, motor = null, details, add
           <span class="bv-kicker">{say(PG.kicker)}</span>
           <h2 ref={title} tabIndex={-1} class="pg-name bv-title">{card.name}</h2>
         </div>
+        <FinchButton />
         <button type="button" class="care-steps-icon" aria-label={say(PG.close)} onClick={() => close(false)}>✕</button>
       </div>
       <Drawing card={card} tapped={tapped} type={type} motor={motor} onTap={tap} say={say} />

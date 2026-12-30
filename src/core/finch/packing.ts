@@ -7,7 +7,8 @@ type Preview = { result: PackingResult; input: PackingInput; groupOpen: number[]
 // quantities, bottles or selected bike to obtain a smaller count.
 export function trySmaller({ result: r, input, groupOpen, missing, unresolved }: Preview,
   calculate: (trial: PackingInput) => PackingResult): Bags {
-  const answer: Bags = { count: r.bagCount, kg: r.kitKg, over: !!r.plan.overflow.length, estimated: !!unresolved.length };
+  const answer: Bags = { count: r.bagCount, kg: r.kitKg, kitL: r.kitL, mountedL: r.plan.summary.mountedL,
+    over: !!r.plan.overflow.length, estimated: !!unresolved.length };
   if (answer.over || groupOpen.length || missing.length || r.plan.hand.notKept.length || r.plan.hand.kept.length) return answer;
   for (const { uid } of new Map(r.plan.slots.map(slot => [slot.uid, slot])).values()) {
     const next = calculate({ ...input, mode: 'fresh', state: { ...input.state,
