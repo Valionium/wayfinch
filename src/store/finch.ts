@@ -5,12 +5,12 @@ import { announceHere } from './changed.ts';
 import { readInputs } from './inputs.ts';
 import { readTrip, saveTrip } from './trip.ts';
 import { inTurn } from './turn.ts';
-import { listTours, readRecap, tourPeriod } from './trip-library.ts';
 import { experience } from '../core/finch/history.ts';
 
 // Keep the recap reader's snapshot checks and discard the private records
 // here. One stale or unreadable tour cannot disable the current trip.
 export async function previousRide(today: string) {
+  const { listTours, readRecap, tourPeriod } = await import('./trip-library.ts');
   const past = (await listTours()).filter(row => tourPeriod(row, today) === 'past');
   const rows = [];
   for (const tour of past) {

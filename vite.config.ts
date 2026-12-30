@@ -1,6 +1,6 @@
 // The app's build (sub-project 5). tools/build.mjs runs it only with the launch switch on, into a folder of its own.
 // `publicDir` is off on purpose: tools/build.mjs copies public/ itself, so nothing in it reaches a build by accident.
-import { defineConfig } from 'vite';
+import { defineConfig, minify } from 'vite';
 import { wordKeys } from './tools/word-keys.ts';
 import { tripWords } from './tools/trip-words.ts';
 import { screenWords } from './tools/screen-words.ts';
@@ -13,6 +13,18 @@ export default defineConfig({
   // an empty #app, so the hold keeps back nothing a rider could see; a script that fails ends it (LC-GLIDE-OFF). Vite drops the
   // attribute from index.html's own tag, so it is put back on the built one here.
   plugins: [projectionBuild, wordKeys(), holidayAsset, tripWords(), screenWords(), {
+    // Simplify linked modules after the text catalogues have been extracted.
+    // Keep Terser last for stable quoting and the existing module contracts.
+    name: 'wf-compact-modules', apply: 'build', enforce: 'post',
+    async renderChunk(code, chunk) {
+      const result = await minify(chunk.fileName, code, {
+        module: true, compress: { target: 'es2022', joinVars: false }, mangle: true,
+        codegen: { legalComments: 'inline' },
+      });
+      if (result.errors.length) throw new Error(result.errors.map(error => error.message).join('\n'));
+      return result.code;
+    },
+  }, {
     name: 'preact-classic', enforce: 'pre',
     transform(code, id) {
       if (id.endsWith('.tsx')) return `/** @jsxRuntime classic */

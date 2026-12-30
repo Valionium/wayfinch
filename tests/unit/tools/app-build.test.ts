@@ -1,9 +1,10 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { parseAst, type Plugin } from 'vite';
 import { STEP_PARTS } from '../../../src/core/parts/links.ts';
 import { EDGES } from '../../../src/core/parts/learn.ts';
@@ -12,12 +13,20 @@ import { STEP_PICTURES } from '../../../src/core/care/pictures.ts';
 import { GUIDE } from '../../../src/core/parts/guide.ts';
 import { ROAD_CARD_INDEX, CARRY } from '../../../src/core/wording/en-care.ts';
 import { buildDist, runVite } from '../../../tools/build.mjs';
-import { gzipBytes, measure } from '../../../tools/size-budget.mjs';
+import { gzipBytes, measure, sizeReport } from '../../../tools/size-budget.mjs';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const sha256 = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
 const tmpRoot = mkdtempSync(join(tmpdir(), 'wf-app-build-'));
 afterAll(() => rmSync(tmpRoot, { recursive: true, force: true }));
+
+// Keep only the shared build for the suite. Deleting all full builds in
+// one final hook can exhaust its time limit on Windows.
+function testBuildDir(name: string) {
+  const dir = join(tmpRoot, name);
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
 
 const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true, recursive: true })
@@ -39,7 +48,7 @@ const OFF_HEADERS = [
 
 test('[APP-SWITCH-OFF] with the switch off no Vite step runs, and the build is what it was before the app: the page, the worker, the headers, build.json', async () => {
   const vite = vi.fn(() => Promise.resolve());
-  const out = join(tmpRoot, 'off');
+  const out = testBuildDir('off');
   await buildDist({ out, launch: false, vite });
   expect(vite).not.toHaveBeenCalled();
   expect(files(out)).toEqual(['_headers', 'build.json', 'index.html', 'offline-worker.js']);
@@ -61,7 +70,7 @@ test('[APP-SWITCH-ON] the default build (no switch given) reads build.config.jso
   const config = JSON.parse(readFileSync(join(REPO, 'build.config.json'), 'utf8')) as { launch: boolean };
   expect(config.launch).toBe(true);
   const vite = vi.fn(async (dir: string) => { writeFileSync(join(dir, 'index.html'), '<!doctype html><div id="app"></div>'); });
-  const out = join(tmpRoot, 'default');
+  const out = testBuildDir('default');
   await buildDist({ out, vite });
   expect(vite).toHaveBeenCalledTimes(1);
   expect(files(out)).toContain('manifest.webmanifest');
@@ -78,6 +87,84 @@ test('[APP-SWITCH-ON] compact offline translations retain every German value', (
   const original = text(join(REPO, 'public'), path);
   expect(JSON.parse(text(on, path))).toEqual(JSON.parse(original));
   expect(text(on, path).length).toBeLessThan(original.length);
+});
+
+test('[FINCH-KNOW] the reference checks the exact translation file shipped by this release before resolving indices', () => {
+  const asset = 'locales/de-gpx.json';
+  const expected = 'sha256-' + createHash('sha256').update(text(on, asset)).digest('base64');
+  const references = files(on).filter(f => f.startsWith('assets/') && f.endsWith('.js') && text(on, f).includes(expected));
+  expect(references).toHaveLength(1);
+  expect(measure(on).firstFiles).not.toContain(references[0]);
+  expect(text(on, references[0]!)).toContain('integrity');
+  expect(text(on, references[0]!)).toContain('/' + asset);
+  expect(text(on, 'offline-worker.js')).toContain('/' + asset);
+});
+
+test('[PERF-JS-LAZY] report counts each precached URL once and separates the shell, lazy features and offline assets', () => {
+  const report = sizeReport(on);
+  const precached = Object.keys(buildJson(on).files).filter(path => !['/offline-worker.js', '/.well-known/assetlinks.json'].includes(path));
+  expect(report.files.map(f => f.url).sort()).toEqual(precached.sort());
+  const raw = precached.map(path => readFileSync(join(on, path, path.endsWith('/') ? 'index.html' : '')));
+  expect(report.offline.bytes).toBe(raw.reduce((sum, b) => sum + b.length, 0));
+  expect(report.offline.gzip).toBe(raw.reduce((sum, b) => sum + gzipBytes(b), 0));
+  expect(Object.values(report.groups).reduce((sum, row) => sum + row.gzip, 0)).toBe(report.offline.gzip);
+  const figures = measure(on);
+  expect(report.groups.first.gzip).toBe(figures.firstJsGzip);
+  expect(report.groups.lazy.gzip).toBe(figures.lazyJsGzip);
+  expect(report.files.filter(f => f.group === 'first').map(f => f.url)).toEqual(figures.firstFiles.map(f => '/' + f));
+  expect(report.files.find(f => f.url === '/tools/bags/')?.group).toBe('planner');
+  expect(report.files.find(f => f.url === '/locales/de-gpx.json')?.group).toBe('data');
+  expect(report.files.find(f => f.url.endsWith('/leaflet.js'))?.group).toBe('vendor');
+  expect(report.files.some(f => f.group === 'lazy' && f.url.startsWith('/assets/panel-'))).toBe(true);
+  expect(report.headroom.lazy).toBe(260_000 - figures.lazyJsGzip);
+  expect(report.headroom.first).toBe(150_000 - figures.firstJsGzip);
+  expect(report.worker.bytes).toBe(readFileSync(join(on, 'offline-worker.js')).length);
+  expect(report.headroom.tripPrep).toBe(141_425 - figures.firstJsGzip);
+  expect(report.headroom.finder).toBe(140_706 - gzipBytes(Buffer.from(figures.firstFiles
+    .map(f => text(on, f).replace(/-[A-Za-z0-9_-]{8}\.(js|css)/g, '-xxxxxxxx.$1')).join('\n'))));
+  const panel = report.features.find(f => f.entry.startsWith('/assets/panel-'))!;
+  expect(panel.scripts.some(url => url.includes('/catalogue-'))).toBe(true);
+  expect(panel.scripts.some(url => /\/(trip-route|tour-sharing|tour-supplies|help)-/.test(url))).toBe(false);
+  expect(panel.gzip).toBe(panel.scripts.reduce((sum, url) => sum + gzipBytes(readFileSync(join(on, url))), 0));
+});
+
+test('[PERF-JS-FIRST] follow minified imports and re-exports exactly once, excluding dynamic imports and quoted examples', () => {
+  const dir = mkdtempSync(join(tmpRoot, 'imports-'));
+  const scripts = {
+    'index.html': '<script type="module" src="/main.js"></script>',
+    'main.js': 'import{x}from"./common.js";export{y}from"./extra.js";const s=\' import "./not-real.js"\';import("./later.js")',
+    'common.js': 'import "./main.js";export const x=1',
+    'extra.js': 'export{x as y}from"./common.js"',
+    'later.js': 'export const page = true',
+  };
+  for (const [file, contents] of Object.entries(scripts)) writeFileSync(join(dir, file), contents);
+  expect(measure(dir).firstFiles).toEqual(['common.js', 'extra.js', 'main.js']);
+  expect(measure(dir).lazyJsGzip).toBe(gzipBytes(Buffer.from(scripts['later.js'])));
+  // Vite output can be measured before the offline worker and manifest exist.
+  const cli = join(REPO, 'tools', 'size-budget.mjs');
+  expect(JSON.parse(execFileSync(process.execPath, [cli, dir, '--json'], { encoding: 'utf8' }))).toEqual(measure(dir));
+});
+
+test('[PERF-JS-LAZY] opening Bike care or the bike drawing does not import Trip or journal editors for a photo', () => {
+  const { features } = sizeReport(on);
+  const care = features.find(f => text(on, f.entry).includes('care-filters'));
+  const bike = features.find(f => f.entry.startsWith('/assets/bike-view-'));
+  expect(care).toBeDefined();
+  expect(bike).toBeDefined();
+  for (const feature of [care!, bike!]) {
+    expect(feature.scripts.filter(url => /\/(trip-route|tour-records|tour-sharing|tour-supplies|small-photo)-/.test(url))).toEqual([]);
+  }
+});
+
+test('[PERF-JS-LAZY] secondary planning labels share the offline catalogues of their screens', () => {
+  const assets = files(on).filter(f => f.startsWith('assets/'));
+  const sheets = assets.filter(f => /^assets\/screen-.*\.json$/.test(f)).map(f => text(on, f)).join('\n');
+  const scripts = assets.filter(f => f.endsWith('.js')).map(f => text(on, f)).join('\n');
+  for (const phrase of ['Tour on flat ground (Wh/km)', 'You have the newest forecast (model run %1).',
+    'Day %1 (%2 km) is much longer than an even day', 'small frame: check the clearance under the saddle']) {
+    expect(scripts.includes(phrase), phrase).toBe(false);
+    expect(sheets.includes(phrase), phrase).toBe(true);
+  }
 });
 
 test('[APP-SWITCH-ON] with the switch on, / is the app shell, the bag planner stays at /tools/bags/, and the manifest and icons ship', () => {
@@ -113,7 +200,7 @@ test('[APP-SWITCH-ON] /offline-worker.js precaches the app files, under the addr
 test('[SW-PRECACHE-ALL] Android website verification is included in deploy checks and excluded from the offline cache', async () => {
   const path = '/.well-known/assetlinks.json';
   const body = '[]';
-  const out = join(tmpRoot, 'asset-links');
+  const out = testBuildDir('asset-links');
   const { precache } = await buildDist({ out, launch: true, extraFiles: { [path.slice(1)]: body } });
   expect(text(out, path.slice(1))).toBe(body);
   expect(buildJson(out).files[path]).toBe(sha256(body));
@@ -128,7 +215,7 @@ test('[APP-NO-HOOK] a production build\'s JavaScript contains no __wf', () => {
 });
 
 test('[APP-NO-HOOK] only a --test-hooks build has window.__wf, and only with the launch switch on', async () => {
-  const hooked = join(tmpRoot, 'hooks');
+  const hooked = testBuildDir('hooks');
   await buildDist({ out: hooked, launch: true, testHooks: true });
   const scripts = files(hooked).filter((f) => f.endsWith('.js') && !f.startsWith('tools/'));
   expect(scripts.some((f) => text(hooked, f).includes('__wf'))).toBe(true);
@@ -300,7 +387,7 @@ test('[LC-GLIDE-OFF] the one render-blocking element of the shell is its entry s
 });
 
 test('the launch-on build is the same twice', async () => {
-  const again = join(tmpRoot, 'on-again');
+  const again = testBuildDir('on-again');
   await buildDist({ out: again, launch: true });
   expect(files(again)).toEqual(files(on));
   expect(text(again, 'build.json')).toBe(text(on, 'build.json'));

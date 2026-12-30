@@ -5,6 +5,63 @@ import { loadApp, goOffline, removeBuilds } from './helpers.ts';
 test.afterAll(() => removeBuilds());
 test.setTimeout(120_000);
 
+test.describe('A stale translation file on first visit', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('[FINCH-KNOW] reject mixed releases and keep ride questions available', async ({ page }) => {
+    await page.route('**/locales/de-gpx.json', async route => {
+      const current = await route.fetch();
+      // Valid JSON with different bytes. The browser must enforce integrity.
+      await route.fulfill({ response: current, body: (await current.text()) + ' ' });
+    });
+    const app = await loadApp(page);
+    try {
+      await page.getByRole('button', { name: 'Ask Finch' }).click();
+      const panel = page.getByRole('dialog', { name: 'Finch' });
+      await panel.getByRole('button', { name: 'Enable Finch' }).click();
+      const entry = panel.getByRole('textbox');
+      await entry.fill('How do I import a GPX file?');
+      await entry.press('Enter');
+      await expect(panel.getByRole('log')).toContainText('App help could not load');
+      await expect(panel.getByRole('link')).toHaveCount(0);
+      await entry.fill('How far?');
+      await entry.press('Enter');
+      await expect(panel.getByRole('log').locator('p').last()).toContainText('Open a trip');
+    } finally { await app.close(); }
+  });
+});
+
+test('[FINCH-UI] opening Finch offline keeps reference data and trip editors on demand', async ({ page }) => {
+  const app = await loadApp(page);
+  try {
+    await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await goOffline(page);
+    const scripts: string[] = [];
+    page.on('request', request => scripts.push(new URL(request.url()).pathname));
+    const editors = () => scripts.filter(url => /\/assets\/(trip-route|tour-sharing|tour-supplies|tour-records|paint)-/.test(url));
+    const reference = () => scripts.filter(url => /\/assets\/en-learn-parts-.*\.json$/.test(url));
+    await page.getByRole('button', { name: 'Ask Finch' }).click();
+    const panel = page.getByRole('dialog', { name: 'Finch' });
+    await panel.getByRole('button', { name: 'Enable Finch' }).click();
+    await expect(panel.getByRole('textbox')).toBeVisible();
+    expect(editors()).toEqual([]);
+    expect(reference()).toEqual([]);
+    const ask = async (text: string) => {
+      await panel.getByRole('textbox').fill(text);
+      await panel.getByRole('textbox').press('Enter');
+      await expect(panel.getByRole('log').locator('small').last()).toHaveText(text);
+    };
+    await ask('How far?');
+    expect(reference()).toEqual([]);
+    await ask('Where is the tyre pressure tool?');
+    await expect(panel.getByRole('link')).toHaveAttribute('href', '#/tools/tyre');
+    expect(reference()).toHaveLength(1);
+    await ask('How do I import a GPX file?');
+    expect(reference()).toHaveLength(1);
+    expect(editors()).toEqual([]);
+  } finally { await app.close(); }
+});
+
 for (const de of [true, false]) test('[FINCH-UI] app questions without a trip, navigation and standalone pages ' + (de ? 'DE' : 'EN'), async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 660 });
   await page.addInitScript(lang => localStorage.setItem('copilot:language:v1', lang), de ? 'de' : 'en');

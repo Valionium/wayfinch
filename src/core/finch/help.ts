@@ -1,4 +1,4 @@
-import { mentions } from './vocabulary.ts';
+import { needsReference, problem } from './vocabulary.ts';
 import { book, type Entry } from './book.ts';
 import { intent } from './talk.ts';
 
@@ -212,8 +212,7 @@ export function appHelp(input: string, de: boolean, screen: string, question = i
   screen = screen.split(/=|\?bike=|&/)[0]!;
   let doc: Entry | undefined;
   const last = previous && entries.find(d => d.id === previous);
-  const lower = input.toLowerCase();
-  const trouble = mentions(lower, 'trouble') || /doesn.t work|won.t work/.test(lower);
+  const trouble = problem(input.toLowerCase());
   if (screen.startsWith('gpx-') && trouble && /^(warum |wieso |das |it |why |gpx)/i.test(input))
     doc = book.find(row => row.id === screen);
   if (last) {
@@ -239,7 +238,7 @@ export function appHelp(input: string, de: boolean, screen: string, question = i
     if (/^(warum |wieso |das |es |it |that )?(geht (das )?nicht|klappt nicht|funktioniert nicht|doesn.t work|failed)[?.! ]*$/i.test(input)) return;
     if (/export(?:iere|ieren)?\s+(?:ich\s+)?(?:sie|it|das|es|them)\b/i.test(input)) return;
     // Preserve the live ride question and its short follow-ups.
-    if (question.topic !== 'help' && !trouble && !mentions(lower, 'app') && !/^(wo |wieso|warum|wann wird)/.test(lower)) return;
+    if (!needsReference(input, question.topic)) return;
     if (/^(mehr|more|details?|genauer|mehr details|more detail)$/i.test(input)) return;
     doc = nearest(input, screen);
   }

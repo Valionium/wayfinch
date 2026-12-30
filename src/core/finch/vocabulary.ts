@@ -19,3 +19,12 @@ const words = {
 export function mentions(text: string, key: keyof typeof words) {
   return words[key].split('|').some(term => text.includes(term));
 }
+
+export const problem = (lower: string) => mentions(lower, 'trouble') || /doesn.t work|won.t work/.test(lower);
+
+// Keep the gate beside its vocabulary so the panel can skip downloading and
+// indexing the manuals for a ride question. Follow-ups may need the last entry.
+export function needsReference(input: string, topic: string) {
+  const lower = input.toLowerCase();
+  return topic === 'help' || problem(lower) || mentions(lower, 'app') || /^(wo |wieso|warum|wann wird)/.test(lower);
+}

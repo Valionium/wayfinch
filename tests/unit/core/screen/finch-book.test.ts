@@ -9,6 +9,16 @@ import { encode, decode } from '../../../../src/core/finch/catalogue.ts';
 import steps from '../../../../src/core/wording/en-care-steps.json';
 import descriptions from '../../../../src/core/wording/en-parts.json';
 
+test('[FINCH-KNOW] share the English lookup keys and German translations without changing any answer or alias', () => {
+  const shared = [parts, steps, descriptions, locale];
+  const row = book.find(item => item.id.startsWith('text-') && !item.en.includes('\n'))!;
+  const packed = encode(book, shared);
+  expect(packed.includes(row.en)).toBe(false);
+  expect(packed.includes(row.de)).toBe(false);
+  expect(decode(packed, shared)).toStrictEqual(book);
+  expect(() => decode(packed, shared.slice(0, -1))).toThrow();
+});
+
 test('[FINCH-KNOW] look up shared instructions without duplicating them in the offline reference', () => {
   const sheets = [parts, steps, descriptions];
   const data = encode(book, sheets);

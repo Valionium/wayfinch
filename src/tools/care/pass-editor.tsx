@@ -1,6 +1,5 @@
 import { useState } from 'preact/hooks';
 import { PASS_PHOTO_LIMIT, RECEIPT_LIMIT, type Passport } from '../../store/bike-pass.ts';
-import { smallPhoto } from '../../ui/small-photo.ts';
 
 export type Draft = { page: 'identity' | 'purchase' | 'part' | 'work'; index?: number; original: Passport | null; pass: Passport };
 type Props = { draft: Draft; today: string; de: boolean; busy: boolean; save: (p: Passport) => void; cancel: () => void };
@@ -25,6 +24,7 @@ export function PassEditor({ draft, today, de, busy, save, cancel }: Props) {
     setReading(true);
     setError('');
     try {
+      const { smallPhoto } = await import('../../ui/small-photo.ts');
       const photos: string[] = [];
       for (const file of files) photos.push(await smallPhoto(file, receipt ? RECEIPT_LIMIT : PASS_PHOTO_LIMIT,
         receipt ? [2400, 2000, 1600, 1200] : [1600, 1200, 900, 640]));

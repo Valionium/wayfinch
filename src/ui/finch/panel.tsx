@@ -3,7 +3,7 @@ import { localSpeech, speechAvailable } from './local-speech.ts';
 import { rideFacts, type Facts } from '../../core/finch/ride.ts';
 import { readInputs } from '../../store/inputs.ts';
 import { intent, reply, type Question } from '../../core/finch/talk.ts';
-import { appHelp } from '../../core/finch/help.ts';
+import { needsReference } from '../../core/finch/vocabulary.ts';
 import { tryBags } from './packing.ts';
 import { delay, type Change } from '../../core/finch/delay.ts';
 import { confirmStart, previousRide } from '../../store/finch.ts';
@@ -81,7 +81,16 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
     const question = intent(raw, last?.question);
     const now = new Date();
     try {
-      const guide = !reset && appHelp(raw, de, currentSection(), question, last?.id);
+      const lookup = !reset && !question.stages && (last?.id || needsReference(raw, question.topic));
+      const section = lookup && currentSection();
+      const reference = lookup && await import('../../core/finch/help.ts').catch(() => null);
+      if (reference === null) {
+        const answer = t('App help could not load. Reopen Wayfinch when online. Ride questions still work.',
+          'Die App-Hilfe konnte nicht geladen werden. Öffne Wayfinch erneut mit Internet. Tourfragen funktionieren weiterhin.');
+        chat([...turns.slice(-2), { text: raw, question, answer }]);
+        return;
+      }
+      const guide = reference && reference.appHelp(raw, de, section || '', question, last?.id);
       if (guide) {
         if (guide.id === 'calc-pressure') {
           const split = document.querySelector('.tyre-split strong')?.textContent;

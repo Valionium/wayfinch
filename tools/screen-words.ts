@@ -27,7 +27,7 @@ function literal(node: ts.Node): unknown {
 // Keep controls and short labels together with their code. Long descriptions
 // are resolved once, when their owning screen is first loaded.
 // Share progress and the position picker open with one ride-forms request.
-const pages = ['care-link', 'tyre-warn',
+const pages = ['care-link', 'tyre-warn', 'advisor',
   'you', 'care', 'tyre', 'tyre-calc', 'tyre-notes', 'trip', 'trip-fields', 'prep', 'climb', 'import', 'import-refuse', 'ride-refuse',
   'tyre-screen', 'tyre-fields', 'tyre-labels', 'finder', 'learn', 'paint', 'climb-gear', 'trip-summary', 'track',
   'prepare-steps', 'moved', 'care-pictures', 'beds', 'hint', 'remove', 'tyre-card', 'tools', 'handoff', 'route-file'];
@@ -66,13 +66,19 @@ export function screenWords(): Plugin {
       if (path.endsWith('/src/core/finch/book.ts')) {
         const shared = ['en-learn-parts', 'de-learn', 'en-parts', 'en-care-steps', 'en-works-lessons', 'en-finder-details'];
         const sheets = shared.map(name => JSON.parse(readFileSync(path.replace('/finch/book.ts', '/wording/' + name + '.json'), 'utf8')));
+        // Unlike the six hashed sheets, this URL is stable across releases.
+        // Pin the minified release bytes before reading any positional references.
+        const locale = JSON.parse(readFileSync(path.replace('/src/core/finch/book.ts', '/public/locales/de-gpx.json'), 'utf8'));
+        const integrity = 'sha256-' + createHash('sha256').update(JSON.stringify(locale)).digest('base64');
+        sheets.push(locale);
         const index = phrases.push(encode(book, sheets)) - 1;
         // Refer to the same assets directly so the bundler doesn't emit
         // a separate one-line JavaScript URL proxy for each shared sheet.
         const urls = shared.map(name => "new URL('../wording/" + name + ".json',import.meta.url)");
         return "import { decode } from './catalogue.ts';" +
           'export const book=decode(__screenText(' + index + '),__finchSheets([' +
-          urls.join(',') + '].map(async url=>(await fetch(url)).json())));';
+          urls.join(',') + '].map(async url=>(await fetch(url)).json()).concat(' +
+          'fetch("/locales/de-gpx.json",{integrity:' + JSON.stringify(integrity) + '}).then(r=>r.json()))));';
       }
       const match = /\/src\/core\/wording\/en-([a-z-]+)\.ts$/.exec(path);
       const panel = /\/src\/ui\/trip\/(summary|plan-changes|tour-check|stage-packing|personal-stops|add-route|stops|getready|offline-status|climb-check|settings|stage-supply-estimate)\.tsx$/.test(path)
@@ -80,7 +86,8 @@ export function screenWords(): Plugin {
         || path.endsWith('/src/ui/ahead/day-brief.tsx') || path.endsWith('/src/ui/carry-check.tsx');
       // The backup panel and its preview already load alongside the profile's offline text.
       const choices = /\/src\/ui\/(tab-top|you\/data|trip\/trip-budget)\.tsx$/.test(path);
-      if (panel || /\/src\/ui\/you\/(data\.tsx|services\.ts)$/.test(path)) {
+      if (panel || /\/src\/ui\/you\/(data\.tsx|services\.ts)$/.test(path) ||
+        /\/src\/core\/wording\/de-(weather-refresh|weather-headline|climbing-card)\.ts$/.test(path)) {
         for (const { start, end, text } of tripPhrases(id, code))
           code = code.slice(0, start) + '__screenText(' + (phrases.push(text) - 1) + ')' + code.slice(end);
         if (!choices) return code;
@@ -96,6 +103,7 @@ export function screenWords(): Plugin {
         path.endsWith('/src/core/finch/vocabulary.ts') ? ['words'] :
         path.endsWith('/src/core/finch/stages.ts') ? ['titles'] :
         path.endsWith('/src/core/finch/talk.ts') ? ['bagNames'] :
+        path.endsWith('/src/ui/trip/battery.tsx') ? ['names'] :
         path.endsWith('/src/ui/trip/pack-names.ts') ? ['names'] :
         path.endsWith('/src/ui/trip/packing-list.tsx') ? ['stays', 'missing'] :
         path.endsWith('/src/ui/trip/departure.tsx') ? ['words'] :
@@ -136,7 +144,7 @@ export function screenWords(): Plugin {
         // labels like a dictionary, preserving property order and leaving the
         // formatters and standalone installation instructions in the module.
         if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer &&
-          ['you:Y', 'care:C', 'trip-fields:TF', 'tyre-calc:TC'].includes(match?.[1] + ':' + node.name.text)) {
+          ['you:Y', 'care:C', 'trip-fields:TF', 'tyre-calc:TC', 'advisor:GA'].includes(match?.[1] + ':' + node.name.text)) {
           const fields = ts.isAsExpression(node.initializer) ? node.initializer.expression : node.initializer;
           if (!ts.isObjectLiteralExpression(fields)) throw Error('Expected a screen dictionary');
           let labels: ts.PropertyAssignment[] = [];

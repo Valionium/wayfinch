@@ -4,6 +4,8 @@ Open Finch from the navigation or a standalone page header and enable it for thi
 
 ## What happens to a question
 
+Opening Finch loads the panel. A ride question such as “How far?” can use local trip facts immediately. An app question loads the reference on demand, a packing simulation loads the packing tools and a question about earlier rides loads the tour library. These files are part of the [offline precache](performance.md). The reference reuses the app’s translation file and checks its release fingerprint before resolving entries. If that check fails, Finch explains the problem and can still answer ride questions.
+
 1. A local search compares the question with German and English headings, examples and synonyms. Character trigrams give distinctive words more weight and tolerate some misspellings. Longer passages are a fallback. The build assembles the reference from the existing component descriptions, lessons, maintenance tasks, roadside cards, bike types, GPX refusals and explanatory screen text. The offline worker stores the hashed catalogue.
 2. The current view supplies a section identifier. A rejected GPX supplies one of the known error codes. The pressure explanation can also include the displayed wheel split. The assistant does not collect the contents of forms or journal entries.
 3. Related questions can refer to the preceding topic. An ambiguous puncture or rubbing brake prompts a choice before any repair instructions. Equipment-specific steps and workshop procedures direct the rider to Bike care. Pressure, battery, arrival, water, stage and cost explanations describe the app’s assumptions. Dynamic bag explanations use the actual packing preview.

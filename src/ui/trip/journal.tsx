@@ -1,5 +1,4 @@
 import { travel } from '../../core/route/travel.ts';
-import { smallPhoto } from '../small-photo.ts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Trip } from '../../core/types.ts';
 import { NewerDataError, onChanged } from '../../store/changed.ts';
@@ -73,6 +72,7 @@ export function Journal({ trip, today, say, lang }: Props) {
     if (files.length + draft.photos.length > PHOTO_COUNT) return setError(say('Choose up to three photos per day.'));
     setBusy(true); setError('');
     try {
+      const { smallPhoto } = await import('../small-photo.ts');
       const additions: string[] = [];
       for (const file of files) additions.push(await smallPhoto(file, PHOTO_SIZE));
       setDraft((d) => d && ({ ...d, photos: [...d.photos, ...additions] }));
