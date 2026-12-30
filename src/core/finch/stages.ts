@@ -1,6 +1,6 @@
 import { mentions } from './vocabulary.ts';
 import { continues } from './query.ts';
-import type { Facts } from './ride.ts';
+import { rounded, ranked, type Facts } from './ride.ts';
 
 type Metric = 'km' | 'minutes' | 'up';
 export type Selection = { metric?: Metric; low?: boolean; numbers?: number[] };
@@ -36,21 +36,7 @@ export function selection(q: string, last?: Selection): Selection | undefined {
 }
 
 type Stage = Facts['stages'][number];
-const rounded = (stages: Stage[]) => stages.map(s => ({ ...s, km: Math.round(s.km * 10) / 10,
-  minutes: Math.round(s.hours * 60), up: s.up === null ? null : Math.round(s.up) }));
 
-function ranked(rows: ReturnType<typeof rounded>, metric: Metric, low?: boolean) {
-  if (metric === 'up' && rows.some(s => s.up === null)) return [];
-  const best = (low ? Math.min : Math.max)(...rows.map(s => s[metric]!));
-  return rows.filter(s => s[metric] === best);
-}
-
-export function uniqueStage(stages: Stage[], selection?: Selection) {
-  if (!selection) return;
-  const { numbers, metric, low } = selection;
-  const chosen = numbers ?? (metric && ranked(rounded(stages), metric, low).map(s => s.number));
-  return chosen?.length === 1 ? chosen[0] : undefined;
-}
 const titles: Record<Metric, { high: [string, string]; low: [string, string] }> = {
   minutes: { high: ['Longest planned riding time', 'Längste geplante Fahrzeit'], low: ['Shortest planned riding time', 'Kürzeste geplante Fahrzeit'] },
   up: { high: ['Most climbing', 'Meiste Höhenmeter'], low: ['Least climbing', 'Wenigste Höhenmeter'] },

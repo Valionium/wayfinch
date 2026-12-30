@@ -53,12 +53,25 @@ function layout(index: number | string) {
 }
 
 export function element(index: number | string, ...args: unknown[]) {
-  const row = layout(index);
-  const props: Record<string, unknown> | null = row.length > 1 ? {} : null;
-  let next = 0;
-  for (let i = 1; i < row.length; i++) {
-    const [key, fixed] = row[i]!;
-    props![key!] = fixed ?? args[next++];
+  const tree = typeof index === 'string' && index.includes('|') && index.split('|');
+  let at = 0, next = 0;
+  function build(id: number | string, count?: number) {
+    const row = layout(id);
+    const props: Record<string, unknown> | null = row.length > 1 ? {} : null;
+    for (let i = 1; i < row.length; i++) {
+      const [key, fixed] = row[i]!;
+      props![key!] = fixed ?? args[next++];
+    }
+    const children: ComponentChildren[] = tree ? [] : args.slice(next) as ComponentChildren[];
+    if (tree && count !== undefined) {
+      for (let i = 0; i < count; i++) {
+        const [child, n] = tree[at++]!.split(':');
+        children.push(child ? build(child, Number(n)) : args[next++] as ComponentChildren);
+      }
+    }
+    return h(row[0]![0]!, props, ...children);
   }
-  return h(row[0]![0]!, props, ...args.slice(next) as ComponentChildren[]);
+  if (!tree) return build(index);
+  const [tag, n] = tree[at++]!.split(':');
+  return build(tag!, Number(n));
 }

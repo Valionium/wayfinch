@@ -177,6 +177,23 @@ test('[PERF-JS-LAZY] every catalogue with form layouts is pinned to the consumin
   expect(text(on, reader)).toContain('fetch(url,{integrity})');
 });
 
+test('[PERF-JS-LAZY] nested form layouts use the same pinned catalogue and do not load at startup', () => {
+  const { firstFiles } = measure(on);
+  const assets = files(on).filter(f => f.startsWith('assets/'));
+  const sheets = assets.filter(f => /^assets\/screen-.*\.json$/.test(f) &&
+    (JSON.parse(text(on, f)) as string[]).some(row => /^[a-z0-9]+[\w ~=\-]*:\d+\|/.test(row)));
+  expect(sheets.length).toBeGreaterThan(2);
+  for (const file of sheets) {
+    const scripts = assets.filter(f => f.endsWith('.js') && text(on, f).includes('/' + file));
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const script of scripts) {
+      expect(firstFiles).not.toContain(script);
+      expect(text(on, script)).toContain('sha256-' + createHash('sha256').update(readFileSync(join(on, file))).digest('base64'));
+    }
+    expect(text(on, 'offline-worker.js')).toContain('/' + file);
+  }
+});
+
 test('[PERF-JS-LAZY] Finch intent vocabulary and paired labels share a validated offline catalogue', () => {
   const assets = files(on).filter(f => f.startsWith('assets/'));
   const scripts = assets.filter(f => f.endsWith('.js')).map(f => text(on, f)).join('\n');

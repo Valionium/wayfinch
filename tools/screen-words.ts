@@ -252,7 +252,7 @@ export function screenWords(): Plugin {
         const en = offset(pair[0]), de = offset(pair[1]);
         return en + 1 === de ? String(en) : en + ',' + de;
       });
-      const resolved = script.replace(/__screenFrame\(["']([\w ~=-]+)["']\)/g, (_, fields) => '__wording[' + offset(fields) + ']');
+      const resolved = script.replace(/__screenFrame\(["']([\w ~=:|-]+)["']\)/g, (_, fields) => '__wording[' + offset(fields) + ']');
       if (/__screen(Text|Pair|Frame)/.test(resolved)) throw Error('Unresolved screen text in ' + chunk.name);
       const source = JSON.stringify(words);
       // Templates describe intrinsic attributes. Bind those bytes to the

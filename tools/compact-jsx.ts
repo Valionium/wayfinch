@@ -8,7 +8,8 @@ const ids = new Map(layouts.map((key, index) => [key, index]));
 // keep normal Preact behavior and there is no runtime template evaluation.
 export function compactElements(code: string, catalogue = false) {
   const edits: [number, number, string][] = [];
-  function replace(node: ESTree.CallExpression) {
+  function describe(node: ESTree.Node) {
+    if (node.type !== 'CallExpression') return;
     if (node.callee.type !== 'Identifier' || node.callee.name !== 'wfH' || node.optional) return;
     const [tag, props] = node.arguments;
     if (tag?.type !== 'Literal' || typeof tag.value !== 'string' || !/^[a-z0-9]+$/.test(tag.value)) return;
@@ -28,7 +29,44 @@ export function compactElements(code: string, catalogue = false) {
     } else if (props?.type !== 'Literal' || props.value !== null) return;
     // Keep selectors, non-DOM keys and free-form values outside the layout.
     // These are static tag and attribute declarations, never expressions.
-    const sheet = catalogue && specific.length >= 14 && !/ (?:data-|id\b|constructor\b|__proto__|dangerouslySetInnerHTML)/.test(specific);
+    const safe = !/ (?:data-|id\b|constructor\b|__proto__|dangerouslySetInnerHTML)/.test(specific);
+    return { generic, specific, values, safe, end: props.end };
+  }
+  // Preorder rows name intrinsic elements and count their immediate children.
+  // An empty row is one opaque child expression. Attribute slots come first,
+  // as in JSX. Leave iterators and component boundaries intact.
+  function tree(node: ESTree.Node, rows: string[], slots: ESTree.Node[]) {
+    const shape = describe(node);
+    if (shape?.safe && node.type === 'CallExpression' && !node.arguments.some(a => a.type === 'SpreadElement')) {
+      rows.push(shape.specific + ':' + (node.arguments.length - 2));
+      for (const { value, fixed } of shape.values) if (!fixed) slots.push(value);
+      for (const child of node.arguments.slice(2)) tree(child, rows, slots);
+    } else {
+      rows.push('');
+      slots.push(node);
+    }
+  }
+  function replace(node: ESTree.CallExpression) {
+    const shape = describe(node);
+    if (!shape) return;
+    const { generic, specific, values, safe } = shape;
+    if (catalogue && safe && node.arguments.length > 2) {
+      const rows: string[] = [], slots: ESTree.Node[] = [];
+      tree(node, rows, slots);
+      if (rows.slice(1).some(Boolean)) {
+        let prefix = 'wfElement(__screenFrame(' + JSON.stringify(rows.join('|')) + ')';
+        let from = node.start;
+        for (const slot of slots) {
+          edits.push([from, slot.start, prefix + ',(']);
+          visit(slot);
+          from = slot.end;
+          prefix = ')';
+        }
+        edits.push([from, node.end, prefix + ')']);
+        return true;
+      }
+    }
+    const sheet = catalogue && specific.length >= 14 && safe;
     const full = ids.get(specific) ?? (sheet ? '__screenFrame(' + JSON.stringify(specific) + ')' : undefined);
     const index = full ?? ids.get(generic);
     if (index === undefined) return;
@@ -40,10 +78,10 @@ export function compactElements(code: string, catalogue = false) {
       prefix = ')';
       from = value.end;
     }
-    edits.push([from, props.end, prefix]);
+    edits.push([from, shape.end, prefix]);
   }
   function visit(node: ESTree.Node) {
-    if (node.type === 'CallExpression') replace(node);
+    if (node.type === 'CallExpression' && replace(node)) return;
     for (const child of Object.values(node)) {
       if (Array.isArray(child)) {
         for (const item of child) if (item?.type) visit(item);
@@ -62,7 +100,7 @@ export const compactJsx: Plugin = {
     if (code.includes('wfElement')) throw Error('Reserved JSX helper name');
     // Only the panels already served with a screen catalogue. Do not
     // introduce another fetch or a new dependency during startup.
-    const sheet = /\/src\/(?:ui\/(?:finch\/panel|you\/\w+|trip\/(?!trip\.|route-map\.|journal\.|recap\.|personal-pace\.|bike-hint\.|offline-status\.|day-plan\.)[\w-]+)|tools\/(?:tyre|finder|learn|care)\/[\w-]+)\.tsx$/.test(id.replaceAll('\\', '/'));
+    const sheet = /\/src\/(?:ui\/(?:finch\/(?:panel|assistant)|you\/[\w-]+|ahead\/day-brief|carry-check|tab-top|trip\/(?!trip\.|route-map\.|journal\.|recap\.|personal-pace\.|bike-hint\.|offline-status\.|day-plan\.)[\w-]+)|tools\/(?:tyre|finder|learn|care)\/[\w-]+)\.tsx$/.test(id.replaceAll('\\', '/'));
     const result = compactElements(code, sheet);
     if (result !== code) return "import { element as wfElement } from '/src/ui/element.ts';\n" + result;
   },

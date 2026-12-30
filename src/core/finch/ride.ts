@@ -4,6 +4,7 @@ import { climbingBetween, usableFlatKph } from '../engines/pace.ts';
 import { startOn, travel } from '../route/travel.ts';
 import { buildScreen } from '../screen/screen.ts';
 import type { ScreenInputs } from '../types.ts';
+import type { Selection } from './stages.ts';
 
 export type Bags = { count: number; kg: number; kitL?: number; mountedL?: number; over: boolean; alternative?: string[]; estimated?: boolean };
 export type Facts = ReturnType<typeof rideFacts>;
@@ -16,6 +17,24 @@ export function stageFacts({ trip }: ScreenInputs) {
     date: calendar.date(calendar.index(s.day)), number: s.day,
     km: s.endKm - s.startKm, up: s.ascentM, hours: s.ridingHours,
   }));
+}
+
+// Compare the values shown to the rider. Follow-ups and stage answers
+// share the same rounding and ties without loading the query grammar again.
+export const rounded = (stages: ReturnType<typeof stageFacts>) => stages.map(s => ({ ...s, km: Math.round(s.km * 10) / 10,
+  minutes: Math.round(s.hours * 60), up: s.up === null ? null : Math.round(s.up) }));
+
+export function ranked(rows: ReturnType<typeof rounded>, metric: NonNullable<Selection['metric']>, low?: boolean) {
+  if (metric === 'up' && rows.some(s => s.up === null)) return [];
+  const best = (low ? Math.min : Math.max)(...rows.map(s => s[metric]!));
+  return rows.filter(s => s[metric] === best);
+}
+
+export function uniqueStage(stages: ReturnType<typeof stageFacts>, selection?: Selection) {
+  if (!selection) return;
+  const { numbers, metric, low } = selection;
+  const chosen = numbers ?? (metric && ranked(rounded(stages), metric, low).map(s => s.number));
+  return chosen?.length === 1 ? chosen[0] : undefined;
 }
 
 export function rideFacts(input: ScreenInputs, bags: Bags | null) {

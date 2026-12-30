@@ -32,6 +32,55 @@ test('[PERF-JS-LAZY] catalogue layouts preserve nested handlers, dynamic strings
   expect(result.props.children.props).toEqual({ type: 'button', class: 'btn choice~a', disabled: false, onClick: c, children: 'Pick' });
 });
 
+test('[PERF-JS-LAZY] static form trees share one layout and preserve slots, evaluation order, nesting and escaped text', () => {
+  const expression = 'wfH("div",{class:"new form",title:next(0)},wfH("p",null,next(1),wfH("strong",null,next(2)),"!"),wfH("input",{value:next(3),onInput:write,ref:input}),next(4),wfH("button",{onClick:save,type:"button"},next(5)))';
+  const compact = compactElements(expression, true);
+  expect(compact.match(/wfElement\(/g)).toHaveLength(1);
+  expect(compact.match(/__screenFrame\(/g)).toHaveLength(1);
+  const seen: number[] = [];
+  const input = { current: null as HTMLInputElement | null };
+  let saved = 0;
+  const result = runInNewContext(compact, {
+    wfElement: element, __screenFrame: (frame: string) => {
+      expect(frame).not.toMatch(/next|write|save|!|<img/);
+      return frame;
+    },
+    next: (i: number) => {
+      seen.push(i);
+      return ['Check', 'Try ', '<img />', 'a:|b', null, 'Save'][i];
+    },
+    write: () => seen.push(6), input, save: () => { saved++; },
+  });
+  const host = document.createElement('main');
+  render(result, host);
+  expect(seen).toEqual([0, 1, 2, 3, 4, 5]);
+  expect(host.firstElementChild!.outerHTML).toBe('<div class="new form" title="Check"><p>Try <strong>&lt;img /&gt;</strong>!</p><input><button type="button">Save</button></div>');
+  expect(input.current).toBe(host.querySelector('input'));
+  expect(input.current?.value).toBe('a:|b');
+  input.current!.dispatchEvent(new Event('input'));
+  host.querySelector('button')!.click();
+  expect(seen).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  expect(saved).toBe(1);
+});
+
+test('[PERF-JS-LAZY] nested layouts leave refs, keyed rows, components, arbitrary strings and child spreads in the caller', () => {
+  const source = 'wfH("li",{key:k,ref:r},wfH("a",{href:u,target:"_blank",rel:"noopener noreferrer"},wfH(Label,{text:s})),wfH("span",null,...more))';
+  const code = compactElements(source, true);
+  expect(code).toContain('__screenFrame');
+  const r = { current: null };
+  const Label = () => null;
+  const node = runInNewContext(code, { wfH: h, wfElement: element, __screenFrame: (s: string) => s,
+    Label, s: 'x:|y~z', u: '/read?a=b#c', more: ['a', 'b'], k: 7, r });
+  expect(node.key).toBe(7);
+  expect(node.ref).toBe(r);
+  const [link, span] = node.props.children;
+  expect(link.props).toMatchObject({ href: '/read?a=b#c', rel: 'noopener noreferrer', target: '_blank' });
+  expect(link.props.children.type).toBe(Label);
+  expect(link.props.children.props.text).toBe('x:|y~z');
+  expect(span.props.children).toEqual(['a', 'b']);
+  expect(compactElements('wfH("div",null,wfH("span",null,field))')).not.toContain('__screenFrame');
+});
+
 function renderWith(source: string, values: Record<string, unknown> = {}) {
   const shape = compactElements(source);
   expect(shape).not.toBe(source);
