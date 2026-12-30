@@ -182,6 +182,8 @@ test('[TRIP-SUMMARY] the phone shortcut above the checklist takes focus to the r
   await expect(skip).toBeVisible();
   const box = (await skip.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
+  // The worker can add or remove a warning while the rider reaches for this shortcut.
+  expect(box.y + box.height).toBeLessThanOrEqual((await step.locator('[data-offline-status]').boundingBox())!.y);
   expect(box.y + box.height).toBeLessThanOrEqual((await step.locator('[data-prep]').boundingBox())!.y);
   const before = page.url();
   await skip.press('Enter');
