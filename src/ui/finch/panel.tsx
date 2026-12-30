@@ -130,6 +130,11 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
   }, [on]);
   function suggestions() {
     if (last?.choices) return last.choices;
+    if (facts && facts.stages.length > 1 && last?.question.topic === 'plan') return [
+      t('Compare stages 1 and 2', 'Vergleiche Etappe 1 und 2'),
+      t('Longest stage?', 'Längste Etappe?'), t('Which stage takes the longest?', 'Welche Etappe dauert am längsten?'),
+      t('Most climbing?', 'Meiste Höhenmeter?'), t('All stages', 'Alle Etappen'),
+    ];
     if (last && last.href !== '') {
       return facts && last.question.topic !== 'help' ? [t('More detail', 'Mehr Details'), t('App help', 'App-Hilfe')] : [];
     }

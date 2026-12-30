@@ -34,6 +34,7 @@ const pages = ['care-link', 'tyre-warn',
 // These dictionaries contain only literal data. Keep their aliased keys and
 // values together, with the same cache and validation as the rest of the text.
 const dictionaries: Record<string, string[]> = {
+  prep: ['PREP_CHECKS'], enroute: ['E'], subtitles: ['SUB'],
   trip: ['TR'], 'trip-fields': ['OFFLINE'], tools: ['TL'], 'care-pictures': ['KIND_WORDS', 'IF_WORDS'],
   'tyre-notes': ['TN'], 'tyre-screen': ['TS'], 'tyre-labels': ['TF'], tyre: ['T', 'TS'],
   'ride-refuse': ['YR'], 'import-refuse': ['IR'], import: ['IM'],
@@ -92,6 +93,9 @@ export function screenWords(): Plugin {
       const tables = path.endsWith('/src/core/wording/de-kit.ts') ? ['kitNamesDE'] :
         path.endsWith('/src/ui/finch/model.ts') ? ['files', 'prompts', 'connectors'] :
         path.endsWith('/src/core/finch/help.ts') ? ['guides', 'filler', 'related'] :
+        path.endsWith('/src/core/finch/vocabulary.ts') ? ['words'] :
+        path.endsWith('/src/core/finch/stages.ts') ? ['titles'] :
+        path.endsWith('/src/core/finch/talk.ts') ? ['bagNames'] :
         path.endsWith('/src/ui/trip/pack-names.ts') ? ['names'] :
         path.endsWith('/src/ui/trip/packing-list.tsx') ? ['stays', 'missing'] :
         path.endsWith('/src/ui/trip/departure.tsx') ? ['words'] :

@@ -1,3 +1,4 @@
+import { mentions } from './vocabulary.ts';
 import { book, type Entry } from './book.ts';
 import { intent } from './talk.ts';
 
@@ -207,11 +208,12 @@ function nearest(input: string, screen: string) {
 }
 
 export function appHelp(input: string, de: boolean, screen: string, question = intent(input), previous?: string): Result | undefined {
-  if (/hour later|sleep in|stunde (später|länger)/i.test(input)) return;
+  if (question.stages || /hour later|sleep in|stunde (später|länger)/i.test(input)) return;
   screen = screen.split(/=|\?bike=|&/)[0]!;
   let doc: Entry | undefined;
   const last = previous && entries.find(d => d.id === previous);
-  const trouble = /no weather|klappt nicht|geht (das )?nicht|funktioniert nicht|fehlt|fehlen|fehler|failed|is missing|not working|doesn.t work|won.t work/i.test(input);
+  const lower = input.toLowerCase();
+  const trouble = mentions(lower, 'trouble') || /doesn.t work|won.t work/.test(lower);
   if (screen.startsWith('gpx-') && trouble && /^(warum |wieso |das |it |why |gpx)/i.test(input))
     doc = book.find(row => row.id === screen);
   if (last) {
@@ -237,7 +239,7 @@ export function appHelp(input: string, de: boolean, screen: string, question = i
     if (/^(warum |wieso |das |es |it |that )?(geht (das )?nicht|klappt nicht|funktioniert nicht|doesn.t work|failed)[?.! ]*$/i.test(input)) return;
     if (/export(?:iere|ieren)?\s+(?:ich\s+)?(?:sie|it|das|es|them)\b/i.test(input)) return;
     // Preserve the live ride question and its short follow-ups.
-    if (question.topic !== 'help' && !trouble && !/bremse|brake|rain risk|regenrisiko|regenwahrscheinlichkeit|warten|wait |group gear|gruppengepäck|where|journal|^wo |^wieso|^warum|^wann wird|estimate|planer|planner|advisor|beratung|kaufen|buy |gpx|öffnen|bearbeiten|anzeigen|aktualisier|find|einstell|karte|card|open|edit|update|refresh|change|set |plan |planen|eintragen|laden|show|tool|funktioniert|berechn|calculat|how does|reichweite/i.test(input)) return;
+    if (question.topic !== 'help' && !trouble && !mentions(lower, 'app') && !/^(wo |wieso|warum|wann wird)/.test(lower)) return;
     if (/^(mehr|more|details?|genauer|mehr details|more detail)$/i.test(input)) return;
     doc = nearest(input, screen);
   }

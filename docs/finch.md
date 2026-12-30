@@ -9,6 +9,12 @@ Open Finch from the navigation or a standalone page header and enable it for thi
 3. Related questions can refer to the preceding topic. An ambiguous puncture or rubbing brake prompts a choice before any repair instructions. Equipment-specific steps and workshop procedures direct the rider to Bike care. Pressure, battery, arrival, water, stage and cost explanations describe the app’s assumptions. Dynamic bag explanations use the actual packing preview.
 4. Ride questions use current local records. The only proposed write is the existing change to tomorrow’s start, with separate confirmation and a fresh check of the plan. A question, a suggested follow-up or generated text cannot confirm a proposal.
 
+## Comparing planned stages
+
+Open **All stages** in Finch or ask “Which stage takes the longest?” or “Vergleiche Etappe 1 und 2”. The comparison uses the full planned stages in riding order. Calendar dates include rest days when the tour has a start date. A line marked **2 − 1** shows how much distance, ascent and riding time the second stage adds or saves compared with the first.
+
+Finch ranks distance, planned riding time and ascent separately. For “hardest” it shows the longest planned riding time. Weather, surface and personal fatigue can change how a ride feels. Tied stages share a result at the displayed precision. If any stage lacks elevation data, Finch avoids ranking ascent. Comparisons run offline from the current plan without an AI model and do not write to the trip.
+
 ## Optional model
 
 Open **Offline AI** and choose **Download model**. On a device with enough memory and browser storage this installs [Qwen2.5 0.5B Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) and the [wllama](https://github.com/ngxson/wllama) WebAssembly runtime. The two downloads total about 501 MB. They use fixed versions, SHA-256 integrity checks, omitted credentials and no referrer. Only installation contacts the file providers. There is no AI service key or per-question API charge.

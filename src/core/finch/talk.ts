@@ -1,8 +1,10 @@
+import { mentions } from './vocabulary.ts';
 import type { Facts } from './ride.ts';
 import type { experience } from './history.ts';
+import { selection, stageAnswer, type Selection } from './stages.ts';
 
 type Topic = 'help' | 'ride' | 'rain' | 'water' | 'bags' | 'plan' | 'history';
-export type Question = { topic: Topic; tomorrow: boolean; details: boolean };
+export type Question = { topic: Topic; tomorrow: boolean; details: boolean; stages?: Selection };
 
 // Like the offline prototype, normalise German compounds and ignore filler.
 // Unknown topics trigger a choice. A follow-up never repeats an action.
@@ -10,16 +12,32 @@ export function intent(input: string, last?: Question): Question {
   const q = input.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9:]+/g, ' ').trim();
   const details = /\b(mehr|details?|genauer|warum|more|explain|why)\b/.test(q);
   const tomorrow = /\b(morgen|tomorrow)\b/.test(q);
-  const topic = /letzt.*(tour|reise|fahrt)|ruckblick|vergleich|anstrengend|last (ride|trip|tour)|recap|history|compare/.test(q) ? 'history'
-    : /regen|schauer|wetter|gewitter|rain|storm|weather|showers/.test(q) ? 'rain'
-    : /tasch|gepack|rucksack|bag|luggage|pannier|packliste|kit\b/.test(q) ? 'bags'
-    : /wasser|auffull|trink|water|refill|bottle/.test(q) ? 'water'
-    : /etappen|gesamt|ganze tour|whole trip|overview|uberblick|all stages/.test(q) ? 'plan'
-    : /\bweit\b|kilomet|\bkm\b|distanz|hohen|anstieg|ankunft|ankomm|ziel|etappe|lange|tempo|dauer|fahrzeit|far\b|distance|climb|ascent|arrival|arrive|long|ride|stage|eta\b|pace/.test(q) ? 'ride'
-    : /^(und |and |what about |wie sieht es )?(morgen|tomorrow|today|heute|mehr|warum|wieso|genauer|more|explain|why|details?)( details?| bitte| please| aus)?$/.test(q)
-      ? last?.topic ?? 'help' : 'help';
-  return { topic, tomorrow: tomorrow || (!!last?.tomorrow && details && !/today|heute/.test(q)), details };
+  const topic = (): Topic => {
+    if (/letzt.*(tour|reise|fahrt)|ruckblick|last (ride|trip|tour)|recap|history/.test(q)) return 'history';
+    if (mentions(q, 'weather')) return 'rain';
+    if (mentions(q, 'bags') || /kit\b/.test(q)) return 'bags';
+    if (mentions(q, 'water')) return 'water';
+    if (/vergleich|anstrengend|compare/.test(q)) return 'history';
+    if (mentions(q, 'plan')) return 'plan';
+    if (mentions(q, 'ride') || /\bweit\b|\bkm\b|far\b|eta\b/.test(q)) return 'ride';
+    if (/^(und |and |what about |wie sieht es )?(morgen|tomorrow|today|heute|mehr|warum|wieso|genauer|more|explain|why|details?)( details?| bitte| please| aus)?$/.test(q)) {
+      if (last?.topic === 'plan' && /today|heute|morgen|tomorrow/.test(q)) return 'ride';
+      return last?.topic ?? 'help';
+    }
+    return 'help';
+  };
+  const kind = topic();
+  if (kind !== 'water' && kind !== 'rain' && kind !== 'bags') {
+    const stages = selection(q, last?.topic === 'plan' ? last.stages ?? {} : undefined);
+    if (stages) return { topic: 'plan', tomorrow: false, details, stages };
+  }
+  return { topic: kind, tomorrow: tomorrow || (!!last?.tomorrow && details && !/today|heute/.test(q)), details };
 }
+
+const bagNames: Record<string, [string, string]> = {
+  bar: ['Handlebar', 'Lenker'], seat: ['Seat', 'Sattel'], top: ['Top tube', 'Oberrohr'], frame: ['Frame', 'Rahmen'],
+  rack: ['Rack', 'Gepäckträger'], fork: ['Fork', 'Gabel'], pack: ['Backpack', 'Rucksack'],
+};
 
 export function reply(f: Facts, q: Question, de: boolean, previous?: ReturnType<typeof experience>) {
   const t = (en: string, german: string) => de ? german : en;
@@ -36,19 +54,16 @@ export function reply(f: Facts, q: Question, de: boolean, previous?: ReturnType<
       target && target.km > average ? t('Allow extra time for the longer stage.', 'Plane für die längere Etappe mehr Zeit ein.') + ' (' + n(target.km) + ' km)' :
         t('Distance alone can’t explain fatigue.', 'Die Distanz allein erklärt keine Erschöpfung.')].filter(Boolean).join('\n');
   }
-  if (q.topic === 'plan') return f.stages.map(d => (d.date ?? '#' + d.number) + ' · ' + label(d)).join('\n');
+  if (q.topic === 'plan') return stageAnswer(f.stages, q.stages ?? {}, de, n);
   if (q.topic === 'bags') {
     if (!bags) return t('Check your kit in Trip → Bags first.', 'Prüfe zuerst deine Packliste unter Tour → Taschen.');
-    const positions = ['bar','seat','top','frame','rack','fork','pack'];
-    const names = de ? ['Lenker','Sattel','Oberrohr','Rahmen','Gepäckträger','Gabel','Rucksack']
-      : ['Handlebar','Seat','Top tube','Frame','Rack','Fork','Backpack'];
     const volume = bags.kitL != null && bags.mountedL != null && q.details
       ? n(bags.kitL) + t(' l of gear · ', ' l Gepäck · ') + n(bags.mountedL) +
         t(' l mounted. Fit and access also matter.\n', ' l montiert. Auch Passform und Erreichbarkeit zählen.\n') : '';
     return (bags.estimated ? t('Estimate · ', 'Schätzung · ') : '') + bags.count + (bags.count === 1 ? t(' bag', ' Tasche') : t(' bags', ' Taschen')) + ' · ' + n(bags.kg) + ' kg\n' + volume + (bags.over
       ? t('Some kit is still unplaced. Check Bags first.', 'Es ist noch Gepäck ohne Platz. Prüfe zuerst deine Taschen.')
       : bags.alternative ? t('Try this smaller set and check the fit', 'Teste diese kleinere Auswahl und prüfe die Befestigung') + ' · ' +
-        bags.alternative.map(x => names[positions.indexOf(x)] ?? x).join(', ')
+        bags.alternative.map(x => bagNames[x]?.[+de] ?? x).join(', ')
       : t('I can’t confirm a smaller set. Check the kit in Bags.', 'Weniger Taschen kann ich nicht bestätigen. Prüfe die Packliste unter Taschen.'));
   }
   if (q.topic === 'help') return t('Do you mean the stage, rain, water or bags?', 'Meinst du die Etappe, Regen, Wasser oder Taschen?');

@@ -1,0 +1,64 @@
+import { mentions } from './vocabulary.ts';
+import type { Facts } from './ride.ts';
+
+type Metric = 'km' | 'minutes' | 'up';
+export type Selection = { metric?: Metric; low?: boolean; numbers?: number[] };
+
+// Match the question against the planned riding stages, never the positions,
+// pauses or journal. A bare superlative can refer back to a plan question.
+export function selection(q: string, last?: Selection): Selection | undefined {
+  if (mentions(q, 'other')) return;
+  const stage = mentions(q, 'stage');
+  const pair = /(?:etappen?|fahrtag|stages?|riding days?) (?:nr |number )?(\d+)\b(?: (?:und|mit|and|with|vs|to|gegen) (?:etappe |stage )?(\d+)\b)?/.exec(q);
+  const first = pair?.[1] ?? /(\d+)(?:st|nd|rd|th)? (?:etappe|stage)\b/.exec(q)?.[1];
+  if (first) return { numbers: pair?.[2] ? [+first, +pair[2]] : [+first] };
+  const climb = mentions(q, 'ascent');
+  const quantity = /meist|wenigst|most|least|fewest/.test(q);
+  if (!stage && !last && !(climb && quantity)) return;
+  const low = mentions(q, 'low');
+  if (low || mentions(q, 'high')) {
+    const metric = climb ? 'up' : mentions(q, 'time') ? 'minutes' : undefined;
+    const follow = quantity && !mentions(q, 'distance') ? last?.metric : undefined;
+    return { low, metric: metric ?? follow ?? 'km' };
+  }
+  if (stage && /vergleich|compare/.test(q)) return {};
+  if (last && /^(mehr details|genauer|more details?|details?)$/.test(q)) return last;
+}
+
+type Stage = Facts['stages'][number];
+const titles: Record<Metric, { high: [string, string]; low: [string, string] }> = {
+  minutes: { high: ['Longest planned riding time', 'Längste geplante Fahrzeit'], low: ['Shortest planned riding time', 'Kürzeste geplante Fahrzeit'] },
+  up: { high: ['Most climbing', 'Meiste Höhenmeter'], low: ['Least climbing', 'Wenigste Höhenmeter'] },
+  km: { high: ['Longest distance', 'Längste Strecke'], low: ['Shortest distance', 'Kürzeste Strecke'] },
+};
+
+export function stageAnswer(stages: Stage[], { metric, low, numbers }: Selection, de: boolean, n: (v: number) => string) {
+  const t = (en: string, german: string) => de ? german : en;
+  if (!stages.length) return t('No planned stages.', 'Keine Etappen geplant.');
+  const unknown = t('Ascent unknown.', 'Höhenmeter fehlen.');
+  // Rank and subtract what the rider sees, at 0.1 km, whole metres and minutes.
+  const rows = stages.map(s => ({ ...s, km: Math.round(s.km * 10) / 10, minutes: Math.round(s.hours * 60), up: s.up === null ? null : Math.round(s.up) }));
+  let title = t('Planned riding time', 'Geplante Fahrzeit');
+  let chosen = rows;
+  if (numbers) {
+    if (numbers.some(i => i < 1 || i > rows.length)) return t('Choose a stage from ', 'Wähle eine Etappe von ') + '1–' + rows.length + '.';
+    if (numbers[0] === numbers[1]) return t('Choose two different stages.', 'Wähle zwei verschiedene Etappen.');
+    chosen = numbers.map(i => rows[i - 1]!);
+  } else if (metric) {
+    if (metric === 'up' && rows.some(s => s.up === null)) return unknown + ' ' + t('I can’t rank the stages.', 'Kein vollständiger Vergleich möglich.');
+    const best = (low ? Math.min : Math.max)(...rows.map(s => s[metric]!));
+    chosen = rows.filter(s => s[metric] === best);
+    title = t(...titles[metric][low ? 'low' : 'high']);
+  }
+  const lines = chosen.map(s => [
+    t('Stage ', 'Etappe ') + s.number, s.date, n(s.km) + ' km', s.up === null ? unknown : n(s.up) + ' m ↑',
+    [s.minutes >= 60 && Math.floor(s.minutes / 60) + ' h', (s.minutes % 60 || s.minutes < 60) && s.minutes % 60 + ' min'].filter(Boolean).join(' '),
+  ].filter(Boolean).join(' · '));
+  const [a, b] = chosen;
+  if (numbers && a && b) {
+    const signed = (v: number) => (v > 0 ? '+' : '') + n(v);
+    lines.push([b.number + ' − ' + a.number, signed(b.km - a.km) + ' km', a.up !== null && b.up !== null && signed(b.up - a.up) + ' m ↑',
+      signed(b.minutes - a.minutes) + ' min'].filter(Boolean).join(' · '));
+  }
+  return [title, ...lines].join('\n');
+}
