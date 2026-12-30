@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { lodging } from '../fixtures/build.ts';
 import type { StoreInPage } from './fixtures/store-page.ts';
@@ -48,6 +49,7 @@ test('[TRIP-CALENDAR-USE] the same offline plan in the shop, budget, navigation,
   const downloaded = page.waitForEvent('download');
   await nav.getByRole('button', { name: 'Save GPX' }).click();
   expect((await downloaded).suggestedFilename()).toBe('Wayfinch-4.gpx');
+  expect(readFileSync(await (await downloaded).path(), 'utf8')).toContain('<name>Day 4 · ');
   const budget = await show('trip-budget');
   await expect(budget.locator('.cost-length')).toHaveText('6 travel days · 5 nights');
   const menu = await show('meals');
