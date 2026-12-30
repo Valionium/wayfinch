@@ -8,13 +8,14 @@ export type Selection = { metric?: Metric; low?: boolean; numbers?: number[] };
 // pauses or journal. A bare superlative can refer back to a plan question.
 export function selection(q: string, last?: Selection): Selection | undefined {
   if (mentions(q, 'other')) return;
-  const stage = mentions(q, 'stage');
-  const pair = /(?:etappen?|fahrtag|stages?|riding days?) (?:nr |number )?(\d+)\b(?: (?:und|mit|and|with|vs|to|gegen) (?:etappe |stage )?(\d+)\b)?/.exec(q);
+  const stage = mentions(q, 'stage') || /\b(days?|tag|leg|abschnitt)\b/.test(q);
+  const pair = /(?:etappen?|fahrtag|tag|stages?|days?) (?:nr |number )?(\d+)\b(?: (?:und|mit|and|with|vs|to|gegen) (?:etappe |stage |tag |day )?(\d+)\b)?/.exec(q)
+    ?? /\b(\d+) (?:und|mit|and|with) (\d+) (?:etappen?|stages?|tage?|days?)\b/.exec(q);
   const first = pair?.[1] ?? /(\d+)(?:st|nd|rd|th)? (?:etappe|stage)\b/.exec(q)?.[1];
   if (first) return { numbers: pair?.[2] ? [+first, +pair[2]] : [+first] };
   const climb = mentions(q, 'ascent');
   const quantity = /meist|wenigst|most|least|fewest/.test(q);
-  if (!stage && !last && !(climb && quantity)) return;
+  if (!stage && !last && !(climb && quantity) && !mentions(q, 'distance')) return;
   const low = mentions(q, 'low');
   if (low || mentions(q, 'high')) {
     const metric = climb ? 'up' : mentions(q, 'time') ? 'minutes' : undefined;

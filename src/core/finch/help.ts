@@ -208,7 +208,7 @@ function nearest(input: string, screen: string) {
 }
 
 export function appHelp(input: string, de: boolean, screen: string, question = intent(input), previous?: string): Result | undefined {
-  if (question.stages || /hour later|sleep in|stunde (später|länger)/i.test(input)) return;
+  if (question.stages || question.subject || question.topic === 'unsupported' || /hour later|sleep in|stunde (später|länger)/i.test(input)) return;
   screen = screen.split(/=|\?bike=|&/)[0]!;
   let doc: Entry | undefined;
   const last = previous && entries.find(d => d.id === previous);
@@ -240,7 +240,7 @@ export function appHelp(input: string, de: boolean, screen: string, question = i
     // Preserve the live ride question and its short follow-ups.
     if (!needsReference(input, question.topic)) return;
     if (/^(mehr|more|details?|genauer|mehr details|more detail)$/i.test(input)) return;
-    doc = nearest(input, screen);
+    doc = (question.guide && entries.find(d => keyOf(d) === question.guide)) || nearest(input, screen);
   }
   return doc && { id: doc.id, href: doc.href, answer: de ? doc.de : doc.en, more: doc.guided ? undefined : doc.more?.[+de],
     choices: related[keyOf(doc)]?.map(row => de ? row[2] : row[1]) };

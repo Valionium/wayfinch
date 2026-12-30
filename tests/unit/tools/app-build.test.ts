@@ -156,6 +156,32 @@ test('[PERF-JS-LAZY] opening Bike care or the bike drawing does not import Trip 
   }
 });
 
+test('[PERF-JS-LAZY] Finch intent vocabulary and paired labels share a validated offline catalogue', () => {
+  const assets = files(on).filter(f => f.startsWith('assets/'));
+  const scripts = assets.filter(f => f.endsWith('.js')).map(f => text(on, f)).join('\n');
+  const sheets = assets.filter(f => /^assets\/screen-.*\.json$/.test(f))
+    .map(f => JSON.parse(text(on, f)) as string[]);
+  const panel = sheets.find(rows => rows.includes('Enable Finch'));
+  expect(panel).toBeDefined();
+  const words = panel!;
+  expect(words[words.indexOf('Enable Finch') + 1]).toBe('Finch einschalten');
+  expect(words.some(line => line.includes('niedersch'))).toBe(true);
+  expect(scripts).not.toContain('Finch einschalten');
+  expect(scripts).not.toContain('niedersch|nass');
+  // Two English labels share the same German wording. Check the actual
+  // compiled calls, including the non-adjacent reference to the shared text.
+  const departure = sheets.find(rows => rows.includes('Check before leaving today'))!;
+  const german = departure.indexOf('Heute am Rad prüfen');
+  expect(german).toBeGreaterThan(0);
+  expect(departure.lastIndexOf('Heute am Rad prüfen')).toBe(german);
+  const chunk = text(on, assets.find(f => /^assets\/tour-sharing-.*\.js$/.test(f))!);
+  for (const label of ['Check before leaving today', 'Bike checks today']) {
+    const english = departure.indexOf(label);
+    expect(english).toBeGreaterThanOrEqual(0);
+    expect(chunk).toContain(',' + english + (english + 1 === german ? '' : ',' + german) + ')');
+  }
+});
+
 test('[PERF-JS-LAZY] secondary planning labels share the offline catalogues of their screens', () => {
   const assets = files(on).filter(f => f.startsWith('assets/'));
   const sheets = assets.filter(f => /^assets\/screen-.*\.json$/.test(f)).map(f => text(on, f)).join('\n');
@@ -404,8 +430,13 @@ describe("the launch switch and the deploy settings never reach the app's files 
   });
   const built = async (name: string, config: Record<string, unknown>): Promise<Map<string, string>> => {
     const dir = join(tmpRoot, name);
-    await runVite(dir, { plugins: [withConfig(config)] });
-    return new Map(files(dir).map((f) => [f, sha256(readFileSync(join(dir, f)))]));
+    try {
+      await runVite(dir, { plugins: [withConfig(config)] });
+      return new Map(files(dir).map((f) => [f, sha256(readFileSync(join(dir, f)))]));
+    } finally {
+      // The comparisons below use only the hashes, including for the shared baseline.
+      rmSync(dir, { recursive: true, force: true });
+    }
   };
   let base = new Map<string, string>();
   beforeAll(async () => { base = await built('config-real', real); }, 120_000);

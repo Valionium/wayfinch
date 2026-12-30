@@ -1,19 +1,27 @@
 import { mentions } from './vocabulary.ts';
+import { purpose, scope } from './query.ts';
 import type { Facts } from './ride.ts';
 import type { experience } from './history.ts';
 import { selection, stageAnswer, type Selection } from './stages.ts';
 
-type Topic = 'help' | 'ride' | 'rain' | 'water' | 'bags' | 'plan' | 'history';
-export type Question = { topic: Topic; tomorrow: boolean; details: boolean; stages?: Selection };
+type Topic = 'help' | 'ride' | 'rain' | 'water' | 'bags' | 'plan' | 'history' | 'unsupported';
+export type Question = { topic: Topic; tomorrow: boolean; details: boolean; stages?: Selection;
+  stage?: number | null; part?: number | null; start?: string; on?: string; guide?: string; subject?: string; also?: 'water' };
 
 // Like the offline prototype, normalise German compounds and ignore filler.
 // Unknown topics trigger a choice. A follow-up never repeats an action.
 export function intent(input: string, last?: Question): Question {
-  const q = input.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9:]+/g, ' ').trim();
+  const text = input.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9:]+/g, ' ').trim();
+  const { q, stage, part, start, on } = scope(text);
   const details = /\b(mehr|details?|genauer|warum|more|explain|why)\b/.test(q);
-  const tomorrow = /\b(morgen|tomorrow)\b/.test(q);
+  const tomorrow = /\b(morgen|tomorrow|morgigen|next stage|next leg|nachsten etappe)\b/.test(q);
+  const route = purpose(text);
+  if (route) return { details, tomorrow, stage, start, part, on,
+    topic: route === 'unsupported' ? 'unsupported' : 'help',
+    guide: route.startsWith('@') ? route.slice(1) : undefined,
+    subject: route.startsWith('+') ? route.slice(1) : undefined };
   const topic = (): Topic => {
-    if (/letzt.*(tour|reise|fahrt)|ruckblick|last (ride|trip|tour)|recap|history/.test(q)) return 'history';
+    if (mentions(q, 'history')) return 'history';
     if (mentions(q, 'weather')) return 'rain';
     if (mentions(q, 'bags') || /kit\b/.test(q)) return 'bags';
     if (mentions(q, 'water')) return 'water';
@@ -31,7 +39,8 @@ export function intent(input: string, last?: Question): Question {
     const stages = selection(q, last?.topic === 'plan' ? last.stages ?? {} : undefined);
     if (stages) return { topic: 'plan', tomorrow: false, details, stages };
   }
-  return { topic: kind, tomorrow: tomorrow || (!!last?.tomorrow && details && !/today|heute/.test(q)), details };
+  return { topic: kind, tomorrow: tomorrow || (!!last?.tomorrow && details && !/today|heute/.test(q)), details,
+    stage, part, start, on, also: kind === 'rain' && mentions(q, 'water') && /\b(und|and)\b/.test(q) ? 'water' : undefined };
 }
 
 const bagNames: Record<string, [string, string]> = {
@@ -39,8 +48,21 @@ const bagNames: Record<string, [string, string]> = {
   rack: ['Rack', 'Gepäckträger'], fork: ['Fork', 'Gabel'], pack: ['Backpack', 'Rucksack'],
 };
 
-export function reply(f: Facts, q: Question, de: boolean, previous?: ReturnType<typeof experience>) {
+export function unavailable(de: boolean) {
+  return de ? 'Das kann ich nicht beantworten.' : 'I can’t answer that.';
+}
+
+export function reply(f: Facts, q: Question, de: boolean, previous?: ReturnType<typeof experience>): string {
   const t = (en: string, german: string) => de ? german : en;
+  if (q.topic === 'unsupported' || q.subject) return unavailable(de);
+  if (q.also) return [reply(f, { ...q, also: undefined }, de), reply(f, { ...q, topic: q.also, also: undefined }, de)].join('\n');
+  if (q.topic === 'rain' || q.topic === 'water') {
+    const target = q.stage != null ? f.stages[q.stage - 1] : undefined;
+    if (q.start || q.part || q.tomorrow || (q.on && !f.today.endsWith(q.on)) || (q.stage != null && target?.date !== f.today)) {
+      const missing = q.topic === 'rain' ? t('No forecast available', 'Keine Wetterdaten verfügbar') : t('No refill data available', 'Keine Wasserdaten verfügbar');
+      return missing + ' · ' + (q.tomorrow ? t('Tomorrow', 'Morgen') : target?.date ?? t('Requested section', 'Gewünschter Abschnitt'));
+    }
+  }
   const n = (v: number) => v.toLocaleString(de ? 'de' : 'en', { maximumFractionDigits: 1 });
   const { day, bags } = f;
   const when = q.tomorrow ? t('Tomorrow', 'Morgen') : t('Today', 'Heute');

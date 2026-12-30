@@ -44,6 +44,7 @@ const dictionaries: Record<string, string[]> = {
 };
 export function screenWords(): Plugin {
   const phrases: string[] = [];
+  const pairs: [string, string][] = [];
   // All lazy catalogues use the same check. Keep its module out of the shell
   // and give it a content hash like the catalogues themselves.
   const reader = `export async function read(url,size){
@@ -101,6 +102,7 @@ export function screenWords(): Plugin {
         path.endsWith('/src/ui/finch/model.ts') ? ['files', 'prompts', 'connectors'] :
         path.endsWith('/src/core/finch/help.ts') ? ['guides', 'filler', 'related'] :
         path.endsWith('/src/core/finch/vocabulary.ts') ? ['words'] :
+        path.endsWith('/src/core/finch/query.ts') ? ['patterns', 'grammar', 'months'] :
         path.endsWith('/src/core/finch/stages.ts') ? ['titles'] :
         path.endsWith('/src/core/finch/talk.ts') ? ['bagNames'] :
         path.endsWith('/src/ui/trip/battery.tsx') ? ['names'] :
@@ -115,7 +117,7 @@ export function screenWords(): Plugin {
       const notes = /\/src\/(data\/routing|tools\/tyre\/storage)\.ts$/.test(path);
       if (!choices && !notes && !table && !bilingual && !tables && !tripText && (!match || !pages.includes(match[1]!))) return;
       const file = ts.createSourceFile(id, code, ts.ScriptTarget.Latest, false, path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-      const uses: { start: number; end: number; text: string; template?: boolean; table?: boolean; spread?: boolean; titles?: string }[] = [];
+      const uses: { start: number; end: number; text: string; other?: string; template?: boolean; table?: boolean; spread?: boolean; titles?: string }[] = [];
       const templateText = (part: ts.TemplateLiteralLikeNode) => {
         if (part.text.length < 14 || !part.text.includes(' ')) return;
         const start = part.getStart(file) + 1;
@@ -178,6 +180,11 @@ export function screenWords(): Plugin {
         }
         if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) &&
           ((bilingual && node.expression.text === 't') || (match?.[1] === 'climb' && node.expression.text === 'say'))) {
+          const [en, de] = node.arguments;
+          if (node.expression.text === 't' && node.arguments.length === 2 && en && de && ts.isStringLiteral(en) && ts.isStringLiteral(de)) {
+            uses.push({ start: node.getStart(file), end: node.end, text: en.text, other: de.text });
+            return;
+          }
           for (const arg of node.arguments) if (ts.isStringLiteral(arg))
             uses.push({ start: arg.getStart(file), end: arg.end, text: arg.text });
         }
@@ -200,7 +207,11 @@ export function screenWords(): Plugin {
       };
       visit(file);
       if (!uses.length) return;
-      for (const { start, end, text, template, table, spread, titles } of uses.sort((a,b) => b.start - a.start)) {
+      for (const { start, end, text, other, template, table, spread, titles } of uses.sort((a,b) => b.start - a.start)) {
+        if (other !== undefined) {
+          code = code.slice(0, start) + '__wfSay(t,__screenPair(' + (pairs.push([text, other]) - 1) + '))' + code.slice(end);
+          continue;
+        }
         const expression = '__screenText(' + (phrases.push(text) - 1) + ')';
         code = code.slice(0, start) + (spread ? '...' : '') +
           (template ? '${' + expression + '}' : table ? 'JSON.parse(' + expression + ')' : expression) +
@@ -211,25 +222,36 @@ export function screenWords(): Plugin {
     // Resolve only within the owning lazy chunk. Introducing a top-level await
     // before chunking makes the bundler emit a separate proxy for each import.
     renderChunk(code, chunk) {
-      if (!code.includes('__screenText(')) return;
+      if (!code.includes('__screenText(') && !code.includes('__screenPair(')) return;
       if (chunk.isEntry || chunk.name === 'shell') throw Error('Unexpected text dependency on startup');
       const words: string[] = [];
       const offsets = new Map<string, number>();
+      const offset = (word: string) => {
+        if (!offsets.has(word)) offsets.set(word, words.push(word) - 1);
+        return offsets.get(word)!;
+      };
+      const paired = code.includes('__screenPair(');
       // A minifier may format catalogue indices such as 1000 as 1e3.
       const script = code.replace('__finchSheets(', 'await Promise.all(').replace(/__screenText\((\d+(?:e\d+)?)\)/g, (_, id) => {
         const word = phrases[Number(id)]!;
         if (word === undefined) throw Error('Missing screen text');
-        if (!offsets.has(word)) offsets.set(word, words.push(word) - 1);
-        return '__wording[' + offsets.get(word) + ']';
+        return '__wording[' + offset(word) + ']';
+      }).replace(/__screenPair\((\d+(?:e\d+)?)\)/g, (_, id) => {
+        const pair = pairs[Number(id)];
+        if (!pair) throw Error('Missing translation pair');
+        // Most pairs occupy adjacent slots. Identical strings, including
+        // shared translations, reuse the first offset in this catalogue.
+        const en = offset(pair[0]), de = offset(pair[1]);
+        return en + 1 === de ? String(en) : en + ',' + de;
       });
-      if (script.includes('__screenText')) throw Error('Unresolved screen text in ' + chunk.name);
+      if (/__screen(Text|Pair)/.test(script)) throw Error('Unresolved screen text in ' + chunk.name);
       const source = JSON.stringify(words);
       const hash = createHash('sha256').update(source).digest('hex').slice(0, 12);
       const fileName = 'assets/screen-' + hash + '.json';
       this.emitFile({ type: 'asset', source, fileName });
       return `import {read as __read} from './${moduleName}';
         const __wording=await __read('/${fileName}',${words.length});
-        ` + script;
+        ` + (paired ? 'function __wfSay(t,i,j=i+1){return t(__wording[i],__wording[j])}\n' : '') + script;
     },
   };
 }
