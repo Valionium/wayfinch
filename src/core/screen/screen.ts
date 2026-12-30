@@ -18,7 +18,7 @@ import type { Schedule } from '../engines/pace.ts';
 import { rainPlans } from '../engines/rain-plans.ts';
 import { progressText, townNear } from '../engines/share.ts';
 import type { ProgressWording } from '../engines/share.ts';
-import { latestUsable, shelterChip, thunderNear } from '../engines/shelter.ts';
+import { latestUsable, shelterChip, sheltersForFix, thunderNear } from '../engines/shelter.ts';
 import { sleepAnswer } from '../engines/sleep.ts';
 import { stopIdeas, type Ideas } from '../engines/stop-ideas.ts';
 import { chipStart, dayRide, noteFor, scheduleFor, zoneLookupOf, type DayEnv } from '../engines/tripday.ts';
@@ -340,7 +340,8 @@ export function buildScreen(raw: ScreenInputs, makeEmergency = emergencyCard): {
 
   // Share results of this position fix only. A later fix has different arrival times.
   const windows = part('windows', () => weatherWindows(weather), () => []);
-  const plans = part('plans', () => rainPlans(windows, stop), () => []);
+  const shelters = sheltersForFix(stop);
+  const plans = part('plans', () => rainPlans(windows, stop, shelters), () => []);
   // Leave-by comes first: T1's second clause reads its closure (INV-16), and wait or go its limits.
   const lb: LeaveBy | null = part('leave-by', () => leaveBy(leave, ride), () => null);
   const wg: WaitOrGo | null = lb ? part('wait-or-go', () => waitOrGo({ ...weather, sun }, windows, plans, lb), () => null) : null;
@@ -379,7 +380,7 @@ export function buildScreen(raw: ScreenInputs, makeEmergency = emergencyCard): {
   }), () => makeEmergency({ position: null, now: new Date(NaN), country: null, settlements: [], shelters: [], rescuePoints: [], thunderNear: false, dataDate: '' }));
   const chips: Screen['chips'] = {
     bike: chip('bike'), pharmacy: chip('pharmacy'), train: chip('train'), toilets: chip('toilets'),
-    shelter: part('shelter', () => shelterChip(stop, thunder), () => fallbackAnswer('help', W.shelterCantWorkOut)),
+    shelter: part('shelter', () => shelterChip(stop, thunder, shelters), () => fallbackAnswer('help', W.shelterCantWorkOut)),
     emergency,
   };
 

@@ -165,6 +165,7 @@ export const Y = {
   // ---- Legal ----
   youLegalTitle: 'Legal',
   youImprint: 'Imprint',
+  youImprintLanguage: '(German)',
   youPrivacy: 'Privacy notice',
   youLicences: 'Licences and data',
   youLegalNote: 'Wayfinch is a planning aid. Water, weather and pressure figures are estimates.',

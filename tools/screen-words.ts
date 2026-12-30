@@ -24,7 +24,7 @@ function literal(node: ts.Node): unknown {
 // are resolved once, when their owning screen is first loaded.
 const pages = ['you', 'care', 'tyre', 'tyre-calc', 'tyre-notes', 'trip', 'trip-fields', 'prep', 'climb', 'import', 'import-refuse', 'ride-refuse',
   'tyre-screen', 'tyre-fields', 'tyre-labels', 'finder', 'learn', 'paint',
-  'care-pictures', 'beds', 'hint', 'remove', 'tyre-card', 'tools'];
+  'care-pictures', 'beds', 'hint', 'remove', 'tyre-card', 'tools', 'handoff', 'route-file'];
 export function screenWords(): Plugin {
   const phrases: string[] = [];
   // All lazy catalogues use the same check. Keep its module out of the shell
@@ -47,7 +47,7 @@ export function screenWords(): Plugin {
       const match = /\/src\/core\/wording\/en-([a-z-]+)\.ts$/.exec(path);
       const panel = /\/src\/ui\/trip\/(summary|plan-changes|tour-check|stage-packing|personal-stops|add-route|stops|getready|offline-status|climb-check|settings|stage-supply-estimate)\.tsx$/.test(path)
         || /\/src\/tools\/care\/service\.tsx$/.test(path)
-        || path.endsWith('/src/ui/ahead/day-brief.tsx');
+        || path.endsWith('/src/ui/ahead/day-brief.tsx') || path.endsWith('/src/ui/carry-check.tsx');
       // The backup panel and its preview already load alongside the profile's offline text.
       if (panel || /\/src\/ui\/you\/(data\.tsx|services\.ts)$/.test(path)) {
         for (const { start, end, text } of tripPhrases(id, code))

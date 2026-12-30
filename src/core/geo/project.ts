@@ -7,9 +7,11 @@ import type { Km, Route } from '../types.ts';
 
 export type Projection = { segment: number; t: number; km: Km; offKm: number };
 
-const rulers = new Map<number, CheapRuler>();
+// The browser build includes only this method of the library.
+type Ruler = Pick<CheapRuler, 'pointOnLine'>;
+const rulers = new Map<number, Ruler>();
 
-function rulerFor(lat: number): CheapRuler {
+function rulerFor(lat: number): Ruler {
   const band = Math.floor(lat);
   let ruler = rulers.get(band);
   if (!ruler) {

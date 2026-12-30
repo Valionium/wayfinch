@@ -299,6 +299,10 @@ test('[PRIV-LEGAL-OFFLINE] after the first visit, all three legal pages open in 
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
   await goOffline(page);
   await tab(page, 'You').click();
+  const imprint = page.locator('[data-legal-links] a[href="/legal/imprint/"]');
+  await expect(imprint).toHaveAccessibleName('Imprint');
+  await expect(imprint).toHaveAccessibleDescription('(German)');
+  await expect(page.locator('[data-legal-links]').getByText('(German)', { exact: true })).toBeVisible();
   await page.locator('[data-legal-links]').getByRole('link', { name: 'Privacy notice' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Privacy notice' })).toBeVisible();
   for (const path of ['/legal/imprint/', '/legal/privacy/', '/legal/licences/']) {

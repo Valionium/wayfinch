@@ -1,6 +1,8 @@
 import { fc, test as fcTest } from '@fast-check/vitest';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { climbingAnswer, type ClimbingFacts, type ClimbingReadout } from '../../../../src/core/engines/climbing.ts';
+import { effortBetween } from '../../../../src/core/engines/pace.ts';
+import * as effort from '../../../../src/core/route/effort.ts';
 import { dayRide, scheduleFor } from '../../../../src/core/engines/tripday.ts';
 import { findClimbs } from '../../../../src/core/route/climbs.ts';
 import type { Climb, Position, Route, Stage, Trip } from '../../../../src/core/types.ts';
@@ -44,6 +46,21 @@ const night = (km: number): Position => pos({ km, at: `${SAT} 19:00` });
 const near = (a: Date, b: Date): void => expect(Math.abs(a.getTime() - b.getTime())).toBeLessThanOrEqual(1000);
 
 describe('[CL-LEFT] climbing left and the next climb', () => {
+  test('[PERF-SCREEN] pace and climbing share one profile per route, even with missing heights', async () => {
+    for (const heights of [heightAt, null]) {
+      const route = await hills(heights);
+      const facts = factsOf({ route, climbs: [] });
+      const copy = { ...route };
+      const profile = vi.spyOn(effort, 'effortProfile');
+      try {
+        expect(effortBetween(copy, 10, 90)).toBeCloseTo(80);
+        const answer = climbingAnswer({ ...facts, route: copy });
+        expect(answer.status).toBe(heights ? 'fine' : 'unknown');
+        expect(profile).toHaveBeenCalledTimes(1);
+      } finally { profile.mockRestore(); }
+    }
+  });
+
   test('from km 76: to the stop and to the end, to 10 m', async () => {
     const route = await hills();
     const a = climbingAnswer(factsOf({ route, positions: [night(76)], now: `${SUN} 07:00` }));

@@ -496,6 +496,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 - A cut-off install leaves the old worker serving and does not count as installed (§9.5) [SW-PARTIAL]
 - A full store fails the install cleanly and the old worker stays (§9.5) [SW-QUOTA]
 - A file whose bytes differ from its hash fails the install (§9.5) [SW-VERIFY]
+- When the build changes, reuse files from the most recently activated offline version only after checking their bytes against the new list. Fetch the shell and any missing, damaged or changed file with the usual checks. [SW-REUSE]
 - The worker never stores or answers with a redirected response (§9.1) [SW-NO-REDIRECT]
 - The worker answers the three Load Check messages as decided (§9.1) [SW-MESSAGES]
 - A build's activation leaves a newer build's cache alone, and a build with no whole cache never counts as finished (§9.5) [SW-NEXT-BUILD]

@@ -190,6 +190,51 @@ test("[SW-VERIFY] a stale copy in the browser's HTTP cache does not fail the ins
   expect((await cacheStamps(page))[`wayfinch-precache-${two.build}`]?.entries).toBe(3);
 });
 
+test('[SW-REUSE] verified files survive a build change without a download, damaged or missing ones are repaired', async ({ page }) => {
+  const common = {
+    'tools/bags/index.html': '<!doctype html><title>Bags</title>',
+    'assets/same.txt': 'keep', 'assets/damaged.txt': 'repair', 'assets/lost.txt': 'restore', 'other.html': '<p>page</p>',
+  };
+  const one = await buildSite({ extraFiles: { ...common, 'assets/v.txt': 'one' } });
+  const two = await buildSite({ extraFiles: { ...common, 'assets/v.txt': 'two' } });
+  await start(one.dir, page);
+  await registerAndControl(page);
+  await page.evaluate(async name => {
+    const cache = await caches.open(name);
+    await cache.put('/assets/damaged.txt', new Response('bad'));
+    await cache.put('/other.html', new Response('<p>page</p>', { headers: { 'Content-Type': 'text/plain' } }));
+    await cache.delete('/assets/lost.txt');
+  }, 'wayfinch-precache-' + one.build);
+  server.swap(two.dir);
+  expect(await updateAndSettle(page)).toBe('waiting');
+  for (const path of ['/tools/bags/', '/assets/same.txt']) expect(server.count('GET', path), path).toBe(1);
+  for (const path of ['/assets/v.txt', '/assets/damaged.txt', '/assets/lost.txt', '/other.html'])
+    expect(server.count('GET', path), path).toBe(2);
+  const saved = await page.evaluate(async name => {
+    const cache = await caches.open(name);
+    const read = async (path: string) => (await cache.match(path))?.text();
+    return [await read('/assets/same.txt'), await read('/assets/v.txt'), await read('/assets/damaged.txt'),
+      await read('/assets/lost.txt'), (await cache.match('/other.html'))?.headers.get('Content-Type')?.startsWith('text/html')];
+  }, 'wayfinch-precache-' + two.build);
+  expect(saved).toEqual(['keep', 'two', 'repair', 'restore', true]);
+});
+
+test('[SW-REUSE] a broken replacement never overwrites the active version even after a successful copy', async ({ page }) => {
+  const common = { 'assets/first.txt': 'reusable' };
+  const one = await buildSite({ extraFiles: { ...common, 'assets/last.txt': 'previous' } });
+  const two = await buildSite({ extraFiles: { ...common, 'assets/last.txt': 'replacement' } });
+  await start(one.dir, page);
+  await registerAndControl(page);
+  writeFileSync(join(two.dir, 'assets/last.txt'), 'unexpected response');
+  server.swap(two.dir);
+  expect(await updateAndSettle(page)).toBe('redundant');
+  expect(await cacheNames(page)).toEqual(['wayfinch-precache-' + one.build]);
+  expect(server.count('GET', '/assets/first.txt')).toBe(1);
+  expect(server.count('GET', '/assets/last.txt')).toBe(2);
+  goOffline(server);
+  expect(await page.evaluate(async () => (await fetch('/assets/last.txt')).text())).toBe('previous');
+});
+
 test('[SW-QUOTA] storage full during precache: install fails, the old worker stays, offline still served', async ({ page }) => {
   await onLegacy(page);
   const next = await buildSite();

@@ -5,13 +5,14 @@ import { wordKeys } from './tools/word-keys.ts';
 import { tripWords } from './tools/trip-words.ts';
 import { screenWords } from './tools/screen-words.ts';
 import { holidayAsset } from './tools/holiday-asset.ts';
+import { projectionBuild } from './tools/projection-build.ts';
 
 export default defineConfig({
   // The entry script holds the first frame until it has run (blocking="render"), so the bike is drawn, and named, when a page that
   // glides in from the bag planner is revealed (spec section 9.8; the owner's device check of 5 November). Before it runs the page is
   // an empty #app, so the hold keeps back nothing a rider could see; a script that fails ends it (LC-GLIDE-OFF). Vite drops the
   // attribute from index.html's own tag, so it is put back on the built one here.
-  plugins: [wordKeys(), holidayAsset, tripWords(), screenWords(), {
+  plugins: [projectionBuild, wordKeys(), holidayAsset, tripWords(), screenWords(), {
     name: 'preact-classic', enforce: 'pre',
     transform(code, id) {
       if (id.endsWith('.tsx')) return `/** @jsxRuntime classic */

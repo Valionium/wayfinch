@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
+import ts from 'typescript';
 
 // Restrict shortening to the named English vocabularies. Give a key an
 // alias only if every use is a direct member access on its own dictionary.
@@ -9,6 +10,7 @@ import type { Plugin } from 'vite';
 export function wordKeys(): Plugin {
   const keys = new Map<string, string>();
   const owners = new Map<string, string>();
+  const used = new Set<string>();
   return {
     name: 'wf-vocabulary-keys', apply: 'build', enforce: 'pre',
     configResolved({ root }) {
@@ -31,20 +33,39 @@ export function wordKeys(): Plugin {
       for (const file of readdirSync(dir, { recursive: true, encoding: 'utf8' })) {
         if (!/\.tsx?$/.test(file)) continue;
         const code = readFileSync(join(dir, file), 'utf8');
-        if (/\b_Q[0-9a-z]+\b/.test(code)) throw Error('Reserved wording alias');
         const book = /\/core\/wording\/en(-[\w-]+)?\.ts$/.test('/' + file.replaceAll('\\', '/'));
+        if (book && /\b_[0-9a-z]+\b/.test(code) || /\b[A-Z]{1,6}\._[0-9a-z]+\b/.test(code)) throw Error('Reserved wording alias');
         for (const m of code.matchAll(all)) {
           const i = m.index;
           const owner = owners.get(m[0]);
           if (!owner || book && code.slice(i - 3, i) === '\n  ' && code[i + m[0].length] === ':') continue;
           if (code.slice(i - owner.length - 1, i) !== owner + '.' || /[\w$]/.test(code[i - owner.length - 2] ?? '')) owners.delete(m[0]);
+          else used.add(m[0]);
         }
       }
-      for (const [name, owner] of owners) if (owner) keys.set(name, '_Q' + keys.size.toString(36));
+      for (const [name, owner] of owners) if (owner && used.has(name)) keys.set(name, '_' + keys.size.toString(36));
     },
     transform(code, id) {
       if (!id.includes('/src/') || !/\.tsx?$/.test(id)) return;
-      if (id.includes('/core/wording/en')) code = code.replace(/^  (\w+):/gm, (s, key) => keys.has(key) ? '  ' + keys.get(key) + ':' : s);
+      if (id.includes('/core/wording/en')) {
+        const file = ts.createSourceFile(id, code, ts.ScriptTarget.Latest);
+        // Only omit unused, side-effect-free entries in already private vocabularies.
+        // Leave dynamic lookups and all shared keys intact.
+        const omit: ts.Node[] = [];
+        for (const statement of file.statements) {
+          if (!ts.isVariableStatement(statement)) continue;
+          for (const decl of statement.declarationList.declarations) {
+            const object = decl.initializer && ts.isAsExpression(decl.initializer) ? decl.initializer.expression : decl.initializer;
+            if (!object || !ts.isObjectLiteralExpression(object)) continue;
+            for (const p of object.properties) {
+              if (ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && owners.get(p.name.text) === decl.name.getText(file)
+                && !used.has(p.name.text) && (ts.isStringLiteral(p.initializer) || ts.isArrowFunction(p.initializer))) omit.push(p);
+            }
+          }
+        }
+        for (const p of omit.reverse()) code = code.slice(0, p.pos) + code.slice(p.end).replace(/^\s*,/, '');
+        code = code.replace(/^  (\w+):/gm, (s, key) => keys.has(key) ? '  ' + keys.get(key) + ':' : s);
+      }
       return code.replace(/\b([A-Z]{1,6})\.(\w+)/g, (s, name, key) => keys.has(key) && name === owners.get(key) ? name + '.' + keys.get(key) : s);
     },
   };

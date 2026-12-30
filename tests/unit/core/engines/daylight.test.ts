@@ -1,6 +1,6 @@
 import { getPosition } from 'suncalc';
-import { expect, test } from 'vitest';
-import { arrivalStatus, daylightLeft, fineLimit, sunFromSuncalc } from '../../../../src/core/engines/daylight.ts';
+import { expect, test, vi } from 'vitest';
+import { arrivalStatus, cachedSun, daylightLeft, fineLimit, sunFromSuncalc } from '../../../../src/core/engines/daylight.ts';
 import type { SunTimes } from '../../../../src/core/types.ts';
 import { at, sun } from '../../../fixtures/build.ts';
 import { withDeviceZone } from '../../../fixtures/zones.ts';
@@ -11,6 +11,20 @@ const sat = (spec: Parameters<typeof sun>[0] = {}): SunTimes => sun(spec)(49, 8.
 const sunTomorrow = (spec: Parameters<typeof sun>[0] = {}): SunTimes => sun(spec)(49, 8.4, '2026-10-18');
 const t = (hms: string): Date => at(`${SAT} ${hms}`);
 const status = (hms: string, ridingMin = 60) => arrivalStatus(t(hms), sat(), ridingMin, BERLIN);
+
+test('[PERF-SCREEN] repeated fixes reuse exact solar times without sharing mutable dates', () => {
+  const times = vi.fn(sunFromSuncalc);
+  const read = cachedSun(times);
+  const first = read(48.98765, 8.12345, SAT);
+  const sunset = first.sunset!.getTime();
+  first.sunset!.setTime(0);
+  expect(read(48.98765, 8.12345, SAT).sunset!.getTime()).toBe(sunset);
+  expect(times).toHaveBeenCalledTimes(1);
+  read(48.98766, 8.12345, SAT);
+  read(48.98765, 8.12346, SAT);
+  read(48.98765, 8.12345, '2026-10-18');
+  expect(times).toHaveBeenCalledTimes(4);
+});
 
 test('[D-STATUS] sunset 18:42, dusk 19:17, 60 min of riding', () => {
   expect(status('18:12:00')).toEqual({ status: 'fine', line: null });

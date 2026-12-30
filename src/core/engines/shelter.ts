@@ -138,8 +138,23 @@ export function shelterEntries(f: StopFacts, at: Date, thunder: boolean): Shelte
   return [...selected, ...near];
 }
 
+/** For one screen, the rain plan and the chip can ask for the very same list.
+ * The chip may instead start at a newer position, and the ride may start later. */
+export function sheltersForFix(f: StopFacts) {
+  let last: { ride: StopFacts['ride']; ms: number; thunder: boolean; list: ShelterEntry[] } | undefined;
+  return (ride: StopFacts['ride'], at: Date, thunder: boolean) => {
+    const ms = at.getTime();
+    if (last && last.ms === ms && last.thunder === thunder && last.ride.startKm === ride.startKm
+      && last.ride.behindFromKm === ride.behindFromKm && last.ride.startOffRouteM === ride.startOffRouteM
+      && last.ride.r === ride.r) return last.list;
+    const list = shelterEntries({ ...f, ride }, at, thunder);
+    last = { ride, ms, thunder, list };
+    return list;
+  };
+}
+
 /** The chip, riding there now. */
-export function shelterChip(facts: StopFacts, thunder: boolean): Answer {
+export function shelterChip(facts: StopFacts, thunder: boolean, lookup = sheltersForFix(facts)): Answer {
   const f: StopFacts = { ...facts, ride: chipRide(facts.ride, facts.trip, facts.positions) };
   const newest = newestMapDate(f);
   const date = shortMapDate(newest);
@@ -153,7 +168,7 @@ export function shelterChip(facts: StopFacts, thunder: boolean): Answer {
   if (!usableFlatKph(f.trip.flatKph) || !validDate(f.now) || !Number.isFinite(f.ride.startKm)) {
     return makeAnswer({ topic: 'help', status: 'unknown', title: W.shelterCantWorkOut, stamp: null, detail: '', items: [], basis, freshness });
   }
-  const list = shelterEntries(f, f.now, thunder);
+  const list = lookup(f.ride, f.now, thunder);
   const first = list.find((e) => e.cover !== null);
   const missing = missingFor(f, Math.min(f.ride.startKm, f.ride.behindFromKm), Math.max(f.ride.startKm, f.ride.behindFromKm), list.some((e) => e.unworked));
   const title = thunder ? W.shelterThunderTitle : first ? W.shelterNearest(showKm(first.spot.match.km)) : W.shelterNone;

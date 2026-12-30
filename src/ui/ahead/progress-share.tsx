@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { W } from '../../core/wording/en.ts';
 import { PE } from '../../core/wording/en-progress-editor.ts';
 import { germanProgress } from '../../core/wording/de-share.ts';
-import { agoText } from '../trip/model.ts';
+import { agoText } from '../trip/trip-info.ts';
 import type { AgeWords, LocalizedWords } from '../language.ts';
 import { ShareSheet } from './share-sheet.tsx';
 import type { ShareSheetProps } from './share-sheet.tsx';

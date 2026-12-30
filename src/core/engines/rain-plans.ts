@@ -4,7 +4,7 @@ import { formatAbout, formatHm } from '../answers/index.ts';
 import type { Cover, Km, Missing, RainPlan, RainWindow } from '../types.ts';
 import { showKm, W } from '../wording/en.ts';
 import { coverLine, coverOfSpot, finalOrder, hoursLookup, hoursNotWorkedOut, insideRadius, isCover, missingFor, reachKm, savedCovers, seatingLine, spotName, spotsOf, zoneOfSpot, hoursDecide, type NotCover, type Spot, type StopFacts } from './covers.ts';
-import { shelterEntries, stormAroundStart, latestUsable } from './shelter.ts';
+import { sheltersForFix, stormAroundStart, latestUsable } from './shelter.ts';
 import { onTheRide, rainAtStart, ridePoints, routeForecast, within48h } from './weather-windows.ts';
 
 const MIN = 60_000;
@@ -69,7 +69,7 @@ function behindLine(w: RainWindow, thunder: boolean, spots: Spot[], f: StopFacts
  * The plan of one likely window. With rain at the start, the Shelter list stands in its place, as the chip would find it
  * at the ride's start at its departure; a thunderstorm further on in that window still gets its plan, with m there.
  */
-export function rainPlan(w: RainWindow, f: StopFacts): RainPlan {
+export function rainPlan(w: RainWindow, f: StopFacts, lookup = sheltersForFix(f)): RainPlan {
   const start = f.ride.startKm;
   const position = latestUsable(f);
   // The window the ride starts in holds the first point of the ride. A separate window further on keeps its own plan.
@@ -78,7 +78,7 @@ export function rainPlan(w: RainWindow, f: StopFacts): RainPlan {
   const firstMet = w.metKms[0] ?? w.fromKm;
   const stormLater = startsHere ? w.thunderKms.find((k) => k > firstMet) : undefined;
 
-  const list = startsHere ? shelterEntries(f, f.ride.departure, stormAroundStart(f)) : null;
+  const list = startsHere ? lookup(f.ride, f.ride.departure, stormAroundStart(f)) : null;
   const listInstead = list ? list.filter((e) => e.cover !== null).map((e) => e.cover!) : null;
   const listLines = list ? list.map((e) => e.text) : [];
   const empty = { window: w, covers: [], firstCoverLine: null, none: null, behind: null, listInstead, listLines, notCounted: [] };
@@ -153,7 +153,7 @@ const zoneOfSpotKm = (f: StopFacts, km: Km): string => zoneOfSpot({ place: null,
  * counted from now, so an old forecast keeps its plans (section 8). A thunderstorm window always gets one, because a warning
  * promises a plan (INV-07), though section 8's table says "rain beyond 48 h: no plan". An owner question.
  */
-export function rainPlans(windows: RainWindow[], f: StopFacts): RainPlan[] {
+export function rainPlans(windows: RainWindow[], f: StopFacts, lookup = sheltersForFix(f)): RainPlan[] {
   if (!f.forecast) return [];
-  return onTheRide(windows, f.ride).filter((w) => w.cls === 'likely' && (w.kind === 'thunder' || within48h(w, f.now))).map((w) => rainPlan(w, f));
+  return onTheRide(windows, f.ride).filter((w) => w.cls === 'likely' && (w.kind === 'thunder' || within48h(w, f.now))).map((w) => rainPlan(w, f, lookup));
 }

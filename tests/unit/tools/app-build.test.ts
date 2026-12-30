@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import type { Plugin } from 'vite';
+import { parseAst, type Plugin } from 'vite';
 import { STEP_PARTS } from '../../../src/core/parts/links.ts';
 import { EDGES } from '../../../src/core/parts/learn.ts';
 import { WORK_STEPS } from '../../../src/core/parts/works.ts';
@@ -181,6 +181,11 @@ test('[TRIP-KIT] screen descriptions and tables are complete, local, precached a
     return list;
   });
   expect(words).toContain('Edit kit');
+  for (const phrase of ['Uses this route and keeps your bags.', 'Bottle details incomplete. Check your bag plan.',
+    'This GPX has more than 200,000 points. Export a simplified track and try again.']) {
+    expect(words).toContain(phrase);
+    expect(scripts).not.toContain(phrase);
+  }
   expect(words).toContain('Ausrüstung anpassen');
   expect(words).toContain(JSON.stringify(ROAD_CARD_INDEX));
   expect(words).toContain(JSON.stringify(CARRY));
@@ -258,6 +263,16 @@ test('[AH-FORMS-LAZY] En route forms share one offline script outside the initia
   expect(bundle).toHaveLength(1);
   const file = bundle[0]!;
   expect(measure(on).firstFiles).not.toContain(file);
+  // A static dependency in a lazy route chunk can pull the forms in before
+  // the first edit even when the shell itself passes the size check.
+  for (const script of files(on).filter(f => f.startsWith('assets/') && f.endsWith('.js'))) {
+    const source = text(on, script);
+    if (!source.includes('ride-forms-')) continue;
+    for (const node of parseAst(source).body) {
+      if (node.type === 'ImportDeclaration' || node.type === 'ExportAllDeclaration' || node.type === 'ExportNamedDeclaration')
+        expect(node.source?.value ?? '', script).not.toContain('ride-forms-');
+    }
+  }
   const code = text(on, file);
   for (const mark of ['ah-picker-fields', 'data-water-question', '"progress"']) expect(code).toContain(mark);
   expect(text(on, 'offline-worker.js')).toContain('/' + file);

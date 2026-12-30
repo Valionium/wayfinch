@@ -36,6 +36,9 @@ test('[PERF-JS-LAZY] compact date ranges also round-trip across New Year without
   const packed = packCalendar(source);
   expect(runInNewContext(packed + '\nJSON.stringify(de)')).toBe(JSON.stringify(rows));
   expect(packed).not.toContain('[12,24,1,5]');
+  // A short closure in December should cost just as little as one in January.
+  const short = (month: number) => packCalendar(source.replace(JSON.stringify(rows), JSON.stringify([[month, 24, month, 25]])));
+  expect(short(12).length).toBe(short(1).length);
   expect(() => packCalendar(source.replace(',-2]', ',-32000]'))).toThrow(/Reserved/);
 });
 
