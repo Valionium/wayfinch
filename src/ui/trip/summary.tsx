@@ -39,7 +39,7 @@ import type { Translate } from '../language.ts';
 import { lazy } from '../lazy.tsx';
 import { editor } from './editor.ts';
 import { show } from './now.tsx';
-import { inspect } from './inspect.ts';
+import { inspect, jump } from './inspect.ts';
 export { Now } from './now.tsx';
 import { OsmCredit } from './credit.tsx';
 import { useGermanTrip } from './gpx-words.ts';
@@ -301,6 +301,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
   const nav = useRef<HTMLDetailsElement>(null);
   const dayPlan = useRef<HTMLDetailsElement>(null);
   const [navOpen, setNavOpen] = useState(0);
+  const [navDay, selectDay] = useState(0);
   const [eating, setEating] = useState(false);
   const [electric, setElectric] = useState(false);
   const [estimating, setEstimating] = useState(false);
@@ -316,9 +317,10 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
   const [mapping, setMapping] = useState(false);
   const [alternatives, explore] = useState(false);
   const map = useRef<HTMLDetailsElement>(null);
-  const [pin, mark] = useState<{ day: number; stop: MapStop; tick: string; id: number }>();
+  const [pin, mark] = useState<{ day: number; stop?: MapStop; tick: string; id: number }>();
   const [sharing, setSharing] = useState(false);
   const showStop = () => {
+    selectDay(0);
     setNavOpen((n) => n + 1);
     show(nav.current);
   };
@@ -336,6 +338,18 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
   // set apart from the days (a change whose code could not load: review of PR 175, m-2) are planned the same way, now and when the
   // phone is back online.
   const behind = trip !== null && snap.settings.nights !== null && trip.route.stages.length !== snap.settings.nights + 1;
+  const target = jump.value;
+  useEffect(() => {
+    if (!target || !trip) return;
+    jump.value = undefined;
+    if (!target.valid(trip)) return;
+    const { day, section } = target;
+    if (section === 'nav-export') {
+      selectDay(day);
+      setNavOpen(n => n + 1);
+    } else if (section === 'route-map') mark(old => ({ day, tick: key, id: (old?.id ?? 0) + 1 }));
+    show(document.querySelector<HTMLDetailsElement>('.trip details[data-' + section + ']'));
+  }, [target, trip?.route.id]);
   useEffect(() => {
     if (!(key || behind)) return undefined;
     const again = (): void => { settle().catch(() => undefined); };
@@ -423,7 +437,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
         {trip.route.gpxStops?.length ? <PersonalStops route={trip.route} say={say} german={!!german} /> : null}
         <details ref={nav} data-nav-export onToggle={(e) => { if (e.currentTarget.open) setNavOpen((n) => n || 1); }}>
           <summary class="btn linky">{say('Detours and GPS export')}</summary>
-          {navOpen > 0 && <Navigation number={number} key={trip.route.id + calendarKey} review={navOpen} route={trip.route} stops={found} check={current?.check} say={say} km={km} />}
+          {navOpen > 0 && <Navigation number={number} key={trip.route.id + calendarKey} review={navOpen} requestedDay={navDay} route={trip.route} stops={found} check={current?.check} say={say} km={km} />}
         </details>
         {s.profile ? (
           <div class={ready ? 'trip-profile-box trip-profile-room' : 'trip-profile-box'}>

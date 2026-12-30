@@ -35,7 +35,7 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
   const [facts, show] = useState<Facts | null>();
   const [text, edit] = useState('');
   const [busy, wait] = useState(false);
-  const [turns, chat] = useState<(Thread & { text: string; answer: string; href?: string; more?: string; id?: string; choices?: string[] })[]>([]);
+  const [turns, chat] = useState<(Thread & { text: string; answer: string; href?: string; more?: string; id?: string; choices?: string[]; open?: () => void })[]>([]);
   const page = window.frameElement?.getAttribute('data-finch-frame');
   const last = turns.at(-1);
   const [change, propose] = useState<Change | null>(null);
@@ -103,7 +103,23 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
           const split = document.querySelector('.tyre-split strong')?.textContent;
           if (split) guide.answer = split + '\n' + guide.answer;
         }
-        chat([...turns.slice(-2), { text: raw, question: { topic: 'help', tomorrow: false, details: false }, ...guide }]);
+        const { section } = guide;
+        const day = section === 'nav-export' || section === 'route-map' ? question.stage : null;
+        let guard: string | undefined;
+        if (day != null) {
+          const current = await readInputs(now, 'readonly');
+          if (!current?.trip.route.stages[day - 1]) {
+            chat([...turns.slice(-2), { text: raw, question, answer: t('No such stage in this trip.', 'Diese Etappe gibt es nicht in der Tour.') }]);
+            return;
+          }
+          guard = stamp(current.trip);
+        }
+        const open = !page && section && section !== 'trip' ? () => {
+          void import('../trip/inspect.ts').then(({ jump }) => {
+            jump.value = { section, day: day ?? 0, valid: trip => !guard || guard === stamp(trip) };
+          }).catch(() => undefined);
+        } : undefined;
+        chat([...turns.slice(-2), { text: raw, question: { topic: 'help', tomorrow: false, details: false }, ...guide, open }]);
         return;
       }
       const inputs = await readInputs(now, 'readonly');
@@ -127,7 +143,10 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
           ? t('I can’t shift this stage. Check the date and the 04:00–14:00 start range.', 'Ich kann diese Etappe nicht verschieben. Prüfe das Datum und die Startzeit von 04:00 bis 14:00 Uhr.')
           : outlook(inputs, question, de) ?? (question.subject &&
             await (await import('./details.ts')).details(inputs, question, raw, de)) ?? reply(current, question, de, previous);
-      chat([...turns.slice(-2), { text: raw, question, answer, guard: question.stages && stamp(inputs.trip) }]);
+      const href = question.subject === 'service' ? '#/tools/care' : undefined;
+      const choices = question.subject === 'remaining' || question.subject === 'item'
+        ? [t('How do I open the packing list?', 'Wie öffne ich die Packliste?')] : undefined;
+      chat([...turns.slice(-2), { text: raw, question, answer, href, choices, guard: question.stages && stamp(inputs.trip) }]);
     } catch {
       show(null);
       const answer = question.topic === 'help' && !question.subject
@@ -198,7 +217,7 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
         </div>)}
       </div>
       {last?.href && page !== 'bike' && page !== 'gear' && last.href !== page && <a class="btn" href={page && last.href.startsWith('#') ? '/' + last.href : last.href}
-        target={page ? '_parent' : undefined} onClick={() => dialog.current?.close()}>{t('Open section', 'Zum Bereich')} →</a>}
+        target={page ? '_parent' : undefined} onClick={() => { last.open?.(); dialog.current?.close(); }}>{t('Open section', 'Zum Bereich')} →</a>}
       {last?.review && !page && <button class="btn btn-primary" type="button" disabled={busy} onClick={() => {
         last.review!();
         dialog.current?.close();

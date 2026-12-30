@@ -132,6 +132,12 @@ const guides: Guide[] = [
   ['', 'finch|finch fragen|ask finch|finch einschalten|finch ausschalten|aktiviere finch|finch aktivieren|enable finch|disable finch',
     'Tap Finch in the navigation. On a separate page like Bag planner it’s in the top bar. Enable Finch for this tab, then type a question. You can turn it off at the bottom of the chat.',
     'Tippe in der Navigation auf Finch. Auf eigenen Seiten wie dem Gepäckplaner findest du Finch oben. Schalte Finch für diesen Tab ein und tippe deine Frage ein. Unten im Chat kannst du Finch wieder ausschalten.'],
+  ['#/trip', 'ruhetag|ruhetag einlegen|take a rest day|insert a rest day',
+    'For a rest day, open the previous travel day under Plan travel days. Choose “Stay one more night”. Check the finish date and bookings before saving.',
+    'Öffne für einen Ruhetag unter „Reisetage planen“ den Vortag. Wähle „Eine Nacht länger bleiben“. Prüfe vor dem Speichern Rückreisedatum und Buchungen.', 'calendar'],
+  ['#/tools/care', 'wartungserinnerung|add maintenance reminder|wartungsintervall einstellen',
+    'Select your bike in Bike care. Under “Mileage and reminders”, choose “Add reminder”. Enter the task and an interval in kilometres or days, then save.',
+    'Wähle in der Fahrradpflege dein Rad. Tippe unter „Kilometerstand und Wartung“ auf „Erinnerung hinzufügen“. Trage Aufgabe und Intervall in Kilometern oder Tagen ein und speichere.'],
 ];
 
 // Use inverse document frequency so rare fragments count more than shared
@@ -147,7 +153,7 @@ function features(input: string) {
   }
   return keys;
 }
-type Result = { href: string; answer: string; id: string; more?: string; choices?: string[] };
+type Result = { href: string; answer: string; id: string; more?: string; choices?: string[]; section?: string };
 const help: Entry[] = guides.map(([href, terms, en, de], i) => ({ id: 'help-' + i, terms, href, en, de }));
 // Stable first search terms identify navigation guides. Explicit follow-ups
 // point only at known documents and never replay a command or change a trip.
@@ -245,7 +251,8 @@ export function appHelp(input: string, de: boolean, screen: string, question = i
     if (/^(mehr|more|details?|genauer|mehr details|more detail)$/i.test(input)) return;
     doc = (question.guide && entries.find(d => keyOf(d) === question.guide)) || nearest(input, screen);
   }
-  const stage = question.guide === 'export gpx' && question.stage ? (de ? 'Etappe ' : 'Stage ') + question.stage + '\n' : '';
-  return doc && { id: doc.id, href: doc.href, answer: stage + (de ? doc.de : doc.en), more: doc.guided ? undefined : doc.more?.[+de],
+  const section = doc?.href === '#/trip' ? guides[help.indexOf(doc)]?.[4] : undefined;
+  const stage = (section === 'nav-export' || section === 'route-map') && question.stage ? (de ? 'Etappe ' : 'Stage ') + question.stage + '\n' : '';
+  return doc && { id: doc.id, href: doc.href, section, answer: stage + (de ? doc.de : doc.en), more: doc.guided ? undefined : doc.more?.[+de],
     choices: related[keyOf(doc)]?.map(row => de ? row[2] : row[1]) };
 }

@@ -12,7 +12,7 @@ import './route-map.css';
 
 type Props = {
   trip: Trip; tick: string; now: Date; say: Translate; km: (n: number) => string; onEdit?: EditPlan;
-  pin?: { day: number; stop: MapStop };
+  pin?: { day: number; stop?: MapStop };
 };
 type Kind = MapStop['kind'];
 const kinds: Kind[] = ['water', 'food', 'gpx', 'night'];
@@ -63,7 +63,7 @@ function MapSection({ trip, say, km, from, to, saved, pending, onEdit, pin }: Pr
   const [filter, setFilter] = useState<Kind>();
   const [highlight, setHighlight] = useState<Supplies>();
   const [cursor, setCursor] = useState<{ distance: number; selected?: MapStop }>(
-    pin ? { distance: pin.stop.km - from, selected: pin.stop } : { distance: 0 });
+    pin?.stop ? { distance: pin.stop.km - from, selected: pin.stop } : { distance: 0 });
   const route = useMemo(() => mapSection(trip.route, from, to), [trip.route.id, from, to]);
   const profile = useMemo(() => profileOf(route), [route]);
   const { stops, gaps, split, towns } = useMemo(() => sectionStops(trip, from, to, saved), [trip.route, trip.stops, from, to, saved]);
