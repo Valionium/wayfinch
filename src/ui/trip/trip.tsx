@@ -281,15 +281,15 @@ export function TripScreen({ services }: { services: TripServices }) {
           </button>
           <a class="btn" data-ride-now href="#/ahead">{t('Ride view', 'Zur Fahrt')}</a>
         </div>}
-        {/* The return transition needs the saved bike before IndexedDB resolves the trip. */}
-        {(hasTrip || (!snap && bike.bike)) && bikeCard}
+        {hasTrip && bikeCard}
         {hasTrip && library}
         {unsaved && <p role="status">{t('Progress not saved. Reload to check for changes.', 'Fortschritt nicht gespeichert. Zum Prüfen neu laden.')}</p>}
-        {snap ? <ol class="trip-steps-list" aria-label={say(W.appTripStepsLabel)} ref={list}>
+        {/* The saved bike is the return transition target. Mount it in its route slot from the first paint. */}
+        {snap || bike.bike ? <ol class="trip-steps-list" aria-label={say(W.appTripStepsLabel)} ref={list}>
           <Step
-            name="route" say={say} n={1} title={headings.route} state={stateOf('route', hasTrip)} open={openStep === 'route'} canOpen onOpen={choose('route')}
+            name="route" say={say} n={1} title={headings.route} state={stateOf('route', hasTrip)} open={openStep === 'route'} canOpen={!!snap} onOpen={choose('route')}
             line={trip ? german?.routeDone(trip) ?? routeDoneLine(trip) : null}
-            below={(
+            below={snap && (
               // With a trip, departure date and nights are the first fields (TRIP-DETAILS-ALL).
               <div class="trip-details" data-trip-details>
                 <div class="with-info">
@@ -308,12 +308,13 @@ export function TripScreen({ services }: { services: TripServices }) {
             after={!hasTrip && <div class="trip-optional">{library}{bikeCard}</div>}
             beside={hasTrip ? <TripSettings services={services} snap={snap} reload={reload} part="remove" /> : <span class="muted" data-trip-line>{line?.name}</span>}
           >
-            <AddRoute services={services} snap={snap} reload={reload} dropped={dropped} onDropTaken={() => setDropped(null)} onAdded={(said) => {
+            {snap && <AddRoute services={services} snap={snap} reload={reload} dropped={dropped} onDropTaken={() => setDropped(null)} onAdded={(said) => {
               setAdded(said);
               // Keep a step opened while this write was in progress.
               if (said) setChosen((current) => current === chosen ? 'getready' : current);
-            }} />
+            }} />}
           </Step>
+          {snap && <>
           <Step
             name="getready" say={say} n={2} title={headings.getready} state={stateOf('getready', readyDone)} review={readyDone && !verified} open={openStep === 'getready'} canOpen={hasTrip}
             onOpen={choose('getready')} change={W.appTripUpdateButton} line={runningSignal.value ? W.appTripWorking : snap.prepared ? <GetReady snap={timed!} statusOnly locale={german?.saved} /> : W.appTripGetReadyLater}
@@ -355,6 +356,7 @@ export function TripScreen({ services }: { services: TripServices }) {
             {trip && <><h3>{t('Pack & leave', 'Packen & starten')}</h3><Check clock={services.now} snap={timed!} bike={bike.bike} de={!!german} pack prepare={choose('getready')} /></>}
             <p>{say(W.appTripFlightMode)}</p>
           </Step>
+          </>}
         </ol> : null}
       </div>
       <div class="trip-side">

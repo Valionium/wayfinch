@@ -93,6 +93,16 @@ test('[WIDE-RAIL] the bottom tabs cover Trip step markers as they scroll behind 
 test('[BK-WHERE-TRIP] Trip draws the bike with its bags and caption at its top, at most 120 px tall, and a tap goes to Look', async ({ page }) => {
   app = await loadApp(page);
   await page.evaluate((e) => { localStorage.clear(); for (const [k, v] of Object.entries(e)) localStorage.setItem(k, v); }, SEED);
+  // The bike is a transition target before IndexedDB resolves. Keep that exact link through the first read.
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      const link = document.querySelector('.trip-bike .bike-tap');
+      if (!link) return;
+      link.setAttribute('data-first-bike', '');
+      observer.disconnect();
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  });
   await page.reload({ waitUntil: 'domcontentloaded' });
   const figure = page.locator('.trip-bike figure');
   await expect(figure.locator('svg.bk')).toBeVisible();
@@ -100,6 +110,8 @@ test('[BK-WHERE-TRIP] Trip draws the bike with its bags and caption at its top, 
   await expect(figure.locator('figcaption')).toBeVisible();
   expect((await figure.boundingBox())!.height).toBeLessThanOrEqual(120);
   const link = figure.getByRole('link', { name: /^Your bike: / });
+  await expect(page.locator('[data-trip-loaded]')).toBeVisible();
+  await expect(link).toHaveAttribute('data-first-bike', '');
   await expect(link).toHaveAttribute('href', `/tools/bags/#bike-details=${sample[0]!.id as string}&back=trip&section=look`);
   await link.click();
   // The bag planner opens that bike at Look and then removes the fragment (LC-LOOK-DEEP, sub-project 6).
