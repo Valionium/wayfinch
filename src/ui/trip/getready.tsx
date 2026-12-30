@@ -138,7 +138,8 @@ const PackingList = editor(() => import('./packing-list.tsx').then((m) => m.Pack
 const Kit = editor(() => import('./kit.tsx').then(m => m.Kit));
 
 /** The trip's own checklist works independently of the Contract 2 planner handoff. */
-export function PlanBags({ handOff, say, snap, children }: {
+export function PlanBags({ handOff, say, snap, children, jacket, handled }: {
+  jacket?: number; handled?: (reset: number) => void;
   handOff: TripServices['handOff']; say: Translate; snap: TripSnapshot; children: ComponentChildren;
 }) {
   const [busy, setBusy] = useState(false);
@@ -146,14 +147,21 @@ export function PlanBags({ handOff, say, snap, children }: {
   const [opened, open] = useState(false);
   const [preview, show] = useState<Preview>();
   const [revision, refresh] = useState(0);
+  const list = useRef<HTMLDetailsElement>(null);
+  useLayoutEffect(() => {
+    if (jacket && list.current) {
+      list.current.open = true;
+      list.current.querySelector('summary')?.focus();
+    }
+  }, [jacket]);
   const german = useGermanTrip();
   const trip = snap.trip;
   return <>
     {trip && handOff && <Kit revision={revision} onPreview={show} key={trip.journey?.id ?? trip.route.id} trip={trip} now={snap.now} say={say} german={!!german} />}
-    {trip && <details data-packlist onToggle={(e) => open(e.currentTarget.open)}>
+    {trip && <details ref={list} data-packlist onToggle={(e) => open(e.currentTarget.open)}>
       <summary class="btn linky">{say('Automatic packing list')}</summary>
       {opened && <PackingList key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate + JSON.stringify(trip.journey)}
-        trip={trip} now={snap.now} say={say} lang={german ? 'de' : 'en'} preview={preview}
+        trip={trip} now={snap.now} say={say} lang={german ? 'de' : 'en'} preview={preview} jacket={jacket} handled={handled}
         refresh={() => { show(undefined); refresh(n => n + 1); }} />}
     </details>}
     <details data-planner-options>

@@ -1,6 +1,7 @@
 // Trip retains the route-only entry and adds the personal bike check to an active itinerary.
 import { guideFor, saveGuide, steps, type StepName } from '../../store/trip-guide.ts';
 import type { ComponentChildren } from 'preact';
+import type { Review } from '../../core/screen/plan-changes.ts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { legacyPacking, travel } from '../../core/route/travel.ts';
 import { localIsoDate } from '../../core/answers/time.ts';
@@ -196,6 +197,8 @@ export function TripScreen({ services }: { services: TripServices }) {
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', update); };
   }, [trip, snap?.zone, snap?.forecastTo, today, services, reload]);
   const activeLine = trip ? lineKey(trip.route) : undefined;
+  const [review, publish] = useState<Review>();
+  const [jacket, requestJacket] = useState(0);
   const hasTrip = !!trip;
   // Get ready offline is done once a run ended with every step through; one with a step missing stays the step to do.
   const readyDone = !!snap?.prepared?.steps.every((x) => x.ok);
@@ -252,7 +255,8 @@ export function TripScreen({ services }: { services: TripServices }) {
   const stays = trip && travel(trip).count > 1;
   const goLink = <p><a class={openStep === 'go' ? 'btn btn-primary' : 'btn'} href="#/ahead">{say(W.appTripOpenAhead)}</a></p>;
   const bikeCard = <TripBike bike={snap?.kit ? { ...bike, summary: snap.kit } : bike} trip={snap ? hasTrip : null} say={say} />;
-  const library = snap?.available && <MyTrips snap={snap} opened={() => { setAdded(null); setDetails(null); setChosen('getready'); }} />;
+  const library = snap?.available && <MyTrips snap={snap} review={review} pack={() => { choose('bags')(); requestJacket(++asks); }}
+    opened={() => { setAdded(null); setDetails(null); setChosen('getready'); }} />;
   const panes = (
     <div class="trip" aria-busy={!snap || undefined} data-trip-loaded={snap ? 'true' : undefined} data-trip-drop ref={zone}>
       {/* Two panes on a wide screen: trip line, bike and steps; then the route's summary (design §2.2). */}
@@ -320,7 +324,7 @@ export function TripScreen({ services }: { services: TripServices }) {
           <Step name="bags" say={say} n={3} title={headings.bags} state={stateOf('bags', plan !== null)} open={openStep === 'bags'} canOpen={hasTrip} onOpen={choose('bags')}
             below={action('bags')} line={plan ? W.tyreBagCardLine(plan.bags.count, plan.weight.carriedKg) : W.appTripBagsLater}
           >
-            <PlanBags handOff={services.handOff} say={say} snap={snap}>
+            <PlanBags handOff={services.handOff} say={say} snap={snap} jacket={jacket} handled={requestJacket}>
               <p><a class="btn" href="/tools/bags/#ride" onClick={() => {
                 // Return to the next suggested step, keeping all the rider's marks.
                 if (guide) warn(!saveGuide(guide, undefined));
@@ -344,7 +348,7 @@ export function TripScreen({ services }: { services: TripServices }) {
         </ol> : null}
       </div>
       <div class="trip-side">
-        {snap ? <RouteSummary key={activeLine} snap={snap} stops={services.stops} beds={services.dayBeds}
+        {snap ? <RouteSummary key={activeLine} snap={snap} stops={services.stops} beds={services.dayBeds} publish={publish}
           onEdit={(field) => field === 'prepare' ? choose('getready')() : setDetails({ [field]: ++asks })} /> : null}
       </div>
     </div>

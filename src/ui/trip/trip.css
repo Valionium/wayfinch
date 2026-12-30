@@ -246,6 +246,13 @@ progress { width: 100%; accent-color: var(--blaze); }
 [data-getready] > div:first-child > .with-info { flex-wrap: nowrap; }
 [data-getready] > div:first-child > .with-info > .btn { flex: 1 1 auto; padding-inline: 8px; overflow-wrap: anywhere; }
 .trip-side h2 { scroll-margin-top: 16px; }
+.trip-main .plan-changes { border-left: 5px solid var(--amber); margin-block: 12px; overflow-wrap: anywhere; }
+.plan-changes h2 { margin-top: 0; }
+.plan-changes ul { margin: 8px 0; padding-left: 1.15em; }
+.plan-changes li::marker { color: var(--amber); }
+.plan-changes li + li { margin-top: 6px; }
+.plan-changes summary { min-height: 44px; padding-block: 10px; cursor: pointer; color: var(--sage); }
+.plan-changes p { margin: 8px 0; }
 .trip-jump { display: flex; gap: 8px; align-items: center; padding: 0; }
 .trip-jump::before { content: ''; width: 20px; height: 20px; background: currentColor; mask: url('./profile.svg') center / contain no-repeat; flex: none; }
 @media (min-width: 840px) { .trip-jump { display: none; } }

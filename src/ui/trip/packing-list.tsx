@@ -18,7 +18,8 @@ const missing = {
   undated: 'Set a date to include the weather.', stale: 'Forecast too old to use.',
   partial: 'Forecast covers part of the ride.', missing: 'No forecast for the ride.',
 };
-type Props = { trip: Trip; now: Date; say: Translate; lang: AppLanguage; preview: Preview | undefined; refresh: () => void };
+type Props = { trip: Trip; now: Date; say: Translate; lang: AppLanguage; preview: Preview | undefined; refresh: () => void;
+  jacket?: number; handled?: (reset: number) => void };
 type Plan = ReturnType<typeof packingList>;
 type Data = { inputs: ScreenInputs; rates: SupplyRates; list: Checklist };
 
@@ -54,7 +55,7 @@ function Provisions({ stages, say, number }: { stages: Plan['stages']; say: Tran
   </details>;
 }
 
-export function PackingList({ trip, now, say, lang, preview, refresh }: Props) {
+export function PackingList({ trip, now, say, lang, preview, refresh, jacket, handled }: Props) {
   const [data, setData] = useState<Data | null>(null);
   const [failed, fail] = useState(false);
   const [saveError, warn] = useState(false);
@@ -80,6 +81,19 @@ export function PackingList({ trip, now, say, lang, preview, refresh }: Props) {
     return () => { current = false; };
   }, [trip, now]);
   const { inputs, rates, list } = data ?? {};
+  // Wait for the lazy editor and its saved ticks. A hidden jacket can be restored only by the rider.
+  useEffect(() => {
+    if (!jacket || !list) return;
+    if (!editing && list.skipped.includes('rain')) { edit(true); return; }
+    const target = document.querySelector<HTMLElement>('[data-item=rain] :enabled');
+    const group = target?.closest('details');
+    if (group && target) {
+      group.open = true;
+      target.focus();
+      target.scrollIntoView({ block: 'center' });
+    }
+    handled?.(0);
+  }, [jacket, list, editing, handled]);
   const cold = list?.cold;
   const cook = list?.cook;
   const plan = useMemo(() => {

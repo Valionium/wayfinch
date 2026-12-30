@@ -5,6 +5,8 @@ import { localIsoDate } from '../../core/answers/time.ts';
 import type { RouteStop } from '../../core/screen/route-stops.ts';
 import type { MapStop } from '../../core/route/trip-map.ts';
 import type { TourCheck } from '../../core/screen/tour-check.ts';
+import type { Review } from '../../core/screen/plan-changes.ts';
+import { PlanChanges } from './plan-changes.tsx';
 import { TripCheck, type EditPlan } from './tour-check.tsx';
 import { CarryCheck } from '../carry-check.tsx';
 import { windowKm } from '../../core/engines/day-beds.ts';
@@ -61,7 +63,7 @@ const Alternatives = editor(() => import('./alternatives.tsx').then((m) => m.Alt
 const TripBudget = editor(() => import('./trip-budget.tsx').then((m) => m.TripBudget));
 const Journal = editor(() => import('./journal.tsx').then((m) => m.Journal));
 
-export function MyTrips({ snap, opened }: { snap: TripSnapshot; opened: () => void }) {
+export function MyTrips({ snap, opened, review, pack }: { snap: TripSnapshot; opened: () => void; review?: Review; pack?: () => void }) {
   const german = useGermanTrip();
   const say = german?.tripText ?? fillText;
   const [open, setOpen] = useState(false);
@@ -69,7 +71,7 @@ export function MyTrips({ snap, opened }: { snap: TripSnapshot; opened: () => vo
   const [transfer, select] = useState(false);
   const [together, ask] = useState(0);
   const button = useRef<HTMLButtonElement>(null);
-  return <section class="trip-library" data-library>
+  const library = <section class="trip-library" data-library>
     <button ref={button} class="btn trip-ab-toggle" type="button" aria-expanded={open}
       onClick={() => { setOpen(!open); setNote(''); ask(0); }}>{say('Saved trips')}</button>
     {snap.trip && <button class="btn" type="button" data-together onClick={() => {
@@ -91,6 +93,10 @@ export function MyTrips({ snap, opened }: { snap: TripSnapshot; opened: () => vo
       button.current?.focus();
     }} />}
   </section>;
+  return <>
+    {snap.trip && review && <PlanChanges snap={snap} review={review} pack={pack} say={say} km={german ? localizedKm : showKm} />}
+    {library}
+  </>;
 }
 
 /**
@@ -275,7 +281,8 @@ async function findZones(): Promise<void> {
   }
 }
 
-export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, choices = stopChoices }: {
+export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = settleStops, choices = stopChoices }: {
+  publish?: (review?: Review) => void;
   onEdit?: EditPlan;
   snap: TripSnapshot; stops: TripServices['stops']; beds?: TripServices['dayBeds'];
   settle?: (change?: StopChange) => Promise<TripStops | null>; choices?: (day: number) => Promise<BedChoice[]>;
@@ -317,7 +324,8 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
   const ready = trip !== null && (snap.prepared !== null || snap.places > 0);
   const calendarKey = JSON.stringify(trip?.journey);
   const key = ready ? [trip.route.id, calendarKey, trip.route.stages.map((s) => s.endKm).join(','), trip.departureDate, trip.startTime,
-    trip.stay, trip.flatKph, trip.pace, snap.zone, snap.places, snap.prepared?.at?.getTime?.(), snap.forecastFetchedAt?.getTime(),
+    trip.stay, trip.flatKph, trip.pace, trip.campWaterL, trip.route.hash, JSON.stringify(trip.stops),
+    snap.zone, snap.places, snap.prepared?.at?.getTime?.(), snap.forecastFetchedAt?.getTime(),
     Math.floor(snap.now.getTime() / 60_000)].join('|') : '';
   // The days end where you can sleep once places are saved: settled again whenever the route, its plan or what was saved change. Nights
   // set apart from the days (a change whose code could not load: review of PR 175, m-2) are planned the same way, now and when the
@@ -365,12 +373,13 @@ export function RouteSummary({ snap, stops, beds, onEdit, settle = settleStops, 
     if (!key) return undefined;
     let alive = true;
     let check: TourCheck | null = null;
-    stops((c) => { check = c; }).then(
-      (s) => { if (alive) setPlan({ key, stops: s, check }); },
+    let review: Review | undefined;
+    stops((c, r) => { check = c; review = r; }).then(
+      (s) => { if (alive) { setPlan({ key, stops: s, check }); publish?.(review); } },
       () => { if (alive) setPlan({ key, stops: [], check: null }); },
     );
-    return () => { alive = false; };
-  }, [key, stops]);
+    return () => { alive = false; publish?.(); };
+  }, [key, stops, publish]);
   const [bedsFound, setBeds] = useState<TripBeds | null>(null);
   useEffect(() => {
     setBeds(null);

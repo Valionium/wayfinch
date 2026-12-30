@@ -20,6 +20,8 @@ export type ListEdit =
   | { type: 'reset' };
 
 const empty = (): Checklist => ({ checked: [], skipped: [], extra: [], cold: false, cook: false });
+// Local ticks should update a rain reminder without remounting the open pack editor.
+export const checklistChanges = new Set<(list: Checklist) => void>();
 const key = (v: unknown): v is string => typeof v === 'string' && /^[a-zA-Z][a-zA-Z0-9-]{0,62}$/.test(v);
 const keys = (v: unknown): v is string[] => Array.isArray(v) && v.length <= 200 && v.every(key);
 const nameOf = (s: string) => s.trim().slice(0, EXTRA_LIMIT);
@@ -98,5 +100,9 @@ export function editChecklist(trip: Trip, edit: ListEdit): Promise<Checklist> {
     }
     await tx.objectStore('meta').put(next, CHECKLIST_KEY);
     return next;
-  })).then((value) => { markChanged('trip'); return value; });
+  })).then((value) => {
+    markChanged('trip');
+    for (const notify of checklistChanges) notify(value);
+    return value;
+  });
 }

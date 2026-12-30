@@ -18,8 +18,7 @@ import { NewerDataError, RefusedError } from '../../store/changed.ts';
 import { readOffline } from '../../store/offline.ts';
 import type { OfflineCheck } from '../../store/offline-check.ts';
 import type { HandoffOutcome } from './handoff.ts';
-import type { TourCheck } from '../../core/screen/tour-check.ts';
-import type { RouteStop } from '../../core/screen/route-stops.ts';
+import type { Report, RouteStop } from '../../core/screen/route-stops.ts';
 import type { TripBeds } from './stops.ts';
 import { readInputs } from '../../store/inputs.ts';
 import type { PreparedRecord } from '../../store/prepared.ts';
@@ -91,7 +90,7 @@ export type TripServices = {
   setDeparture: (date: string | null) => Promise<string | null>;
   prepare: (onProgress: (step: StepName, done: number, total: number) => void, onNotice: (text: string) => void) => Promise<StepReport[]>;
   /** The stops on the height profile (TRIP-STOPS): Ahead's strip rule for each day, from what is stored; a chunk of its own. */
-  stops: (report?: (check: TourCheck | null) => void, stage?: { day: number; trip: Trip }) => Promise<RouteStop[]>;
+  stops: (report?: Report, stage?: { day: number; trip: Trip }) => Promise<RouteStop[]>;
   /** A place to sleep near each day's end (TRIP-DAY-BEDS), from the same chunk. */
   dayBeds?: () => Promise<TripBeds | null>;
   /** Contract 2: the trip to the bag planner, which then opens. Absent where there is no bag planner to open. */
