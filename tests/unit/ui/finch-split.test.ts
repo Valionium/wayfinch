@@ -6,6 +6,40 @@ import { intent } from '../../../src/core/finch/talk.ts';
 import { stagesEndingAt } from '../../../src/core/route/stages.ts';
 import { suggestions, type Thread } from '../../../src/ui/finch/split.ts';
 
+test('[FINCH-ACTION] shortening compares the selected stage to smaller distances and keeps the finish where possible', async () => {
+  const input = example();
+  const before = structuredClone(input.trip);
+  for (const q of ['Kannst du die zweite Etappe etwas verkürzen?', 'Can you shorten stage 2 a little?', 'Etappe 2 etwas kürzer machen']) {
+    const question = intent(q);
+    const answer = await suggestions(input, question, undefined, true);
+    expect(answer.answer, q).toMatch(/Etappe 2.*100 km.*A · 80 km · 800 m.*B · 90 km · 900 m/s);
+    expect(answer.answer).toMatch(/gleich|unverändert/);
+    const next = await suggestions(input, intent('Option A'), { ...answer, question }, true);
+    expect(next.answer).toContain('80 km');
+    expect(next.answer).not.toContain('50 km');
+    expect(next.review).toBeTypeOf('function');
+    expect(answer.review).toBeUndefined();
+  }
+  expect(input.trip).toEqual(before);
+  for (const q of ['Do not shorten stage 2', 'Die Etappe nicht verkürzen', 'Which stage is shorter?', 'How do I shorten my bag straps?'])
+    expect(intent(q).subject).not.toBe('shorten');
+});
+
+test('[FINCH-ACTION] never offer a shorter ride for a rest day or a conflicting date', async () => {
+  const input = example();
+  input.trip.departureDate = '2026-10-17';
+  input.now = new Date('2026-10-17T06:00:00Z');
+  input.trip.journey = { id: 'my-trip', days: [true, false, true, true].map((ride, i) => ({ id: String(i), ride })) };
+  for (const text of ['Kannst du meine morgige Etappe etwas verkürzen?', "Can you shorten tomorrow's stage?",
+    'Shorten stage 3 tomorrow', 'Shorten stage 3 today']) {
+    const q = intent(text);
+    expect(q.subject, text).toBe('shorten');
+    const result = await suggestions(input, q, undefined, false);
+    expect(result.split, text).toBeUndefined();
+    expect(result.review).toBeUndefined();
+  }
+});
+
 function example() {
   const route = flatRoute(160, { stageEnds: [30, 130] });
   route.ascentM = 1600;

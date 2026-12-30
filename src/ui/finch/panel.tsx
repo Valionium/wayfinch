@@ -111,7 +111,7 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
       const bags = question.topic === 'bags' ? await tryBags(inputs.trip, now).catch(() => null) : null;
       const current = rideFacts(inputs, bags);
       show(current);
-      if (question.subject && ['split', 'lower', 'camp', 'A', 'B'].includes(question.subject)) {
+      if (question.subject && ['split', 'shorten', 'lower', 'camp', 'A', 'B'].includes(question.subject)) {
         const reply = await (await import('./details.ts')).suggestions(inputs, question, last, de);
         chat([...turns.slice(-2), { text: raw, question, guard: stamp(inputs.trip), ...reply }]);
         return;
@@ -199,6 +199,11 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
       </div>
       {last?.href && page !== 'bike' && page !== 'gear' && last.href !== page && <a class="btn" href={page && last.href.startsWith('#') ? '/' + last.href : last.href}
         target={page ? '_parent' : undefined} onClick={() => dialog.current?.close()}>{t('Open section', 'Zum Bereich')} →</a>}
+      {last?.review && !page && <button class="btn btn-primary" type="button" disabled={busy} onClick={() => {
+        last.review!();
+        dialog.current?.close();
+        location.hash = '#/trip';
+      }}>{t('Review in Trip', 'In Tour prüfen')}</button>}
       {change && <div class="finch-options">
         <button type="button" class="btn btn-primary" onClick={() => void apply(change)}>{t('Save for tomorrow', 'Für morgen speichern')}</button>
         <button type="button" class="btn" onClick={() => propose(null)}>{t('Cancel', 'Abbrechen')}</button>

@@ -14,9 +14,9 @@ export function intent(input: string, last?: Question): Question {
   const text = input.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9:]+/g, ' ').trim();
   const { q, ...period } = scope(text);
   const details = /\b(mehr|details?|genauer|warum|more|explain|why)\b/.test(q);
-  const tomorrow = /\b(morgen|tomorrow|morgigen|next stage|next leg|next day|nachsten tag|nachsten etappe|nachsten tagesstrecke)\b/.test(q);
+  const tomorrow = /\b(morgen|tomorrow|morgige[nr]?|next stage|next leg|next day|nachsten tag|nachsten etappe|nachsten tagesstrecke)\b/.test(q);
   const route = purpose(text);
-  if (route) return { details, tomorrow, today: /\b(today|heute|heutigen)\b/.test(q), ...period,
+  if (route) return { details, tomorrow, today: /\b(today|heute|heutige[nr]?)\b/.test(q), ...period,
     topic: route === 'unsupported' ? 'unsupported' : route === '+water' ? 'water' : 'help',
     guide: route.startsWith('@') ? route.slice(1) : undefined,
     subject: route.startsWith('+') ? route.slice(1) : undefined };

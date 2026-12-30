@@ -39,6 +39,7 @@ import type { Translate } from '../language.ts';
 import { lazy } from '../lazy.tsx';
 import { editor } from './editor.ts';
 import { show } from './now.tsx';
+import { inspect } from './inspect.ts';
 export { Now } from './now.tsx';
 import { OsmCredit } from './credit.tsx';
 import { useGermanTrip } from './gpx-words.ts';
@@ -304,6 +305,11 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
   const [electric, setElectric] = useState(false);
   const [estimating, setEstimating] = useState(false);
   const [replanning, setReplanning] = useState(false);
+  const pending = inspect.value;
+  const planner = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (pending && trip) show(planner.current);
+  }, [pending, trip?.route.id]);
   const [comparing, setComparing] = useState(false);
   const [budgeting, setBudgeting] = useState(false);
   const [journaling, setJournaling] = useState(false);
@@ -479,7 +485,10 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
           {electric && <Battery key={trip.route.id + '/' + trip.route.hash + '/' + trip.departureDate}
             trip={trip} say={say} lang={german ? 'de' : 'en'} />}
         </details>}
-        {trip.route.stages.length > 0 && <details data-replan onToggle={e => setReplanning(e.currentTarget.open)}>
+        {trip.route.stages.length > 0 && <details ref={planner} data-replan onToggle={e => {
+          setReplanning(e.currentTarget.open);
+          if (!e.currentTarget.open) inspect.value = undefined;
+        }}>
           <summary class="btn linky">{german ? 'Etappen neu planen' : 'Replan stages'}</summary>
           {replanning && <ReplanDays key={trip.route.id} trip={trip} snap={snap} de={!!german} say={say} />}
         </details>}

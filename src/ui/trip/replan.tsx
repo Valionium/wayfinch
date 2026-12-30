@@ -5,7 +5,8 @@ import { localIsoDate } from '../../core/answers/time.ts';
 import { isOffRoute, latestPosition, usablePosition } from '../../core/engines/locate.ts';
 import { dayStopOf } from '../../core/route/day-stops.ts';
 import { PACE_HOURS } from '../../core/route/stages.ts';
-import type { ReplanProblem } from '../../core/route/replan.ts';
+import type { Replan, ReplanProblem } from '../../core/route/replan.ts';
+import { inspect } from './inspect.ts';
 import type { Stage, Trip } from '../../core/types.ts';
 import { acceptReplan, previewReplan, sameTripPlan, type Proposal } from '../../data/replan.ts';
 import { announceHere } from '../../store/changed.ts';
@@ -122,16 +123,33 @@ export function ReplanDays({ snap, trip, de, say }: Props) {
   }, [day, today, stage?.startKm, trip.departureDate, trip.journey, route.id]);
   function reset() { show(undefined); fail(''); notify(''); agree(false); }
   const reveal = () => requestAnimationFrame(() => { result.current?.focus(); result.current?.scrollIntoView?.({ block: 'nearest' }); });
-  async function calculate() {
+  const pending = inspect.value;
+  function load() {
+    if (!pending || busy) return;
+    inspect.value = undefined;
+    if (!pending.valid(trip) || pending.today !== today || pending.request.day < first) {
+      fail(stale);
+      return;
+    }
+    const request = pending.request;
+    choose(request.day);
+    edit(decimal(request.distanceKm, de));
+    extend(request.extraDays);
+    void calculate(request);
+  }
+  useEffect(() => {
+    if (pending && !raw && !preview && !undo && !busy) load();
+  }, [pending]);
+  async function calculate(request?: Replan) {
     reset();
     const value = raw.trim().replace(',', '.');
-    const distanceKm = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value) ? Number(value) : NaN;
+    const distanceKm = request?.distanceKm ?? (/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value) ? Number(value) : NaN);
     if (!Number.isFinite(distanceKm) || distanceKm < 1) { fail(problem('distance', say)); return; }
     working(true);
     try {
       const inputs = await readInputs(snap.now);
       if (!inputs || !sameTripPlan(inputs.trip, trip)) { fail(stale); return; }
-      const proposal = await previewReplan(inputs, { day, distanceKm, extraDays: extra });
+      const proposal = await previewReplan(inputs, request ?? { day, distanceKm, extraDays: extra });
       if (typeof proposal === 'string') { fail(problem(proposal, say)); return; }
       show({ proposal, before: trip, nights: snap.settings.nights });
       reveal();
@@ -163,6 +181,9 @@ export function ReplanDays({ snap, trip, de, say }: Props) {
   }
   if (!stage || day < first) return <p>{stale}</p>;
   return <div class="replan">
+    {pending && <button class="btn" type="button" disabled={busy} onClick={load}>
+      {de ? 'Finch-Vorschlag laden' : 'Load Finch preview'} · {dayLabel(trip, pending.request.day, de)} · {distance(pending.request.distanceKm, de)}
+    </button>}
     <form onSubmit={e => { e.preventDefault(); void calculate(); }}>
       <label>{say('Which stage is changing?')}
         <select class="btn" disabled={busy} value={day} onChange={e => {
