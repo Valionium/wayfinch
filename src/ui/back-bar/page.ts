@@ -30,7 +30,9 @@ function addButton(bar: HTMLElement) {
     box.showModal();
     frame.focus();
   };
-  bar.append(button);
+  // Keep the keyboard path from Back to the advisor choices unchanged.
+  if (bar.classList.contains('guide-launch-row')) bar.prepend(button);
+  else bar.append(button);
 }
 for (const bar of document.querySelectorAll<HTMLElement>('.wf-bar, .bike-dialog-head')) {
   addButton(bar);

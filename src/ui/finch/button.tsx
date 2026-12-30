@@ -6,7 +6,7 @@ import { language } from '../language.ts';
 export const askedBy = signal<HTMLButtonElement | HTMLAnchorElement | null>(null);
 
 export function FinchButton({ nav = false }: { nav?: boolean }) {
-  return <button type="button" class={nav ? 'tab' : 'btn'} data-ask-finch
+  return <button type="button" class={nav ? undefined : 'btn'} data-ask-finch
     aria-label={language.value === 'de' ? 'Finch fragen' : 'Ask Finch'}
     aria-haspopup="dialog" onClick={e => { askedBy.value = e.currentTarget; }}>Finch</button>;
 }

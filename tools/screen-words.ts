@@ -26,7 +26,8 @@ function literal(node: ts.Node): unknown {
 // Like the editor catalogue, only data goes in these immutable offline assets.
 // Keep controls and short labels together with their code. Long descriptions
 // are resolved once, when their owning screen is first loaded.
-const pages = ['progress-editor', 'position-picker', 'care-link', 'tyre-warn',
+// Share progress and the position picker open with one ride-forms request.
+const pages = ['care-link', 'tyre-warn',
   'you', 'care', 'tyre', 'tyre-calc', 'tyre-notes', 'trip', 'trip-fields', 'prep', 'climb', 'import', 'import-refuse', 'ride-refuse',
   'tyre-screen', 'tyre-fields', 'tyre-labels', 'finder', 'learn', 'paint', 'climb-gear', 'trip-summary', 'track',
   'prepare-steps', 'moved', 'care-pictures', 'beds', 'hint', 'remove', 'tyre-card', 'tools', 'handoff', 'route-file'];
