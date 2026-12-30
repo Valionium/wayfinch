@@ -38,6 +38,8 @@ import { fillText, useGermanTripText } from '../language.ts';
 import type { Translate } from '../language.ts';
 import { lazy } from '../lazy.tsx';
 import { editor } from './editor.ts';
+import { show } from './now.tsx';
+export { Now } from './now.tsx';
 import { OsmCredit } from './credit.tsx';
 import { useGermanTrip } from './gpx-words.ts';
 import { packDate } from './model.ts';
@@ -310,13 +312,6 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
   const map = useRef<HTMLDetailsElement>(null);
   const [pin, mark] = useState<{ day: number; stop: MapStop; tick: string; id: number }>();
   const [sharing, setSharing] = useState(false);
-  const show = (panel: HTMLDetailsElement | null) => {
-    if (panel) {
-      panel.open = true;
-      panel.querySelector('summary')?.focus();
-      panel.scrollIntoView?.({ block: 'start' });
-    }
-  };
   const showStop = () => {
     setNavOpen((n) => n + 1);
     show(nav.current);

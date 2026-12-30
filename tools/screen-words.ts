@@ -96,7 +96,7 @@ export function screenWords(): Plugin {
       const table = path.endsWith('/core/parts/links.ts') ? { name: 'STEP_PARTS', data: STEP_PARTS } :
         path.endsWith('/core/parts/guide.ts') ? { name: 'GUIDE', data: GUIDE } :
         path.endsWith('/core/care/pictures.ts') ? { name: 'STEP_PICTURES', data: STEP_PICTURES } : undefined;
-      const bilingual = /\/src\/(ui\/trip\/(kit|departure|transfer)|tools\/care\/(passport|pass-editor))\.tsx$/.test(path)
+      const bilingual = /\/src\/(ui\/trip\/(kit|departure|transfer|example)|tools\/care\/(passport|pass-editor))\.tsx$/.test(path)
         || /\/src\/(ui|core)\/finch\/.*\.tsx?$/.test(path);
       const tables = path.endsWith('/src/core/wording/de-kit.ts') ? ['kitNamesDE'] :
         path.endsWith('/src/ui/finch/model.ts') ? ['files', 'prompts', 'connectors'] :
@@ -107,6 +107,8 @@ export function screenWords(): Plugin {
         path.endsWith('/src/core/finch/details.ts') ? ['locations', 'synonyms'] :
         path.endsWith('/src/core/finch/talk.ts') ? ['bagNames'] :
         path.endsWith('/src/ui/trip/battery.tsx') ? ['names'] :
+        path.endsWith('/src/ui/trip/example.tsx') ? ['circuit'] :
+        path.endsWith('/src/ui/trip/now.tsx') ? ['shortcuts', 'actions'] :
         path.endsWith('/src/ui/trip/pack-names.ts') ? ['names'] :
         path.endsWith('/src/ui/trip/packing-list.tsx') ? ['stays', 'missing'] :
         path.endsWith('/src/ui/trip/departure.tsx') ? ['words'] :
