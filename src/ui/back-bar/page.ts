@@ -30,9 +30,12 @@ function addButton(bar: HTMLElement) {
     box.showModal();
     frame.focus();
   };
-  // Keep the keyboard path from Back to the advisor choices unchanged.
-  if (bar.classList.contains('guide-launch-row')) bar.prepend(button);
-  else bar.append(button);
+  // Keep Back aligned with the planner title and the advisor's keyboard path to its choices intact.
+  if (bar.classList.contains('guide-launch-row')) {
+    const place = () => location.hash.startsWith('#gear-advisor') ? bar.prepend(button) : bar.append(button);
+    place();
+    window.addEventListener('hashchange', place);
+  } else bar.append(button);
 }
 for (const bar of document.querySelectorAll<HTMLElement>('.wf-bar, .bike-dialog-head')) {
   addButton(bar);

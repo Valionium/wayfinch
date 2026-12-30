@@ -14,7 +14,8 @@ import { PositionControls, PositionLine } from './position-line.tsx';
 import { RouteStrip } from './strip.tsx';
 import { ActionNotice } from '../card.tsx';
 import { fillText, useGermanTripText } from '../language.ts';
-import { lazy } from '../lazy.tsx';
+import { lazy, lazyValue } from '../lazy.tsx';
+import type { BriefProps } from './day-brief.tsx';
 import { access } from '../finch/session.ts';
 import { railSignal } from '../wide/wide.ts';
 import './ahead.css';
@@ -29,7 +30,15 @@ const ProgressShare = lazy(() => import('./progress-share.tsx').then((m) => m.Pr
 // The subtitle and empty-state help load with the tab heading. Neither blocks the route or emergency actions.
 const AheadSubtitle = lazy(() => import('../tab-top.tsx').then((m) => m.AheadSubtitle), () => null);
 const EmptyHelp = lazy(() => import('../tab-top.tsx').then((m) => m.EmptyHelp), () => null);
-const DayBrief = lazy(() => import('./day-brief.tsx').then(m => m.DayBrief), ({ weather }) => weather);
+const useBrief = lazyValue(() => import('./day-brief.tsx').then(m => m.renderBrief));
+function DayBrief(props: BriefProps) {
+  const [layout, retry] = useBrief();
+  const [started, setStarted] = useState<string | null>(() => {
+    try { return sessionStorage.getItem('wf:started-day'); } catch { return null; }
+  });
+  // The keyed weather card stays in the same section across loading, retry and folding.
+  return layout?.(props, started, setStarted) ?? <section class="ah-weather-only">{props.weather}{retry}</section>;
+}
 
 /** Scrolls `view` (else `id`) to the top and focuses `id`'s button; with no `id`, `view` itself takes the focus. */
 function focusShown(id: string, view?: string): void {

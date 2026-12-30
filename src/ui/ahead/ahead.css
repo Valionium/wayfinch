@@ -92,6 +92,7 @@
 .ah-card { border-left-width: 6px; }
 .ah-card-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
 .ah-card-head p { margin: 0; }
+.ah-weather-only { grid-area: weather; min-width: 0; }
 .ah-card[data-card='weather'] { padding-block: 8px; }
 .ah-card .ah-card-title { margin: 0; }
 .ah-status-fine { border-left-color: var(--sage); }
