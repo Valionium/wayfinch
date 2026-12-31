@@ -62,7 +62,7 @@ import { h as wfH, Fragment as wfFragment } from 'preact';
     modulePreload: false,
     // Leave room for translated flows within the existing startup and lazy JavaScript budgets.
     minify: 'terser',
-    terserOptions: { compress: { passes: 3 } },
+    terserOptions: { module: true, compress: { passes: 4 }, format: { wrap_func_args: false } },
     assetsInlineLimit: 0, // fonts stay files, so the worker precaches them
     cssCodeSplit: false,
     sourcemap: false,
@@ -80,11 +80,11 @@ import { h as wfH, Fragment as wfFragment } from 'preact';
             // paint features separate from the planning and packing panels.
             { name: 'paint', test: /[/\\]core[/\\]bike[/\\]paint\.ts$/ },
             // The tools overview and bike picker share the saved bike choice and tyre settings.
-            { name: 'tools', test: /[/\\](?:ui[/\\](?:tools[/\\](?:tools|bike-(?:choice|line|link))|trip[/\\]colour-dots|bike[/\\](?:fit-line|hint-seen))|tools[/\\]tyre[/\\](?:storage|choice)|core[/\\]wording[/\\]en-(?:care-link|tools))\.tsx?$/ },
+            { name: 'tools', test: /[/\\](?:ui[/\\](?:back-bar[/\\]back-bar|tools[/\\](?:tools|bike-(?:choice|line|link))|trip[/\\]colour-dots|bike[/\\](?:fit-line|hint-seen))|tools[/\\]tyre[/\\](?:storage|choice)|core[/\\]wording[/\\]en-(?:care-link|tools))\.tsx?$/ },
             // Trip, You and En route share the bottle selector and numeric inputs without opening the ride forms.
             { name: 'tab-top', test: /[/\\](?:ui[/\\](?:tab-top\.tsx|page-return\.ts|theme-choice\.ts|moved-card\.tsx|trip[/\\]gpx-words\.ts|section-focus\.ts|carry-check\.tsx)|core[/\\](?:number|wording[/\\]de-stop-details)\.ts)$/ },
             // Reading public holidays already loads the opening-hours parser. Keep those downloads together.
-            { name: 'opening-hours', test: /[/\\]core[/\\]hours[/\\](?:spans|holidays)\.ts$/ },
+            { name: 'opening-hours', test: /[/\\](?:core[/\\]hours[/\\](?:spans|holidays)|data[/\\]hours-code)\.ts$/ },
             // Load the editors only after a rider opens a form, including Share progress.
             { name: 'ride-forms', test: /[/\\](?:ui[/\\]ahead[/\\](?:manual-picker|progress-share|water-question)|core[/\\]wording[/\\]en-position-picker)\.tsx?$/ },
             // Calendar, changed stages, alternatives and route summary use the same trip records.

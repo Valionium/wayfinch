@@ -1,6 +1,33 @@
 import { expect, test, vi } from 'vitest';
 import { localSpeech, speechAvailable } from '../../../src/ui/finch/local-speech.ts';
 
+test('[FINCH-VOICE] interim, cancelled and repeated results cannot submit a second question', () => {
+  const transcript = vi.fn();
+  let active!: (event: unknown) => void;
+  class Device {
+    static available = async () => 'available';
+    get processLocally() { return true; }
+    set processLocally(value: boolean) { expect(value).toBe(true); }
+    onresult!: (event: unknown) => void;
+    start() { active = this.onresult; }
+    abort() {}
+  }
+  const api = localSpeech({ isSecureContext: true, SpeechRecognition: Device } as unknown as Window, {
+    listening: vi.fn(), reading: vi.fn(), error: vi.fn(), transcript,
+  });
+  const result = (isFinal: boolean) => ({ results: [{ isFinal, 0: { transcript: 'Route von Heidelberg nach Mannheim' } }] });
+  api.listen('de');
+  const first = active;
+  first(result(false));
+  api.cancel();
+  api.listen('de');
+  first(result(true));
+  expect(transcript).not.toHaveBeenCalled();
+  active(result(true));
+  active(result(true));
+  expect(transcript).toHaveBeenCalledExactlyOnceWith('Route von Heidelberg nach Mannheim');
+});
+
 test('[FINCH-VOICE] never start remote-only recognition or synthesise through a remote voice', async () => {
   const start = vi.fn(), speak = vi.fn(), error = vi.fn();
   const host = { isSecureContext: true, SpeechRecognition: class {

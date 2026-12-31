@@ -6,6 +6,7 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { parseAst, type Plugin } from 'vite';
+import { layouts } from '../../../src/ui/element.ts';
 import { STEP_PARTS } from '../../../src/core/parts/links.ts';
 import { EDGES } from '../../../src/core/parts/learn.ts';
 import { WORK_STEPS } from '../../../src/core/parts/works.ts';
@@ -136,6 +137,16 @@ test('[PERF-JS-LAZY] report counts each precached URL once and separates the she
   expect(panel.scripts.some(url => url.includes('/catalogue-'))).toBe(true);
   expect(panel.scripts.some(url => /\/(trip-route|tour-sharing|tour-supplies|help)-/.test(url))).toBe(false);
   expect(panel.gzip).toBe(panel.scripts.reduce((sum, url) => sum + gzipBytes(readFileSync(join(on, url))), 0));
+});
+
+test('[PERF-JS-FIRST] the inline layout catalogue is inert and pinned by the startup script', () => {
+  const data = JSON.stringify(layouts).replaceAll('<', '\\u003c');
+  const id = 'wf-layouts-' + createHash('sha256').update(data).digest('hex').slice(0, 16);
+  const html = text(on, 'index.html');
+  const tag = html.split('<script').find(part => part.includes(id))!;
+  expect(tag.split('>')[0]).toContain('type="application/json"');
+  expect(tag.slice(tag.indexOf('>') + 1, tag.indexOf('</script>'))).toBe(data);
+  expect(measure(on).firstFiles.some(file => text(on, file).includes(id))).toBe(true);
 });
 
 test('[PERF-JS-FIRST] follow minified imports and re-exports exactly once, excluding dynamic imports and quoted examples', () => {

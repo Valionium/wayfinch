@@ -54,7 +54,7 @@ function SettingsCard({ services, snap, reload, say, lang }: {
     return result.ok;
   };
   return (
-    <Card lang={lang} title={say(Y.youSettingsTitle)}>
+    <Card fold lang={lang} title={say(Y.youSettingsTitle)}>
       <div data-you-settings>
         <LanguageChoice />
         <Choice
@@ -126,6 +126,9 @@ export function YouScreen({ services }: { services: YouServices }) {
         {sections.map(([key, title]) => (
           <button key={key} type="button" class="btn" onClick={() => focusSection(`.card:has([data-${key}]) > h2`)}>{say(title)}</button>
         ))}
+        <button type="button" class="btn" onClick={() => {
+          document.querySelectorAll<HTMLButtonElement>('[data-you-loaded] .card > h2 button[aria-expanded=true]').forEach(button => button.click());
+        }}>{german ? 'Alle einklappen' : 'Collapse all'}</button>
       </nav>
       <div>
         <BikesCards key={themeChoice.value} say={say} lang={lang} />

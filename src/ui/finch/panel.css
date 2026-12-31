@@ -1,6 +1,5 @@
 .tabs button[data-ask-finch] {
-  border: 0; background: var(--sage); color: var(--ground); align-self: stretch; justify-content: center;
-  cursor: pointer; margin: 5px; border-radius: 12px; min-height: 46px; gap: 6px; padding: 0 5px;
+  background: var(--sage); color: var(--ground); justify-content: center; cursor: pointer; min-height: 46px;
 }
 .tabs button[data-ask-finch]:focus-visible { outline-offset: 1px; }
 dialog button[data-ask-finch] {
@@ -8,7 +7,35 @@ dialog button[data-ask-finch] {
   letter-spacing: normal; font-size: .94rem; background: var(--sage); color: var(--ground);
 }
 .tabs button[data-ask-finch]::before, .care-steps-top button[data-ask-finch]::before {
-  content: ''; width: 23px; height: 23px; background: currentColor; mask: url('./bird.svg') center / contain no-repeat;
+  content: ''; width: 40px; height: 40px; flex: none; background: var(--ground) url('/finch.webp') center / cover no-repeat; border-radius: 50%;
+}
+.tabs button[data-ask-finch] {
+  flex: none; flex-direction: row; font-size: 1.05rem; padding: 4px 11px 4px 5px;
+  align-self: center; margin: 3px 6px 3px 0;
+  box-shadow: 0 3px 12px rgb(0 0 0 / 22%); border: 1px solid var(--panel); border-radius: 25px;
+  line-height: 1.1; text-align: left; gap: 7px;
+}
+.tabs button[data-ask-finch] span::after { display: block; content: 'AI help'; font: 600 .79rem/1.2 var(--font-body); }
+.tabs[lang=de] button[data-ask-finch] span::after { content: 'KI-Hilfe'; }
+
+[data-finch] > header::before {
+  content: ''; width: 53px; height: 53px; flex: none; background: url('/finch.webp') center / contain no-repeat;
+}
+[data-finch] > header .btn + .btn { margin-left: 0; }
+[data-finch] .finch-quick .btn { width: 44px; padding: 0; border-radius: 50%; font-size: 1.45rem; line-height: 1; }
+[data-finch] .btn:disabled { opacity: .58; cursor: default; }
+[data-finch] .finch-quick svg { vertical-align: middle; }
+[data-finch] .finch-quick [aria-pressed=true] { color: var(--ground); background: var(--blaze); }
+[data-finch] .finch-plan { display: grid; gap: 12px; background: var(--ground); padding: 12px; border-radius: 12px; }
+[data-finch] .finch-plan :is(select, input) {
+  display: block; width: 100%; min-width: 0; border-radius: 8px; padding: 8px; min-height: 44px; margin-top: 5px;
+  color: var(--ink); background: var(--panel); font: inherit; border: 1px solid var(--muted);
+}
+[data-finch] .finch-plan label { min-width: 0; font-weight: 600; }
+[data-finch] .finch-plan small { color: var(--muted); }
+@media (max-width: 359px) {
+  [data-finch] > header::before { width: 38px; height: 38px; }
+  [data-finch] .finch-quick input { font-size: 1rem; }
 }
 @container care-dialog (min-width: 17.01rem) {
   .care-steps-top button[data-ask-finch]::before { display: none; }
@@ -18,10 +45,16 @@ dialog button[data-ask-finch] {
 }
 @media (max-width: 459px) {
   .tabs .tab { flex: 1 1 auto; font-size: 1rem; padding-inline: 2px; }
-  .tabs button[data-ask-finch] { flex: 0 0 auto; font-size: .9375rem; flex-direction: column; gap: 0; line-height: 1.1; }
+  .tabs button[data-ask-finch] { gap: 4px; padding: 3px 8px 3px 4px; font-size: 1rem; }
+  .tabs button[data-ask-finch]::before { width: 35px; height: 35px; }
+}
+@media (max-width: 364px) {
+  .tabs .tab { font-size: .9375rem; }
+  .tabs button[data-ask-finch] { margin-right: 2px; padding-inline: 2px 6px; gap: 2px; }
+  .tabs button[data-ask-finch]::before { width: 29px; height: 29px; }
 }
 @media (min-width: 840px) {
-  .tabs button[data-ask-finch] { margin: 14px 12px; }
+  .tabs button[data-ask-finch] { position: fixed; bottom: 18px; right: 18px; }
 }
 dialog[data-finch] {
   width: min(32rem, calc(100vw - 20px)); max-width: none; max-height: calc(100dvh - 24px);

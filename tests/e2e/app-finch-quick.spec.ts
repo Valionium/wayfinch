@@ -1,0 +1,114 @@
+import { expect, test } from '@playwright/test';
+import { loadApp, removeBuilds } from './helpers.ts';
+
+test.afterAll(() => removeBuilds());
+test.setTimeout(90_000);
+
+test('[FINCH-PLAN] speak, pick towns, route both directions, pack and prepare with the chosen date', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 720 });
+  const requests: string[] = [];
+  const track = [[8.69, 49.4], [8.58, 49.46], [8.47, 49.49]];
+  await page.route('https://geocoding-api.open-meteo.com/**', async r => {
+    const name = new URL(r.request().url()).searchParams.get('name')!;
+    requests.push(name);
+    const [longitude, latitude] = name === 'heidelberg' ? track[0]! : track[2]!;
+    await r.fulfill({ json: { results: [{ name, country: 'Germany', longitude, latitude }] } });
+  });
+  const legs: string[] = [];
+  await page.route('https://routing.openstreetmap.de/**', async r => {
+    legs.push(r.request().url());
+    const coordinates = legs.length === 1 ? track : [...track].reverse();
+    await r.fulfill({ json: { code: 'Ok', routes: [{ geometry: { coordinates } }] } });
+  });
+  const app = await loadApp(page, { launch: true, path: '/#/you' });
+  try {
+    await page.evaluate(() => {
+      if (!('chrome' in window)) Object.defineProperty(window, 'chrome', { value: {} });
+      class Device {
+        static async available() { return 'available'; }
+        local = false;
+        get processLocally() { return this.local; }
+        set processLocally(value: boolean) { this.local = value; }
+        onresult!: (event: unknown) => void;
+        start() {
+          if (!this.local) throw Error();
+          this.onresult({ results: [{ isFinal: true, 0: { transcript: 'bau mir eine route von heidelberg nach mannheim' } }] });
+        }
+        abort() { document.body.dataset.aborted = 'yes'; }
+      }
+      Object.defineProperty(window, 'SpeechRecognition', { value: Device });
+    });
+    const panel = page.locator('dialog[data-finch]');
+    const open = page.getByRole('button', { name: 'Ask Finch' });
+    await open.click();
+    await expect(panel.getByRole('textbox')).toBeVisible();
+    await expect(panel.locator('.finch-options button, .finch-model')).toHaveCount(0);
+    await panel.getByRole('button', { name: 'Speak and send' }).click();
+    await expect(panel.getByRole('log').locator('small')).toHaveCount(1);
+    await expect(page.locator('body')).toHaveAttribute('data-aborted', 'yes');
+    await expect(panel.getByText(/back to heidelberg/)).toBeVisible();
+    const search = panel.getByRole('button', { name: 'Find places online' });
+    await expect(search).toBeDisabled();
+    await panel.locator('[type=date]').fill('2027-05-04');
+    await panel.getByRole('combobox').selectOption('bike');
+    expect(requests).toEqual([]);
+    await search.click();
+    await expect(page).toHaveURL(/#\/trip$/);
+    const form = page.locator('[data-plan-ab]');
+    for (const name of ['heidelberg', 'mannheim']) await form.locator('.hit').filter({ hasText: name }).click();
+    expect(requests.sort()).toEqual(['heidelberg', 'mannheim']);
+    expect(legs).toEqual([]);
+    await form.getByRole('button', { name: 'Plan the route' }).click();
+    const brief = page.locator('[data-finch-ride]');
+    await expect(brief).toContainText('2027-05-04');
+    await expect(brief).toContainText('heidelberg – mannheim – heidelberg');
+    expect(legs).toHaveLength(2);
+    expect(legs[0]).not.toBe(legs[1]);
+    await expect(page.locator('[data-kit-preview] > strong')).toContainText(/\d+ bags?/);
+    await expect(page.locator('[data-kit-water]')).toContainText(/\d.*water in the plan/);
+    await brief.getByRole('button').click();
+    await expect(page.locator('[data-step=getready]')).toHaveAttribute('data-open', 'true');
+    // A one-way request for a train return should ask before replacing the loop.
+    await open.click();
+    await panel.getByRole('textbox').fill('Plan a bike route from mannheim to heidelberg.');
+    await panel.getByRole('textbox').press('Enter');
+    await panel.locator('[type=date]').fill('2027-06-08');
+    await panel.getByRole('combobox').selectOption('rail');
+    await search.click();
+    for (const name of ['mannheim', 'heidelberg']) await form.locator('.hit').filter({ hasText: name }).click();
+    await expect(form.locator('[data-ride-plan]')).toContainText('Train back');
+    await form.getByRole('button', { name: 'Plan the route' }).click();
+    const replace = page.locator('[data-replace]');
+    await expect(replace).toContainText('2027-06-08');
+    expect(legs).toHaveLength(3);
+    await page.keyboard.press('Escape');
+    await expect(replace).toHaveCount(0);
+    await expect(page.locator('[data-trip-line]').first()).toContainText('heidelberg – mannheim – heidelberg');
+    await open.click();
+    await panel.getByRole('textbox').fill('kann ich meine Taschen irgendwie packen?');
+    await panel.getByRole('textbox').press('Enter');
+    await expect(panel.getByRole('link', { name: /Bag Planner/ })).toHaveAttribute('href', '/tools/bags/#ride');
+  } finally { await app.close(); }
+});
+
+test('[FINCH-UI] fold Trip without losing a draft, fold You and reopen by shortcut', async ({ page }) => {
+  const app = await loadApp(page);
+  try {
+    const step = page.locator('[data-step=route]');
+    await step.getByRole('button', { name: 'Plan from A to B' }).click();
+    const start = step.getByRole('searchbox').first();
+    await start.fill('Heidelberg');
+    const toggle = step.locator('.trip-step-head [aria-expanded]').first();
+    await toggle.click();
+    await expect(start).toBeHidden();
+    await toggle.click();
+    await expect(start).toHaveValue('Heidelberg');
+    await page.goto(app.origin + '/#/you');
+    const cards = page.locator('[data-you-loaded] .card > h2 button[aria-expanded]');
+    await expect(cards).toHaveCount(7);
+    await page.getByRole('button', { name: 'Collapse all' }).click();
+    await expect(page.locator('[data-you-loaded] .card > h2 button[aria-expanded=false]')).toHaveCount(7);
+    await page.locator('.you-sections button').first().click();
+    await expect(page.locator('[data-you-loaded] .card > h2 button[aria-expanded=true]')).toHaveCount(1);
+  } finally { await app.close(); }
+});

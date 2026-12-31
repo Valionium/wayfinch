@@ -20,6 +20,7 @@ test('[FINCH-MODEL] Basic stays local and Standard cannot rewrite a restricted r
     });
     const panel = page.getByRole('dialog', { name: 'Finch' });
     await page.getByRole('button', { name: 'Ask Finch' }).click();
+    await panel.getByRole('button', { name: /Finch settings|Finch-Einstellungen/ }).click();
     await panel.getByRole('button', { name: 'Enable Finch' }).click();
     const ask = async (q: string) => {
       const box = panel.getByRole('textbox');

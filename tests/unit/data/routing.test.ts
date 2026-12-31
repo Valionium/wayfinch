@@ -2,12 +2,20 @@
 // No test here calls a live router or geocoder: every answer is recorded.
 import { describe, expect, test } from 'vitest';
 import { buildRoute } from '../../../src/core/route/profile.ts';
-import { ROUTERS, planRoute, searchPlace } from '../../../src/data/routing.ts';
+import { ROUTERS, joinRide, planRoute, searchPlace } from '../../../src/data/routing.ts';
 import type { Router } from '../../../src/data/routing.ts';
 import { routeFromPoints } from '../../../src/ui/trip/read-gpx.ts';
 
 const A = { lat: 49.4, lon: 8.69 };
 const B = { lat: 48.58, lon: 7.75 };
+
+test('[FINCH-PLAN] a return must meet the routed endpoint and finish back at the start', () => {
+  const start = { ...A, ele: null }, end = { ...B, ele: null };
+  const away = { ...end, lon: end.lon + 0.02 };
+  expect(joinRide([start, end], [end, start])).toEqual([start, end, start]);
+  expect(joinRide([start, end], [away, start])).toBeNull();
+  expect(joinRide([start, end], [end, away])).toBeNull();
+});
 
 /** A bike line from A to B with `n` points (every one different, none on the straight line between the ends). */
 const line = (n: number): [number, number][] =>

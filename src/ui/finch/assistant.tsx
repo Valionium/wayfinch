@@ -23,7 +23,8 @@ export function Assistant({ source, de }: { source?: Source; de: boolean }) {
     void installed().then(value => { if (open) set(value); }).catch(() => {});
     return () => { open = false; active.current?.abort(); };
   }, []);
-  useEffect(stop, [source]);
+  // A new question invalidates a paraphrase, not the requested download.
+  useEffect(() => { if (ready) stop(); }, [source]);
   async function run(explain: boolean) {
     stop();
     wait(true);
@@ -36,12 +37,24 @@ export function Assistant({ source, de }: { source?: Source; de: boolean }) {
       } else {
         if (ready) await remove();
         else await install(ctrl.signal);
-        if (!ctrl.signal.aborted) set(await installed());
+        if (!ctrl.signal.aborted) {
+          const saved = await installed();
+          if (!ready && !saved) throw Error('storage');
+          set(saved);
+        }
       }
-    } catch {
+    } catch (e) {
       if (!ctrl.signal.aborted) {
-        say(t('Model unavailable. Check storage and connection. The app help still works.',
-          'Modell nicht verfügbar. Prüfe Speicher und Verbindung. Die App-Hilfe funktioniert weiter.'));
+        const cause = e instanceof Error ? e.message : '';
+        say(t('Model unavailable. ', 'Modell nicht verfügbar. ') + (
+          cause === 'offline' ? t('Connect to Wi-Fi and try again.', 'Verbinde dich mit WLAN und versuche es erneut.') :
+          cause === 'space' || e instanceof DOMException && e.name === 'QuotaExceededError' ?
+            t('Free at least 502 MB in browser storage.', 'Schaffe mindestens 502 MB freien Browserspeicher.') :
+          cause === 'storage' || e instanceof DOMException && e.name === 'SecurityError' ?
+            t('Allow site storage in a regular browser tab.', 'Erlaube Websitedaten in einem normalen Browser-Tab.') :
+          explain ? t('Close other apps to free memory.', 'Schließe andere Apps, um Arbeitsspeicher freizugeben.') :
+            t('Download or verification failed. Retry on Wi-Fi with this window open. Basic still works.',
+              'Download oder Prüfung fehlgeschlagen. Versuche es im WLAN erneut und lass dieses Fenster offen. Basic funktioniert weiter.')));
         set(await installed().catch(() => false));
       }
     } finally { if (!ctrl.signal.aborted) wait(false); }

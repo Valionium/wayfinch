@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { GpxError } from '../../core/route/gpx.ts';
 import type { Route } from '../../core/types.ts';
 import { AB } from '../../core/wording/en-plan.ts';
-import { planRoute, searchPlace } from '../../data/routing.ts';
+import { joinRide, planRoute, searchPlace } from '../../data/routing.ts';
 import type { FoundPlace } from '../../data/routing.ts';
 import { InfoHelp } from '../info-help.tsx';
 import type { AppLanguage } from '../language.ts';
@@ -20,11 +20,12 @@ type Slot = 'from' | 'to';
 /** The one hint under Start and End, which both fields name as their description (sweep of 14 Nov 2026, #8). */
 const HINT_ID = 'ab-hint';
 
-function PlaceChoice({ id, label, words, services, chosen, onChoose }: {
+function PlaceChoice({ id, label, words, services, chosen, onChoose, initial }: {
+  initial?: string;
   id: string; label: string; words: RouteEntryWords;
   services: TripServices; chosen: FoundPlace | null; onChoose: (place: FoundPlace | null) => void;
 }) {
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initial ?? '');
   const [hits, setHits] = useState<FoundPlace[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -46,12 +47,13 @@ function PlaceChoice({ id, label, words, services, chosen, onChoose }: {
     setProblem(null);
   };
 
-  const search = async (): Promise<void> => {
+  const search = async (automatic = false): Promise<void> => {
     // Search stays in the tab order while it runs (aria-disabled, not disabled); a press meanwhile sends nothing more.
     if (request.current) return;
     const mine = Symbol();
     request.current = mine;
-    unmoved.current = watchInteraction();
+    // Concurrent searches must not scroll the rider from Start straight past the first results.
+    unmoved.current = automatic && id === 'ab-to' ? null : watchInteraction();
     setProblem(null);
     setHits(null);
     setBusy(true);
@@ -70,6 +72,8 @@ function PlaceChoice({ id, label, words, services, chosen, onChoose }: {
     }
   };
 
+  // Only a confirmed Finch request can supply initial towns. Editing invalidates the search.
+  useLayoutEffect(() => { if (initial) void search(true); }, []);
   if (chosen) {
     return (
       <div class="field">
@@ -117,15 +121,17 @@ function PlaceChoice({ id, label, words, services, chosen, onChoose }: {
  * `ends`: Start and End already chosen, the current route's towns (TRIP-ROUTE-KEPT); `under`: the form sits under "Use another route",
  * so its heading is one level down (review of PR 177, m-2).
  */
-export function PlanAB({ services, onRoute, beginPlan, ends, under, words = englishGpx, lang = 'en' }: {
+export function PlanAB({ services, onRoute, beginPlan, ends, under, words = englishGpx, lang = 'en', ride }: {
+  ride?: import('./inspect.ts').RideRequest;
   services: TripServices; onRoute: (found: { route: Route; hadHeights: boolean }) => Promise<void>; ends?: Record<Slot, FoundPlace> | null;
   /** A file or saved route can supersede this request. A write already in progress cannot be superseded. */
   beginPlan?: () => (() => boolean) | null;
   under?: boolean; words?: RouteEntryWords; lang?: AppLanguage;
 }) {
+  const t = (en: string, de: string) => lang === 'de' ? de : en;
   const Heading = under ? 'h4' : 'h3';
-  const [open, setOpen] = useState(false);
-  const [picked, setPicked] = useState<Record<Slot, FoundPlace | null>>(ends ?? { from: null, to: null });
+  const [open, setOpen] = useState(!!ride);
+  const [picked, setPicked] = useState<Record<Slot, FoundPlace | null>>(!ride && ends || { from: null, to: null });
   const [waiting, setWaiting] = useState(false);
   const request = useRef<(() => boolean) | null>(null);
   const busy = waiting && request.current?.();
@@ -171,13 +177,25 @@ export function PlanAB({ services, onRoute, beginPlan, ends, under, words = engl
     setFailure(null);
     setWaiting(true);
     try {
-      const line = await planRoute(from, to, services.fetch);
+      let line = await planRoute(from, to, services.fetch);
       if (!current()) return;
       if ('none' in line) {
         setFailure({ latest });
         return;
       }
-      const route = await routeFromPoints(line, AB.appAbName(from.name, to.name));
+      let name = AB.appAbName(from.name, to.name);
+      if (ride?.back === 'bike') {
+        const back = await planRoute(to, from, services.fetch);
+        if (!current()) return;
+        const loop = !('none' in back) && joinRide(line, back);
+        if (!loop) {
+          setFailure({ latest, reason: t('No matching return route. Try different endpoints.', 'Keine passende Rückfahrt gefunden. Probiere andere Start- und Zielorte.') });
+          return;
+        }
+        name = AB.appAbName(name, from.name);
+        line = loop;
+      }
+      const route = await routeFromPoints(line, name);
       if (current()) await onRoute({ route, hadHeights: route.points.every((p) => p.ele !== null) });
     } catch (e) {
       if (!current()) return;
@@ -195,12 +213,15 @@ export function PlanAB({ services, onRoute, beginPlan, ends, under, words = engl
     <div data-plan-ab lang={lang}>
       <Heading><button type="button" class="btn trip-ab-toggle" aria-describedby="ab-meaning" aria-expanded={open} aria-controls="trip-ab-form" onClick={() => setOpen(!open)}>{words.appAbTitle}</button></Heading>
       <div id="trip-ab-form" ref={form} hidden={!open}>
-        <PlaceChoice id="ab-from" label={words.appAbFrom} words={words} services={services} chosen={picked.from} onChoose={choose('from')} />
-        <PlaceChoice id="ab-to" label={words.appAbTo} words={words} services={services} chosen={picked.to} onChoose={choose('to')} />
+        <PlaceChoice initial={ride?.towns[0]} id="ab-from" label={words.appAbFrom} words={words} services={services} chosen={picked.from} onChoose={choose('from')} />
+        <PlaceChoice initial={ride?.towns[1]} id="ab-to" label={words.appAbTo} words={words} services={services} chosen={picked.to} onChoose={choose('to')} />
         <div class="with-info">
           <InfoHelp title={words.appAbHelp} closeLabel={words.closeHelp}><p>{words.appAbRouteHint}</p><p id={HINT_ID}>{words.appAbHint}</p></InfoHelp>
           <InfoHelp title={words.appAbWhatIsSent} closeLabel={words.closeHelp}><p>{words.appAbNote}</p></InfoHelp>
         </div>
+        {ride && <p class="muted" data-ride-plan>Finch · {ride.date} · {ride.back === 'bike' ? t('Round trip', 'Hin und zurück') :
+          ride.back === 'rail' ? t('Train back · check times and bike carriage', 'Zurück mit der Bahn · Verbindung und Radmitnahme prüfen') :
+            t('Outbound only', 'Nur Hinfahrt')}</p>}
         {picked.from && picked.to ? <button type="button" class="btn btn-primary" ref={planButton} aria-disabled={busy ? 'true' : undefined} onClick={() => void plan()}>{words.appAbPlan}</button> : null}
       </div>
       {busy ? <p role="status">{words.appAbPlanning}</p> : null}

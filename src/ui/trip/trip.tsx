@@ -1,5 +1,6 @@
 // Trip retains the route-only entry and adds the personal bike check to an active itinerary.
 import { guideFor, saveGuide, steps, type StepName } from '../../store/trip-guide.ts';
+import { rideRequest } from './inspect.ts';
 import { askedBy } from '../finch/button.tsx';
 import type { ComponentChildren } from 'preact';
 import type { Review } from '../../core/screen/plan-changes.ts';
@@ -86,19 +87,25 @@ function Step({ name, n, title: heading, state, open, line, change, canOpen, onO
   /** The empty trip line, or a folded step's second action after Change. */
   beside?: ComponentChildren; after?: ComponentChildren; review?: boolean;
 }) {
+  const [folded, fold] = useState(false);
+  useLayoutEffect(() => { if (!open) fold(false); }, [open]);
   const no = <span class="visually-hidden">{say(W.appTripStepNo('%1'), n)}</span>;
   const title = say(heading);
   const word = say(change ?? W.appTripStepChange);
   return (
     <li class={`trip-step trip-step-${state}`} data-step={name} data-state={state} data-open={open ? 'true' : undefined}>
       <span class="trip-dot" data-review={review} aria-hidden="true">{state === 'done' ? review ? '!' : '✓' : n}</span>
-      <div class="trip-step-body">
+      <div class="trip-step-body" data-folded={folded || undefined}>
         <div class="trip-step-head">
           {/* Opened from its title or Change, the step's heading takes the focus (review of PR 73, I4). */}
-          {open || state === 'done' || !canOpen
-            ? <h2 tabIndex={-1}>{no}{title}</h2>
-            : <h2>{no}<button type="button" class="trip-step-open" onClick={onOpen}>{title}</button></h2>}
-          {!open && state === 'done' ? <button type="button" class="trip-step-change" aria-label={`${word}: ${title}`} onClick={onOpen}>{word}</button> : null}
+          <div class="trip-toggle">
+            {open && <button class="trip-step-open trip-fold" type="button" aria-label={say(W.appTripStepNo('%1'), n) + title}
+              aria-expanded={!folded} onClick={() => fold(!folded)} />}
+            {open || state === 'done' || !canOpen
+              ? <h2 tabIndex={-1}>{no}{title}</h2>
+              : <h2>{no}<button type="button" class="trip-step-open" aria-expanded={false} onClick={onOpen}>{title}</button></h2>}
+          </div>
+          {!open && state === 'done' ? <button type="button" class="trip-step-change" aria-expanded={false} aria-label={`${word}: ${title}`} onClick={onOpen}>{word}</button> : null}
           {open && state === 'done' ? null : beside}
         </div>
         {open ? children : line ? <p class={state === 'done' ? 'trip-step-line' : 'trip-step-line muted'}>{typeof line === 'string' ? say(line) : line}</p> : null}
@@ -143,13 +150,15 @@ export function TripScreen({ services }: { services: TripServices }) {
   const [dropped, setDropped] = useState<IncomingGpx | null>(null);
   // The step the rider opened by a tap, whose heading takes the focus once it shows.
   const focusTo = useRef<StepName | null>(null);
+  const request = rideRequest.value;
+  useLayoutEffect(() => { if (request) { focusTo.current = 'route'; setChosen('route'); } }, [request]);
   // An empty request opens the settings without moving focus. A new numbered request focuses a particular field.
   const [details, setDetails] = useState<{ start?: number; date?: number } | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const zone = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = zone.current;
-    const take = (file: IncomingGpx): void => { setChosen('route'); setDropped(file); };
+    const take = (file: IncomingGpx): void => { focusTo.current = 'route'; setChosen('route'); setDropped(file); };
     const drop = (e: Event): void => { const file = (e as CustomEvent<File>).detail; if (file) take(file); };
     const stop = incomingGpx.subscribe((file) => {
       if (file) { incomingGpx.value = null; take(file); }
@@ -161,6 +170,7 @@ export function TripScreen({ services }: { services: TripServices }) {
     const step = list.current?.querySelector<HTMLElement>(`[data-step="${name}"]`);
     const heading = step?.querySelector('h2');
     if (!heading) return;
+    step?.querySelector<HTMLButtonElement>('.trip-fold[aria-expanded=false]')?.click();
     heading.focus({ preventScroll: true });
     reveal(heading, step);
   };
@@ -320,7 +330,10 @@ export function TripScreen({ services }: { services: TripServices }) {
             {snap && <AddRoute services={services} snap={snap} reload={reload} dropped={dropped} onDropTaken={() => setDropped(null)} onAdded={(said) => {
               setAdded(said);
               // Keep a step opened while this write was in progress.
-              if (said) setChosen((current) => current === chosen ? 'getready' : current);
+              if (said) {
+                if (said.back) focusTo.current = 'bags';
+                setChosen((current) => current === chosen ? said.back ? 'bags' : 'getready' : current);
+              }
             }} />}
           </Step>
           {snap && <>
@@ -344,6 +357,13 @@ export function TripScreen({ services }: { services: TripServices }) {
           <Step name="bags" say={say} n={3} title={headings.bags} state={stateOf('bags', plan !== null)} open={openStep === 'bags'} canOpen={hasTrip} onOpen={choose('bags')}
             below={action('bags')} line={plan ? W.tyreBagCardLine(plan.bags.count, plan.weight.carriedKg) : W.appTripBagsLater}
           >
+            {trip && added?.back && added.id === trip.route.id && <div class="notice" data-finch-ride>
+              <strong>{trip.route.name}</strong>
+              <p>{trip.route.lengthKm.toLocaleString(german ? 'de' : 'en', { maximumFractionDigits: 1 })} km · {trip.departureDate} · {trip.startTime}</p>
+              <p>{added.back === 'rail' ? t('Check train times and bike carriage.', 'Prüfe Zugverbindungen und Radmitnahme.') :
+                added.back === 'later' ? t('Only the ride out is included. Check the return.', 'Bisher ist nur die Hinfahrt geplant. Kläre noch den Rückweg.') : ''}</p>
+              <button type="button" class="btn" onClick={choose('getready')}>{t('Weather & offline data', 'Wetter & Offline-Daten')} →</button>
+            </div>}
             <PlanBags handOff={services.handOff} say={say} snap={snap} jacket={jacket} handled={requestJacket}>
               <p><a class="btn" href="/tools/bags/#ride" onClick={() => {
                 // Return to the next suggested step, keeping all the rider's marks.

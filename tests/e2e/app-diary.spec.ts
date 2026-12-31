@@ -59,6 +59,7 @@ test('[FINCH-KNOW] Finch opens the yearbook without an active trip or enabling p
   try {
     await page.getByRole('button', { name: 'Ask Finch' }).click();
     const panel = page.getByRole('dialog', { name: 'Finch' });
+    await panel.getByRole('button', { name: /Finch settings|Finch-Einstellungen/ }).click();
     await panel.getByRole('button', { name: 'Enable Finch' }).click();
     await panel.getByRole('textbox').fill('How can I print my journal?');
     await panel.getByRole('textbox').press('Enter');

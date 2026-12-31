@@ -1528,11 +1528,12 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 ## Finch
 
 - Read the active route on demand without sweeping records. Use the same date, position, schedule and weather as the ride cards and distinguish missing information from zero. [FINCH-READ]
-- Offer Finch from the app navigation and standalone pages, even before a trip. Finch starts off. Keep the choice in this tab, clear questions on close and support disabling, keyboard control and offline operation in both languages. [FINCH-UI]
+- Offer a quick question from every tab and standalone page, even before a trip. Extra features start off. Keep that choice in this tab, clear questions on close and support disabling, keyboard control and offline operation in both languages. [FINCH-UI]
 - Match app questions locally to bilingual instructions and fixed internal destinations. Navigation requires a tap. Clarify unrecognised questions and carry the ride topic across follow-ups. Only suggest a smaller bag set after recalculating the same kit. [FINCH-TALK]
 - Compare recorded ride days on request. Exclude absent or future rides and private text, and compare only the corresponding planned dates. [FINCH-HISTORY]
 - A start-time proposal requires specific confirmation, applies to its one riding date only and expires when the plan or day changes. [FINCH-ACTION]
 - Offer at most one current warning from the open ride view after opt-in. Let the rider dismiss it without changing a card. [FINCH-HINT]
-- Dictation and reading require on-device services. Review dictated text before submission and stop voice work on cancellation or leaving the panel. [FINCH-VOICE]
+- Dictation and reading require on-device services. Send only a final transcript from Speak and send. Keep Dictate as a draft for review. Stop voice work on cancellation or leaving the panel. [FINCH-VOICE]
+- Recognise town pairs locally. Ask about departure and return before searching online. Require selected places and a planning tap, route both cycling legs when requested, keep replacement confirmation, and show packing, water and weather preparation. [FINCH-PLAN]
 - Build the offline reference from app content in both languages. Keep workshop instructions together with warnings, and distinguish instructions from personal readings. [FINCH-KNOW]
 - Download the optional language model only on request, with integrity checks. Work offline from public reference text. Keep original answers, warnings and controls independent of model output. Allow cancellation and removal. [FINCH-MODEL]

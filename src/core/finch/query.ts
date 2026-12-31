@@ -13,6 +13,19 @@ for (const word of nouns.split(' ')) {
   }
 }
 
+/** Propose two town names only. A search always requires a separate tap. */
+export function routeRequest(raw: string): [string, string] | undefined {
+  const command = raw.trim().replace(/\s+/g, ' ').replace(/[!?.]$/, '')
+    .replace(/^(?:(?:can|could) you |(?:kannst|könntest) du (?:mir )?)/i, '')
+    .replace(/ (?:planen|bauen|erstellen|zeigen)$/i, '');
+  const match = command.match(/^(?:bitte |please )?(?:(?:baue?|plane?|erstelle?|mach|zeig|build|create|make|plot)(?: mir| me)? )?(?:eine? |a )?(?:fahrrad|rad|bike |cycling )?(?:route|tour|strecke|ride) (?:von|from) (.+?) (?:nach|bis|to) (.+)$/i);
+  if (!match) return;
+  const [, from, to] = match;
+  const place = (name: string) => /^\p{L}[\p{L}\p{M} .’'-]{0,62}[\p{L}\p{M}]$/u.test(name)
+    && !/(?:^| )(?:und|and|nach|via|to|über|mit|with|morgen|today|tomorrow|heute|zurück|back|um|nicht|not|ohne|without|please|bitte|übermorgen|yesterday|gestern)(?: |$)/i.test(name);
+  if (from && to && place(from) && place(to) && from.toLowerCase() !== to.toLowerCase()) return [from, to];
+}
+
 export function spellingOf(text: string) {
   return text.replace(/\b[a-z]{5,}\b/g, word => spelling.get(word) ?? word);
 }
@@ -123,7 +136,7 @@ const patterns = [
   ['@tour vorbereiten', 'tour|route|strecke|track|reise|trip|ride', 'flugmodus|offline|vorbereit|prepare|flight mode|ohne netz|without reception', '^(?!.*(weather|wetter|karte|water|wasser|ki | ai |model|fehl))'],
   ['@etappen neu planen', 'etappe|tagesstrecke|ubernachtungsstopp|stage|daily leg|overnight stop', 'verschieb|einteil|passe .*an|ander|anpassen|neu plan|replan|rearrange|adjust|change|move '],
   ['@export gpx', 'garmin|navi\\b|radcomputer|gps export|bike computer|\\bgpx\\b', 'export|gerat|herunterlad|speicher|auf(s| (mein|den|das))? (garmin|navi|radcomputer)|download |save |send |put .*on(to)? |onto |computer', '^(?!.*(downloads|offline|downloaded|heruntergeladen|upload|import|hochlad))'],
-  ['@plan from a to b', 'a nach b|a to b|ohne (eine )?gpx|without (a )?gpx|start und ziel|start and end|no gpx|fehlt eine gpx|place names|eingabe der orte'],
+  ['@plan from a to b', 'route (von|from|planen)|a nach b|a to b|ohne (eine )?gpx|without (a )?gpx|start und ziel|start and end|no gpx|fehlt eine gpx|place names|eingabe der orte'],
   ['@gpx', 'gpx|gpz|komoot|gps track', 'import|imprt|upload|uplod|hochlad|offne|wahl|select|laden|rein|einles|wohin|put |open |load |loaden|what next|lade ich|can .*get |get a |heruntergeladen|downloads|komoot', '^(?!.*(export|fehl|unreadable|too |private|kaputt|error|fehlgeschlagen|nicht|cannot|can t|failed|punkte|points|gross|size|refus|won t|invalid))'],
   ['@startdatum', 'abfahrtsdatum|startdatum|reisetermin|datum .*tour|nach(t|te) (fur|in)|zahl der (uber)?nacht|number of nights|overnight count|departure date|trip date|start date|date .*departure'],
   ['@streckenkarte', '\\bkarte\\b|kartenansicht|streckenkarte|\\bmap\\b', 'track|verlauf|route|strecke|tour|stop|trip|course|stage|etappe', '^(?!.*(water|wasser|regen|weather|wetter|gewicht|weight|climb|versorgung|verpflegung))'],
@@ -148,7 +161,7 @@ const patterns = [
   ['@reifendruck', 'reif.?ndru|luftdru|druckrech|t[yi]re pre+a?s|tire pres|pressure (calculator|tool)|tyre pressur|psi tool', '^(?!.*(high|low|hoch|verlust|losing|plat[t ]|tube|abfall|split))'],
   ['@gear advisor', 'tasch|bags?|gear|pannier', 'kauf|berat|taschenwahl|auswahl treffen|empfehlungen fur neue|kaufen|advice|advis|choos|recommend|buy|suggest bags'],
   ['@gear library', 'ausrustungsbibliothek|gear library|meine[r]? ausrustung|my gear|future trips|permanent|dauerhaft|spatere touren|custom equipment', 'hinzu|speicher|anleg|eintrag|hinterleg|find|wo |add |enter|save|keep|where|open'],
-  ['@bag planner', 'taschenpla|gepackpl|bagg? ?pla|bag pln|bag pl[a-z]ner|packing planner|luggage plan|planung fur .*tasch|planer fur .*tasch|taschenplanung|bag planning|bike packing tool', '^(?!.*(berechn|calcula|determin|empfiehlt|anzahl|weglassen|zu hause|at home|redu[cz]|kleinere|weniger|fewer|smaller|warum|why))'],
+  ['@bag planner', 'taschen .*packen\\b|pack (my |the )?(bags|panniers)\\b|taschenpla|gepackpl|bagg? ?pla|bag pln|bag pl[a-z]ner|packing planner|luggage plan|planung fur .*tasch|planer fur .*tasch|taschenplanung|bag planning|bike packing tool', '^(?!.*(berechn|calcula|determin|empfiehlt|anzahl|weglassen|zu hause|at home|redu[cz]|kleinere|weniger|fewer|smaller|warum|why))'],
   ['@packliste öffnen', 'packliste|gepackliste|taschenvorschlag|taschen fur|luggage check|pack(ing)? .*list|kit for|suggested bags|bag choice|ausrustung fur', 'offn|bearbeit|anpass|wo |direkt|edit |open|straight to|change|how do i pack'],
   ['@calc-kit', 'taschenanzahl|taschenbedarf|zahl der tasch|verteilung des gepack|taschenvorschlag|bag count|number of bags|packing recommendation|distribution of gear|suggested bags', 'berechn|ermittel|faktor|volumen|work out|calcula|determin|affect|how many'],
   ['@calc-group', 'gruppe|gemeinsam|gemeinschafts|shared|group', 'verteil|aufgeteilt|verfahren|distribut|assign|divide|split'],

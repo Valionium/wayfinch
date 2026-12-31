@@ -24,6 +24,7 @@ export function reveal(target: HTMLElement | null, end: HTMLElement | null = nul
 export function focusSection(selector: string): void {
   const heading = document.querySelector<HTMLElement>(selector);
   if (!heading) return;
+  heading.querySelector<HTMLButtonElement>('button[aria-expanded=false]')?.click();
   heading.tabIndex = -1;
   heading.focus({ preventScroll: true });
   reveal(heading, heading.closest<HTMLElement>('.card'));

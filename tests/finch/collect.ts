@@ -98,6 +98,7 @@ export async function collect(page: Page, lang: Language, prompts: Prompt[]) {
     const open = page.getByRole('button', { name: lang === 'de' ? 'Finch fragen' : 'Ask Finch' });
     await open.click();
     const panel = page.getByRole('dialog', { name: 'Finch' });
+    await panel.getByRole('button', { name: /Finch settings|Finch-Einstellungen/ }).click();
     await panel.getByRole('button', { name: lang === 'de' ? 'Finch einschalten' : 'Enable Finch' }).click();
     await expect(panel).toContainText('km');
     await panel.evaluate(d => (d as HTMLDialogElement).close());

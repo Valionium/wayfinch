@@ -48,6 +48,7 @@ for (const de of [true, false]) test('[FINCH-UI] ' + (de ? 'DE' : 'EN') + ' opti
   const panel = page.getByRole('dialog', { name: 'Finch' });
   const button = (en: string, german: string) => panel.getByRole('button', { name: t(en, german), exact: true });
   const start = button('Enable Finch', 'Finch einschalten');
+  await button('Finch settings', 'Finch-Einstellungen').click();
   await expect(start).toBeVisible();
   await expect(panel.getByRole('textbox')).toHaveCount(0);
   await start.click();
@@ -115,6 +116,7 @@ for (const de of [true, false]) test('[FINCH-UI] ' + (de ? 'DE' : 'EN') + ' opti
   await expect(page.locator('.finch-ride')).toHaveCount(0);
   await page.evaluate(() => { location.hash = '#/trip'; });
   await open.click();
+  await button('Finch settings', 'Finch-Einstellungen').click();
   await expect(start).toBeVisible();
 });
 
@@ -138,6 +140,7 @@ for (const de of [true, false]) test('[FINCH-UI] compare stages offline without 
   const panel = page.getByRole('dialog', { name: 'Finch' });
   const pick = (en: string, german: string) => panel.getByRole('button', { name: t(en, german), exact: true }).click();
   const last = panel.getByRole('log').locator('p').last();
+  await pick('Finch settings', 'Finch-Einstellungen');
   await pick('Enable Finch', 'Finch einschalten');
   await pick('All stages', 'Alle Etappen');
   await expect(last).toContainText(t('Stage 2', 'Etappe 2') + ' · 2026-06-11');

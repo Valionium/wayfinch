@@ -21,7 +21,7 @@
   "appTripFileFailed": "Die Datei konnte nicht gelesen werden.",
   "appTripUnchanged": "Deine aktuelle Strecke bleibt erhalten.",
   "appTripReplaceTitle": "Deine Strecke ersetzen?",
-  "appTripReplaceBody": "„%2“ (%3 km) ersetzt „%1“. Gespeicherte Orte, Wetterdaten, Positionen, Abfahrtsdatum und Übernachtungen der alten Strecke werden gelöscht. Die Abfahrt wird auf heute gesetzt. Wayfinch schlägt die Übernachtungszahl neu vor. Tempo, Geschwindigkeit, Startzeit, Unterkunftsart und Wasser fürs Camp bleiben erhalten.",
+  "appTripReplaceBody": "„%2“ (%3 km) ersetzt „%1“. Gespeicherte Orte, Wetterdaten, Positionen, Abfahrtsdatum und Übernachtungen der alten Strecke werden gelöscht. Die Abfahrt wird auf %4 gesetzt. Wayfinch schlägt die Übernachtungszahl neu vor. Tempo, Geschwindigkeit, Startzeit, Unterkunftsart und Wasser fürs Camp bleiben erhalten.",
   "appTripReplaceYes": "Strecke ersetzen",
   "appTripReplaceCancel": "Abbrechen",
   "appTripSameRoute": "Diese Strecke ist bereits gespeichert.",

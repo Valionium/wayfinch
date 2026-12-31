@@ -449,6 +449,7 @@ test('[TRIP-ALTERNATIVES] stage-specific Plan B, weather and map pins work offli
   const dialog = page.getByRole('dialog', { name: 'Finch' });
   const entry = dialog.getByRole('textbox');
   await ask.click();
+  await dialog.getByRole('button', { name: /Finch settings|Finch-Einstellungen/ }).click();
   await dialog.getByRole('button', { name: 'Finch einschalten' }).click();
   await entry.fill('Mein Campingplatz ist geschlossen');
   await entry.press('Enter');

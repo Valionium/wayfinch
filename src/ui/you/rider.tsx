@@ -51,7 +51,7 @@ export function RiderCards({ services, snap, reload, translate, lang }: {
   const bottleLitres = snap.planBottleL === null ? '' : String(Math.round(snap.planBottleL * 100) / 100);
   return (
     <>
-      <Card lang={lang} title={say(Y.youRiderTitle)} help={<InfoHelp title={say(Y.youRiderHelp)} closeLabel={say(W.appAheadClose)}>
+      <Card fold lang={lang} title={say(Y.youRiderTitle)} help={<InfoHelp title={say(Y.youRiderHelp)} closeLabel={say(W.appAheadClose)}>
         <p>{say(Y.youRiderDefaults)}</p>
         <p>{say(Y.youThirstNote)}</p>
         {profile.ebike ? <p>{say(Y.youEbikeNote)}</p> : null}
@@ -83,7 +83,7 @@ export function RiderCards({ services, snap, reload, translate, lang }: {
           {problem('units') ? <p class="field-problem" role="alert">{problem('units')}</p> : null}
         </div>
       </Card>
-      <Card lang={lang} title={say(Y.youCapacityTitle)} help={
+      <Card fold lang={lang} title={say(Y.youCapacityTitle)} help={
         <InfoHelp title={say(Y.youCapacityTitle)} closeLabel={say(W.appAheadClose)}>{say(Y.youCapacityHint)}</InfoHelp>
       }>
         <div data-capacity>
