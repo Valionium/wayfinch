@@ -661,6 +661,37 @@ describe('hours', () => {
     expect(withKitchen).not.toBe(without);
   });
 
+  test('[PREP-MATCHES] [PREP-TRANSACTION] save only useful rows on first download, including off-route refuge and rescue data', async () => {
+    const near = placeAt('water', lat + 0.01, lon, { id: 'near' });
+    const far = placeAt('water', lat + 0.01, lon + 0.1, { id: 'far' });
+    const town = placeAt('settlement', lat + 0.01, lon + 0.1, { id: 'town' });
+    const cover = placeAt('shelter', lat + 0.01, lon + 0.1, { id: 'cover' });
+    const roof = roofAt(Number((lat + 0.01).toFixed(6)), lon, { kind: 'bus_stop' });
+    const build = buildOf({
+      places: [near, far, town, cover],
+      roofs: [roof, roofAt(lat + 0.01, lon + 0.1, { kind: 'bus_stop' })],
+      rescuePoints: [rescueAt(lat + 0.01, lon + 0.027, 'close'), rescueAt(lat + 0.01, lon + 0.14, 'distant')],
+    }, '20261028-4', ['water', 'settlement', 'shelter']);
+    await packTrip([]);
+    const ids: string[] = [], roofs: Roof[] = [], refs: string[] = [];
+    await prepareTrip(depsFor(new PackServer(build), { store: {
+      ...preparedStore,
+      saveTiles: async (content, report, id) => {
+        for (const tile of content) {
+          ids.push(...tile.places.map(p => p.id));
+          roofs.push(...tile.roofs);
+          refs.push(...tile.rescuePoints.map(p => p.ref));
+        }
+        await preparedStore.saveTiles(content, report, id);
+      },
+    } }), () => undefined);
+    expect(ids.sort()).toEqual(['cover', 'near', 'town']);
+    expect(roofs).toEqual([roof]);
+    expect(refs).toEqual(['close']);
+    expect((await stored<Place>('places')).map(p => p.id).sort()).toEqual(ids);
+    expect((await stored<RouteMatch>('matches')).map(m => m.placeId)).toEqual(['near']);
+  });
+
   test('[PREP-MATCHES] rescue points carry kms and lie within 3 km of the route; roofs and places get one match per pass; what is of no use is not kept', async () => {
     const near = placeAt('water', lat + 0.01, lon + 0.002, { id: 'n1' });
     const far = placeAt('water', lat + 0.01, lon + 0.1, { id: 'n2' }); // 7 km off, past the 1 km of water

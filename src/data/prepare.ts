@@ -7,12 +7,12 @@ import { zoneLookupOf } from '../core/engines/tripday.ts';
 import { tripHours as windowDates } from '../core/hours/window.ts';
 import { haversineKm } from '../core/geo/haversine.ts';
 import type { LatLng } from '../core/geo/haversine.ts';
-import { buildSegmentIndex } from '../core/geo/index.ts';
+import { buildSegmentIndex, type SegmentIndex } from '../core/geo/index.ts';
 import { kitchenHoursId } from '../core/hours/check.ts';
 import { ruleClassOf } from '../core/hours/rules.ts';
 import { CORRIDOR_KM, placeGaps, savedKmRanges, tileHolds, tileKey } from '../core/places/tiles.ts';
 import type { ManifestTile } from '../core/places/types.ts';
-import { matchPlaces, matchRoofs, rescuePointsNear } from '../core/route/matches.ts';
+import { keepOffRoute, matchPlaces, matchRoofs, rescuePointsNear, routeTile } from '../core/route/matches.ts';
 import type { Baseline, Km, ModelRun, Place, PlaceHours, Roof, Route, StoredForecast, Trip, ZoneSpan } from '../core/types.ts';
 import { showKm, W } from '../core/wording/en.ts';
 import { readPackRun } from '../store/packs.ts';
@@ -67,7 +67,6 @@ const DAY_MS = 86_400_000;
 const HOURS_BATCH = 200;
 /** As Update weather's tap (refresh.ts): no second request within 30 minutes, whatever asks. */
 const WEATHER_GAP_MS = 30 * 60_000;
-const SHELTER_KINDS: readonly Place['kind'][] = ['settlement', 'shelter'];
 const STATION_NEAR_KM = 0.1;
 
 /** Ends the whole run: the route it was for isn't the stored one any more. */
@@ -142,13 +141,12 @@ function coveredBy(report: TileReport, zones: ZoneSpan[] | null, corridor: Manif
 }
 
 /** Matches the route to all that's saved. Run again after more tiles, it gives the same as if they had all come at once. */
-async function matchAll(store: PreparedStore, route: Route, report: TileReport, zones: ZoneSpan[] | null, onlyPlaces: boolean): Promise<{ fromKm: Km; toKm: Km }[]> {
+async function matchAll(store: PreparedStore, route: Route, idx: SegmentIndex, report: TileReport, zones: ZoneSpan[] | null, onlyPlaces: boolean): Promise<{ fromKm: Km; toKm: Km }[]> {
   const data = await store.readTileData();
-  const idx = buildSegmentIndex(route);
   const matches = matchPlaces(data.places, route, idx);
   const matched = new Set(matches.map((m) => m.placeId));
   // Only what an answer can read stays: a corridor holds many times as much, and every open of the app reads it all.
-  const places = data.places.filter((p) => matched.has(p.id) || SHELTER_KINDS.includes(p.kind));
+  const places = data.places.filter((p) => matched.has(p.id) || keepOffRoute(p));
   const roofs: Roof[] = dedupe(data.roofs, (r) => `${r.kind}|${r.lat}|${r.lon}`);
   const nearRoofs = [...new Set(matchRoofs(roofs, route).map((m) => m.roof))];
   const rescuePoints = rescuePointsNear(dedupe(data.rescuePoints, (r) => `${r.ref}|${r.lat}|${r.lon}`), route);
@@ -169,10 +167,12 @@ async function placesStep(deps: PrepareDeps, store: PreparedStore, online: boole
   const zones = await zonesOfRoute(deps, route);
   if (zones) await store.saveZones(route.id, zones);
 
+  let idx: SegmentIndex | undefined;
+  const index = () => idx ??= buildSegmentIndex(route);
   const tileStore: TileStore = {
     readRun: store.readRun, savedTileKeys: store.savedTileKeys, readStage: store.readStage, stagedTileKeys: store.stagedTileKeys,
     startRun: (run) => store.startRun(run, route.id),
-    saveTiles: (content, report) => store.saveTiles(content, report, route.id),
+    saveTiles: (content, report) => store.saveTiles(content.map(tile => routeTile(route, index(), tile)), report, route.id),
     startStage: (run) => store.startStage(run, route.id), dropStage: store.dropStage, bumpStage: store.bumpStage,
     stageTiles: (list, buildId) => store.stageTiles(list, buildId, route.id),
     swapIn: (buildId) => store.swapIn(buildId, route.id),
@@ -221,7 +221,7 @@ async function placesStep(deps: PrepareDeps, store: PreparedStore, online: boole
   const full = tiles.failed.some((f) => f.reason === STORAGE_FULL) || tiles.pending?.full === true;
   let savedKm: { fromKm: Km; toKm: Km }[];
   try {
-    savedKm = await matchAll(store, route, tiles, zones, !!deps.stretch);
+    savedKm = await matchAll(store, route, index(), tiles, zones, !!deps.stretch);
   } catch (e) {
     if (routeGone(e)) throw e;
     if (!isStorageFull(e)) return { report: { step: 'places', ok: false, note: W.appPrepPlacesNotMatched }, tiles };
