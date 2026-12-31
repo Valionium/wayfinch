@@ -6,6 +6,7 @@ import { GUIDE } from '../src/core/parts/guide.ts';
 import { STEP_PICTURES } from '../src/core/care/pictures.ts';
 import { phrases as tripPhrases } from './trip-words.ts';
 import { book } from '../src/core/finch/book.ts';
+import { FN_FIT } from '../src/core/wording/en-finder.ts';
 import { CARE_TASK_INDEX } from '../src/core/wording/en-care.ts';
 import { readFileSync } from 'node:fs';
 import { encode } from '../src/core/finch/catalogue.ts';
@@ -34,6 +35,7 @@ const pages = ['care-link', 'tyre-warn', 'advisor',
 // These dictionaries contain only literal data. Keep their aliased keys and
 // values together, with the same cache and validation as the rest of the text.
 const dictionaries: Record<string, string[]> = {
+  works: ['BRAKE_LESSON'],
   prep: ['PREP_CHECKS'], enroute: ['E'], subtitles: ['SUB'],
   trip: ['TR'], 'trip-fields': ['OFFLINE'], tools: ['TL'], 'care-pictures': ['KIND_WORDS', 'IF_WORDS'],
   'tyre-notes': ['TN'], 'tyre-screen': ['TS'], 'tyre-labels': ['TF'], tyre: ['T', 'TS'],
@@ -44,6 +46,7 @@ const dictionaries: Record<string, string[]> = {
 };
 export function screenWords(): Plugin {
   const phrases: string[] = [];
+  const patterns: string[] = [];
   const pairs: [string, string][] = [];
   // All lazy catalogues use the same check. Keep its module out of the shell
   // and give it a content hash like the catalogues themselves.
@@ -93,7 +96,8 @@ export function screenWords(): Plugin {
           code = code.slice(0, start) + '__screenText(' + (phrases.push(text) - 1) + ')' + code.slice(end);
         if (!choices) return code;
       }
-      const table = path.endsWith('/core/parts/links.ts') ? { name: 'STEP_PARTS', data: STEP_PARTS } :
+      const table = match?.[1] === 'finder' ? { name: 'FN_FIT', data: FN_FIT } :
+        path.endsWith('/core/parts/links.ts') ? { name: 'STEP_PARTS', data: STEP_PARTS } :
         path.endsWith('/core/parts/guide.ts') ? { name: 'GUIDE', data: GUIDE } :
         path.endsWith('/core/care/pictures.ts') ? { name: 'STEP_PICTURES', data: STEP_PICTURES } : undefined;
       const bilingual = /\/src\/(ui\/trip\/(kit|departure|transfer|example)|tools\/care\/(passport|pass-editor))\.tsx$/.test(path)
@@ -120,7 +124,8 @@ export function screenWords(): Plugin {
       const notes = /\/src\/(data\/routing|tools\/tyre\/storage)\.ts$/.test(path);
       if (!choices && !notes && !table && !bilingual && !tables && !tripText && (!match || !pages.includes(match[1]!))) return;
       const file = ts.createSourceFile(id, code, ts.ScriptTarget.Latest, false, path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-      const uses: { start: number; end: number; text: string; other?: string; template?: boolean; table?: boolean; spread?: boolean; titles?: string }[] = [];
+      const language = /\/src\/(?:core\/finch\/(?:help|query|talk|delay|stages|vocabulary)|data\/routing)\.ts$/.test(path);
+      const uses: { start: number; end: number; text: string; pattern?: boolean; other?: string; template?: boolean; table?: boolean; spread?: boolean; titles?: string }[] = [];
       const templateText = (part: ts.TemplateLiteralLikeNode) => {
         if (part.text.length < 14 || !part.text.includes(' ')) return;
         const start = part.getStart(file) + 1;
@@ -128,6 +133,13 @@ export function screenWords(): Plugin {
         uses.push({ start, end, text: part.text, template: true });
       };
       const visit = (node: ts.Node) => {
+        // Only static language vocabulary. A reusable matcher must have no
+        // per-call lastIndex state. Leave global and sticky patterns inline.
+        if (language && ts.isRegularExpressionLiteral(node) && node.text.length >= 26 &&
+          /^[iu]*$/.test(node.text.slice(node.text.lastIndexOf('/') + 1))) {
+          uses.push({ start: node.getStart(file), end: node.end, text: node.text, pattern: true });
+          return;
+        }
         // Keep task titles and warnings with the workshop. Its filter data
         // shares the same offline catalogue as the roadside index.
         if (match?.[1] === 'care' && ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) &&
@@ -176,9 +188,8 @@ export function screenWords(): Plugin {
           uses.push({ start: node.initializer.getStart(file), end: node.initializer.end, text: JSON.stringify(literal(node.initializer)), table: true });
           return;
         }
-        // The finder keeps ranking explanations together with its code.
-        // Keep Learn's introductory controls separate from the detail text.
-        if (match?.[1] === 'finder') {
+        // Keep the primary ride explanations and pressure advice with their modules.
+        if (match?.[1] === 'finder' || match?.[1] === 'works') {
           ts.forEachChild(node, visit);
           return;
         }
@@ -196,7 +207,7 @@ export function screenWords(): Plugin {
           const key = node.name.text, { text } = node.initializer;
           // Installation help remains available without the data sheet.
           // Care task titles and critical warnings also stay in the module.
-          if (text.length >= 15 && text.includes(' ') && !key.startsWith('youInstall') && key !== 'name' && key !== 'why' && key !== 'intro') {
+          if ((match?.[1] === 'trip-summary' || text.length >= 15) && text.includes(' ') && !key.startsWith('youInstall') && key !== 'name' && key !== 'why' && key !== 'intro') {
             uses.push({ start: node.initializer.getStart(file), end: node.initializer.end, text });
           }
         }
@@ -211,7 +222,11 @@ export function screenWords(): Plugin {
       };
       visit(file);
       if (!uses.length) return;
-      for (const { start, end, text, other, template, table, spread, titles } of uses.sort((a,b) => b.start - a.start)) {
+      for (const { start, end, text, pattern, other, template, table, spread, titles } of uses.sort((a,b) => b.start - a.start)) {
+        if (pattern) {
+          code = code.slice(0, start) + '__screenPattern(' + (patterns.push(text) - 1) + ')' + code.slice(end);
+          continue;
+        }
         if (other !== undefined) {
           code = code.slice(0, start) + '__wfSay(t,__screenPair(' + (pairs.push([text, other]) - 1) + '))' + code.slice(end);
           continue;
@@ -228,7 +243,7 @@ export function screenWords(): Plugin {
     renderChunk(code, chunk) {
       const forms = code.includes('__screenFrame(');
       if (!code.includes('__screenText(') && !code.includes('__screenPair(')) {
-        if (forms) throw Error('A layout without a screen catalogue in ' + chunk.name);
+        if (forms || code.includes('__screenPattern(')) throw Error('Missing screen catalogue in ' + chunk.name);
         return;
       }
       if (chunk.isEntry || chunk.name === 'shell') throw Error('Unexpected text dependency on startup');
@@ -252,18 +267,29 @@ export function screenWords(): Plugin {
         const en = offset(pair[0]), de = offset(pair[1]);
         return en + 1 === de ? String(en) : en + ',' + de;
       });
-      const resolved = script.replace(/__screenFrame\(["']([\w ~=:|-]+)["']\)/g, (_, fields) => '__wording[' + offset(fields) + ']');
-      if (/__screen(Text|Pair|Frame)/.test(resolved)) throw Error('Unresolved screen text in ' + chunk.name);
+      const language: string[] = [];
+      const resolved = script.replace(/__screenPattern\((\d+(?:e\d+)?)\)/g, (_, id) => {
+        const pattern = patterns[Number(id)];
+        if (!pattern) throw Error('Missing language pattern');
+        const existing = language.indexOf(pattern);
+        return '__wfGrammar[' + (existing < 0 ? language.push(pattern) - 1 : existing) + ']';
+      }).replace(/__screenFrame\(["']([\w ~=:|-]+)["']\)/g, (_, fields) => '__wording[' + offset(fields) + ']');
+      if (/__screen(Text|Pair|Frame|Pattern)/.test(resolved)) throw Error('Unresolved screen text in ' + chunk.name);
+      // Pattern text stays verbatim, including escaped slashes. The final
+      // delimiter separates the flags. Compile once per lazy module.
+      const grammar = language.length ? 'const __wfGrammar=__wording.slice(-' + language.length +
+        ').map(s=>{const i=s.lastIndexOf("/");return new RegExp(s.slice(1,i),s.slice(i+1))});' : '';
+      words.push(...language);
       const source = JSON.stringify(words);
       // Templates describe intrinsic attributes. Bind those bytes to the
       // consumer even if a stale cache returns valid JSON of the same size.
-      const guard = forms ? ',"sha256-' + createHash('sha256').update(source).digest('base64') + '"' : '';
+      const guard = forms || grammar ? ',"sha256-' + createHash('sha256').update(source).digest('base64') + '"' : '';
       const hash = createHash('sha256').update(source).digest('hex').slice(0, 12);
       const fileName = 'assets/screen-' + hash + '.json';
       this.emitFile({ type: 'asset', source, fileName });
       return `import {read as __read} from './${moduleName}';
         const __wording=await __read('/${fileName}',${words.length}${guard});
-        ` + (paired ? 'function __wfSay(t,i,j=i+1){return t(__wording[i],__wording[j])}\n' : '') + resolved;
+        ` + grammar + (paired ? 'function __wfSay(t,i,j=i+1){return t(__wording[i],__wording[j])}\n' : '') + resolved;
     },
   };
 }

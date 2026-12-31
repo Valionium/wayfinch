@@ -62,27 +62,8 @@ export const FN_NEED: Readonly<Record<string, string>> = {
   'need:soft': 'Its tyres run at low pressure, so they float where others sink.',
 };
 
-/**
- * Why a type fits, for each answer that counts for it (every positive point in the table has its line). A line for an answer other than the
- * ground never names a ground, so it never disagrees with the rider's (review of PR 158, M1).
- */
-export const FN_WHY: Readonly<Record<AnswerKey, Partial<Record<FinderType, string>>>> = {
-  'rides:day': {
-    road: 'Light and quick for day rides.', gravel: 'Quick and fun on day rides.', city: 'Relaxed for an easy day out.',
-    mtb: 'Fun and sturdy for day rides.', full: 'Fun and sturdy for day rides.', ebike: 'Longer day rides with less effort.',
-  },
-  'rides:commute': {
-    road: 'Quick for commuting.', gravel: 'Quick for commuting.', touring: 'Sturdy for daily commuting.',
-    city: 'Built for commuting: upright, often with mudguards, a rack and lights.', ebike: 'The motor takes the effort out of commuting.',
-  },
-  'rides:touring': {
-    gravel: 'Can tour with a rack, where it has the mounts.', touring: 'Built for touring with a rack and panniers.',
-    mtb: 'Strong enough to tour; some have rack mounts.', ebike: 'The motor helps with a loaded bike.',
-  },
-  'rides:bikepacking': {
-    gravel: 'Room for a frame bag, a seat pack and a bar bag.', touring: 'Sturdy enough for bikepacking with bags.',
-    mtb: 'Strong and sturdy for bikepacking.', full: 'Comfortable on long bikepacking days.', fat: 'Sturdy for bikepacking, with room for bags.',
-  },
+// The remaining questions can share their explanations with the answer labels.
+export const FN_FIT = {
   'ground:paved': {
     road: 'Narrow tyres roll fast on paved roads.', gravel: PAVED, touring: PAVED, city: 'Made for paved streets and paths.', ebike: PAVED,
   },
@@ -114,6 +95,30 @@ export const FN_WHY: Readonly<Record<AnswerKey, Partial<Record<FinderType, strin
   },
   'motor:yes': { ebike: 'You want a motor: it helps on hills, with loads and into the wind.' },
   'motor:unsure': { ebike: 'A test ride shows what a motor adds.' },
+} satisfies Partial<Record<AnswerKey, Partial<Record<FinderType, string>>>>;
+
+/**
+ * Why a type fits, for each answer that counts for it (every positive point in the table has its line). A line for an answer other than the
+ * ground never names a ground, so it never disagrees with the rider's (review of PR 158, M1).
+ */
+export const FN_WHY: Readonly<Record<AnswerKey, Partial<Record<FinderType, string>>>> = {
+  'rides:day': {
+    road: 'Light and quick for day rides.', gravel: 'Quick and fun on day rides.', city: 'Relaxed for an easy day out.',
+    mtb: 'Fun and sturdy for day rides.', full: 'Fun and sturdy for day rides.', ebike: 'Longer day rides with less effort.',
+  },
+  'rides:commute': {
+    road: 'Quick for commuting.', gravel: 'Quick for commuting.', touring: 'Sturdy for daily commuting.',
+    city: 'Built for commuting: upright, often with mudguards, a rack and lights.', ebike: 'The motor takes the effort out of commuting.',
+  },
+  'rides:touring': {
+    gravel: 'Can tour with a rack, where it has the mounts.', touring: 'Built for touring with a rack and panniers.',
+    mtb: 'Strong enough to tour; some have rack mounts.', ebike: 'The motor helps with a loaded bike.',
+  },
+  'rides:bikepacking': {
+    gravel: 'Room for a frame bag, a seat pack and a bar bag.', touring: 'Sturdy enough for bikepacking with bags.',
+    mtb: 'Strong and sturdy for bikepacking.', full: 'Comfortable on long bikepacking days.', fat: 'Sturdy for bikepacking, with room for bags.',
+  },
+  ...FN_FIT,
 };
 
 /** The one Keep in mind line: the answer that counts most against a listed type (every negative point in the table has its line). */

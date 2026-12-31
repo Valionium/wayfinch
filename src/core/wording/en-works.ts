@@ -11,15 +11,17 @@ export const TOPIC_NAMES: Readonly<Record<WorkTopic, string>> = {
   brakes: 'Brakes', pressure: 'Tyre pressure',
 };
 
+const BRAKE_LESSON = [
+  'You pull the brake lever. It pulls a steel cable, or on hydraulic brakes it pushes fluid down a hose.',
+  'At the wheel, a disc brake\'s caliper squeezes a pad onto each side of the disc. A rim brake squeezes its pads onto the sides of the rim.',
+  'The pads rub and slow the wheel, turning your speed into heat. That is why a disc or a rim can be too hot to touch after a long descent.',
+  'Mechanical brakes use a cable: it stretches a little over time, and the brake needs adjusting as the pads wear. Hydraulic disc brakes take up the wear by themselves.',
+  'Hydraulic brakes are filled with one kind of fluid: mineral oil or DOT fluid. Never mix them or use the wrong one: it damages the seals, and the brake can fail. The brake, its lever or its manual says which.',
+];
+
 /** Each topic's steps, one entry per step of WORK_STEPS (works.ts). */
 export const IMMEDIATE_STEPS = {
-  brakes: [
-    'You pull the brake lever. It pulls a steel cable, or on hydraulic brakes it pushes fluid down a hose.',
-    'At the wheel, a disc brake\'s caliper squeezes a pad onto each side of the disc. A rim brake squeezes its pads onto the sides of the rim.',
-    'The pads rub and slow the wheel, turning your speed into heat. That is why a disc or a rim can be too hot to touch after a long descent.',
-    'Mechanical brakes use a cable: it stretches a little over time, and the brake needs adjusting as the pads wear. Hydraulic disc brakes take up the wear by themselves.',
-    'Hydraulic brakes are filled with one kind of fluid: mineral oil or DOT fluid. Never mix them or use the wrong one: it damages the seals, and the brake can fail. The brake, its lever or its manual says which.',
-  ],
+  brakes: BRAKE_LESSON,
   pressure: [
     'The air in the tyre pushes out on it from inside. That pressure holds the tyre in shape and carries you, the bike and its load.',
     'Where the tyre meets the ground, it flattens into a patch. Less air makes the patch bigger: more grip and comfort, as the tyre soaks up bumps.',
