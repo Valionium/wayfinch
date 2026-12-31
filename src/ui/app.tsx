@@ -129,7 +129,12 @@ export function App({ updater = null }: { updater?: Updater | null }) {
         <FinchButton nav />
       </nav>
       {opener && <Finch de={lang === 'de'} install={opener instanceof HTMLAnchorElement}
-        close={() => { askedBy.value = null; opener.focus({ preventScroll: true }); }} />}
+        close={() => {
+          askedBy.value = null;
+          // Native close restores focus before dispatching the event. Only
+          // fall back to the opener if the rider hasn't already moved on.
+          if (document.activeElement === document.body) opener.focus({ preventScroll: true });
+        }} />}
     </div>
   );
 }
