@@ -1,13 +1,13 @@
 import { useState } from 'preact/hooks';
 import { language } from '../language.ts';
-import { access } from './session.ts';
+import { access, topics } from './session.ts';
 import { hint } from '../../core/finch/hint.ts';
 import type { Screen, CardName } from '../../core/screen/screen.ts';
 
 let dismissed = '';
 export function RideHelp({ screen, today, open }: { screen: Screen; today: string; open: (topic: CardName) => void }) {
   const [hidden, hide] = useState(dismissed);
-  const topic = access.value === 'hints' && hint(screen, today);
+  const topic = access.value === 'hints' && hint(screen, today, topics.value);
   const key = today + topic;
   const de = language.value === 'de';
   return <div class="finch-ride">

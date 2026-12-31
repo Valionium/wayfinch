@@ -269,6 +269,7 @@ export function TripScreen({ services }: { services: TripServices }) {
   const goLink = <p><a class={openStep === 'go' ? 'btn btn-primary' : 'btn'} href="#/ahead">{say(W.appTripOpenAhead)}</a></p>;
   const bikeCard = <TripBike bike={snap?.kit ? { ...bike, summary: snap.kit } : bike} trip={snap ? hasTrip : null} say={say} />;
   const library = snap?.available && <MyTrips snap={snap} review={review} pack={() => { choose('bags')(); requestJacket(++asks); }}
+    visit={step => choose(step)()} clock={timed!.now}
     opened={done => { setAdded(null); setDetails(null); setFinished(!!done); setChosen(done ? 'route' : 'getready'); }} />;
   const panes = (
     <div class="trip" aria-busy={!snap || undefined} data-trip-loaded={snap ? 'true' : undefined} data-trip-drop ref={zone}>

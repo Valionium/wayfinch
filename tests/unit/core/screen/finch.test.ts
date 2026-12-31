@@ -119,6 +119,8 @@ test('[FINCH-HINT] one current warning, no stale weather or advice about a diffe
   screen.cards.weather.status = 'warning';
   screen.cards.weather.freshness.stale = false;
   expect(hint(screen, '2026-10-17')).toBe('weather');
+  expect(hint(screen, '2026-10-17', ['water'])).toBe('water');
+  expect(hint(screen, '2026-10-17', [])).toBeNull();
   screen.cards.weather.freshness.stale = true;
   expect(hint(screen, '2026-10-17')).toBe('water');
   expect(hint(screen, '2026-10-18')).toBeNull();

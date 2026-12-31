@@ -17,6 +17,14 @@ Open **All stages** in Finch or ask “Which stage takes the longest?” or “V
 
 Finch ranks distance, planned riding time and ascent separately. For “hardest” it shows the longest planned riding time. Weather, surface and personal fatigue can change how a ride feels. Tied stages share a result at the displayed precision. If any stage lacks elevation data, Finch avoids ranking ascent. Comparisons run offline from the current plan without an AI model and do not write to the trip.
 
+## Hints in this tab
+
+With an active trip, open Finch and turn on **Show Finch hints in Trip and En route**. Open **Hint topics** to select weather, daylight, water, food and shops, packing or offline data. The selection stays in this tab. Turning off Finch clears it. An older tab with ride-only permission keeps its original scope until you choose topics or enable hints again.
+
+En route can highlight one fresh warning on today's ride. Trip can point to a changed forecast, a shop that may be closed at arrival, a gap in saved places or a rain jacket still unchecked. A hidden jacket stays hidden. An equipment reminder counts only explicitly named USB-C chargers in the saved packing list. Check the power requirements yourself. Matching plugs alone cannot establish compatibility.
+
+Hints reuse the open view and local plan review. They leave the ride cards, packing choices and trip unchanged. Dismissing a Trip hint hides the reminder for that trip and date while the page remains loaded. A reload starts a new view. No notifications run in the background.
+
 ## Optional model
 
 Open **Offline AI** and choose **Download model**. On a device with enough memory and browser storage this installs [Qwen2.5 0.5B Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) and the [wllama](https://github.com/ngxson/wllama) WebAssembly runtime. The two downloads total about 501 MB. They use fixed versions, SHA-256 integrity checks, omitted credentials and no referrer. Only installation contacts the file providers. There is no AI service key or per-question API charge.

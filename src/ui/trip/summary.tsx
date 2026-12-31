@@ -6,7 +6,7 @@ import type { RouteStop } from '../../core/screen/route-stops.ts';
 import type { MapStop } from '../../core/route/trip-map.ts';
 import type { TourCheck } from '../../core/screen/tour-check.ts';
 import type { Review } from '../../core/screen/plan-changes.ts';
-import { PlanChanges } from './plan-changes.tsx';
+import { PlanChanges, TripHint } from './plan-changes.tsx';
 import { RecapPanel } from './recap-panel.tsx';
 import { ReviewButton } from './review.tsx';
 import { TripCheck, type EditPlan } from './tour-check.tsx';
@@ -69,7 +69,10 @@ const Alternatives = editor(() => import('./alternatives.tsx').then((m) => m.Alt
 const TripBudget = editor(() => import('./trip-budget.tsx').then((m) => m.TripBudget));
 const Journal = editor(() => import('./journal.tsx').then((m) => m.Journal));
 
-export function MyTrips({ snap, opened, review, pack }: { snap: TripSnapshot; opened: (finished?: boolean) => void; review?: Review; pack?: () => void }) {
+export function MyTrips({ snap, opened, review, pack, visit, clock }: {
+  snap: TripSnapshot; opened: (finished?: boolean) => void; review?: Review; pack?: () => void;
+  visit?: (target: 'bags' | 'getready') => void; clock?: Date;
+}) {
   const german = useGermanTrip();
   const say = german?.tripText ?? fillText;
   const [open, setOpen] = useState(false);
@@ -101,8 +104,9 @@ export function MyTrips({ snap, opened, review, pack }: { snap: TripSnapshot; op
       button.current?.focus();
     }} />}
   </section>;
+  const hints = { snap, pack, visit, clock, say, km: german ? localizedKm : showKm };
   return <>
-    {snap.trip && review && <PlanChanges snap={snap} review={review} pack={pack} say={say} km={german ? localizedKm : showKm} />}
+    {snap.trip && (review ? <PlanChanges {...hints} review={review} /> : <TripHint {...hints} />)}
     {library}
   </>;
 }
@@ -317,7 +321,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
   const [journaling, setJournaling] = useState(false);
   const [mapping, setMapping] = useState(false);
   const [alternatives, explore] = useState(false);
-  const [preferred, prefer] = useState<{ day: number; group: 'train' | 'bed' }>();
+  const [preferred, prefer] = useState<{ day: number; group: 'train' | 'bed' | 'shelter' }>();
   const map = useRef<HTMLDetailsElement>(null);
   const [pin, mark] = useState<{ day: number; stop?: MapStop; tick: string; id: number }>();
   const [sharing, setSharing] = useState(false);
@@ -346,7 +350,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
     jump.value = undefined;
     if (!target.valid(trip)) return;
     const { day, section } = target;
-    if (section === 'train' || section === 'bed') {
+    if (section === 'train' || section === 'bed' || section === 'shelter') {
       prefer({ day, group: section });
       show(document.querySelector<HTMLDetailsElement>('.trip details[data-alternatives]'));
       return;

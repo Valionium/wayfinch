@@ -9,7 +9,7 @@ import { tryBags } from './packing.ts';
 import { delay, stamp, startRequest, type Change } from '../../core/finch/delay.ts';
 import type { Thread } from './split.ts';
 import { confirmStart, previousRide } from '../../store/finch.ts';
-import { access, remember } from './session.ts';
+import { access, remember, toggle, topics } from './session.ts';
 import { Assistant } from './assistant.tsx';
 import './panel.css';
 
@@ -270,7 +270,19 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
       <Assistant de={de} source={last} />
       {facts && <label class="finch-opt"><input type="checkbox" checked={access.value === 'hints'}
         onChange={e => remember(e.currentTarget.checked ? 'hints' : 'on')} />
-        {t('Show ride hints in En route', 'Hinweise unterwegs anzeigen')}</label>}
+        {t('Show Finch hints in Trip and En route', 'Finch-Hinweise in Tour und Unterwegs anzeigen')}</label>}
+      {facts && access.value === 'hints' && <details data-finch-topics>
+        <summary>{t('Hint topics', 'Themen der Hinweise')}</summary>
+        <small>{t('One hint at a time in this tab. The ride cards stay the same.', 'Ein Hinweis auf einmal in diesem Tab. Die Fahrtkarten bleiben unverändert.')}</small>
+        <div class="finch-options">{Object.entries({
+          weather: t('Weather changes', 'Wetteränderungen'), daylight: t('Daylight', 'Tageslicht'),
+          water: t('Water', 'Wasser'), food: t('Food and shops', 'Essen und Einkauf'),
+          gear: t('Packing list', 'Packliste'), offline: t('Offline data', 'Offline-Daten'),
+        }).map(([id, label]) => {
+          const on = topics.value.includes(id);
+          return <button key={id} type="button" class="btn" aria-pressed={on} onClick={() => toggle(id)}>{on && <span aria-hidden="true">✓ </span>}{label}</button>;
+        })}</div>
+      </details>}
       <button class="btn linky" type="button" onClick={() => enable(false)}>{t('Turn off Finch', 'Finch ausschalten')}</button>
     </>}
   </dialog>;
