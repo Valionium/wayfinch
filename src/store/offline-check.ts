@@ -3,7 +3,8 @@ import { addDaysIso, instantAt, isKnownZone, localIsoDate } from '../core/answer
 import { savedCovers } from '../core/engines/covers.ts';
 import { kitchenHoursId } from '../core/hours/check.ts';
 import { ALL_KINDS } from '../core/places/types.ts';
-import { dayStopOf } from '../core/route/day-stops.ts';
+import { placeGaps } from '../core/places/tiles.ts';
+import { dayStopOf } from '../core/route/saved-stop.ts';
 import { travel } from '../core/route/travel.ts';
 import type { Place, PlaceHours, RouteMatch, StoredForecast, Trip } from '../core/types.ts';
 import { forecastWindow, readableHours } from './offline-records.ts';
@@ -35,9 +36,9 @@ export function checkOffline(trip: Trip, now: Date, zone: string, records: Recor
     if (kept.has(m?.placeId) && finite(m.km) && m.km >= 0 && m.km <= route.lengthKm && finite(m.offRouteM) && m.offRouteM >= 0) ids.add(m.placeId);
     else matched = false;
   }
-  const whole = ids.size > 0 && kept.size === places.length && matched
-    && places.every(p => ids.has(p.id) || p.kind === 'settlement' || p.kind === 'shelter')
-    && savedCovers({ savedKm }, 0, route.lengthKm);
+  const readable = ids.size > 0 && kept.size === places.length && matched
+    && places.every(p => ids.has(p.id) || p.kind === 'settlement' || p.kind === 'shelter');
+  const whole = readable && savedCovers({ savedKm }, 0, route.lengthKm);
   const byId = new Map(hours.map(h => [h?.placeId, h]));
   const windows = new Map<string, [Date, Date]>();
   let expected = 0, found = 0;
@@ -69,6 +70,9 @@ export function checkOffline(trip: Trip, now: Date, zone: string, records: Recor
 
   const { forecastTo, weatherOK } = forecastWindow(forecast, route, now);
   const offline = {
+    stages: route.stages.map(({ day, startKm, endKm }) => ({
+      day, gaps: placeGaps(readable ? savedKm : [], startKm, endKm),
+    })),
     heights: route.points.every(p => p.ele !== null), someHeights: route.points.some(p => p.ele !== null),
     coverage: whole ? 'whole' : places.length || savedKm.length ? 'partial' : 'none', onRoute: ids.size,
     hasHours: expected > 0 && found === expected, expected, found,

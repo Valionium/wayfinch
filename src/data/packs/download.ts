@@ -39,6 +39,8 @@ export type TileStore = {
 
 export type DownloadDeps = {
   fetch: typeof fetch; store: TileStore;
+  /** Limit new requests to this part of the track. Keep the whole run for later. */
+  stretch?: LatLng[];
   onProgress?: (done: number, total: number) => void;
   origin?: string; sleep?: (ms: number) => Promise<void>; timeoutMs?: number;
 };
@@ -131,11 +133,13 @@ export async function downloadTiles(route: { points: LatLng[] }, deps: DownloadD
 
   /** Fetches what `run` lacks of `have`, batch by batch, handing each verified batch to `keep`. */
   const fill = async (run: PackRun, have: Set<string>, keep: (got: Extract<Got, { kind: 'ok' }>[], ids: TileId[]) => Promise<void>): Promise<Filled> => {
-    const missing = run.manifest.tiles.filter((t) => !have.has(tileKey(t)));
+    const wanted = deps.stretch ? corridorTiles(deps.stretch, run.manifest, CORRIDOR_KM) : run.manifest.tiles;
+    const missing = wanted.filter((t) => !have.has(tileKey(t)));
     const saved: TileId[] = run.manifest.tiles.filter((t) => have.has(tileKey(t))).map(idOf);
     const failed: TileFailure[] = [];
-    const total = run.manifest.tiles.length;
-    deps.onProgress?.(saved.length, total);
+    const total = wanted.length;
+    const before = saved.length - (total - missing.length);
+    deps.onProgress?.(saved.length - before, total);
     let full = false;
     for (let i = 0; i < missing.length; i += AT_A_TIME) {
       const batch = missing.slice(i, i + AT_A_TIME);
@@ -160,7 +164,7 @@ export async function downloadTiles(route: { points: LatLng[] }, deps: DownloadD
           failed.push(...ids.map((tile) => ({ tile, reason: STORAGE_FULL })));
         }
       }
-      deps.onProgress?.(saved.length, total);
+      deps.onProgress?.(saved.length - before, total);
     }
     return { saved, failed, gone: false, full, missing };
   };
@@ -212,24 +216,31 @@ export async function downloadTiles(route: { points: LatLng[] }, deps: DownloadD
     return { ...before, failed: before.failed.filter((x) => x.reason !== 'build-gone'), pending: { ...pending, ...(dropped ? { dropped } : {}) } };
   };
 
+  const interrupted = (run: PackRun, f: Filled) => {
+    const done = new Set([...f.saved, ...f.failed.map(x => x.tile)].map(tileKey));
+    const lost = f.missing.filter(t => !done.has(tileKey(t))).map(t => ({ tile: idOf(t), reason: 'build-gone' }));
+    return reportOf(run, { saved: f.saved, failed: [...f.failed, ...lost] });
+  };
   let run = await store.readRun();
   if (!run) {
     run = await fresh();
     await store.startRun(run);
     const f = await fill(run, new Set(), saveInto(run));
-    return reportOf(run, f);
+    return f.gone ? interrupted(run, f) : reportOf(run, f);
   }
 
   const had = await store.savedTileKeys();
-  if (run.manifest.tiles.some((t) => !had.has(tileKey(t)))) {
+  if (deps.stretch || run.manifest.tiles.some((t) => !had.has(tileKey(t)))) {
     // An unfinished run goes on on its own build, while that build's address answers (plan, Review Focus 1).
     const f = await fill(run, had, saveInto(run));
     if (!f.gone) return reportOf(run, f);
+    // Keep the verified data. Only a full update may replace a retired build.
+    if (deps.stretch) return interrupted(run, f);
     let next: PackRun;
     try {
       next = await fresh();
     } catch {
-      return reportOf(run, { saved: f.saved, failed: [...f.failed, ...f.missing.filter((t) => !f.saved.some((s) => tileKey(s) === tileKey(t))).map((t) => ({ tile: idOf(t), reason: 'build-gone' }))] });
+      return interrupted(run, f);
     }
     if (next.buildId === run.buildId) return asStored(run);
     return replaceWith(run, next, { restartedFrom: run.buildId });

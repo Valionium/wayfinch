@@ -358,12 +358,12 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
     show(document.querySelector<HTMLDetailsElement>('.trip details[data-' + section + ']'));
   }, [target, trip?.route.id]);
   useEffect(() => {
-    if (!(key || behind)) return undefined;
+    if (!(key && !snap.onlyPlaces || behind)) return undefined;
     const again = (): void => { settle().catch(() => undefined); };
     again();
     addEventListener('online', again);
     return () => removeEventListener('online', again);
-  }, [key, behind, settle]);
+  }, [key, behind, settle, snap.onlyPlaces]);
   const [open, setOpen] = useState<{ day: number; list: BedChoice[] | null } | null>(null);
   const [undo, setUndo] = useState<{ day: number; before: TripStops | null; after: TripStops | null } | null>(null);
   const [said, setSaid] = useState('');

@@ -14,6 +14,7 @@ import { usableSavedKm } from './rules.ts';
 import { PREPARED_META, reserveWeatherFetch, saveForecast as keepForecast } from './weather.ts';
 
 /** The steps' record. That the trip is prepared at all is weather.ts's mark (PREPARED_META), set in the same transaction. */
+export const ONLY_PLACES = `${ROUTE_META_PREFIX}onlyPlaces`;
 export const PREPARED_STEPS_META = `${ROUTE_META_PREFIX}preparedSteps`;
 /**
  * Heights the elevation service has answered for a route still missing some, by the coordinates sent (3 decimals): Try again asks
@@ -56,7 +57,7 @@ export type Matched = TileData & { matches: RouteMatch[]; savedKm: { fromKm: num
  * The route's matches and what stays of the tiles, in one transaction: a place never reads as matched without its record.
  * A refreshed stretch's kilometres stay saved. Resolves to the saved kilometres as stored.
  */
-export function saveMatched(routeId: string, m: Matched): Promise<Matched['savedKm']> {
+export function saveMatched(routeId: string, m: Matched, onlyPlaces = false): Promise<Matched['savedKm']> {
   return guarded(routeId, ['places', 'roofs', 'rescuePoints', 'matches', 'hours', 'meta'], async (tx) => {
     // Hours of a place no longer kept go with it, or their old window would keep the catch-up of hours running.
     const kept = new Set(m.places.map((p) => p.id));
@@ -73,6 +74,10 @@ export function saveMatched(routeId: string, m: Matched): Promise<Matched['saved
     const stretches = usableSavedKm(await tx.objectStore('meta').get(STRETCHES_META));
     const savedKm = mergeRanges([...m.savedKm, ...stretches]);
     await tx.objectStore('meta').put(savedKm, SAVED_KM_META);
+    // Prevent automatic overnight searches from moving stage ends after a
+    // partial repair, even across a reload. A full update resumes them.
+    if (onlyPlaces) await tx.objectStore('meta').put(true, ONLY_PLACES);
+    else await tx.objectStore('meta').delete(ONLY_PLACES);
     return savedKm;
   });
 }

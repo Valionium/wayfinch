@@ -54,7 +54,7 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
   const [dismissed, dismiss] = useState<typeof reports>(null);
   const prepareButton = useRef<HTMLButtonElement>(null);
   // While a run is going (started here, on Ahead, or before the step was folded), a tap joins it: never a second run.
-  const go = (): void => {
+  const go = (stretch?: import('../../data/prepare.ts').Stretch): void => {
     if (progress) return;
     if (!railSignal.value && typeof matchMedia === 'function') {
       const step = prepareButton.current?.closest('.trip-step');
@@ -65,14 +65,15 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
       }
     }
     onRun?.();
-    void run.go();
+    void run.go(stretch);
   };
 
   const steps = reports ?? snap.prepared?.steps ?? null;
   const failed = steps?.filter((s) => !s.ok) ?? [];
   // "Saving" is how the run ends, not data it saved; the stored record never holds it, so it isn't listed right after a run either.
   const saved = steps?.filter((s) => s.ok && s.step !== 'save') ?? [];
-  const showResult = !progress && reports !== null && saved.length > 0 && !failed.some((step) => step.step === 'save');
+  const partial = reports?.[0]?.step === 'places';
+  const showResult = !partial && !progress && reports !== null && saved.length > 0 && !failed.some((step) => step.step === 'save');
   const savedLabels = saved.map((step) => say(labelOf(step.step))).join(', ');
   const missingLabels = failed.map((step) => say(labelOf(step.step))).join(', ');
   const result = showResult ? `${say(TR.appTripPrepSaved)}: ${savedLabels}. `
@@ -85,8 +86,9 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
   const ask = askForHomeScreen({ userAgent: services.env.userAgent, maxTouchPoints: services.env.maxTouchPoints, platform: services.env.platform, standalone: services.env.standalone })
     && snap.prepared === null && snap.places === 0;
   const verb = snap.prepared === null && reports === null ? W.appTripGetReadyButton : failed.length > 0 ? W.appTripRetryButton : W.appTripUpdateButton;
-  const button = <button ref={prepareButton} type="button" class={result && dismissed !== reports ? 'btn' : 'btn btn-primary'} onClick={go} aria-busy={progress ? 'true' : undefined}>{say(verb)}</button>;
+  const button = <button ref={prepareButton} type="button" class={result && dismissed !== reports ? 'btn' : 'btn btn-primary'} onClick={() => go()} aria-busy={progress ? 'true' : undefined}>{say(verb)}</button>;
   const leading = lead !== null && !progress && reports === null && (!run.failure || run.failure === W.appPrepRouteReplaced);
+  const overview = !progress && snap.trip && <OfflineStatus snap={snap} reload={reload} repair={go} expanded={partial} />;
   useLayoutEffect(() => {
     if (!leading || !lead?.follow()) return;
     const button = prepareButton.current;
@@ -99,7 +101,7 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
 
   return (
     <div data-getready lang={german ? 'de' : 'en'}>
-      {!progress && snap.trip && !leading ? <OfflineStatus snap={snap} reload={reload} /> : null}
+      {!leading && overview}
       <div class={leading ? 'trip-added' : undefined} data-added={leading ? '' : undefined}>
         {leading ? <p role="status">{lead.text}</p> : null}
         <div class="with-info">
@@ -127,7 +129,7 @@ function Body({ services, snap, reload, lead = null, onRun }: Props) {
       ) : null}
       {/* Keep the import actions together above the variable-height worker status. */}
       {leading && jump}
-      {!progress && snap.trip && leading ? <OfflineStatus snap={snap} reload={reload} /> : null}
+      {leading && overview}
       {progress ? null : <NotSaved failed={failed} say={say} />}
       {line ? <p class="tool-line">{line}</p> : null}
       {canTestOffline ? flightHint : null}

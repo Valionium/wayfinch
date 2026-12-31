@@ -16,6 +16,7 @@ import { forecastBody, json, recorded } from '../../fixtures/openmeteo.ts';
 import type { PrepareDeps, StepReport } from '../../../src/data/prepare.ts';
 import { openDb } from '../../../src/store/db.ts';
 import { readInputs } from '../../../src/store/inputs.ts';
+import { readOffline } from '../../../src/store/offline.ts';
 import { readWeatherState } from '../../../src/store/weather.ts';
 import { keepHeights, KEPT_HEIGHTS_META, preparedStore, PERSIST_META, readKeptHeights, readPrepared } from '../../../src/store/prepared.ts';
 import { readTrip, replaceRoute, saveTrip } from '../../../src/store/trip.ts';
@@ -86,6 +87,63 @@ async function onTrip(id: Parameters<typeof fixtureTrip>[0] = 'heidelberg-strasb
 const step = (r: StepReport[], name: StepReport['step']): StepReport => r.find((s) => s.step === name)!;
 const inputs = async (now: Date = NOW): Promise<ScreenInputs> => (await readInputs(now))!;
 const stored = async <T>(name: string): Promise<T[]> => (await (await openDb()).getAll(name)) as T[];
+
+test('[TRIP-OFFLINE-CHECK] a stretch refreshes places and hours alone, preserving the full preparation record and the riders plan', async () => {
+  const trip = await onTrip();
+  const server = new PackServer(fixtureBuild('heidelberg-strasbourg'));
+  const stretch = { routeId: trip.route.id, fromKm: 0, toKm: 15 };
+  const deps = depsFor(server, { stretch });
+  const result = await prepareTrip(deps, () => undefined);
+  expect(result.map(r => r.step)).toEqual(['places', 'hours']);
+  expect(deps.log).toEqual([]);
+  expect(server.tileRequests().length).toBeGreaterThan(0);
+  expect(server.tileRequests().length).toBeLessThan((await readPackRun())!.manifest.tiles.length);
+  expect(await readPrepared()).toBeNull();
+  expect(await readTrip()).toEqual(trip);
+  const old = await readPackRun();
+  expect((await readOffline(NOW, false))?.onlyPlaces).toBe(true);
+  const repeated = await prepareTrip(deps, () => undefined);
+  expect(repeated).toEqual(result);
+  expect(await readPackRun()).toEqual(old);
+  const all = await prepareTrip(depsFor(server), () => undefined);
+  expect(all.every(r => r.ok)).toBe(true);
+  const history = await readPrepared();
+  expect(history).not.toBeNull();
+  expect((await readOffline(NOW, false))?.onlyPlaces).toBe(false);
+  server.requests.length = 0;
+  await prepareTrip(deps, () => undefined);
+  expect(server.requests).toEqual([]);
+  expect(await readPrepared()).toEqual(history);
+});
+
+test('[TRIP-OFFLINE-CHECK] a failed connectivity check preserves the existing matches, dates and itinerary', async () => {
+  const { route } = await onTrip();
+  const server = new PackServer(fixtureBuild('heidelberg-strasbourg'));
+  await prepareTrip(depsFor(server), () => undefined);
+  const snapshot = await readOffline(NOW, false);
+  const fetch = vi.fn(async () => { throw Error('offline'); });
+  const stretch = { routeId: route.id, fromKm: 0, toKm: 10 };
+  const reports = await prepareTrip(depsFor(server, { stretch, fetch }), () => undefined);
+  expect(reports).toEqual([{ step: 'places', ok: false, note: W.appPrepNoConnection }]);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(await readOffline(NOW, false)).toEqual(snapshot);
+});
+
+test('[PREP-SAME-BUILD] invalid bounds or another route cannot trigger a stretch download', async () => {
+  const { route } = await onTrip();
+  for (const stretch of [
+    { routeId: 'old', fromKm: 0, toKm: 10 },
+    { routeId: route.id, fromKm: 10, toKm: 10 },
+    { routeId: route.id, fromKm: -1, toKm: route.lengthKm + 1 },
+  ]) {
+    const fetch = vi.fn();
+    const deps = depsFor(new PackServer(fixtureBuild('heidelberg-strasbourg')), { stretch, fetch });
+    const result = await prepareTrip(deps, () => undefined);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(result).toEqual([{ step: 'places', ok: false, note: W.appPrepRouteReplaced }]);
+    expect(await readPrepared()).toBeNull();
+  }
+});
 
 describe('the steps', () => {
   test('[PREP-STEPS] order heights → places → hours → weather → baseline → save, each reported, with progress', async () => {

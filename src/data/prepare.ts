@@ -10,7 +10,7 @@ import type { LatLng } from '../core/geo/haversine.ts';
 import { buildSegmentIndex } from '../core/geo/index.ts';
 import { kitchenHoursId } from '../core/hours/check.ts';
 import { ruleClassOf } from '../core/hours/rules.ts';
-import { CORRIDOR_KM, savedKmRanges, tileHolds, tileKey } from '../core/places/tiles.ts';
+import { CORRIDOR_KM, placeGaps, savedKmRanges, tileHolds, tileKey } from '../core/places/tiles.ts';
 import type { ManifestTile } from '../core/places/types.ts';
 import { matchPlaces, matchRoofs, rescuePointsNear } from '../core/route/matches.ts';
 import type { Baseline, Km, ModelRun, Place, PlaceHours, Roof, Route, StoredForecast, Trip, ZoneSpan } from '../core/types.ts';
@@ -44,7 +44,9 @@ export type PrepareNavigator = { wakeLock?: WakeLockLike; storage?: { persist?: 
 type Fetch = typeof globalThis.fetch;
 
 /** As openmeteo.ts's own functions take them. */
+export type Stretch = { routeId: string; fromKm: Km; toKm: Km };
 export type PrepareDeps = {
+  stretch?: Stretch;
   fetch: Fetch;
   fetchForecast: (grid: GridPoint[], o: { days: number; with15: boolean; fetch: FetchLike; now?: () => Date; runs?: ModelRun[]; retry?: Retry }) => Promise<StoredForecast>;
   fetchBaseline: (points: GridPoint[], months: number[], fetch: FetchLike) => Promise<Baseline>;
@@ -138,7 +140,7 @@ function coveredBy(report: TileReport, zones: ZoneSpan[] | null, corridor: Manif
 }
 
 /** Matches the route to all that's saved. Run again after more tiles, it gives the same as if they had all come at once. */
-async function matchAll(store: PreparedStore, route: Route, report: TileReport, zones: ZoneSpan[] | null): Promise<{ fromKm: Km; toKm: Km }[]> {
+async function matchAll(store: PreparedStore, route: Route, report: TileReport, zones: ZoneSpan[] | null, onlyPlaces: boolean): Promise<{ fromKm: Km; toKm: Km }[]> {
   const data = await store.readTileData();
   const idx = buildSegmentIndex(route);
   const matches = matchPlaces(data.places, route, idx);
@@ -150,18 +152,13 @@ async function matchAll(store: PreparedStore, route: Route, report: TileReport, 
   const rescuePoints = rescuePointsNear(dedupe(data.rescuePoints, (r) => `${r.ref}|${r.lat}|${r.lon}`), route);
   const saved = new Set(report.saved.map(tileKey));
   const savedKm = savedKmRanges(route, report.manifest.tiles, saved, coveredBy(report, zones, report.manifest.tiles));
-  return store.saveMatched(route.id, { places, roofs: nearRoofs, rescuePoints, matches, savedKm });
+  return store.saveMatched(route.id, { places, roofs: nearRoofs, rescuePoints, matches, savedKm }, onlyPlaces);
 }
 
 /** The kilometres of the route that have no place data, as "a–b, c–d"; null when there are none. Edges within 50 m are none. */
-function withoutData(route: Route, savedKm: { fromKm: Km; toKm: Km }[]): string | null {
-  const gaps: [Km, Km][] = [];
-  let at = 0;
-  for (const r of [...savedKm].sort((a, b) => a.fromKm - b.fromKm)) {
-    if (r.fromKm - at > 0.05) gaps.push([at, r.fromKm]);
-    at = Math.max(at, r.toKm);
-  }
-  if (route.lengthKm - at > 0.05) gaps.push([at, route.lengthKm]);
+function withoutData(route: Route, savedKm: { fromKm: Km; toKm: Km }[], stretch?: Stretch): string | null {
+  const gaps = placeGaps(savedKm, stretch?.fromKm ?? 0, stretch?.toKm ?? route.lengthKm)
+    .filter(([a, b]) => stretch || b - a > 0.05);
   return gaps.length === 0 ? null : gaps.map(([a, b]) => `${showKm(a)}–${showKm(b)}`).join(', ');
 }
 
@@ -182,8 +179,10 @@ async function placesStep(deps: PrepareDeps, store: PreparedStore, online: boole
   let note: string | null = null;
   if (online) {
     try {
+      const { stretch } = deps;
       tiles = await downloadTiles(route, {
         fetch: deps.fetch, store: tileStore, onProgress,
+        ...(stretch && { stretch: (await import('../core/route/trip-map.ts')).mapSection(route, stretch.fromKm, stretch.toKm).points }),
         ...(deps.origin === undefined ? {} : { origin: deps.origin }),
         ...(deps.sleep === undefined ? {} : { sleep: deps.sleep }),
         ...(deps.timeoutMs === undefined ? {} : { timeoutMs: deps.timeoutMs }),
@@ -220,17 +219,18 @@ async function placesStep(deps: PrepareDeps, store: PreparedStore, online: boole
   const full = tiles.failed.some((f) => f.reason === STORAGE_FULL) || tiles.pending?.full === true;
   let savedKm: { fromKm: Km; toKm: Km }[];
   try {
-    savedKm = await matchAll(store, route, tiles, zones);
+    savedKm = await matchAll(store, route, tiles, zones, !!deps.stretch);
   } catch (e) {
     if (routeGone(e)) throw e;
     if (!isStorageFull(e)) return { report: { step: 'places', ok: false, note: W.appPrepPlacesNotMatched }, tiles };
     return { report: { step: 'places', ok: false, note: W.appPrepStorageFull(tiles.saved.length, tiles.manifest.tiles.length) }, tiles };
   }
-  const gaps = withoutData(route, savedKm);
+  const gaps = withoutData(route, savedKm, deps.stretch);
   if (tiles.pending?.dropped === 'room') note = W.appPrepNewDataNoRoom;
   else if (tiles.pending?.dropped === 'tries') note = W.appPrepNewDataDropped;
   else if (full) note = tiles.pending ? W.appPrepStorageFullStep : W.appPrepStorageFull(tiles.saved.length, tiles.manifest.tiles.length);
   else if (note === null && tiles.pending) note = W.appPrepNewDataUnfinished;
+  else if (deps.stretch && tiles.failed.some(f => f.reason === 'build-gone')) note = W.appPrepNewDataUnfinished;
   else if (note === null && tiles.failed.length > 0) note = W.appPrepTilesFailed(tiles.failed.length);
   else if (note === null && zones === null) note = W.appPrepZonesMissing;
   // Said plainly whatever else is said: a stretch with no place data, outside the covered countries or not saved.
@@ -393,9 +393,14 @@ export async function prepareTrip(deps: PrepareDeps, onProgress: (step: StepName
   const store = deps.store ?? preparedStore;
   const first = await store.readTrip();
   if (!first) return [];
+  const { stretch } = deps;
+  if (stretch && (stretch.routeId !== first.route.id ||
+    !(0 <= stretch.fromKm && stretch.fromKm < stretch.toKm && stretch.toKm <= first.route.lengthKm))) {
+    return [{ step: 'places', ok: false, note: W.appPrepRouteReplaced }];
+  }
   const release = await keepAwake(deps.nav ?? browserNavigator());
   const reports: StepReport[] = [];
-  let step: StepName = 'heights';
+  let step: StepName = stretch ? 'places' : 'heights';
   const begin = (name: StepName): void => {
     step = name;
     onProgress(name, 0, 1);
@@ -407,14 +412,17 @@ export async function prepareTrip(deps: PrepareDeps, onProgress: (step: StepName
   };
   try {
     const { online } = await checkConnectivity(deps.fetch);
-    begin('heights');
+    if (stretch && !online) return [{ step: 'places', ok: false, note: W.appPrepNoConnection }];
     let trip = first;
-    try {
-      const heights = await heightsStep(deps, store, online, first);
-      reports.push(heights.report);
-      trip = heights.trip;
-    } catch (e) {
-      reports.push(failed('heights', e));
+    if (!stretch) {
+      begin('heights');
+      try {
+        const heights = await heightsStep(deps, store, online, first);
+        reports.push(heights.report);
+        trip = heights.trip;
+      } catch (e) {
+        reports.push(failed('heights', e));
+      }
     }
 
     begin('places');
@@ -435,6 +443,9 @@ export async function prepareTrip(deps: PrepareDeps, onProgress: (step: StepName
 
     begin('hours');
     reports.push(await hoursStep(store, trip, zones, deps.now(), (done, total) => onProgress('hours', done, total)));
+    // A repair must not change the itinerary, advance the last full download
+    // date or ask for elevations or weather in the background.
+    if (stretch) return reports;
     // With places and their hours saved, each day ends at a place to sleep near its planned end (owner, 9 Nov 2026), judged for its
     // night with those hours (review of PR 101, I1), before the forecast and the archive are asked for its grid (heights.ts).
     trip = await (await heightsCode()).settleDayStops(deps.now(), store, trip);

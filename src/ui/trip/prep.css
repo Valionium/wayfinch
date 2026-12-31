@@ -30,3 +30,10 @@ a.prep-link { padding: 0 4px; color: var(--blaze); }
 .offline-overview dd[data-available="true"] { color: var(--sage); font-weight: 600; }
 .offline-short span { display: block; overflow-wrap: anywhere; }
 .offline-start { display: block; margin-top: 6px; font-weight: 600; }
+[data-stage-packs] { border-block: 1px solid var(--line); margin-block: 8px; }
+[data-stage-packs] summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-weight: 600; }
+[data-stage-packs] p { margin: 0 0 12px; }
+[data-stage-packs] .prep-list { margin-bottom: 12px; }
+[data-stage-packs] li { justify-content: space-between; padding-block: 8px; gap: 8px; }
+[data-stage-packs] .btn { flex: 1 1 10rem; max-width: 100%; }
+[data-stage-packs] .pack-kept { color: var(--sage); font-weight: 600; }

@@ -74,6 +74,20 @@ export function corridorTiles(points: LatLng[], manifest: PackManifest, radiusKm
 /** The corridor of section 5a: a kilometre has its place data when every tile within this of it is saved. */
 export const CORRIDOR_KM = 20;
 
+/** Uncovered intervals clipped to the selected part of the track. No display rounding here. */
+export function placeGaps(ranges: { fromKm: number; toKm: number }[], from: number, to: number) {
+  const gaps: [number, number][] = [];
+  let at = from;
+  for (const r of [...ranges].sort((a, b) => a.fromKm - b.fromKm)) {
+    if (r.fromKm >= to) break;
+    if (!(r.toKm >= r.fromKm && r.toKm > at)) continue;
+    if (r.fromKm > at) gaps.push([at, r.fromKm]);
+    at = r.toKm;
+  }
+  if (at < to) gaps.push([at, to]);
+  return gaps;
+}
+
 export const tileKey = (t: TileId): string => `${t.z}/${t.x}/${t.y}`;
 
 /** Whether a tile lies within `radiusKm` of a point. */
