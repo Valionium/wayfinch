@@ -316,6 +316,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
   const [journaling, setJournaling] = useState(false);
   const [mapping, setMapping] = useState(false);
   const [alternatives, explore] = useState(false);
+  const [preferred, prefer] = useState<{ day: number; group: 'train' | 'bed' }>();
   const map = useRef<HTMLDetailsElement>(null);
   const [pin, mark] = useState<{ day: number; stop?: MapStop; tick: string; id: number }>();
   const [sharing, setSharing] = useState(false);
@@ -344,6 +345,11 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
     jump.value = undefined;
     if (!target.valid(trip)) return;
     const { day, section } = target;
+    if (section === 'train' || section === 'bed') {
+      prefer({ day, group: section });
+      show(document.querySelector<HTMLDetailsElement>('.trip details[data-alternatives]'));
+      return;
+    }
     if (section === 'nav-export') {
       selectDay(day);
       setNavOpen(n => n + 1);
@@ -417,9 +423,12 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
         <p class="tool-line"><strong>{s.name}</strong></p>
         <p class="tool-line">{s.distance} · {s.climbing}</p>
         <TripCheck snap={snap} ready={ready} check={current?.check} dayName={german?.calendar.day} onEdit={onEdit} onDetour={showStop} say={say} km={km} />
-        <details data-alternatives onToggle={(e) => explore(e.currentTarget.open)}>
+        <details data-alternatives onToggle={(e) => {
+          explore(e.currentTarget.open);
+          if (!e.currentTarget.open) prefer(undefined);
+        }}>
           <summary class="btn linky">{say('Plan B · Weather and help')}</summary>
-          {alternatives && <Alternatives key={trip.route.id + calendarKey} trip={trip} now={snap.now} tick={key} say={say} km={km}
+          {alternatives && <Alternatives key={trip.route.id + calendarKey} preferred={preferred} trip={trip} now={snap.now} tick={key} say={say} km={km}
             today={localIsoDate(snap.now, snap.zone)} onEdit={onEdit} onMap={(day, stop) => {
               mark((old) => ({ day, stop, tick: key, id: (old?.id ?? 0) + 1 }));
               show(map.current);

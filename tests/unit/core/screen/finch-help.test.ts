@@ -4,6 +4,9 @@ import { intent } from '../../../../src/core/finch/talk.ts';
 
 test('[FINCH-ACTION] navigation uses authored sections for practical actions and never copies a selector from a question', () => {
   for (const [q, section] of [
+    ['My campsite is closed', 'bed'], ['Campingplatz hat geschlossen', 'bed'],
+    ['Where is the next train station?', 'train'], ['Ich möchte zum nächsten Bahnhof', 'train'],
+    ['I need to be home one day earlier', 'calendar'], ['Ich muss einen Tag früher zu Hause sein', 'calendar'],
     ['Show stage 2 on the map', 'route-map'], ['Zeig mir Etappe zwei auf der Karte', 'route-map'],
     ['Export stage 1 for my Garmin', 'nav-export'], ['Wie exportiere ich die dritte Etappe?', 'nav-export'],
     ['I want to take a rest day tomorrow', 'calendar'], ['Morgen einen Ruhetag einlegen', 'calendar'],

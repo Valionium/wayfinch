@@ -29,6 +29,23 @@ async function open(page: Page, de = false) {
 }
 const trip = (page: Page) => page.evaluate(async () => (await __store.readTrip())!);
 
+test('[TRIP-CALENDAR-EDIT] finish one day earlier is a reversible preview without changing the departure', async ({ page }) => {
+  const panel = await open(page);
+  const before = await trip(page);
+  await panel.getByRole('button', { name: /finish one day earlier/i }).click();
+  await expect(panel.locator('#cal-rides')).toHaveValue('3');
+  await expect(panel.locator('[data-preview]')).toContainText('3 riding days');
+  expect(await trip(page)).toEqual(before);
+  await panel.getByRole('button', { name: 'Apply plan' }).click();
+  await expect(panel.getByRole('button', { name: 'Undo' })).toBeVisible();
+  const after = await trip(page);
+  expect(after.departureDate).toBe(before.departureDate);
+  expect(after.route.stages).toHaveLength(3);
+  expect(after.route.lengthKm).toBe(before.route.lengthKm);
+  await panel.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(async () => (await trip(page)).route.stages).toEqual(before.route.stages);
+});
+
 test('[TRIP-CALENDAR-EDIT] German preview and undo work offline at 320px without retiming the first ride', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   const panel = await open(page, true);

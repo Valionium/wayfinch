@@ -96,6 +96,7 @@ export function Calendar({ trip, nights, reload, say, de }: Props) {
       </select></div>
     </div>
     <small>{say('Pace suggestion')} · {say(suggestedNights(saved) ? '%1 riding days' : '1 riding day', suggestedNights(saved) + 1)}</small>
+    {count > 1 && !saved.stops?.fixedThrough && <button class="btn" type="button" onClick={() => resize(count - 1)}>{de ? 'Einen Tag früher ankommen' : 'Finish one day earlier'}</button>}
     {room && days[0]?.ride && <button class="btn" type="button" onClick={() => update(arriveEarlier(draft, freshDay(), days[0]?.arriveBy ?? 'train'))}>{say('Arrive the evening before')}</button>}
     {count > 1 && days[0]?.ride && !saved.stops?.fixedThrough && <button class="btn linky" type="button" onClick={() => change(0, { ride: false, endHere: undefined, arriveBy: days[0]?.arriveBy ?? 'train' })}>{say('Use day 1 for arrival')}</button>}
     {plan ? <>

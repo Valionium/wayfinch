@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { localSpeech, speechAvailable } from './local-speech.ts';
 import { rideFacts, type Facts } from '../../core/finch/ride.ts';
-import { outlook } from '../../core/finch/outlook.ts';
+import { outlook, period } from '../../core/finch/outlook.ts';
 import { readInputs } from '../../store/inputs.ts';
 import { intent, reply, unavailable } from '../../core/finch/talk.ts';
 import { needsReference } from '../../core/finch/vocabulary.ts';
@@ -104,10 +104,12 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
           if (split) guide.answer = split + '\n' + guide.answer;
         }
         const { section } = guide;
-        const day = section === 'nav-export' || section === 'route-map' ? question.stage : null;
+        const byDate = question.today || question.tomorrow || question.on || question.calendar;
+        let day = ['nav-export', 'route-map', 'bed', 'train'].includes(section ?? '') ? byDate ? 0 : question.stage : null;
         let guard: string | undefined;
         if (day != null) {
           const current = await readInputs(now, 'readonly');
+          if (current && byDate) day = period(current, question).stage;
           if (!current?.trip.route.stages[day - 1]) {
             chat([...turns.slice(-2), { text: raw, question, answer: t('No such stage in this trip.', 'Diese Etappe gibt es nicht in der Tour.') }]);
             return;
