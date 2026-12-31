@@ -41,9 +41,9 @@ export function thunderNear(f: StopFacts, windows?: RainWindow[]): boolean {
 }
 
 /** The chip's thunderstorm rule, as it would be at the ride's start at its departure. */
-export function stormAroundStart(f: StopFacts): boolean {
+export function stormAroundStart(f: StopFacts, windows?: RainWindow[]): boolean {
   const forecast = held(f);
-  return forecast !== null && (stormAt(pointNearKm(forecast, f.ride.startKm), f.ride.departure) || stormWindowOnRide(f));
+  return forecast !== null && (stormAt(pointNearKm(forecast, f.ride.startKm), f.ride.departure) || stormWindowOnRide(f, windows));
 }
 
 /** One line of the list. `cover` is null for what is listed and not counted. */
@@ -96,6 +96,9 @@ export function shelterEntries(f: StopFacts, at: Date, thunder: boolean): Shelte
     // Count it once on this side, at the nearest pass that really qualifies.
     for (const spot of byReach(list, from)) {
       const key = spot.place ?? spot.roof;
+      // In reach order another roof or outdoor shelter cannot replace a nearer
+      // cover, supply an indoor storm refuge or appear among the marked places.
+      if (covers.length >= NEAREST && (spot.roof || spot.place?.kind === 'shelter')) continue;
       if (confirmed.has(key)) continue;
       const arrival = arrivalOf(spot);
       const result = coverOfSpot(spot, arrival, null, hoursOf);

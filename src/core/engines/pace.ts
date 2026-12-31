@@ -170,12 +170,23 @@ export function buildSchedule(trip: Trip, ride: RideStart, r: number, zone: Zone
     stopsAt.reduce((sum, m) => ((first ? m.km >= fromKm : m.km > fromKm) && m.km < toKm ? sum + 2 * flatLegClockMin(rejoinKm(m.offRouteM), flat) : sum), 0);
 
   /** Minutes from a ride's departure to a kilometre of it. */
-  const minutesOn = (day: RideOfKm, km: Km, leg: number): number =>
-    (flatLegClockMin(leg, flat) + clockMin(route, day.startKm, km, flat) + added(day.startKm, km, day === days[0])) * day.r;
+  const perKm = minutesPerKm(flat);
+  const approach = flatLegClockMin(ride.startLegKm, flat);
+  const starts: number[] = [];
+  const minutesOn = (i: number, km: Km): number => {
+    const day = days[i]!;
+    const { kms, efforts } = effortOf(route);
+    // Each stop on this day has the same starting effort. Retain the exact
+    // order of operations so an arrival at an opening boundary stays there.
+    const start = starts[i] ??= valueAt(kms, efforts, day.startKm);
+    const riding = Math.abs(valueAt(kms, efforts, km) - start) * perKm;
+    const detours = stopsAt.length ? added(day.startKm, km, i === 0) : 0;
+    return ((i === 0 ? approach : 0) + riding * BREAKS + detours) * day.r;
+  };
 
   const arrivalOn = (i: number, km: Km): Date => {
     const day = days[i]!;
-    return new Date(day.departure.getTime() + minutesOn(day, km, i === 0 ? ride.startLegKm : 0) * MS_PER_MIN);
+    return new Date(day.departure.getTime() + minutesOn(i, km) * MS_PER_MIN);
   };
 
   /** The index of the ride `km` lies on, building later days as far as needed. */
@@ -229,7 +240,7 @@ export function buildSchedule(trip: Trip, ride: RideStart, r: number, zone: Zone
       return ridingMin(route, lo, cut, flat, r) + ridingMin(route, cut, hi, flat);
     },
     clockMinBetween: (a, b) => self.ridingMinBetween(a, b) * BREAKS,
-    ridingOnAt: (km) => new Date(ride.departure.getTime() + minutesOn(days[0]!, km, ride.startLegKm) * MS_PER_MIN),
+    ridingOnAt: (km) => new Date(ride.departure.getTime() + minutesOn(0, km) * MS_PER_MIN),
     ridingMinTo: (km) => {
       const i = dayIndex(km);
       const day = days[i]!;

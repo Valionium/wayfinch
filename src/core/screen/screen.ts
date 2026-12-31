@@ -107,11 +107,11 @@ function ageText(time: string, minutes: number, words: PositionWording): string 
 }
 
 /** Capture the same distances, settlement and time for every language. */
-function positionReadout(i: ScreenInputs, p: Position | null): PositionReadout | null {
+function positionReadout(i: ScreenInputs, p: Position | null, settlements: Place[]): PositionReadout | null {
   if (!p || !validDate(p.at) || !Number.isFinite(p.km)) return null;
   const { lengthKm } = i.trip.route;
   const km = Math.max(0, Math.min(lengthKm, p.km));
-  const town = townNear(i.places, i.matches, km);
+  const town = townNear(settlements, i.matches, km);
   const offRoute = isOffRoute(p);
   const time = formatHm(p.at, routeZoneAt(i, km));
   // A clock behind the fix counts as now, as before.
@@ -342,7 +342,7 @@ export function buildScreen(raw: ScreenInputs, makeEmergency = emergencyCard): {
   // Share results of this position fix only. A later fix has different arrival times.
   const windows = part('windows', () => weatherWindows(weather), () => []);
   const shelters = sheltersForFix(stop);
-  const plans = part('plans', () => rainPlans(windows, stop, shelters), () => []);
+  const plans = part('plans', () => rainPlans(windows, { ...stop, allWindows: windows }, shelters), () => []);
   // Leave-by comes first: T1's second clause reads its closure (INV-16), and wait or go its limits.
   const lb: LeaveBy | null = part('leave-by', () => leaveBy(leave, ride), () => null);
   const wg: WaitOrGo | null = lb ? part('wait-or-go', () => waitOrGo({ ...weather, sun }, windows, plans, lb), () => null) : null;
@@ -375,9 +375,12 @@ export function buildScreen(raw: ScreenInputs, makeEmergency = emergencyCard): {
   const help = { trip, places, matches, hours, savedKm, positions, now, routeZones, sun, ride };
   const chip = (kind: HelpKind): Answer => part(kind, () => helpChip(kind, help), () => fallbackAnswer('help', W.helpCantWorkOut));
   const thunder = part('thunder', () => thunderNear(stop, windows), () => false);
+  // One settlement index serves both versions of Share and the position line.
+  let towns: Place[] | undefined;
+  const settlements = () => towns ??= places.filter(p => p.kind === 'settlement');
   const emergency = part('emergency', () => makeEmergency({
     position, now, country: part('country', () => countryAt(i, position), () => null),
-    settlements: places.filter((p) => p.kind === 'settlement'), shelters: places.filter((p) => p.kind === 'shelter'),
+    settlements: settlements(), shelters: places.filter((p) => p.kind === 'shelter'),
     rescuePoints: i.rescuePoints, thunderNear: thunder, dataDate: newestDataDate(places),
     timeZone: part('country-zone', () => (position ? zoneLookupOf(routeZones)(position.km).timeZone : null), () => null),
   }), () => makeEmergency({ position: null, now: new Date(NaN), country: null, settlements: [], shelters: [], rescuePoints: [], thunderNear: false, dataDate: '' }));
@@ -388,10 +391,10 @@ export function buildScreen(raw: ScreenInputs, makeEmergency = emergencyCard): {
   };
 
   const share = (addMapLink: boolean, words?: ProgressWording): string | null => part('share', () => progressText({
-    ride, position, schedule, trip, settlements: places.filter((p) => p.kind === 'settlement'), matches, addMapLink, now, routeZones, planTomorrow: i.planTomorrow,
+    ride, position, schedule, trip, settlements: settlements(), matches, addMapLink, now, routeZones, planTomorrow: i.planTomorrow,
   }, words), () => null);
 
-  const readout = part('position-line', () => positionReadout(i, position), () => null);
+  const readout = part('position-line', () => positionReadout(i, position, settlements()), () => null);
   const screen: Screen = {
     positionLine: readout?.() ?? null,
     strip: part('strip', () => stripOf(i, ride, schedule, windows, plans, { s1: placeKm(targets?.s1), s2: placeKm(targets?.s2) }, ideas, cards),
