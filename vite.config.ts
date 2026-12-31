@@ -13,7 +13,7 @@ export default defineConfig({
   // glides in from the bag planner is revealed (spec section 9.8; the owner's device check of 5 November). Before it runs the page is
   // an empty #app, so the hold keeps back nothing a rider could see; a script that fails ends it (LC-GLIDE-OFF). Vite drops the
   // attribute from index.html's own tag, so it is put back on the built one here.
-  plugins: [projectionBuild, wordKeys(), holidayAsset, tripWords(), screenWords(), compactJsx, {
+  plugins: [projectionBuild, wordKeys(true), holidayAsset, tripWords(), screenWords(), compactJsx, {
     // Simplify linked modules after the text catalogues have been extracted.
     // Keep Terser last for stable quoting and the existing module contracts.
     name: 'wf-compact-modules', apply: 'build', enforce: 'post',
