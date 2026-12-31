@@ -13,15 +13,20 @@ const round5 = (n: number): number => Math.round(n * 1e5) / 1e5;
  * phone number is not kept: only position and ref are.
  */
 export function buildRescuePoints(objects: OsmObject[]): PackRescuePoint[] {
-  const kept: { id: string; lat: number; lon: number; ref: string }[] = [];
+  const kept: PackRescuePoint[] = [];
+  const refs = new Map<string, PackRescuePoint[]>();
   for (const o of [...objects].sort(byId)) {
     if (o.polygon !== null || !o.id.startsWith('n')) continue;
     const t = o.tags;
     if (t['highway']?.trim().toLowerCase() !== 'emergency_access_point' && t['emergency']?.trim().toLowerCase() !== 'access_point') continue;
     const ref = limitedText(t['ref'], MAX_REF);
     if (ref === null) continue;
-    if (kept.some((k) => k.ref === ref && haversineKm(k, o) * 1000 <= 50)) continue;
-    kept.push({ id: o.id, lat: o.lat, lon: o.lon, ref });
+    const same = refs.get(ref) ?? [];
+    if (same.some(k => haversineKm(k, o) * 1000 <= 50)) continue;
+    const point = { lat: o.lat, lon: o.lon, ref };
+    same.push(point);
+    refs.set(ref, same);
+    kept.push(point);
   }
   return kept
     .map((k) => ({ lat: round5(k.lat), lon: round5(k.lon), ref: k.ref }))

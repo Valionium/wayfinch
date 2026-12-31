@@ -61,5 +61,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   console.log(`First-screen JavaScript: ${figures.firstJsGzip} bytes gzipped in ${figures.firstFiles.length} file(s).`);
   console.log(`Lazy JavaScript: ${figures.lazyJsGzip} bytes gzipped.`);
   const boundaries = join(dist, 'data', 'boundaries.v1.json');
-  if (existsSync(boundaries)) console.log(`Boundary file: ${boundaryGzip(boundaries)} bytes gzipped (budget ${BOUNDARY_BUDGET}).`);
+  const extra = join(dist, "data", "additional-countries.v1.json");
+  const additional = existsSync(extra) ? boundaryGzip(extra) : 0;
+  if (existsSync(boundaries)) console.log(`Boundary files: ${boundaryGzip(boundaries) + additional} bytes gzipped (budget ${BOUNDARY_BUDGET}).`);
 }

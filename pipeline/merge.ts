@@ -11,7 +11,7 @@ import { readCountryOutput } from './country-output.ts';
 import { assignToTiles, DEEPEST_LEVEL, splitTree } from './quadtree.ts';
 import { formatSizeReport, sizeReport } from './size-report.ts';
 import { downloadLastGood, replaceLastGood } from './state.ts';
-import { COUNTRY_CODES } from '../src/core/places/countries.ts';
+import { COUNTRY_CODES, PACK_CODES } from '../src/core/places/countries.ts';
 import type { CountryCode } from '../src/core/places/countries.ts';
 import { encodeTile } from '../src/core/places/pack-format.ts';
 import { ALL_KINDS } from '../src/core/places/types.ts';
@@ -23,9 +23,10 @@ export type MergeOptions = { buildId: string; builtAt: string; maxPerTile: numbe
 /** Use a successful output unless it predates the last good source or the place count has fallen past the limit. */
 export function chooseCountryInputs(
   fresh: Map<CountryCode, CountryOutput>, lastGood: Map<CountryCode, CountryOutput>, limit: number,
+  codes: Iterable<CountryCode> = new Set([...COUNTRY_CODES, ...fresh.keys(), ...lastGood.keys()]),
 ): Map<CountryCode, CountryInput> {
   const result = new Map<CountryCode, CountryInput>();
-  for (const cc of COUNTRY_CODES) {
+  for (const cc of codes) {
     const now = fresh.get(cc);
     const before = lastGood.get(cc);
     if (now && before) {
@@ -71,7 +72,7 @@ export async function mergeBuild(inputs: Map<CountryCode, CountryInput>, opts: M
   const seenPlaces = new Set<string>(); const seenRoofs = new Set<string>(); const seenRescue = new Set<string>();
   const countries: PackManifest['countries'] = {};
 
-  for (const cc of [...COUNTRY_CODES].sort()) {
+  for (const cc of [...inputs.keys()].sort()) {
     const input = inputs.get(cc);
     const out = input?.output ?? null;
     if (!input || !out) { countries[cc] = { status: 'missing', builtOn: null, sourceDate: null, places: 0 }; continue; }
@@ -163,7 +164,7 @@ async function sizeSection(inputs: Map<CountryCode, CountryInput>, builtAt: stri
       wholePack.push(`| ${label} | ${manifest.tiles.length} | ${Object.entries(gzip).map(([cc, b]) => `${cc} ${(b / 1e6).toFixed(1)}`).join(', ')} |`);
     }
   }
-  const counts = COUNTRY_CODES.map((cc) => {
+  const counts = PACK_CODES.map((cc) => {
     const o = inputs.get(cc)?.output;
     return `| ${cc} | ${o?.places.length ?? 0} | ${o?.roofs.length ?? 0} | ${o?.rescuePoints.length ?? 0} |`;
   });
@@ -177,7 +178,7 @@ function arg(name: string): string | undefined {
 }
 
 function summary(manifest: PackManifest, inputs: Map<CountryCode, CountryInput>): string {
-  const rows = COUNTRY_CODES.map((cc) => {
+  const rows = PACK_CODES.map((cc) => {
     const c = manifest.countries[cc]!;
     const why = inputs.get(cc)?.reason;
     return `| ${cc} | ${c.status} | ${c.sourceDate ?? '-'} | ${c.places} |${why ? ` ${why}` : ''}`;
@@ -196,14 +197,14 @@ async function main(): Promise<number> {
   const stagedArg = process.argv.includes('--require-fresh-country') ? arg('--require-fresh-country') ?? ''
     : process.argv.includes('--require-fresh-france') ? 'FR' : null;
   const staged = stagedArg as CountryCode | null;
-  if (staged !== null && (!COUNTRY_CODES.includes(staged) || !useState)) {
+  if (staged !== null && (!PACK_CODES.includes(staged) || !useState)) {
     console.error('A staged pack requires a supported country and last-good state.');
     return 1;
   }
 
   const files = new Map<CountryCode, string>();
   const fresh = new Map<CountryCode, CountryOutput>();
-  for (const cc of COUNTRY_CODES) {
+  for (const cc of PACK_CODES) {
     const file = [path.join(inDir, `country-${cc}`, `country-${cc}.json.gz`), path.join(inDir, `country-${cc}.json.gz`)].find((f) => existsSync(f));
     if (file) {
       const r = await readOutputOrNull(file);
@@ -212,7 +213,7 @@ async function main(): Promise<number> {
   }
   const lastGood = new Map<CountryCode, CountryOutput>();
   if (useState) {
-    for (const cc of COUNTRY_CODES) {
+    for (const cc of PACK_CODES) {
       const file = await downloadLastGood(cc, path.join(tmpdir(), 'pack-last-good'));
       if (file) {
         const r = await readOutputOrNull(file);
@@ -220,7 +221,7 @@ async function main(): Promise<number> {
       }
     }
   }
-  const inputs = chooseCountryInputs(fresh, lastGood, SETTINGS.countDropLimit);
+  const inputs = chooseCountryInputs(fresh, lastGood, SETTINGS.countDropLimit, PACK_CODES);
   if (staged !== null) requireFreshCountry(staged, inputs.get(staged), lastGood.get(staged));
   mkdirSync(outDir, { recursive: true });
   const { manifest, problems, warnings, dir } = await mergeBuild(inputs, { buildId, builtAt, maxPerTile: SETTINGS.maxPlacesPerTile, drinkPlaces: SETTINGS.drinkPlaces, outDir: path.join(outDir, buildId) });

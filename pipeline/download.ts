@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { existsSync, rmSync, statSync } from 'node:fs';
-import { COUNTRY_CODES, type CountryCode } from '../src/core/places/countries.ts';
+import { PACK_CODES, type CountryCode } from '../src/core/places/countries.ts';
 // How the pipeline calls curl. A download that goes silent must end with an error and be retried, not wait for the job limit:
 // on 31 Oct the France job sat in one curl for two hours until GitHub cancelled the job.
 export type CurlLimits = {
@@ -94,7 +94,7 @@ export const SMALL_LIMITS: CurlLimits = { ...CURL_LIMITS, attemptSeconds: 120 };
 
 /** Separate the country jobs' retries after a shared outage. Keep the large resumable download's budget intact. */
 export function smallLimits(country: CountryCode): CurlLimits {
-  return { ...SMALL_LIMITS, retryDelaySeconds: SMALL_LIMITS.retryDelaySeconds + 2 * COUNTRY_CODES.indexOf(country) };
+  return { ...SMALL_LIMITS, retryDelaySeconds: SMALL_LIMITS.retryDelaySeconds + 2 * PACK_CODES.indexOf(country) };
 }
 
 /**

@@ -1,6 +1,12 @@
 # The weekly place packs
 
-Map data from OpenStreetMap for ten countries, rebuilt by itself every Tuesday and put on a public data address. It costs nothing and needs no person.
+The weekly job builds offline place data for fifteen countries. The published manifest records which countries actually have data and the date of each successful extract. The app downloads tiles along the rider's route. Street backgrounds still require a network.
+
+## Checking the UK and neighbouring packs
+
+The five additional jobs are `GB`, `IE`, `ES`, `PT` and `IT`. To test the UK first, set the manual country's input to `GB` and leave **Publish** unchecked. On Linux with Node 24 and osmium-tool, the local equivalent for the country archive is `node --max-old-space-size=12000 pipeline/country.ts GB --built-on YYYY-MM-DD`. Preserve the output's source date. Merge with `--no-state` for a completely local check.
+
+Use the [United Kingdom extract](https://download.geofabrik.de/europe/united-kingdom.html) for England, Wales, Scotland and Northern Ireland. The [Ireland extract](https://download.geofabrik.de/europe/ireland-and-northern-ireland.html) includes both sides of the border. Membership in the national boundary decides which places enter each archive. The Isle of Man and the Channel Islands are outside these packs. Time zones distinguish the Canary Islands, Ceuta and Melilla, Madeira and the Azores. The verified emergency directory and the regional public holiday calendar have separate coverage. A place pack cannot extend either of them.
 
 ## What runs
 
@@ -24,7 +30,15 @@ The Actions tab shows "disabled" for Place packs. Open Actions → Place packs �
 
 ## Adding a country
 
-One new row in `pipeline/config.ts`, with its sentinel places. Then run the workflow by hand for that country.
+Add dialling and clock information in `src/core/places/countries.ts`, then define an extract, boundary and inside/outside checks in `PACK_JOBS`. Verify national boundaries against an actual extract, update both the weekly and manual inputs, and test the offline route areas before publication. A manually selected country leaves the others on their last good data.
+
+The additional route outlines are made with `node tools/build-pack-boundaries.mjs pipeline/work` after the five jobs have built their local boundary exports. For Spain the country job verifies and combines the [Spain](https://download.geofabrik.de/europe/spain.html) and [Canary Islands](https://download.geofabrik.de/africa/canary-islands.html) extracts only when the full replication timestamp agrees. Both sources must pass their own checksum.
+
+The UK uses the four OSM level-four nations for the opening-hours library. Belfast uses `GB-NIR`, Cardiff uses `GB-WLS`, Edinburgh uses `GB-SCT` and London uses `GB-ENG`. A missing nation fails the checks. The Republic of Ireland uses `IE`.
+
+The December 2026 extracts omit eight outer ways of [Spain](https://www.openstreetmap.org/relation/1311341) near Ceuta and in the Mediterranean. `spain-outer.opl` contains only the missing way and node geometry, with IDs, versions and timestamps. The builder only fills absent outer ways still named by the national relation. Existing objects take precedence. A new gap fails the country job.
+
+To reproduce the supplement, compare the outer IDs in `osmium getid bounds.pbf r1311341 -f opl` with `osmium cat bounds.pbf -f ids`. Retrieve only missing ways and their nodes from the [OSM API](https://wiki.openstreetmap.org/wiki/API_v0.6) in small batches. Keep versions at or before the snapshot. Write sorted nodes then sorted ways in OPL, excluding user details and tags. Credit © OpenStreetMap contributors under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Verify the outline and inside/outside checks again before accepting a new snapshot.
 
 ## Importing a locally built country pack
 

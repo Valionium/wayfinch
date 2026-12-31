@@ -1,5 +1,4 @@
 // The roof layer (section 5a step 8) and the station roof flag (step 9).
-import { haversineKm } from '../geo/haversine.ts';
 import { NearIndex } from './near.ts';
 import { normaliseShelterType } from './shelter.ts';
 import type { OsmObject, Roof } from './types.ts';
@@ -13,8 +12,6 @@ const near = (o: OsmObject, m: number, index: NearIndex<OsmObject>): OsmObject[]
   for (const [lat, lon] of pointsOf(o)) for (const h of index.within(lat, lon, m)) hits.add(h);
   return [...hits];
 };
-const withinM = (a: OsmObject, b: OsmObject, m: number): boolean =>
-  pointsOf(a).some(([la, lo]) => pointsOf(b).some(([lb, ob]) => haversineKm({ lat: la, lon: lo }, { lat: lb, lon: ob }) * 1000 <= m));
 const index = (objects: OsmObject[], cellM: number): NearIndex<OsmObject> => new NearIndex(objects, (o) => [o.lat, o.lon], cellM, pointsOf);
 
 const isStop = (o: OsmObject): boolean =>
@@ -39,12 +36,15 @@ export function buildRoofs(objects: OsmObject[]): Roof[] {
   }
 
   // Stops with one name within 30 m are one stop: the smallest id stays, and a bench on any of them counts.
-  const kept: { o: OsmObject; name: string; bench: boolean }[] = [];
+  const stops = index(candidates.map(c => c.o), 30);
+  const kept = new Map<OsmObject, (typeof candidates)[number]>();
   for (const c of candidates) {
-    const same = kept.find((k) => k.name === c.name && withinM(k.o, c.o, 30));
-    if (same) same.bench ||= c.bench; else kept.push({ ...c });
+    // Unnamed platforms are common across a whole country. Only nearby
+    // surviving objects count, in ID order even for a multi-point platform.
+    const same = near(c.o, 30, stops).sort(byId).map(o => kept.get(o)).find(k => k?.name === c.name);
+    if (same) same.bench ||= c.bench; else kept.set(c.o, c);
   }
-  const roofs: Roof[] = kept.map((k) => ({ kind: 'bus_stop', lat: round5(k.o.lat), lon: round5(k.o.lon), bench: k.bench }));
+  const roofs: Roof[] = [...kept.values()].map((k) => ({ kind: 'bus_stop', lat: round5(k.o.lat), lon: round5(k.o.lon), bench: k.bench }));
 
   for (const o of objects) {
     const access = v(o.tags, 'access');

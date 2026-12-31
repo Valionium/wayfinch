@@ -20,7 +20,17 @@ Served with the launch switch on (vendor/leaflet-1.9.4/), and not before:
   leaflet.js, leaflet.css and images/ are the npm registry's published
   package, unchanged, with its LICENSE file beside them.
 
-Served with the launch switch on (data/boundaries.v1.json), and not before:
+Served with the launch switch on (data/boundaries.v1.json and
+data/additional-countries.v1.json), and not before:
+
+- The additional country outlines for the UK, Ireland, Spain, Portugal and
+  Italy are derived from © OpenStreetMap contributors, ODbL 1.0. They are
+  offered under the same licence (https://opendatacommons.org/licenses/odbl/1-0/).
+  They use national and regional polygons in the Geofabrik extracts dated
+  30 December 2026. pipeline/spain-outer.opl is OSM geometry from the
+  same period for eight ways of relation 1311341 omitted by the extracts.
+  It carries the same credit and licence. Sources and reproduction steps
+  are in pipeline/README.md and tools/build-pack-boundaries.mjs.
 
 - The bundled boundary file. Its shapes are simplified from OpenStreetMap:
   © OpenStreetMap contributors, Open Database Licence 1.0
