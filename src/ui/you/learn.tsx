@@ -92,14 +92,15 @@ export function LearnCard({ services, snap, reload, say, lang }: {
       return;
     }
     setProblem(null);
-    setAdded(outcome);
     setHours('');
     setDrank('');
     setLoss('');
     setStops('');
     setFeel('');
     setHilly(false);
+    // Keep the new result and the stored ride count together on slow reads.
     await reload();
+    setAdded(outcome);
   };
 
   return (
