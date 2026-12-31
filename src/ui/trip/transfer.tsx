@@ -12,7 +12,7 @@ import type { TripSnapshot } from './services.ts';
 
 const filename = 'Wayfinch-private.json', type = 'application/json';
 type Preview = { data: TripCopy; text?: string; same?: boolean; conflict?: boolean };
-export function Transfer({ snap, de, added }: { snap: TripSnapshot; de: boolean; added: () => void }) {
+export function Transfer({ snap, de, added, receiving }: { snap: TripSnapshot; de: boolean; receiving?: boolean; added: () => void }) {
   const t = (a: string, b: string) => de ? b : a;
   const [personal, include] = useState(false);
   const [extras, plans] = useState(false);
@@ -54,7 +54,7 @@ export function Transfer({ snap, de, added }: { snap: TripSnapshot; de: boolean;
     <p>{t('Each device keeps its own changes. To bring edits back, export the edited copy again.',
       'Änderungen bleiben auf diesem Gerät. Für den Rückweg die geänderte Tour erneut kopieren.')}</p>
     {!view && <fieldset disabled={busy}>
-      {trip && <>
+      {trip && !receiving && <>
         <strong>{trip.route.name}</strong>
         <label class="choice-option"><input type="checkbox" checked={personal} onChange={() => include(!personal)} />
           {t('Include accommodation names, contacts, notes, GPX stops and personal item names',
@@ -101,6 +101,11 @@ export function Transfer({ snap, de, added }: { snap: TripSnapshot; de: boolean;
         </>}
         <button class="btn linky" disabled={busy} onClick={() => { show(undefined); tell(''); }}>{t('Cancel', 'Abbrechen')}</button>
       </div>
+      {view.text && <figure class="receive-qr">
+        <img src={new URL('./receive.svg', import.meta.url).pathname} alt={t('QR code for Receive trip', 'QR-Code für Tour empfangen')} />
+        <figcaption>{t('Send Wayfinch-private.json to your phone. The QR code opens Receive trip only. Choose the file there, review the trip and add a copy.',
+          'Sende Wayfinch-private.json an dein Smartphone. Der QR-Code öffnet nur den Empfang. Wähle dort die Datei, prüfe die Tour und füge eine Kopie hinzu.')}</figcaption>
+      </figure>}
     </div>}
     {note && <p role="status">{note}</p>}
   </section>;

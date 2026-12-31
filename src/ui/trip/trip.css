@@ -420,6 +420,9 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-transfer fieldset { margin: 0; padding: 0; min-width: 0; border: 0; }
 .trip-transfer label { display: block; margin: 12px 0; }
 .trip-transfer input[type="file"] { display: block; max-width: 100%; margin-top: 6px; }
+.receive-qr { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin: 1rem 0 0; overflow-wrap: anywhere; }
+.receive-qr img { width: min(100%, 205px); height: auto; margin: auto; forced-color-adjust: none; }
+.receive-qr figcaption { flex: 1 1 14rem; min-width: 0; }
 .trip-library:has(.receive-trip) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .trip-library:has(.receive-trip) > .trip-ab-toggle { width: auto; flex: 1 1 auto; }
 .receive-trip summary { padding-inline: 5px; }

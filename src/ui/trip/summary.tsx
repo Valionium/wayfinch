@@ -77,7 +77,19 @@ export function MyTrips({ snap, opened, review, pack, visit, clock }: {
   const say = german?.tripText ?? fillText;
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
-  const [transfer, select] = useState(false);
+  const [transfer, select] = useState<boolean | 'receive'>(false);
+  const receiving = transfer === 'receive';
+  useEffect(() => {
+    function receive() {
+      if (location.hash !== '#/trip?receive') return;
+      history.replaceState(history.state, '', '#/trip');
+      select('receive');
+      show(document.querySelector<HTMLDetailsElement>('[data-private-trip]'));
+    }
+    receive();
+    addEventListener('hashchange', receive);
+    return () => removeEventListener('hashchange', receive);
+  }, []);
   const [together, ask] = useState(0);
   const diary = jump.value?.section === 'diary';
   useEffect(() => { if (diary) setOpen(true); }, [diary]);
@@ -90,10 +102,10 @@ export function MyTrips({ snap, opened, review, pack, visit, clock }: {
     }}>{say('Plan together')}</button>}
     {snap.trip && <RecapPanel source={snap.trip} say={say} de={!!german} nights={snap.settings.nights}
       finish={() => { opened(true); announceHere('all'); }} />}
-    <details data-private-trip class={!snap.trip && !open && !transfer ? 'receive-trip' : ''} onToggle={e => select(e.currentTarget.open)}>
-      <summary class="btn linky">{snap.trip ? german ? 'Tour auf anderes Gerät kopieren' : 'Copy a trip between devices'
+    <details data-private-trip class={!snap.trip && !open && !transfer ? 'receive-trip' : ''} onToggle={e => e.currentTarget.open ? select(v => v || true) : select(false)}>
+      <summary class="btn linky">{snap.trip && !receiving ? german ? 'Tour aufs Smartphone kopieren' : 'Copy a trip to your phone'
         : german ? 'Tour empfangen' : 'Receive trip'}</summary>
-      {transfer && <Transfer key={snap.trip?.journey?.id ?? snap.trip?.route.id} snap={snap} de={!!german} added={() => setOpen(false)} />}
+      {transfer && <Transfer key={String(receiving) + (snap.trip?.journey?.id ?? snap.trip?.route.id)} receiving={receiving} snap={snap} de={!!german} added={() => setOpen(false)} />}
     </details>
     {note && <p role="status">{note}</p>}
     {open && typeof location !== 'undefined' && location.hostname === 'app.wayfinch.app' &&

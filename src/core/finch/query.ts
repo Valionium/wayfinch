@@ -37,6 +37,7 @@ const patterns = [
   ['@datenschutz', 'datenschutz|privatsphare|privacy|personal data|datenspeich|personlichen? daten|data storage|stored questions|gespeicherte fragen|chat history|storage on my device'],
   ['@feedback', 'feedback|fehler melden|\\bbug\\b|problem mit .*karte|(tell|report|form|contact).*problem with .*app|anzeigefehler|report .*bug|bug report|bug melden|absturz|crash|translation error|display issue|falsche ubersetz|melde .*bug|send .*bug'],
   ['@backup', 'back ?u+p|bak+u+p|bckup|daten.*sicher|sicherung|copy of my data|kopie meiner daten', '^(?!.*(failed|fehler|korrupt|invalid))'],
+  ['@tour übertragen', 'qr ?code|qr ?scan', 'tour|reise|route|trip|transfer|gerat|handy|phone|device|ubertrag|empfang'],
   ['@tour übertragen', 'gerat|handy|laptop|tablet|device|phone', 'ubertrag|schicke|kopier|send |empfang|transfer|copy |receive |move ', 'tour|reise|route|trip|journey|plan|strecke'],
   ['@finch', 'finch', 'schalte .*aus|deactivate|einschalt|ausschalt|starte\\b|deaktivier|aktivier|turn .*off|switch|disable|enable|start finch|schalter'],
   ['@bike', 'rahmengrosse|fahrradnamen|mein fahrrad|fahrradangaben|zweites rad|my bike|bicycle details|second bike|frame size|name of my bike', 'bearbeit|speicher|ander|erganz|eintrag|trage |edit|enter |change|add |save '],
