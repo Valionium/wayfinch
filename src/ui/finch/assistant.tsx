@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { generate, install, installed, remove } from './model.ts';
+import { canRewrite, generate, install, installed, remove } from './model.ts';
 
 type Source = { text: string; answer: string; id?: string };
 
@@ -11,7 +11,7 @@ export function Assistant({ source, de }: { source?: Source; de: boolean }) {
   const [pending, wait] = useState(false);
   const [result, say] = useState('');
   const active = useRef<AbortController | null>(null);
-  const allowed = /^(help-|part-|build-|finder-)/.test(source?.id ?? '');
+  const allowed = !!source && /^(help-|part-|build-|finder-)/.test(source.id ?? '') && canRewrite(source.answer);
   function stop() {
     active.current?.abort();
     active.current = null;
@@ -53,6 +53,9 @@ export function Assistant({ source, de }: { source?: Source; de: boolean }) {
       t('Downloading and checking 501 MB…', '501 MB werden geladen und geprüft…')) : result}</div>
     <details>
       <summary>{t('Offline AI', 'Offline-KI')} · {ready ? t('Installed', 'Installiert') : '501 MB'}</summary>
+      <p>{t('Finch Basic answers questions and calculates your trip offline without a model download.',
+        'Finch Basic beantwortet Fragen und berechnet deine Tour offline ohne Modelldownload.')}</p>
+      <strong>Finch Standard</strong>
       <p>{t('Qwen2.5 0.5B can rephrase app help and parts explanations. It can make mistakes. For repairs and calculations use the original instructions.',
         'Qwen2.5 0.5B kann die App-Hilfe und Bauteile anders erklären. Die KI kann sich irren. Bei Reparaturen und Berechnungen gilt die Originalanleitung.')}</p>
       <p>{t('An optional download from Hugging Face and jsDelivr. They receive your IP, never questions or trip data. Files stay in browser storage until removed or cleared. Use Wi-Fi. May be slow on phones.',
