@@ -60,6 +60,39 @@ async function preview(extraDays = 0) {
   return result;
 }
 
+test('[TRIP-REPLAN] compare scheduled arrivals and changed nights, keep dated starts through an extra day, refuse undo over a later edit', async () => {
+  const starts = { '2026-10-16': '09:15', '2026-10-18': '07:45' };
+  const days = [true, false, true, true].map((ride, i) => ({ id: 'd' + i, ride }));
+  const planned = { ...trip, journey: { id: 'my-trip', starts, days } };
+  await readTrip();
+  await saveTrip(planned);
+  const input = (await readInputs(now))!;
+  const proposal = await previewReplan(input, { ...request, distanceKm: 60, extraDays: 1 });
+  if (typeof proposal === 'string') throw Error(proposal);
+  expect(proposal.trip.journey?.starts).toEqual(starts);
+  expect(proposal.trip.journey?.days?.map(d => d.ride)).toEqual([true, false, true, true, true]);
+  expect(proposal.comparison).toEqual({ before: '13:44', after: '12:36', nights: 3 });
+  expect((await readTrip())?.journey).toEqual(planned.journey);
+  const previous = await acceptReplan(planned, proposal, 2, now);
+  const next = (await readTrip())!;
+  expect(next.journey?.starts).toEqual(starts);
+  const changed = { ...next, journey: { ...next.journey!, starts: { ...starts, '2026-10-18': '09:00' } } };
+  await saveTrip(changed);
+  await expect(applyPlan(next, previous, 3)).rejects.toThrow();
+  expect((await readTrip())?.journey).toEqual(changed.journey);
+  await applyPlan(changed, previous, 3);
+  expect((await readTrip())?.journey).toEqual(planned.journey);
+});
+
+test('[TRIP-REPLAN] no calendar means no invented arrival and a preserved named night is not counted as moved', async () => {
+  await readTrip();
+  const undated = { ...fixed, departureDate: null };
+  await saveTrip(undated);
+  const proposal = await previewReplan((await readInputs(now))!, request);
+  if (typeof proposal === 'string') throw Error(proposal);
+  expect(proposal.comparison).toEqual({ before: null, after: null, nights: 1 });
+});
+
 test('[TRIP-REPLAN] preview is read only, apply persists offline through settle, backup and undo', async () => {
   const plan = await preview(1);
   expect((await readTrip())?.route.stages).toEqual(route.stages);

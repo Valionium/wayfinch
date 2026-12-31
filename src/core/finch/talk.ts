@@ -1,28 +1,86 @@
+import { mentions } from './vocabulary.ts';
+import { continues, purpose, scope, spellingOf } from './query.ts';
 import type { Facts } from './ride.ts';
 import type { experience } from './history.ts';
+import { selection, stageAnswer, type Selection } from './stages.ts';
 
-type Topic = 'help' | 'ride' | 'rain' | 'water' | 'bags' | 'plan' | 'history';
-export type Question = { topic: Topic; tomorrow: boolean; details: boolean };
+type Topic = 'help' | 'ride' | 'rain' | 'water' | 'bags' | 'plan' | 'history' | 'unsupported';
+export type Question = { topic: Topic; tomorrow: boolean; today?: boolean; details: boolean; stages?: Selection;
+  less?: number; supermarket?: boolean;
+  stage?: number | null; calendar?: boolean; part?: number | null; start?: string; on?: string; guide?: string; subject?: string; also?: 'water' };
 
 // Like the offline prototype, normalise German compounds and ignore filler.
 // Unknown topics trigger a choice. A follow-up never repeats an action.
 export function intent(input: string, last?: Question): Question {
-  const q = input.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9:]+/g, ' ').trim();
+  const text = spellingOf(input.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9:]+/g, ' ').trim());
+  const { q, ...period } = scope(text);
   const details = /\b(mehr|details?|genauer|warum|more|explain|why)\b/.test(q);
-  const tomorrow = /\b(morgen|tomorrow)\b/.test(q);
-  const topic = /letzt.*(tour|reise|fahrt)|ruckblick|vergleich|anstrengend|last (ride|trip|tour)|recap|history|compare/.test(q) ? 'history'
-    : /regen|schauer|wetter|gewitter|rain|storm|weather|showers/.test(q) ? 'rain'
-    : /tasch|gepack|rucksack|bag|luggage|pannier|packliste|kit\b/.test(q) ? 'bags'
-    : /wasser|auffull|trink|water|refill|bottle/.test(q) ? 'water'
-    : /etappen|gesamt|ganze tour|whole trip|overview|uberblick|all stages/.test(q) ? 'plan'
-    : /\bweit\b|kilomet|\bkm\b|distanz|hohen|anstieg|ankunft|ankomm|ziel|etappe|lange|tempo|dauer|fahrzeit|far\b|distance|climb|ascent|arrival|arrive|long|ride|stage|eta\b|pace/.test(q) ? 'ride'
-    : /^(und |and |what about |wie sieht es )?(morgen|tomorrow|today|heute|mehr|warum|wieso|genauer|more|explain|why|details?)( details?| bitte| please| aus)?$/.test(q)
-      ? last?.topic ?? 'help' : 'help';
-  return { topic, tomorrow: tomorrow || (!!last?.tomorrow && details && !/today|heute/.test(q)), details };
+  const tomorrow = /\b(morgen|tomorrow|morgige[nr]?|next stage|next leg|next day|nachsten tag|nachsten etappe|nachsten tagesstrecke)\b/.test(q);
+  const route = purpose(text);
+  let less: number | undefined;
+  if (route === '+shorten' && /\d ?(km|kilomet)/.test(text)) {
+    const amounts = [...input.matchAll(/\b(\d+(?:[.,]\d+)?)\s*(km|kilometers?|kilometres?)\b/gi)];
+    less = Number(amounts[0]?.[1]?.replace(',', '.'));
+    if (amounts.length !== 1 || !less || !/\b(um|by) \d|(?:km|kilometers?|kilometres?) (weniger|less)\b/.test(text))
+      return { topic: 'unsupported', details, tomorrow };
+  }
+  if (route) return { details, tomorrow, today: /\b(today|heute|heutige[nr]?)\b/.test(q), ...period,
+    less, supermarket: route === '+shopping' && /supermarke?t/.test(q),
+    topic: route === 'unsupported' ? 'unsupported' : route === '+water' ? 'water' : 'help',
+    guide: route.startsWith('@') ? route.slice(1) : undefined,
+    subject: route.startsWith('+') ? route.slice(1) : undefined };
+  if (last && (['rain', 'water', 'ride'].includes(last.topic) ||
+      /^(battery|shopping|sunset|leave|wind|offline|bottles)$/.test(last.subject ?? ''))) {
+    if (continues('day', q)) return { ...period, details, tomorrow, today: /heute|today/.test(q),
+      topic: last.topic, subject: last.subject, also: last.also, supermarket: last.supermarket };
+    if (period.start && continues('time', q)) return { ...last, start: period.start };
+  }
+  const topic = (): Topic => {
+    if (mentions(q, 'history')) return 'history';
+    if (mentions(q, 'weather')) return 'rain';
+    if (mentions(q, 'bags') || /kit\b/.test(q)) return 'bags';
+    if (mentions(q, 'water')) return 'water';
+    if (/vergleich|anstrengend|compare/.test(q)) return 'history';
+    if (mentions(q, 'plan')) return 'plan';
+    if (mentions(q, 'ride') || /\bweit\b|\bkm\b|far\b|eta\b/.test(q)) return 'ride';
+    if (/^(und |and |what about |wie sieht es )?(morgen|tomorrow|today|heute|mehr|warum|wieso|genauer|more|explain|why|details?)( details?| bitte| please| aus)?$/.test(q)) {
+      if (last?.topic === 'plan' && /today|heute|morgen|tomorrow/.test(q)) return 'ride';
+      return last?.topic ?? 'help';
+    }
+    return 'help';
+  };
+  const kind = topic();
+  if (kind === 'ride' && (period.calendar || period.on) && (mentions(q, 'distance') || /\b(weit|far|lang|long)\b/.test(q)))
+    return { ...period, topic: kind, tomorrow, details };
+  if (kind === 'history' && mentions(q, 'history')) return { topic: kind, tomorrow, details };
+  if (kind !== 'water' && kind !== 'rain' && kind !== 'bags') {
+    const stages = selection(q, last?.topic === 'plan' ? last.stages ?? {} : undefined);
+    if (stages) return { topic: 'plan', tomorrow: false, details, stages };
+  }
+  return { topic: kind, tomorrow: tomorrow || (!!last?.tomorrow && details && !/today|heute/.test(q)), details,
+    ...period, also: kind === 'rain' && mentions(q, 'water') && /\b(und|and)\b/.test(q) ? 'water' : undefined };
 }
 
-export function reply(f: Facts, q: Question, de: boolean, previous?: ReturnType<typeof experience>) {
+const bagNames: Record<string, [string, string]> = {
+  bar: ['Handlebar', 'Lenker'], seat: ['Seat', 'Sattel'], top: ['Top tube', 'Oberrohr'], frame: ['Frame', 'Rahmen'],
+  rack: ['Rack', 'Gepäckträger'], fork: ['Fork', 'Gabel'], pack: ['Backpack', 'Rucksack'],
+};
+
+export function unavailable(de: boolean) {
+  return de ? 'Das kann ich nicht beantworten.' : 'I can’t answer that.';
+}
+
+export function reply(f: Facts, q: Question, de: boolean, previous?: ReturnType<typeof experience>): string {
   const t = (en: string, german: string) => de ? german : en;
+  if (q.topic === 'unsupported' || q.subject) return unavailable(de);
+  if (q.also) return [reply(f, { ...q, also: undefined }, de), reply(f, { ...q, topic: q.also, also: undefined }, de)].join('\n');
+  if (q.topic === 'rain' || q.topic === 'water') {
+    const target = q.stage != null ? f.stages[q.stage - 1] : undefined;
+    if (q.start || q.part || q.tomorrow || (q.on && !f.today.endsWith(q.on)) || (q.stage != null && target?.date !== f.today)) {
+      const missing = q.topic === 'rain' ? t('No forecast available', 'Keine Wetterdaten verfügbar') : t('No refill data available', 'Keine Wasserdaten verfügbar');
+      return missing + ' · ' + (q.tomorrow ? t('Tomorrow', 'Morgen') : target?.date ?? t('Requested section', 'Gewünschter Abschnitt'));
+    }
+  }
   const n = (v: number) => v.toLocaleString(de ? 'de' : 'en', { maximumFractionDigits: 1 });
   const { day, bags } = f;
   const when = q.tomorrow ? t('Tomorrow', 'Morgen') : t('Today', 'Heute');
@@ -36,19 +94,16 @@ export function reply(f: Facts, q: Question, de: boolean, previous?: ReturnType<
       target && target.km > average ? t('Allow extra time for the longer stage.', 'Plane für die längere Etappe mehr Zeit ein.') + ' (' + n(target.km) + ' km)' :
         t('Distance alone can’t explain fatigue.', 'Die Distanz allein erklärt keine Erschöpfung.')].filter(Boolean).join('\n');
   }
-  if (q.topic === 'plan') return f.stages.map(d => (d.date ?? '#' + d.number) + ' · ' + label(d)).join('\n');
+  if (q.topic === 'plan') return stageAnswer(f.stages, q.stages ?? {}, de, n);
   if (q.topic === 'bags') {
     if (!bags) return t('Check your kit in Trip → Bags first.', 'Prüfe zuerst deine Packliste unter Tour → Taschen.');
-    const positions = ['bar','seat','top','frame','rack','fork','pack'];
-    const names = de ? ['Lenker','Sattel','Oberrohr','Rahmen','Gepäckträger','Gabel','Rucksack']
-      : ['Handlebar','Seat','Top tube','Frame','Rack','Fork','Backpack'];
     const volume = bags.kitL != null && bags.mountedL != null && q.details
       ? n(bags.kitL) + t(' l of gear · ', ' l Gepäck · ') + n(bags.mountedL) +
         t(' l mounted. Fit and access also matter.\n', ' l montiert. Auch Passform und Erreichbarkeit zählen.\n') : '';
     return (bags.estimated ? t('Estimate · ', 'Schätzung · ') : '') + bags.count + (bags.count === 1 ? t(' bag', ' Tasche') : t(' bags', ' Taschen')) + ' · ' + n(bags.kg) + ' kg\n' + volume + (bags.over
       ? t('Some kit is still unplaced. Check Bags first.', 'Es ist noch Gepäck ohne Platz. Prüfe zuerst deine Taschen.')
       : bags.alternative ? t('Try this smaller set and check the fit', 'Teste diese kleinere Auswahl und prüfe die Befestigung') + ' · ' +
-        bags.alternative.map(x => names[positions.indexOf(x)] ?? x).join(', ')
+        bags.alternative.map(x => bagNames[x]?.[+de] ?? x).join(', ')
       : t('I can’t confirm a smaller set. Check the kit in Bags.', 'Weniger Taschen kann ich nicht bestätigen. Prüfe die Packliste unter Taschen.'));
   }
   if (q.topic === 'help') return t('Do you mean the stage, rain, water or bags?', 'Meinst du die Etappe, Regen, Wasser oder Taschen?');

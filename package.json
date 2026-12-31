@@ -17,6 +17,7 @@
     "qa": "node qa/run-all.cjs",
     "build": "node tools/build.mjs",
     "e2e": "playwright test",
+    "finch:quality": "playwright test --config tests/finch/playwright.config.ts",
     "rules": "node tools/rules.mjs",
     "sim": "node tools/sim.mjs",
     "sim:replay": "node tools/sim-replay.mjs"

@@ -1,3 +1,4 @@
+import { needsReference, problem } from './vocabulary.ts';
 import { book, type Entry } from './book.ts';
 import { intent } from './talk.ts';
 
@@ -21,11 +22,11 @@ const guides: Guide[] = [
     'Choose Replan stages in Trip. Review the new distances and overnight stops before applying the changes.',
     'Öffne „Etappen neu planen“ unter Tour. Prüfe die neuen Tagesstrecken und Übernachtungen, bevor du die Änderungen übernimmst.', 'replan'],
   ['#/trip', 'persönliches tempo|tempo bestimmen|personal pace|learn speed|geschwindigkeit anpassen',
-    'In Trip, open personal pace to compare recorded rides with your planned speed. Check that the rides represent your usual pace.',
-    'Vergleiche unter Tour im persönlichen Tempo aufgezeichnete Fahrten mit der geplanten Geschwindigkeit. Verwende dafür typische Fahrten.', 'personal-pace'],
+    'Under Trip → Personal riding time, record a ride with distance, climb, time without breaks and whether you carried luggage. Compare your personal pace with the plan.',
+    'Öffne unter Tour die „Persönliche Fahrzeitprognose“. Trage Strecke, Anstieg, Fahrzeit ohne Pausen und die Angabe zum Gepäck ein. So kannst du dein Tempo mit dem Plan vergleichen.', 'personal-pace'],
   ['#/trip', 'tour übertragen|tour empfangen|tour auf anderes gerät|transfer trip|copy a trip|receive trip',
-    'Use Copy a trip between devices under Trip to send one plan. Open Receive trip on the other device and prepare the route there.',
-    'Nutze unter Tour „Tour auf anderes Gerät kopieren“ für einen einzelnen Plan. Öffne am Ziel „Tour empfangen“ und bereite dort die Strecke vor.', 'private-trip'],
+    'Under Trip choose “Copy a trip to your phone” and “Preview file”. Send Wayfinch-private.json to your own device. The QR code only opens “Receive trip”. Choose the file, check it, then add a copy and prepare it offline.',
+    'Wähle unter Tour „Tour aufs Smartphone kopieren“ und „Datei prüfen“. Sende Wayfinch-private.json an dein eigenes Gerät. Der QR-Code öffnet nur „Tour empfangen“. Wähle die Datei, prüfe sie, füge die Kopie hinzu und bereite sie offline vor.', 'private-trip'],
   ['#/trip', 'tagesplan teilen|etappe teilen|share stage|day plan|share day',
     'Choose the stage in the day plan. Review the preview before sharing it.',
     'Wähle im Tagesplan die Etappe. Prüfe die Vorschau, bevor du sie teilst.', 'day-plan'],
@@ -48,8 +49,8 @@ const guides: Guide[] = [
     'Open “Saved trips” in Trip. Choose a saved trip to reopen it. Imported GPX tracks are listed separately.',
     'Öffne unter Tour „Gespeicherte Reisen“. Dort kannst du eine Reise wieder öffnen. Importierte GPX-Strecken stehen in einer eigenen Liste.'],
   ['#/trip', 'tour vorbereiten|offline vorbereiten|route offline|strecke vorbereiten|offline|offline nutzen|ohne internet|kein empfang|prepare route|prepare offline|without signal|no internet',
-    'With a route open in Trip, choose “Prepare this route” while online. Check which places and weather were saved before losing signal.',
-    'Öffne deine Strecke unter Tour und wähle mit Internet „Strecke für offline vorbereiten“. Prüfe vor der Abfahrt, welche Orte und Wetterdaten gespeichert wurden.'],
+    'In Trip, choose “Prepare this route” online. Under “Places by stage”, download missing stretches. Switch to flight mode, choose “Check again without downloading” and reopen Trip. Check weather separately. The saved track works offline. Street maps need internet.',
+    'Wähle unter Tour mit Internet „Strecke für offline vorbereiten“. Lade unter „Orte je Etappe“ fehlende Abschnitte nach. Schalte den Flugmodus ein, tippe auf „Erneut prüfen · ohne Download“ und öffne die Tour neu. Prüfe das Wetter separat. Die Strecke bleibt offline sichtbar. Die Straßenkarte braucht Internet.'],
   ['#/trip', 'startdatum|abfahrtsdatum|datum ändern|mehrtagestour|etappen planen|etappen ändern|nächte|reisebeginn|set date|start date|change date|plan stages|edit stages|nights',
     'In Trip, open the trip settings for your route. Set the departure date and number of nights, then review the stages.',
     'Öffne unter Tour die Einstellungen deiner Reise. Lege Startdatum und Zahl der Nächte fest und prüfe dann die Etappen.'],
@@ -131,6 +132,48 @@ const guides: Guide[] = [
   ['', 'finch|finch fragen|ask finch|finch einschalten|finch ausschalten|aktiviere finch|finch aktivieren|enable finch|disable finch',
     'Tap Finch in the navigation. On a separate page like Bag planner it’s in the top bar. Enable Finch for this tab, then type a question. You can turn it off at the bottom of the chat.',
     'Tippe in der Navigation auf Finch. Auf eigenen Seiten wie dem Gepäckplaner findest du Finch oben. Schalte Finch für diesen Tab ein und tippe deine Frage ein. Unten im Chat kannst du Finch wieder ausschalten.'],
+  ['#/trip', 'bahnhof|next train station|nächster bahnhof|leave by train',
+    'Plan B → Leave by train shows saved stations in route order from the start of the stage. Check the timetable and bicycle carriage separately.',
+    'Plan B → Mit der Bahn abkürzen zeigt gespeicherte Bahnhöfe ab Etappenstart in Streckenreihenfolge. Prüfe Fahrplan und Fahrradmitnahme separat.', 'train'],
+  ['#/trip', 'campingplatz geschlossen|campsite closed|alternative lodging|ersatzunterkunft',
+    'Open Plan B → Alternative lodging for saved places along the stage. Check availability before changing your overnight stop.',
+    'Unter Plan B → Andere Unterkunft findest du gespeicherte Orte entlang der Etappe. Prüfe die Verfügbarkeit, bevor du den Nachtstopp änderst.', 'bed'],
+  ['#/trip', 'früher zurück|finish one day earlier|einen tag früher ankommen',
+    'Under Plan travel days, choose “Finish one day earlier” if you have several flexible riding days. Check the new distances and bookings before applying.',
+    'Wähle bei mehreren frei planbaren Fahrtagen unter „Reisetage planen“ die Option „Einen Tag früher ankommen“. Prüfe vor dem Übernehmen die Strecken und Buchungen.', 'calendar'],
+  ['#/trip', 'ruhetag|ruhetag einlegen|take a rest day|insert a rest day',
+    'For a rest day, open the previous travel day under Plan travel days. Choose “Stay one more night”. Check the finish date and bookings before saving.',
+    'Öffne für einen Ruhetag unter „Reisetage planen“ den Vortag. Wähle „Eine Nacht länger bleiben“. Prüfe vor dem Speichern Rückreisedatum und Buchungen.', 'calendar'],
+  ['#/tools/care', 'wartungserinnerung|add maintenance reminder|wartungsintervall einstellen',
+    'Select your bike in Bike care. Under “Mileage and reminders”, choose “Add reminder”. Enter the task and an interval in kilometres or days, then save.',
+    'Wähle in der Fahrradpflege dein Rad. Tippe unter „Kilometerstand und Wartung“ auf „Erinnerung hinzufügen“. Trage Aufgabe und Intervall in Kilometern oder Tagen ein und speichere.'],
+  ['#/trip', 'jahresrückblick|year in review|print journal|journal pdf|tagebuch drucken|reisebericht',
+    'In Trip, open “Saved trips” → “Year in review”. Pick the year and trip. Include notes and photos if you want them, then choose “Print / PDF”.',
+    'Öffne unter Tour „Gespeicherte Reisen“ → „Jahresrückblick“. Wähle Jahr und Reise. Schalte bei Bedarf Notizen und Fotos ein und tippe auf „Drucken / PDF“.', 'diary'],
+  ['#/ahead', 'fahrradcomputer|bildschirm anlassen|bike computer|keep screen on|ride display',
+    'Open En route → Bike computer for a larger display. If available, tap “Keep screen on”. The browser may release it when you switch apps. Tap Update position for a new reading.',
+    'Öffne „Unterwegs“ → „Fahrradcomputer“ für eine größere Anzeige. Tippe auf „Bildschirm anlassen“, falls verfügbar. Beim App-Wechsel kann der Browser die Sperre freigeben. Tippe für einen neuen Standort auf „Position aktualisieren“.'],
+  ['', 'finch-hinweise|finch hints|hinweise ausschalten|hint topics',
+    'With a trip open, scroll down in Finch. Turn off “Show Finch hints in Trip and En route” or choose individual “Hint topics”. The choice applies to this tab.',
+    'Öffne mit einer Tour den Finch-Chat. Entferne unten den Haken bei „Finch-Hinweise in Tour und Unterwegs anzeigen“ oder wähle einzelne „Themen der Hinweise“. Die Auswahl gilt für diesen Tab.'],
+  ['#/trip', 'beispieltour|tour ausprobieren|sample trip|example trip|demo ride',
+    'When no trip is active, go to Trip → Route → “Explore an example trip”. Try the three days and the packing list. Nothing is saved.',
+    'Wenn keine Tour aktiv ist, tippe unter Tour → Strecke auf „Beispieltour entdecken“. Probiere drei Tage und die Packliste aus. Es wird nichts gespeichert.'],
+  ['', 'start ändern|abfahrt verschieben|move departure|change tomorrow’s start',
+    'Give both times for a preview. For example, if tomorrow’s start is 08:30, ask “Start at 09:00 instead of 08:30 tomorrow”. Check the date and arrival before confirming.',
+    'Nenne für die Vorschau beide Zeiten. Wenn der Start auf 08:30 steht, schreibe etwa „Morgen um 09:00 statt um 08:30 starten“. Prüfe vor der Bestätigung Datum und Ankunft.'],
+  ['#/trip', 'tagebuchfotos|fotos gespeichert|journal photos|where are my photos stored',
+    'Wayfinch saves smaller copies of journal photos in this browser on this device. Open the journal in Trip to view them. Keep the originals separately.',
+    'Wayfinch speichert verkleinerte Kopien der Tagebuchfotos in diesem Browser auf diesem Gerät. Öffne unter Tour das Tagebuch, um sie anzusehen. Bewahre die Originale separat auf.', 'journal'],
+  ['#/trip', 'höhenprofil|next climb|nächster anstieg|elevation profile',
+    'Open Route map in Trip. Choose a stage and tap a coloured climb in the elevation profile. With a date and pace set, “Planned time” shows the estimated time at that point.',
+    'Öffne unter Tour die Streckenkarte. Wähle eine Etappe und tippe im Höhenprofil auf einen farbigen Anstieg. Mit Startdatum und Tempo zeigt „Geplante Uhrzeit“ die geschätzte Zeit an dieser Stelle.', 'route-map'],
+  ['#/trip', 'frühere ausgaben|average cost of past trips',
+    'I can’t give a reliable average across trips. In Saved trips → Year in review, check spending on logged days by currency. Ask “What did my last trip cost?” for a daily average for one trip.',
+    'Über mehrere Reisen habe ich keinen verlässlichen Durchschnitt. Unter „Gespeicherte Reisen“ → „Jahresrückblick“ siehst du Ausgaben an erfassten Tagen je Währung. Für einen Tagesschnitt frage „Was hat meine letzte Tour gekostet?“', 'diary'],
+  ['#/trip', 'länderpakete|country coverage|offline country packs|offline maps uk|karten uk',
+    'UK coverage includes England, Scotland, Wales and Northern Ireland. Ireland, Spain, Portugal and Italy have separate packs. While online, load a route in Trip and tap “Prepare this route”. Check the downloaded sections under “Places by stage”. Availability depends on the published data for each country. The track and saved places work offline. The street map needs internet.',
+    'Das britische Paket umfasst England, Schottland, Wales und Nordirland. Für Irland, Spanien, Portugal und Italien gibt es eigene Pakete. Lade mit Internet eine Strecke unter Tour und wähle „Strecke für offline vorbereiten“. Prüfe unter „Orte je Etappe“, welche Abschnitte gespeichert sind. Die Abdeckung hängt von den veröffentlichten Daten je Land ab. Die Strecke und gespeicherte Orte funktionieren offline. Die Straßenkarte braucht Internet.'],
 ];
 
 // Use inverse document frequency so rare fragments count more than shared
@@ -146,7 +189,7 @@ function features(input: string) {
   }
   return keys;
 }
-type Result = { href: string; answer: string; id: string; more?: string; choices?: string[] };
+type Result = { href: string; answer: string; id: string; more?: string; choices?: string[]; section?: string };
 const help: Entry[] = guides.map(([href, terms, en, de], i) => ({ id: 'help-' + i, terms, href, en, de }));
 // Stable first search terms identify navigation guides. Explicit follow-ups
 // point only at known documents and never replay a command or change a trip.
@@ -207,24 +250,27 @@ function nearest(input: string, screen: string) {
 }
 
 export function appHelp(input: string, de: boolean, screen: string, question = intent(input), previous?: string): Result | undefined {
-  if (/hour later|sleep in|stunde (später|länger)/i.test(input)) return;
+  if (question.stages || question.subject || question.topic === 'history' || question.topic === 'unsupported' || /hour later|sleep in|stunde (später|länger)/i.test(input)) return;
+  if ((question.topic === 'rain' || question.topic === 'water') &&
+    (question.tomorrow || question.on || question.stage != null || question.part || question.start || question.also || /unterwegs/i.test(input))) return;
   screen = screen.split(/=|\?bike=|&/)[0]!;
   let doc: Entry | undefined;
   const last = previous && entries.find(d => d.id === previous);
-  const trouble = /no weather|klappt nicht|geht (das )?nicht|funktioniert nicht|fehlt|fehlen|fehler|failed|is missing|not working|doesn.t work|won.t work/i.test(input);
+  const trouble = problem(input.toLowerCase());
   if (screen.startsWith('gpx-') && trouble && /^(warum |wieso |das |it |why |gpx)/i.test(input))
     doc = book.find(row => row.id === screen);
   if (last) {
     const key = keyOf(last);
-    if (!doc && trouble && /^(das |it |that |es )/i.test(input)) {
+    if (!doc && trouble && /^(das |it |that |es |(und |was,? )?wenn das |what if (it|that) |(the |der )?import )/i.test(input)) {
       const problem = key === 'installieren' ? 'install' : key === 'wetter aktualisieren' ? 'weather' : key === 'gpx' ? 'gpx' : '';
       doc = book.find(row => row.id === 'problem-' + problem);
     }
     const options = related[key];
     const q = input.trim().toLowerCase().replace(/[?.!]+$/, '');
     let target = options?.find(([, en, german]) => [en, german].some(label => label.toLowerCase().replace(/\?$/, '') === q));
-    if (key === 'gpx' && /^(und |and )?(wie |how )?export/.test(q)) target = options?.[0];
-    if (/^(und |and )?(mehr|mehr details|genauer|warum|wieso|wie berechnet ihr das|more|more details?|details?|why|how so|how is that calculated)$/.test(q)) {
+    if (key === 'gpx' && /^(und |and )?(wie |how (do i |can i )?)?(export|auf mein garmin|kriege ich (sie|das) wieder raus|get it back out)/.test(q)) target = options?.[0];
+    if (key === 'reifendruck' && /^(warum (vorne|hinten) anders|why different at the (front|rear))$/.test(q)) target = options?.[0];
+    if (/^(und |and )?(mehr|mehr details|genauer|warum|wieso|wie berechnet ihr das|wie wird das ermittelt|more|more details?|details?|why|how so|how is that calculated|how do you work that out)( please| bitte)?$/.test(q)) {
       if (last.more && !last.guided) return { id: last.id, href: last.href, answer: last.more[+de]! };
       if (options?.[0]?.[0].startsWith('calc-')) target = options[0];
     }
@@ -237,10 +283,12 @@ export function appHelp(input: string, de: boolean, screen: string, question = i
     if (/^(warum |wieso |das |es |it |that )?(geht (das )?nicht|klappt nicht|funktioniert nicht|doesn.t work|failed)[?.! ]*$/i.test(input)) return;
     if (/export(?:iere|ieren)?\s+(?:ich\s+)?(?:sie|it|das|es|them)\b/i.test(input)) return;
     // Preserve the live ride question and its short follow-ups.
-    if (question.topic !== 'help' && !trouble && !/bremse|brake|rain risk|regenrisiko|regenwahrscheinlichkeit|warten|wait |group gear|gruppengepäck|where|journal|^wo |^wieso|^warum|^wann wird|estimate|planer|planner|advisor|beratung|kaufen|buy |gpx|öffnen|bearbeiten|anzeigen|aktualisier|find|einstell|karte|card|open|edit|update|refresh|change|set |plan |planen|eintragen|laden|show|tool|funktioniert|berechn|calculat|how does|reichweite/i.test(input)) return;
+    if (!needsReference(input, question.topic)) return;
     if (/^(mehr|more|details?|genauer|mehr details|more detail)$/i.test(input)) return;
-    doc = nearest(input, screen);
+    doc = (question.guide && entries.find(d => keyOf(d) === question.guide)) || nearest(input, screen);
   }
-  return doc && { id: doc.id, href: doc.href, answer: de ? doc.de : doc.en, more: doc.guided ? undefined : doc.more?.[+de],
+  const section = doc?.href === '#/trip' ? guides[help.indexOf(doc)]?.[4] : undefined;
+  const stage = (section === 'nav-export' || section === 'route-map') && question.stage ? (de ? 'Etappe ' : 'Stage ') + question.stage + '\n' : '';
+  return doc && { id: doc.id, href: doc.href, section, answer: stage + (de ? doc.de : doc.en), more: doc.guided ? undefined : doc.more?.[+de],
     choices: related[keyOf(doc)]?.map(row => de ? row[2] : row[1]) };
 }

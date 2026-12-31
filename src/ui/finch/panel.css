@@ -45,6 +45,8 @@ dialog[data-finch] {
 .finch-options, [data-finch] form { display: flex; gap: 6px; margin-top: 10px; }
 .finch-options { flex-wrap: wrap; }
 .finch-options:empty { display: none; }
+[data-finch-topics] [aria-pressed=true] { border-color: var(--sage); color: var(--sage); font-weight: 600; }
+[data-finch-topics] .btn { min-width: 44px; }
 .finch-opt, .finch-ride { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; margin-block: 8px; }
 .finch-opt { flex-wrap: nowrap; text-align: left; }
 [data-finch] .finch-opt input { flex: none; width: 20px; height: 20px; }

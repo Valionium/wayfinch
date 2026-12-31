@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { alternatives } from '../../../../src/core/route/alternatives.ts';
+import { alternatives, timeline } from '../../../../src/core/route/alternatives.ts';
 import { bikeShop, cafe, flatRoute, lodging, pointAtKm, repairStation, shelter, station, tap, testTrip } from '../../../fixtures/build.ts';
 import { leaveFacts } from '../engines/leaveby-helpers.ts';
 
@@ -22,6 +22,45 @@ const weather = (code: number, atKm = 30) => ({
       mm: km === atKm ? 2 : 0, code: km === atKm ? code : 0, pp: km === atKm ? 90 : 0, windMs: 1, gustMs: 3,
     })),
   })),
+});
+
+test('[TRIP-MAP] the clock uses stage-local time after rest days and links both ways to the real pace model', () => {
+  const holiday = { ...trip, journey: {
+    id: 'travel', starts: { '2026-10-19': '11:30' },
+    days: [true, false, true].map((ride, i) => ({ id: String(i), ride })),
+  } };
+  const entry = timeline({ ...facts, trip: holiday }, 1)!;
+  expect(entry.date).toBe('2026-10-19');
+  expect(entry.clock(60)).toBe('11:30');
+  expect(entry.at(0)).toBe(60);
+  expect(entry.at(-10)).toBe(60);
+  expect(entry.at(entry.minutes + 20)).toBe(100);
+  expect(entry.at(entry.minutes)).toBe(100);
+  expect(entry.clock(entry.at(60))).toBe('12:30');
+  for (const km of [60.2, 64.3, 73, 82.1, 99.9]) expect(entry.at(entry.elapsed(km))).toBeCloseTo(km, 4);
+  expect(timeline(facts, 99)).toBeNull();
+  expect(timeline({ ...facts, trip: { ...trip, departureDate: null } }, 0)).toBeNull();
+  expect(timeline({ ...facts, trip: { ...trip, flatKph: NaN } }, 0)).toBeNull();
+});
+
+test('[TRIP-MAP] the time preview uses only the selected stage’s saved weather and clears unusable windows', () => {
+  const forecast = weather(95);
+  const input = { ...facts, forecast };
+  const current = timeline(input, 0)!;
+  expect(current.weather).toBe('thunder');
+  expect(current.windows[0]?.thunderKms).toContain(30);
+  expect(timeline(input, 1)!.windows).toHaveLength(0);
+  expect(timeline({ ...facts, forecast: weather(61) }, 0)!.weather).toBe('rain');
+  for (const [data, reason] of [
+    [{ ...input, now: new Date('2026-10-20T05:30Z') }, 'past'],
+    [{ ...input, forecast: { ...forecast, fetchedAt: new Date('2026-10-15') } }, 'stale'],
+    [{ ...input, forecast: { ...forecast, grid: forecast.grid.map(row => ({ ...row, lat: -20 })) } }, 'missing'],
+    [facts, 'missing'],
+  ] as const) {
+    const preview = timeline(data, 0)!;
+    expect(preview.windows).toEqual([]);
+    expect(preview.weather).toBe(reason);
+  }
 });
 
 test('[TRIP-ALTERNATIVES] stage boundaries, no private stops, no unsupported repairs, no invented water or coverage', () => {

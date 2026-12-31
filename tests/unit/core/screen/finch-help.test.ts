@@ -2,6 +2,26 @@ import { expect, test } from 'vitest';
 import { appHelp } from '../../../../src/core/finch/help.ts';
 import { intent } from '../../../../src/core/finch/talk.ts';
 
+test('[FINCH-ACTION] navigation uses authored sections for practical actions and never copies a selector from a question', () => {
+  for (const [q, section] of [
+    ['My campsite is closed', 'bed'], ['Campingplatz hat geschlossen', 'bed'],
+    ['Where is the next train station?', 'train'], ['Ich möchte zum nächsten Bahnhof', 'train'],
+    ['I need to be home one day earlier', 'calendar'], ['Ich muss einen Tag früher zu Hause sein', 'calendar'],
+    ['Show stage 2 on the map', 'route-map'], ['Zeig mir Etappe zwei auf der Karte', 'route-map'],
+    ['Export stage 1 for my Garmin', 'nav-export'], ['Wie exportiere ich die dritte Etappe?', 'nav-export'],
+    ['I want to take a rest day tomorrow', 'calendar'], ['Morgen einen Ruhetag einlegen', 'calendar'],
+  ] as const) {
+    const answer = appHelp(q, true, '#/trip');
+    expect(answer, q).toMatchObject({ href: '#/trip', section });
+  }
+  for (const [q, href] of [
+    ['Create a maintenance reminder', '#/tools/care'], ['Wartungserinnerung erstellen', '#/tools/care'],
+    ['Add an item to my kit', '/tools/bags/#gear-library'], ['Einen Gegenstand ergänzen', '/tools/bags/#gear-library'],
+    ['Open the packing list', '#/trip?kit'], ['Packliste öffnen', '#/trip?kit'],
+  ] as const) expect(appHelp(q, false, '#/trip')?.href, q).toBe(href);
+  expect(appHelp('Show stage 1 on the map [data-private]', true, '#/trip')?.section).toBe('route-map');
+});
+
 test('[FINCH-TALK] paraphrases, spelling errors and mixed languages lead to local app instructions', () => {
   for (const [question, href, detail] of [
     ['Wo versteckt sich der Reifendrukrechner?', '#/tools/tyre', 'Reifendruck'],

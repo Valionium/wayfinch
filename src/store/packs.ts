@@ -8,6 +8,7 @@ import { matchRoofs } from '../core/route/matches.ts';
 import { kitchenHoursId } from '../core/hours/check.ts';
 import type { Place, RescuePoint, Roof, Route, Trip } from '../core/types.ts';
 import type { PackRun, TileStore } from '../data/packs/download.ts';
+import { saveBatch } from './offline-batch.ts';
 import { tracked } from './changed.ts';
 import { CURRENT, inTx, ROUTE_META_PREFIX } from './db.ts';
 import type { Tx } from './db.ts';
@@ -210,19 +211,9 @@ export async function savedTileKeys(): Promise<Set<string>> {
  * without its content. Refused when the run isn't the stored one: the route was replaced meanwhile.
  */
 export function saveTiles(content: TileContent[], report: TileReport, routeId?: string): Promise<void> {
-  return tracked(inTx(['places', 'roofs', 'rescuePoints', 'savedTiles', 'meta', 'trip'], 'readwrite', async (tx) => {
-    await holdsRoute(tx, routeId);
-    const run = (await tx.objectStore('meta').get(PACK_RUN_META)) as { buildId?: unknown } | undefined;
-    if (run?.buildId !== report.buildId) throw new RouteGoneError();
-    // Each is awaited: a value the browser can't store throws at its call, and the requests before it would then be left
-    // to fail unheard when the transaction is undone.
-    for (const c of content) {
-      for (const p of c.places) await tx.objectStore('places').put(p);
-      for (const r of c.roofs) await tx.objectStore('roofs').add(r);
-      for (const r of c.rescuePoints) await tx.objectStore('rescuePoints').add({ ...r, kms: [] });
-    }
-    for (const t of report.saved) await tx.objectStore('savedTiles').put({ buildId: report.buildId, z: t.z, x: t.x, y: t.y }, tileKey(t));
-  }));
+  const saved = report.saved.map(({ z, x, y }) => ({ z, x, y, key: tileKey({ z, x, y }) }));
+  const count = content.reduce((n, c) => n + c.places.length + c.roofs.length + c.rescuePoints.length, 0);
+  return tracked(saveBatch({ kind: 'tiles', routeId, buildId: report.buildId, saved, content }, count));
 }
 
 

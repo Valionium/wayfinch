@@ -3,7 +3,7 @@
 import { buildSegmentIndex, segmentsNear, type SegmentIndex } from '../geo/index.ts';
 import type { LatLng } from '../geo/haversine.ts';
 import { passesOf, projectOnSegment, type Projection } from '../geo/project.ts';
-import type { PackRescuePoint } from '../places/types.ts';
+import type { PackRescuePoint, TileContent } from '../places/types.ts';
 import type { Place, PlaceKind, RescuePoint, Roof, Route, RouteMatch } from '../types.ts';
 
 /**
@@ -124,9 +124,27 @@ export function matchRescuePoints(points: PackRescuePoint[], route: Route): Resc
 /** How far off the route a rescue point is still kept (section 6.9). */
 const RESCUE_KEEP_KM = 3;
 
+function within(idx: SegmentIndex, route: Route, p: LatLng, km: number): boolean {
+  return segmentsNear(idx, p, km).some(s => projectOnSegment(p, route, s).offKm <= km);
+}
+
+// A rider away from the track can still ask for the closest town or shelter.
+export const keepOffRoute = (p: Place) => p.kind === 'settlement' || p.kind === 'shelter';
+
+/** Reject distant rows before IndexedDB sees them. Use the same radii as the full
+ * pass matcher, but stop at the first qualifying segment. Always use the entire
+ * route, even when only some stages have been downloaded. */
+export function routeTile(route: Route, idx: SegmentIndex, tile: TileContent): TileContent {
+  return {
+    places: tile.places.filter(p => keepOffRoute(p) || within(idx, route, p, radiusKmFor(p))),
+    roofs: tile.roofs.filter(r => within(idx, route, r, ROOF_SEARCH_KM)),
+    rescuePoints: tile.rescuePoints.filter(p => within(idx, route, p, RESCUE_KEEP_KM)),
+  };
+}
+
 /** The rescue points worth storing for a route: those within 3 km of it, with their route kilometres. */
 export function rescuePointsNear(points: PackRescuePoint[], route: Route): RescuePoint[] {
   const idx = buildSegmentIndex(route);
-  const near = points.filter((p) => segmentsNear(idx, p, RESCUE_KEEP_KM).some((s) => projectOnSegment(p, route, s).offKm <= RESCUE_KEEP_KM));
+  const near = points.filter((p) => within(idx, route, p, RESCUE_KEEP_KM));
   return matchRescuePoints(near, route);
 }

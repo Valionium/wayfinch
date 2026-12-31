@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { PackManifest, Place, TileContent } from '../../../src/core/places/types.ts';
 import type { TileReport } from '../../../src/data/packs/download.ts';
 import { openDb } from '../../../src/store/db.ts';
@@ -28,7 +28,92 @@ async function started(): Promise<void> {
   await startPackRun({ buildId: manifest.buildId, manifest });
 }
 
+describe('offline writer lifecycle', () => {
+  const dense = () => content(Array.from({ length: 256 }, (_, i) => placeAt('water', 49, 8, { id: 'n' + i })));
+
+  test('[PREP-TRANSACTION] a blocked module worker falls back before sending any rows', async () => {
+    await started();
+    const stop = vi.fn();
+    class Blocked {
+      terminate = stop;
+      onerror?: (event: Event) => void;
+      constructor() { queueMicrotask(() => this.onerror?.(new Event('error'))); }
+    }
+    vi.stubGlobal('Worker', Blocked);
+    try {
+      await saveTiles(dense(), report);
+      expect(stop).toHaveBeenCalledOnce();
+      expect(await counts()).toEqual([256, 1, 1, 1]);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  test('[PREP-TRANSACTION] a route replaced before the worker starts is refused on the fallback path too', async () => {
+    await started();
+    class Unavailable {
+      constructor() { throw new DOMException('unavailable', 'SecurityError'); }
+    }
+    vi.stubGlobal('Worker', Unavailable);
+    try {
+      await expect(saveTiles(dense(), report, 'another-route')).rejects.toBeInstanceOf(RouteGoneError);
+      expect(await counts()).toEqual([0, 0, 0, 0]);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  test.each(['RouteGoneError', 'QuotaExceededError', 'crash'])('[PREP-TRANSACTION] never replay a dispatched batch after %s', async error => {
+    await started();
+    const sent = vi.fn(), stop = vi.fn();
+    class Interrupted {
+      terminate = stop;
+      onerror?: (event: Event) => void;
+      onmessage?: (event: { data: unknown }) => void;
+      constructor() { queueMicrotask(() => this.onmessage?.({ data: 'ready' })); }
+      postMessage(data: unknown) {
+        sent(data);
+        if (error === 'crash') this.onerror?.(new Event('error'));
+        else this.onmessage?.({ data: { error, message: 'refused' } });
+      }
+    }
+    vi.stubGlobal('Worker', Interrupted);
+    try {
+      const result = saveTiles(dense(), report);
+      if (error === 'RouteGoneError') await expect(result).rejects.toBeInstanceOf(RouteGoneError);
+      else await expect(result).rejects.toMatchObject({ name: error === 'crash' ? 'Error' : error });
+      expect(sent).toHaveBeenCalledOnce();
+      expect(stop).toHaveBeenCalledOnce();
+      expect(await counts()).toEqual([0, 0, 0, 0]);
+    } finally { vi.unstubAllGlobals(); }
+  });
+});
+
 describe('a batch of tiles', () => {
+  test('[PREP-TRANSACTION] dense tiles queue bounded groups of writes and roll back earlier groups on failure', async () => {
+    await started();
+    const rows = Array.from({ length: 1025 }, (_, i) => placeAt('water', 49, 8, { id: 'n' + i }));
+    const put = IDBObjectStore.prototype.put;
+    let active = 0;
+    let peak = 0;
+    IDBObjectStore.prototype.put = function (value, key) {
+      const request = put.call(this, value, key);
+      if (this.name === 'places') {
+        peak = Math.max(peak, ++active);
+        request.addEventListener('success', () => { active--; });
+      }
+      return request;
+    };
+    try {
+      await saveTiles(content(rows), report);
+    } finally {
+      IDBObjectStore.prototype.put = put;
+    }
+    expect(await counts()).toEqual([rows.length, 1, 1, 1]);
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThan(rows.length);
+    const newer = rows.map(p => ({ ...p, id: p.id + '0x' }));
+    newer.at(-1)!.tags = { bad: (() => undefined) as unknown as string };
+    await expect(saveTiles(content(newer), { ...report, saved: [{ z: 9, x: 1, y: 3 }] })).rejects.toThrow();
+    expect(await counts()).toEqual([rows.length, 1, 1, 1]);
+  });
+
   test('[PREP-TRANSACTION] a batch saves its places, roofs, rescue points and savedTiles rows together', async () => {
     await started();
     await saveTiles(content([placeAt('water', 49, 8, { id: 'n1' })]), report);

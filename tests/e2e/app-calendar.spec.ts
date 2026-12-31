@@ -29,6 +29,76 @@ async function open(page: Page, de = false) {
 }
 const trip = (page: Page) => page.evaluate(async () => (await __store.readTrip())!);
 
+test('[TRIP-MAP] edit a selected night in an existing calendar draft without losing the arrival day', async ({ page }) => {
+  const panel = await open(page, true);
+  await panel.getByRole('button', { name: 'Am Vorabend anreisen' }).click();
+  const before = await trip(page);
+  const map = page.locator('[data-route-map]');
+  await map.locator(':scope > summary').click();
+  await map.getByLabel('Kartenausschnitt').selectOption('2');
+  await map.getByRole('button', { name: 'Übernachtung oder Ruhetag planen' }).click();
+  const day = panel.locator('[data-travel-day="3"]');
+  await expect(day.locator('summary')).toBeFocused();
+  await expect(day).toContainText('Etappe 2');
+  await day.getByRole('combobox', { name: 'Übernachtung', exact: true }).selectOption('private');
+  await day.getByRole('button', { name: 'Eine Nacht länger bleiben' }).click();
+  await expect(panel.locator('[data-travel-day="4"] summary')).toContainText('Ruhetag');
+  expect(await trip(page)).toEqual(before);
+  await panel.getByRole('button', { name: 'Plan übernehmen' }).click();
+  await expect(panel.getByRole('button', { name: 'Rückgängig' })).toBeVisible();
+  expect((await trip(page)).journey?.days?.[2]?.night?.kind).toBe('private');
+  await panel.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect.poll(async () => (await trip(page)).journey?.days).toBeUndefined();
+});
+
+test('[TRIP-MAP] select a new stage end on the profile without overwriting an open replan or changing the saved trip', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 710 });
+  const calendar = await open(page);
+  await calendar.locator(':scope > summary').click();
+  const panel = page.locator('[data-replan]');
+  await panel.locator(':scope > summary').click();
+  const field = panel.locator('input[inputmode=decimal]');
+  await field.fill('27');
+  const before = await trip(page);
+  const map = page.locator('[data-route-map]');
+  await map.locator(':scope > summary').click();
+  await map.getByLabel('Map section').selectOption('2');
+  const night = map.getByRole('button', { name: 'Plan an overnight stay or rest day' });
+  await night.click();
+  await expect(calendar.locator('[data-travel-day="2"] summary')).toBeFocused();
+  const distance = map.getByLabel('Distance along route');
+  await distance.press('Home');
+  await expect(map.locator('[data-map-end]')).toHaveCount(0);
+  for (let i = 0; i < 6; i++) await distance.press('PageUp');
+  const km = Math.round(Number(await distance.inputValue()) * 10) / 10;
+  await map.getByRole('button', { name: /Preview stage end here/ }).click();
+  await expect(field).toHaveValue('27');
+  await panel.getByRole('button', { name: /Load map preview/ }).click();
+  await expect(field).toHaveValue(String(km));
+  await expect(panel.locator('select').first()).toHaveValue('2');
+  await expect(panel.getByRole('button', { name: 'Apply new stages' })).toBeVisible();
+  expect(await trip(page)).toEqual(before);
+  await panel.getByRole('button', { name: 'Discard' }).click();
+  expect(await trip(page)).toEqual(before);
+});
+
+test('[TRIP-CALENDAR-EDIT] finish one day earlier is a reversible preview without changing the departure', async ({ page }) => {
+  const panel = await open(page);
+  const before = await trip(page);
+  await panel.getByRole('button', { name: /finish one day earlier/i }).click();
+  await expect(panel.locator('#cal-rides')).toHaveValue('3');
+  await expect(panel.locator('[data-preview]')).toContainText('3 riding days');
+  expect(await trip(page)).toEqual(before);
+  await panel.getByRole('button', { name: 'Apply plan' }).click();
+  await expect(panel.getByRole('button', { name: 'Undo' })).toBeVisible();
+  const after = await trip(page);
+  expect(after.departureDate).toBe(before.departureDate);
+  expect(after.route.stages).toHaveLength(3);
+  expect(after.route.lengthKm).toBe(before.route.lengthKm);
+  await panel.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(async () => (await trip(page)).route.stages).toEqual(before.route.stages);
+});
+
 test('[TRIP-CALENDAR-EDIT] German preview and undo work offline at 320px without retiming the first ride', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   const panel = await open(page, true);

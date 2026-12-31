@@ -34,6 +34,7 @@ export function samePlan(a: Plan, b: Plan): boolean {
 export const sameStart = (a: Plan, b: Plan): boolean => a.startTime === b.startTime && a.departureDate === b.departureDate;
 
 const sameDetails = (a: Plan, b: Plan) => samePlan(a, b) && sameStart(a, b) && a.pace === b.pace
+  && JSON.stringify(a.journey?.starts) === JSON.stringify(b.journey?.starts)
   && a.journey?.id === b.journey?.id && JSON.stringify(a.stops) === JSON.stringify(b.stops);
 
 // Older comparisons also have the exact stage boundaries. Rebuild the climbing

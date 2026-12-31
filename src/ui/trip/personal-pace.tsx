@@ -4,6 +4,7 @@ import { forecast, type RideDay } from '../../core/engines/personal-pace.ts';
 import type { Trip } from '../../core/types.ts';
 import { onChanged, NewerDataError } from '../../store/changed.ts';
 import { readJournal, type JournalDay } from '../../store/journal.ts';
+import { recapRevision } from './recap-panel.tsx';
 import { readTimes, saveTime, times } from '../../store/ride-times.ts';
 import type { LocalizedWords } from '../language.ts';
 import { duration } from './tour-check.tsx';
@@ -69,6 +70,7 @@ export function PersonalPace({ trip, today, say, lang }: Props) {
     setBusy(true);
     try {
       setHistory(await saveTime(before, after));
+      recapRevision.value++;
       reload(n => n + 1);
       if (after) choose(after.loaded);
       close();

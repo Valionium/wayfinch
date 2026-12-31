@@ -9,11 +9,14 @@ import { lazy } from '../lazy.tsx';
 import { reveal, watchInteraction } from '../section-focus.ts';
 import { lineKey } from './model.ts';
 import { RecapPanel } from './recap-panel.tsx';
+import { jump } from './inspect.ts';
+import { show as revealPanel } from './now.tsx';
 import type { TripSnapshot } from './services.ts';
 
 type Props = { snap: TripSnapshot; together?: number; opened: () => void; german: boolean; say: Translate; km: (n: number) => string };
 type Selection = { tour: Tour; snap: TripSnapshot; date: string; deleting?: boolean; renaming?: boolean };
 const periods = { current: 'Includes today', upcoming: 'Upcoming', undated: 'No date yet', past: 'Past dates' } as const;
+const Diary = lazy(() => import('./diary.tsx').then(m => m.Diary));
 const Proposals = lazy(() => import('./proposals.tsx').then((m) => m.Proposals));
 
 function NameForm({ initial, save, cancel, say }: {
@@ -47,6 +50,15 @@ export function Library({ snap, together, opened, say, german, km }: Props) {
   const [library, setLibrary] = useState<Awaited<ReturnType<typeof readLibrary>>>();
   const tours = library?.tours;
   const [query, setQuery] = useState('');
+  const [diary, review] = useState(false);
+  const requested = jump.value?.section === 'diary';
+  const album = useRef<HTMLDetailsElement>(null);
+  useLayoutEffect(() => {
+    if (requested) {
+      jump.value = undefined;
+      revealPanel(album.current);
+    }
+  }, [requested]);
   const [planning, setPlanning] = useState(false);
   const proposals = useRef<HTMLDetailsElement>(null);
   useLayoutEffect(() => {
@@ -134,7 +146,7 @@ export function Library({ snap, together, opened, say, german, km }: Props) {
         <span>
           {t.plan.departureDate && <time dateTime={travel(t.plan).start!}>{calendar(t)}</time>}
           <strong>{t.name}</strong>
-          {t.copiedAt && <small>{german ? 'Kopie vom ' : 'Copy from '}{new Date(t.copiedAt).toLocaleString(german ? 'de' : 'en')}</small>}
+          {t.copiedAt && <small>{say('Copy from %1', new Date(t.copiedAt).toLocaleString(german ? 'de' : 'en'))}</small>}
           <span>{km(route.lengthKm)} km · {say(days === 1 ? '%1 day' : '%1 days', days)} · {say('%1 hrs', startTime)}</span>
           {t.group && <small>{say('Group & luggage')} · {t.group.riders.length}</small>}
           {same && <small>{say('Current plan')}</small>}
@@ -183,6 +195,10 @@ export function Library({ snap, together, opened, say, german, km }: Props) {
   const matches = (tours ?? []).filter((t) => [t.name, t.plan.route.name].some((s) => s.toLowerCase().includes(query.trim().toLowerCase())));
   return <fieldset aria-label={say('Saved trips')} disabled={busy}>
     <p ref={status} role={error ? 'alert' : 'status'} tabIndex={-1}>{message}</p>
+    <details ref={album} onToggle={e => review(e.currentTarget.open)}>
+      <summary class="btn linky">{say('Year in review')}</summary>
+      {diary && !busy && <Diary de={german} />}
+    </details>
     <details ref={proposals} class="proposals" onToggle={(e) => setPlanning(e.currentTarget.open)}>
       <summary>{say('Plan together')}</summary>
       {planning && <Proposals key={[trip?.route.hash, trip && lineKey(trip.route), trip?.route.id, trip?.departureDate, trip?.startTime].join(':')} trip={trip} settings={settings} say={say} km={km}

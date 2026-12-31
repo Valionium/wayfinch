@@ -70,6 +70,7 @@ const PlanBags = lazy(() => preparation().then((m) => m.PlanBags), () => null);
 const RouteSummary = lazy(() => import('./summary.tsx').then((m) => m.RouteSummary),
   ({ snap }) => snap.trip ? <Card title={snap.trip.route.name}><p class="muted" aria-busy="true">{W.appLazyLoading}</p></Card> : null);
 const MyTrips = lazy(() => import('./summary.tsx').then((m) => m.MyTrips), () => null);
+const Now = lazy(() => import('./summary.tsx').then(m => m.Now), () => null);
 
 
 const Check = lazy(() => import('./departure.tsx').then(m => m.Departure));
@@ -195,13 +196,13 @@ export function TripScreen({ services }: { services: TripServices }) {
     if (finished && !trip) receipt.current?.focus();
   }, [finished, trip]);
   const [, tick] = useState(0);
-  // Only the offline readouts need the minute clock. Keep the route summary on the last stored snapshot.
-  const timed = snap?.forecastTo ? { ...snap, now: services.now() } : snap;
+  // The day shortcuts and offline readouts follow the route clock.
+  const timed = snap && trip ? { ...snap, now: services.now() } : snap;
   useEffect(() => {
     if (!trip || !snap) return;
     const update = (resume?: Event) => {
       if (document.hidden) return;
-      if (snap.forecastTo) tick(n => n + 1);
+      tick(n => n + 1);
       if (resume || localIsoDate(services.now(), snap.zone) !== today) void reload();
     };
     const timer = setInterval(update, 60_000);
@@ -268,6 +269,7 @@ export function TripScreen({ services }: { services: TripServices }) {
   const goLink = <p><a class={openStep === 'go' ? 'btn btn-primary' : 'btn'} href="#/ahead">{say(W.appTripOpenAhead)}</a></p>;
   const bikeCard = <TripBike bike={snap?.kit ? { ...bike, summary: snap.kit } : bike} trip={snap ? hasTrip : null} say={say} />;
   const library = snap?.available && <MyTrips snap={snap} review={review} pack={() => { choose('bags')(); requestJacket(++asks); }}
+    visit={step => choose(step)()} clock={timed!.now}
     opened={done => { setAdded(null); setDetails(null); setFinished(!!done); setChosen(done ? 'route' : 'getready'); }} />;
   const panes = (
     <div class="trip" aria-busy={!snap || undefined} data-trip-loaded={snap ? 'true' : undefined} data-trip-drop ref={zone}>
@@ -286,6 +288,7 @@ export function TripScreen({ services }: { services: TripServices }) {
             <small>{say(headings[openStep])}</small>
           </button>
           <a class="btn" data-ride-now href="#/ahead">{t('Ride view', 'Zur Fahrt')}</a>
+          <Now snap={timed!} de={!!german} choose={choose} />
         </div>}
         {hasTrip && bikeCard}
         {hasTrip && library}

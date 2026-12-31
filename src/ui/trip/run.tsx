@@ -5,7 +5,8 @@ import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { W } from '../../core/wording/en.ts';
 import { appTripProgress, appTripStepPlaces, appTripStepSave, english, TR } from '../../core/wording/en-trip.ts';
-import type { StepName, StepReport } from '../../data/prepare.ts';
+import type { StepName, StepReport, Stretch } from '../../data/prepare.ts';
+import type { TripServices } from './services.ts';
 import { ActionNotice } from '../card.tsx';
 import { runningSignal } from './run-state.ts';
 
@@ -16,12 +17,12 @@ const LABEL: Record<StepName, string> = {
 export const STEP_ORDER = Object.keys(LABEL) as StepName[];
 export const labelOf = (step: string): string => (LABEL as Record<string, string>)[step] ?? step;
 
-export type Prepare = (onProgress: (step: StepName, done: number, total: number) => void, onNotice: (text: string) => void) => Promise<StepReport[]>;
-type Progress = { step: StepName; done: number; total: number };
+export type Prepare = TripServices['prepare'];
+type Progress = { step: StepName; done: number; total: number; partial?: boolean };
 type State = { progress: Progress | null; notice: string | null };
 type Ended = { reports: StepReport[] | null; failure: string | null };
 export type Run = {
-  go: () => Promise<void>;
+  go: (stretch?: Stretch) => Promise<void>;
   progress: Progress | null; notice: string | null; reports: StepReport[] | null; failure: string | null;
 };
 
@@ -36,10 +37,11 @@ const readers = new Set<{ current: Reader }>();
 
 const set = (part: Partial<State>): void => { state.value = { ...state.value, ...part }; };
 
-function start(prepare: Prepare): Promise<void> {
+function start(prepare: Prepare, stretch?: Stretch): Promise<void> {
   // A second tap, here or on the other screen, joins the run that is going.
   if (inFlight) return inFlight;
-  set({ notice: null, progress: { step: 'heights', done: 0, total: 1 } });
+  const partial = !!stretch;
+  set({ notice: null, progress: { step: partial ? 'places' : 'heights', done: 0, total: 1, partial } });
   for (const r of readers) r.current.ended({ reports: null, failure: null });
   runningSignal.value = true;
   const end = async (e: Ended): Promise<void> => {
@@ -49,7 +51,7 @@ function start(prepare: Prepare): Promise<void> {
   };
   inFlight = (async () => {
     try {
-      const result = await prepare((step, done, total) => set({ progress: { step, done, total } }), (notice) => set({ notice }));
+      const result = await prepare((step, done, total) => set({ progress: { step, done, total, partial } }), (notice) => set({ notice }), stretch);
       // Earlier steps can have succeeded for a trip that is no longer active.
       // Its places and forecast were cleared when the new route was accepted.
       await end(result.some((s) => s.note === W.appPrepRouteReplaced)
@@ -76,13 +78,14 @@ export function usePrepareRun(prepare: Prepare, after: () => Promise<void>): Run
     readers.add(reader);
     return () => { readers.delete(reader); };
   }, []);
-  return { go: () => start(prepare), progress: s.progress, notice: s.notice, ...ended };
+  return { go: stretch => start(prepare, stretch), progress: s.progress, notice: s.notice, ...ended };
 }
 
 /** "Working…", "Step 2 of 6: Map data and places — 3 of 14", the bar and the notice; or why it could not be saved. */
 export function RunProgress({ run, showPartialNotice = true, say = english }: { run: Run; showPartialNotice?: boolean; say?: typeof english }) {
   const { progress, notice, failure, reports } = run;
-  const index = progress ? STEP_ORDER.indexOf(progress.step) : 0;
+  const steps = progress?.partial ? STEP_ORDER.slice(1, 3) : STEP_ORDER;
+  const index = progress ? steps.indexOf(progress.step) : 0;
   const saveFailed = reports?.some((step) => !step.ok && step.step === 'save');
   const outcome = failure ?? (saveFailed ? W.appPrepSaveFailed : showPartialNotice && reports?.some((step) => !step.ok) ? TR.appTripPartial : null);
   const message = outcome && say(outcome);
@@ -91,8 +94,8 @@ export function RunProgress({ run, showPartialNotice = true, say = english }: { 
       {progress ? (
         <>
           <p>{say(W.appTripWorking)}</p>
-          <p>{appTripProgress(index + 1, STEP_ORDER.length, say(labelOf(progress.step)), progress.done, progress.total, say)}</p>
-          <progress max={STEP_ORDER.length} value={index + (progress.total > 0 ? Math.min(1, progress.done / progress.total) : 0)} />
+          <p>{appTripProgress(index + 1, steps.length, say(labelOf(progress.step)), progress.done, progress.total, say)}</p>
+          <progress max={steps.length} value={index + (progress.total > 0 ? Math.min(1, progress.done / progress.total) : 0)} />
           {notice ? <p class="notice">{say(notice)}</p> : null}
         </>
       ) : null}

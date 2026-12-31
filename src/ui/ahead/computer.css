@@ -1,0 +1,29 @@
+@media (max-width: 520px) {
+  .ah-emergency-top:has([aria-haspopup=dialog]) .tab-sub { flex-basis: 100%; }
+  .ah-emergency-top [aria-haspopup=dialog] { flex: 1; padding-inline: 5px; }
+}
+[data-computer] {
+  margin: auto; width: min(100%, 30rem); max-width: 100%; max-height: 100dvh;
+  background: var(--ground); color: var(--ink); border: 0;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+  box-sizing: border-box; overflow-wrap: anywhere; overscroll-behavior: contain;
+  font-variant-numeric: tabular-nums; scrollbar-gutter: auto;
+}
+[data-computer][open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+[data-computer]::backdrop { background: #10150fd9; }
+[data-computer] :is(header, footer, .bc-stops) { display: flex; gap: 8px; justify-content: space-between; }
+[data-computer] .btn { min-height: 48px; min-width: 0; padding: 6px 10px; font-size: 1rem; text-transform: none; letter-spacing: normal; }
+[data-computer] .bc-main { background: var(--ink); color: var(--ground); text-align: center; padding: 12px 4px; border-radius: 12px; }
+[data-computer] [data-remaining] { display: block; font: 800 clamp(2.4rem, 14vw, 4.5rem)/1.07 var(--font-display); margin-top: 6px; }
+[data-computer] .bc-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; }
+[data-computer] .bc-stats span + span { border-left: 1px solid; }
+[data-computer] b { display: block; font-size: 1.15rem; line-height: 1.1; }
+[data-computer] .bc-position { text-align: center; margin: 0; }
+[data-computer] .bc-stops .btn { display: block; flex: 1 1 0; border-color: var(--sage); }
+[data-computer] .bc-sky { display: block; width: 100%; background: var(--panel); text-align: left; }
+[data-computer] .bc-sky[data-alert=warning] { border-left: 5px solid var(--red); }
+[data-computer] footer .btn { flex: 1 1 auto; }
+[data-computer] .btn[aria-pressed=true] { background: var(--sage); color: var(--ground); }
+[data-computer] .ah-position-controls .row { margin-bottom: 0; }
+[data-computer] .ah-position-controls [data-update-position] { flex: 1 1 auto; }
+@media (max-width: 480px) { [data-computer] { min-height: 100dvh; align-content: start; } }

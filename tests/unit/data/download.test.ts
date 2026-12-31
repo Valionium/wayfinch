@@ -29,6 +29,51 @@ const run = (s: PackServer, route: Parameters<typeof downloadTiles>[0]): Promise
 const savedIds = (r: TileReport): string[] => r.saved.map(tileKey).sort();
 const tileUrl = (buildId: string, t: TileId): string => `${ORIGIN}/packs/${buildId}/t/${t.z}/${t.x}/${t.y}.json`;
 
+describe('stage downloads', () => {
+  test('[PREP-ENTRY] [TRIP-OFFLINE-CHECK] a stage keeps the whole manifest, requests only missing tiles in its corridor and resumes', async () => {
+    const { trip, build, server } = await setUp();
+    const stretch = trip.route.points.slice(0, 3);
+    const all = corridorTiles(trip.route.points, build.manifest, CORRIDOR_KM);
+    const selected = corridorTiles(stretch, build.manifest, CORRIDOR_KM);
+    expect(selected.length).toBeGreaterThan(0);
+    expect(all.length).toBeGreaterThan(selected.length);
+    const progress: number[][] = [];
+    const select = () => downloadTiles(trip.route, {
+      fetch: server.fetch, store: tileStore, sleep: noWait, stretch, onProgress: (done, total) => progress.push([done, total]),
+    });
+    const first = await select();
+    expect(first.manifest.tiles).toEqual(all);
+    expect(savedIds(first)).toEqual(selected.map(tileKey).sort());
+    expect(server.requests.slice(2).sort()).toEqual(selected.map(t => tileUrl(first.buildId, t)).sort());
+    expect(progress.at(-1)).toEqual([selected.length, selected.length]);
+    server.requests.length = 0;
+    expect(savedIds(await select())).toEqual(savedIds(first));
+    expect(server.requests).toEqual([]);
+    const rest = await run(server, trip.route);
+    expect(savedIds(rest)).toEqual(all.map(tileKey).sort());
+    expect(server.requests.sort()).toEqual(all.filter(t => !selected.includes(t)).map(t => tileUrl(first.buildId, t)).sort());
+    server.requests.length = 0;
+    expect(savedIds(await select())).toEqual(savedIds(rest));
+    expect(server.requests).toEqual([]);
+  });
+
+  test('[PREP-SAME-BUILD] losing a build on a single-stage request cannot start a full replacement', async () => {
+    const { trip, server } = await setUp();
+    const first = await downloadTiles(trip.route, {
+      fetch: server.fetch, store: tileStore, sleep: noWait, stretch: trip.route.points.slice(0, 3),
+    });
+    server.requests.length = 0;
+    server.intercept = () => new Response(null, { status: 404 });
+    const result = await downloadTiles(trip.route, {
+      fetch: server.fetch, store: tileStore, sleep: noWait, stretch: trip.route.points.slice(-3),
+    });
+    expect(savedIds(result)).toEqual(savedIds(first));
+    expect(result.failed.some(f => f.reason === 'build-gone')).toBe(true);
+    expect(server.requests).not.toContain(ORIGIN + '/packs/current.json');
+    expect(await tileStore.readStage()).toBeNull();
+  });
+});
+
 describe('the entry point', () => {
   test("[PREP-ENTRY] reads current.json, then only that build's manifest and tiles, and only tile numbers leave the phone", async () => {
     const { trip, build, server } = await setUp();

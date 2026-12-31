@@ -5,7 +5,8 @@ import { localIsoDate } from '../../core/answers/time.ts';
 import { isOffRoute, latestPosition, usablePosition } from '../../core/engines/locate.ts';
 import { dayStopOf } from '../../core/route/day-stops.ts';
 import { PACE_HOURS } from '../../core/route/stages.ts';
-import type { ReplanProblem } from '../../core/route/replan.ts';
+import type { Replan, ReplanProblem } from '../../core/route/replan.ts';
+import { inspect } from './inspect.ts';
 import type { Stage, Trip } from '../../core/types.ts';
 import { acceptReplan, previewReplan, sameTripPlan, type Proposal } from '../../data/replan.ts';
 import { announceHere } from '../../store/changed.ts';
@@ -47,9 +48,19 @@ function Preview({ proposal, trip, de, say }: { proposal: Proposal; trip: Trip; 
   const current = stages[day - 1]!;
   const left = stages.length - day;
   const remaining = plan.route.lengthKm - current.endKm;
-  const delta = length(trip.route.stages[day - 1]!) - length(current);
+  const old = trip.route.stages[day - 1]!;
+  const delta = length(old) - length(current);
+  const { before, after, nights } = proposal.comparison;
+  const climb = (s: Stage) => s.ascentM === null ? '—' : Math.round(s.ascentM) + ' m ↑';
   const limit = PACE_HOURS[trip.pace ?? 'sporting'];
   return <div class="rp-result">
+    <dl class="rp-compare">
+      <dt>{de ? 'Strecke' : 'Distance'}</dt><dd>{distance(length(old), de)} → <b>{distance(length(current), de)}</b></dd>
+      <dt>{de ? 'Anstieg' : 'Ascent'}</dt><dd>{climb(old)} → <b>{climb(current)}</b></dd>
+      <dt>{de ? 'Fahrzeit' : 'Riding time'}</dt><dd>{hours(old.ridingHours)} → <b>{hours(current.ridingHours)}</b></dd>
+      <dt>{de ? 'Geplante Ankunft' : 'Planned arrival'}</dt><dd>{before ?? '—'} → <b>{after ?? '—'}</b></dd>
+      <dt>{de ? 'Nächte prüfen' : 'Nights to review'}</dt><dd>{nights}</dd>
+    </dl>
     <div class="rp-stat">
       <small>{say('After this stage')}</small>
       <strong>{distance(remaining, de)} · {left} {de ? left === 1 ? 'Tag' : 'Tage' : left === 1 ? 'day' : 'days'}</strong>
@@ -122,16 +133,36 @@ export function ReplanDays({ snap, trip, de, say }: Props) {
   }, [day, today, stage?.startKm, trip.departureDate, trip.journey, route.id]);
   function reset() { show(undefined); fail(''); notify(''); agree(false); }
   const reveal = () => requestAnimationFrame(() => { result.current?.focus(); result.current?.scrollIntoView?.({ block: 'nearest' }); });
-  async function calculate() {
+  const pending = inspect.value;
+  function load() {
+    if (!pending || busy) return;
+    inspect.value = undefined;
+    if (!pending.valid(trip) || pending.today !== today || pending.request.day < first) {
+      fail(stale);
+      return;
+    }
+    const request = pending.request;
+    previewRequest(request);
+  }
+  function previewRequest(request: Replan) {
+    choose(request.day);
+    edit(decimal(request.distanceKm, de));
+    extend(request.extraDays);
+    void calculate(request);
+  }
+  useEffect(() => {
+    if (pending && !raw && !preview && !undo && !busy) load();
+  }, [pending]);
+  async function calculate(request?: Replan) {
     reset();
     const value = raw.trim().replace(',', '.');
-    const distanceKm = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value) ? Number(value) : NaN;
+    const distanceKm = request?.distanceKm ?? (/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value) ? Number(value) : NaN);
     if (!Number.isFinite(distanceKm) || distanceKm < 1) { fail(problem('distance', say)); return; }
     working(true);
     try {
       const inputs = await readInputs(snap.now);
       if (!inputs || !sameTripPlan(inputs.trip, trip)) { fail(stale); return; }
-      const proposal = await previewReplan(inputs, { day, distanceKm, extraDays: extra });
+      const proposal = await previewReplan(inputs, request ?? { day, distanceKm, extraDays: extra });
       if (typeof proposal === 'string') { fail(problem(proposal, say)); return; }
       show({ proposal, before: trip, nights: snap.settings.nights });
       reveal();
@@ -163,6 +194,9 @@ export function ReplanDays({ snap, trip, de, say }: Props) {
   }
   if (!stage || day < first) return <p>{stale}</p>;
   return <div class="replan">
+    {pending && <button class="btn" type="button" disabled={busy} onClick={load}>
+      {pending.map ? say('Load map preview') : de ? 'Finch-Vorschlag laden' : 'Load Finch preview'} · {dayLabel(trip, pending.request.day, de)} · {distance(pending.request.distanceKm, de)}
+    </button>}
     <form onSubmit={e => { e.preventDefault(); void calculate(); }}>
       <label>{say('Which stage is changing?')}
         <select class="btn" disabled={busy} value={day} onChange={e => {
@@ -176,6 +210,9 @@ export function ReplanDays({ snap, trip, de, say }: Props) {
         <input inputMode="decimal" maxLength={12} disabled={busy} value={raw} onInput={e => { reset(); edit(e.currentTarget.value); }} />
       </label>
       <small>{de ? 'Ab dem Etappenstart bei km ' : 'From the stage start at km '}{decimal(stage.startKm, de)}</small>
+      {length(stage) >= 21 && last >= earliest && <button class="btn" type="button" disabled={busy}
+        onClick={() => previewRequest({ day, distanceKm: Math.round((length(stage) - 20) * 100) / 100, extraDays: extra })}>
+        {de ? '20 km weniger' : '20 km less'}</button>}
       {checkIn?.day === day && <button class="btn linky" type="button" disabled={busy} onClick={() => { reset(); edit(decimal(checkIn.km, de)); }}>
         {say('Use last check-in')} · {distance(checkIn.km, de)}
       </button>}
@@ -195,6 +232,11 @@ export function ReplanDays({ snap, trip, de, say }: Props) {
       {error && <p role="alert">{error}</p>}
       {preview && !current && !error && <p role="alert">{stale}</p>}
       {preview && current && <>
+        {!earliest && last > 0 && extra <= 1 && <button type="button" class="btn" disabled={busy}
+          onClick={() => previewRequest({ ...preview.proposal.request, extraDays: 1 - extra })}>
+          {extra ? de ? 'Gleichen Zieltag vergleichen' : 'Compare same finish day' :
+            de ? 'Zusätzlichen Tag vergleichen' : 'Compare one extra day'}
+        </button>}
         <Preview say={say} proposal={preview.proposal} trip={trip} de={de} />
         {release && <label class="rp-confirm">
           <input type="checkbox" checked={agreed} onChange={e => agree(e.currentTarget.checked)} />

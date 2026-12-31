@@ -1,13 +1,19 @@
 import type { Entry } from './book.ts';
 
-// The URLs of these JSON files are content-hashed. Number strings in
-// document order so the browser can resolve lines against the very same
-// assets as Bike care, Learn and the bike finder.
+// Each sheet is pinned by its URL or by the integrity value on the request.
+// Translation dictionaries use the English text as keys. Number both sides
+// in document order so the app and Finch can share those words.
 function lines(sheets: unknown[]) {
   const values: string[] = [];
   function visit(value: unknown) {
     if (typeof value === 'string') values.push(value);
-    else if (value && typeof value === 'object') Object.values(value).forEach(visit);
+    else if (Array.isArray(value)) value.forEach(visit);
+    else if (value && typeof value === 'object') {
+      for (const [key, item] of Object.entries(value)) {
+        values.push(key);
+        visit(item);
+      }
+    }
   }
   visit(sheets);
   return values;

@@ -64,6 +64,27 @@ export function mapSection(route: Route, from: number, to: number): Route {
   return { ...route, points: points.map((p) => ({ ...p, km: p.km - from })), lengthKm: to - from };
 }
 
+// Climbs use trip kilometres, while the map points start at zero on each
+// stage. Both lists are sorted, so a long track needs just one pass.
+export function ascentBands(route: Route, from: number) {
+  let i = 0;
+  const bands = [];
+  for (const c of route.climbs) {
+    const start = Math.max(0, c.startKm - from);
+    const end = Math.min(route.lengthKm, c.topKm - from);
+    if (!(end > start) || !Number.isFinite(c.avgGradePct)) continue;
+    const points = [atKm(route, start)];
+    while (i < route.points.length && route.points[i]!.km < end) {
+      const p = route.points[i++]!;
+      if (p.km > start) points.push(p);
+      else if (p.km === start) points[0] = p;
+    }
+    points.push(atKm(route, end));
+    bands.push({ start, end, grade: c.avgGradePct, points });
+  }
+  return bands;
+}
+
 export function nearestKm(route: Route, point: LatLng): number {
   let best = Infinity;
   let km = 0;

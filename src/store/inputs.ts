@@ -16,9 +16,10 @@ import { keptPositions, readPlanTomorrow, sweepPositions, withoutStampedAhead, Z
 import { PROFILE_META, usableProfile } from './profile.ts';
 import { goodDate, goodDayStart, usableHolidays, usableSavedKm, usableTrip, usableWater, usableZones, zonesOrDevice } from './rules.ts';
 import { readLocalSettings } from './settings-local.ts';
+import { SAVED_KM_META } from './offline-fields.ts';
 
 // What preparation writes (Tasks 7 to 9), in `meta`, under the prefix that replacing the route removes.
-export const SAVED_KM_META = `${ROUTE_META_PREFIX}savedKm`;
+export { SAVED_KM_META };
 export const ZONES_META = ZONES_KEY;
 export const HOLIDAYS_META = `${ROUTE_META_PREFIX}holidays`;
 export const ROUTE_END_META = `${ROUTE_META_PREFIX}routeEnd`;

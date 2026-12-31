@@ -10,7 +10,7 @@ import { buildScreen } from '../../core/screen/screen.ts';
 import type { Route, Trip } from '../../core/types.ts';
 import { shortIsoDay, W } from '../../core/wording/en.ts';
 import { prepareTrip } from '../../data/prepare.ts';
-import type { StepName, StepReport } from '../../data/prepare.ts';
+import type { StepName, StepReport, Stretch } from '../../data/prepare.ts';
 import { fetchBaseline, fetchElevation, fetchForecast, fetchModelRuns } from '../../data/openmeteo.ts';
 import { WEATHER_MODE } from '../../data/weather-mode.ts';
 import type { WeatherMode } from '../../data/weather-mode.ts';
@@ -53,6 +53,9 @@ export type TripSnapshot = {
   /** The time zone of the route's start. */
   zone: string;
   storageMb: number | null;
+  packBytes?: number | null;
+  packBuilt?: string | null;
+  onlyPlaces?: boolean;
   /** The Daylight card's leave-by for day 1, only on the day before the departure date. */
   day1LeaveBy: string | null;
   heightsLookedUp: boolean;
@@ -88,7 +91,7 @@ export type TripServices = {
   prepareStore: (base: PreparedStore) => PreparedStore;
   writeSettings: (partial: Partial<Record<keyof Settings, unknown>>) => Promise<SettingsOutcome>;
   setDeparture: (date: string | null) => Promise<string | null>;
-  prepare: (onProgress: (step: StepName, done: number, total: number) => void, onNotice: (text: string) => void) => Promise<StepReport[]>;
+  prepare: (onProgress: (step: StepName, done: number, total: number) => void, onNotice: (text: string) => void, stretch?: Stretch) => Promise<StepReport[]>;
   /** The stops on the height profile (TRIP-STOPS): Ahead's strip rule for each day, from what is stored; a chunk of its own. */
   stops: (report?: Report, stage?: { day: number; trip: Trip }) => Promise<RouteStop[]>;
   /** A place to sleep near each day's end (TRIP-DAY-BEDS), from the same chunk. */
@@ -214,8 +217,9 @@ export function browserTripServices(now: () => Date = () => new Date()): TripSer
     stops: (report, stage) => stopsRead().then((m) => m.readStops(now(), report, stage)),
     dayBeds: () => stopsRead().then((m) => m.readDayBeds(now())),
 
-    prepare(onProgress, onNotice) {
+    prepare(onProgress, onNotice, stretch) {
       return prepareTrip({
+        ...(stretch && { stretch }),
         fetch: (input, init) => fetch(input, init),
         fetchForecast, fetchBaseline, fetchElevation, fetchModelRuns,
         now, onNotice, with15: WEATHER_MODE === 'auto', store: services.prepareStore(preparedStore),

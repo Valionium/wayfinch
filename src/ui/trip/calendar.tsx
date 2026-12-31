@@ -15,6 +15,8 @@ import { applyPlan, applyReplan, type Variant } from '../../store/variants.ts';
 import type { Translate } from '../language.ts';
 import { suggestedNights } from './trip-info.ts';
 import { durationLine } from './calendar-line.ts';
+import { editNight } from './inspect.ts';
+import { show } from './now.tsx';
 
 type Props = { trip: Trip; nights: number | null; reload: () => Promise<void>; say: Translate; de: boolean };
 const modes = ['train', 'bus', 'car', 'ferry', 'other'] as const;
@@ -66,6 +68,14 @@ export function Calendar({ trip, nights, reload, say, de }: Props) {
   const plan = useMemo(() => {
     try { return prepareCalendar(saved, draft, id); } catch { return null; }
   }, [saved, draft, id]);
+  // Resolve by stage in the current draft. An unsaved arrival or rest
+  // day can already have shifted the dates visible in this editor.
+  const night = editNight.value;
+  useEffect(() => {
+    if (!night) return;
+    editNight.value = undefined;
+    if (night.route === trip.route.id) show(document.querySelector<HTMLDetailsElement>('[data-calendar] [data-ride="' + night.stage + '"]'));
+  }, [night]);
   if (stale) return <p role="alert">{say('Your trip changed elsewhere. Reload the plan to continue.')} <button class="btn" type="button" onClick={restart}>{say('Reload plan')}</button></p>;
   const end = plan && travel(plan.trip).end;
   const shift = start.end && end ? (Date.parse(end) - Date.parse(start.end)) / 86400000 : 0;
@@ -96,6 +106,7 @@ export function Calendar({ trip, nights, reload, say, de }: Props) {
       </select></div>
     </div>
     <small>{say('Pace suggestion')} · {say(suggestedNights(saved) ? '%1 riding days' : '1 riding day', suggestedNights(saved) + 1)}</small>
+    {count > 1 && !saved.stops?.fixedThrough && <button class="btn" type="button" onClick={() => resize(count - 1)}>{de ? 'Einen Tag früher ankommen' : 'Finish one day earlier'}</button>}
     {room && days[0]?.ride && <button class="btn" type="button" onClick={() => update(arriveEarlier(draft, freshDay(), days[0]?.arriveBy ?? 'train'))}>{say('Arrive the evening before')}</button>}
     {count > 1 && days[0]?.ride && !saved.stops?.fixedThrough && <button class="btn linky" type="button" onClick={() => change(0, { ride: false, endHere: undefined, arriveBy: days[0]?.arriveBy ?? 'train' })}>{say('Use day 1 for arrival')}</button>}
     {plan ? <>
@@ -132,7 +143,7 @@ export function Calendar({ trip, nights, reload, say, de }: Props) {
           : d.night?.placeId && plan.trip.stops?.days.find(s => s.placeId === d.night?.placeId);
         const chosen = plan.trip.journey?.days?.[i]?.night;
         const status = chosen?.status;
-        return <details key={d.id} data-travel-day={i + 1}>
+        return <details key={d.id} data-travel-day={i + 1} data-ride={d.stage}>
           <summary><b>{say('Travel day %1', i + 1)}</b> · {label}
             <small>{[d.date && fmt(d.date), chosen?.name || (stop && stop.name),
               status === 'booked' ? say('Booked') : status === 'suggested' ? say('Suggested') : status === 'planned' && say('Planned')].filter(Boolean).join(' · ')}</small>

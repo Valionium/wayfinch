@@ -65,6 +65,26 @@ test('[FINCH-HISTORY] only past ridden days with actual distances count, no titl
   expect(intent('What about my last ride?').topic).toBe('history');
 });
 
+test('[FINCH-ACTION] recognise a precise change in either language, require the quoted old time and refuse mixed instructions', () => {
+  const trip = testTrip({ journey: { id: 'my-trip' } });
+  const input = inputsOf({ now, trip });
+  for (const q of ['Kannst du das vorschlagen? Morgen den Start um eine Stunde verschieben.',
+    'Bitte morgen den Start um 1 Stunde verschieben', 'Can you propose this? Sleep in one hour tomorrow!',
+    'Please move tomorrow’s start back by an hour.', "Move tomorrow's start back by 1 hour"])
+    expect(delay(q, input), q).toMatchObject({ date: '2026-10-18', before: '08:30', time: '09:30' });
+  for (const q of ['Morgen um 10:15 statt um 08:30 starten', 'Please start at 10:15 instead of 08:30 tomorrow.']) {
+    const change = delay(q, input)!;
+    expect(change, q).toMatchObject({ date: '2026-10-18', before: '08:30', time: '10:15' });
+    expect(delay(q, { ...input, trip: shifted(trip, { ...change, time: '09:00' }) })).toBeNull();
+  }
+  for (const q of ['Do not move tomorrow’s start back by an hour', 'Morgen den Start um eine Stunde verschieben und speichern',
+    'Morgen um 10:15 statt um 08:30 nicht starten', 'Start at 09:00 instead of 07:30 tomorrow',
+    'Start at 08:30 instead of 08:30 tomorrow', 'Morgen um 10:61 statt um 08:30 starten', 'Start at 0.9:15 instead of 08:30 tomorrow',
+    'Start at 14:01 instead of 08:30 tomorrow', 'Morgen um 03:59 statt um 08:30 starten', 'Can you propose this?'])
+    expect(delay(q, input), q).toBeNull();
+  expect(trip.journey).toEqual({ id: 'my-trip' });
+});
+
 test('[FINCH-ACTION] preview one date, reject negatives, rest days and invalid times. Leave all other days alone', () => {
   const trip = testTrip({ journey: { id: 'my-trip' } });
   const input = inputsOf({ now, trip });
@@ -99,6 +119,8 @@ test('[FINCH-HINT] one current warning, no stale weather or advice about a diffe
   screen.cards.weather.status = 'warning';
   screen.cards.weather.freshness.stale = false;
   expect(hint(screen, '2026-10-17')).toBe('weather');
+  expect(hint(screen, '2026-10-17', ['water'])).toBe('water');
+  expect(hint(screen, '2026-10-17', [])).toBeNull();
   screen.cards.weather.freshness.stale = true;
   expect(hint(screen, '2026-10-17')).toBe('water');
   expect(hint(screen, '2026-10-18')).toBeNull();

@@ -27,6 +27,26 @@ function data() {
   return { trip, records, check, h, p, forecast, end };
 }
 
+test('[TRIP-OFFLINE-CHECK] visible gaps use exact route kilometres split at each stage, including touching and repeated coverage', () => {
+  const { trip, records, check } = data();
+  const first = trip.route.stages[0]!;
+  first.endKm = 5;
+  trip.route.stages.push({ ...first, day: 2, startKm: 5, endKm: 10 });
+  records.ranges = [
+    { fromKm: 7, toKm: 10 }, { fromKm: 0, toKm: 2 }, { fromKm: 2, toKm: 3 },
+    { fromKm: 3.5, toKm: 4.5 }, { fromKm: 9, toKm: 6 }, { fromKm: 1, toKm: 1.5 },
+  ];
+  expect(check().offline.stages).toEqual([
+    { day: 1, gaps: [[3, 3.5], [4.5, 5]] },
+    { day: 2, gaps: [[5, 7]] },
+  ]);
+  records.ranges.push({ fromKm: 3, toKm: 7 });
+  expect(check().offline.stages).toEqual([{ day: 1, gaps: [] }, { day: 2, gaps: [] }]);
+  records.matches.length = 0;
+  records.places.length = 0;
+  expect(check().offline.stages).toEqual([{ day: 1, gaps: [[0, 5]] }, { day: 2, gaps: [[5, 10]] }]);
+});
+
 test('[TRIP-OFFLINE-CHECK] a repeat pass counts once, empty stretches and orphaned matches never stand in for places', () => {
   const { records, trip, check } = data();
   expect(check()).toMatchObject({ places: 3, offline: { onRoute: 1, coverage: 'whole', heights: true, hasHours: true } });

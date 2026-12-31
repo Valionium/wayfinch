@@ -4,10 +4,26 @@ Open Finch from the navigation or a standalone page header and enable it for thi
 
 ## What happens to a question
 
+Opening Finch loads the panel. A ride question such as “How far?” can use local trip facts immediately. An app question loads the reference on demand, a packing simulation loads the packing tools and a question about earlier rides loads the tour library. These files are part of the [offline precache](performance.md). The reference reuses the app’s translation file and checks its release fingerprint before resolving entries. If that check fails, Finch explains the problem and can still answer ride questions.
+
 1. A local search compares the question with German and English headings, examples and synonyms. Character trigrams give distinctive words more weight and tolerate some misspellings. Longer passages are a fallback. The build assembles the reference from the existing component descriptions, lessons, maintenance tasks, roadside cards, bike types, GPX refusals and explanatory screen text. The offline worker stores the hashed catalogue.
 2. The current view supplies a section identifier. A rejected GPX supplies one of the known error codes. The pressure explanation can also include the displayed wheel split. The assistant does not collect the contents of forms or journal entries.
 3. Related questions can refer to the preceding topic. An ambiguous puncture or rubbing brake prompts a choice before any repair instructions. Equipment-specific steps and workshop procedures direct the rider to Bike care. Pressure, battery, arrival, water, stage and cost explanations describe the app’s assumptions. Dynamic bag explanations use the actual packing preview.
 4. Ride questions use current local records. The only proposed write is the existing change to tomorrow’s start, with separate confirmation and a fresh check of the plan. A question, a suggested follow-up or generated text cannot confirm a proposal.
+
+## Comparing planned stages
+
+Open **All stages** in Finch or ask “Which stage takes the longest?” or “Vergleiche Etappe 1 und 2”. The comparison uses the full planned stages in riding order. Calendar dates include rest days when the tour has a start date. A line marked **2 − 1** shows how much distance, ascent and riding time the second stage adds or saves compared with the first.
+
+Finch ranks distance, planned riding time and ascent separately. For “hardest” it shows the longest planned riding time. Weather, surface and personal fatigue can change how a ride feels. Tied stages share a result at the displayed precision. If any stage lacks elevation data, Finch avoids ranking ascent. Comparisons run offline from the current plan without an AI model and do not write to the trip.
+
+## Hints in this tab
+
+With an active trip, open Finch and turn on **Show Finch hints in Trip and En route**. Open **Hint topics** to select weather, daylight, water, food and shops, packing or offline data. The selection stays in this tab. Turning off Finch clears it. An older tab with ride-only permission keeps its original scope until you choose topics or enable hints again.
+
+En route can highlight one fresh warning on today's ride. Trip can point to a changed forecast, a shop that may be closed at arrival, a gap in saved places or a rain jacket still unchecked. A hidden jacket stays hidden. An equipment reminder counts only explicitly named USB-C chargers in the saved packing list. Check the power requirements yourself. Matching plugs alone cannot establish compatibility.
+
+Hints reuse the open view and local plan review. They leave the ride cards, packing choices and trip unchanged. Dismissing a Trip hint hides the reminder for that trip and date while the page remains loaded. A reload starts a new view. No notifications run in the background.
 
 ## Optional model
 
@@ -18,6 +34,8 @@ For eligible app and component answers, **Explain with local AI** uses the quest
 **Remove model** deletes the dedicated model cache. Browser eviction, a storage limit, missing WebAssembly support or a failed download can leave the model unavailable. The local help remains usable. Offline use assumes the app has finished its initial installation. Fresh forecasts and map services still have their normal online requirements.
 
 ## Verification
+
+The [offline quality benchmark](finch-quality.md) checks 4,000 cases in the built dialog. It reports the answers and misses by area and language. The separate 200-case wording check stays out of normal runs.
 
 Run the following with the repository’s Node 24 setup.
 

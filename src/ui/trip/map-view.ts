@@ -1,6 +1,6 @@
 // The same pinned, precached Leaflet as the bag planner. Load it only for an open map.
 import type { LatLng } from '../../core/geo/haversine.ts';
-import { atKm, mapSection, markerGroups, nearestKm, trackParts, type MapStop, type Town } from '../../core/route/trip-map.ts';
+import { atKm, mapSection, markerGroups, nearestKm, trackParts, type MapStop, type Town, type ascentBands } from '../../core/route/trip-map.ts';
 import type { Route } from '../../core/types.ts';
 
 type XY = [number, number];
@@ -62,8 +62,10 @@ const xy = (p: LatLng): XY => [p.lat, p.lon];
 const colours = { gpx: '#7549ab', water: '#0968cc', food: '#b04a12', night: '#384353', alternative: '#bd4c19' };
 const fit = { paddingTopLeft: [28, 36], paddingBottomRight: [62, 36], maxZoom: 16, animate: false };
 
+export const gradeColour = (grade: number) => grade >= 9 ? '#a33667' : grade >= 6 ? '#c35212' : '#987310';
+
 export async function makeView(el: HTMLElement, route: Route, choose: (km: number, stop?: MapStop) => void,
-  groupName: (n: number) => string, grouped: (active: boolean) => void) {
+  groupName: (n: number) => string, grouped: (active: boolean) => void, climbs: ReturnType<typeof ascentBands>) {
   const L = await loadLeaflet();
   if (!el.isConnected) return;
   const map = L.map(el, {
@@ -75,6 +77,7 @@ export async function makeView(el: HTMLElement, route: Route, choose: (km: numbe
     L.polyline(points, { color, weight, interactive: false, smoothFactor: 0.5 }).addTo(map);
   const outline = line(track, '#ffffff', 8);
   line(track, '#11685f', 5);
+  for (const c of climbs) line(trackParts(c).map(p => p.map(xy)), gradeColour(c.grade), 5);
   const reset = () => map.fitBounds(outline.getBounds(), fit);
   reset();
   L.control.scale({ imperial: false, maxWidth: 76 }).addTo(map);

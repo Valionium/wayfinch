@@ -2,6 +2,8 @@
 // `copilot:changed`, and the others re-read that section on the storage event. A window remembers which version of each
 // section it last read or wrote, and never writes over a version it hasn't seen.
 
+import { RefusedError } from './offline-fields.ts';
+
 export type Section = 'trip' | 'settings' | 'profile' | 'calibration' | 'tyres' | 'positions' | 'water' | 'day' | 'plan-tomorrow' | 'weather' | 'all';
 const SECTIONS: readonly string[] = ['trip', 'settings', 'profile', 'calibration', 'tyres', 'positions', 'water', 'day', 'plan-tomorrow', 'weather', 'all'];
 
@@ -66,7 +68,7 @@ export function onChanged(callback: (section: Section) => void): () => void {
 // ---- This window's copies ------------------------------------------------------------------------------------------
 
 /** A write the store chose not to make: nothing went wrong with saving, and the caller is told why. */
-export class RefusedError extends Error {}
+export { RefusedError };
 
 /** A write was refused: another window changed this section since this window read it. */
 export class NewerDataError extends RefusedError {

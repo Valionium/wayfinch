@@ -36,6 +36,31 @@ async function start(page: Page, nights: number, picked = false) {
   return { panel, trip };
 }
 
+test('[TRIP-REPLAN] plan 20 km less, compare the stage finish and extra day, change nothing on discard', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  const { panel, trip } = await start(page, 2);
+  const ends = () => page.evaluate(async () => (await __store.readTrip())!.route.stages.map(s => s.endKm));
+  const before = trip.route.stages.map(s => s.endKm);
+  const shortcut = panel.getByRole('button', { name: /20 km less/i });
+  await shortcut.click();
+  const preview = panel.locator('.rp-compare');
+  await expect(preview).toContainText(/arrival.*\d\d:\d\d.*→.*\d\d:\d\d/i);
+  await expect(preview).toContainText(/m ↑.*→.*m ↑/);
+  await expect(preview).toContainText(/nights to review/i);
+  expect(Number(await panel.locator('input[inputmode=decimal]').inputValue())).toBeCloseTo(before[0]! - 20, 1);
+  await expect(panel.getByRole('listitem')).toHaveCount(3);
+  expect(await ends()).toEqual(before);
+  await panel.getByRole('button', { name: /compare.*extra day/i }).click();
+  await expect(panel.getByRole('listitem')).toHaveCount(4);
+  await expect(preview).toContainText(/arrival/i);
+  await expect(panel.getByRole('button', { name: /compare.*same finish/i })).toBeVisible();
+  expect(await ends()).toEqual(before);
+  await panel.getByRole('button', { name: 'Discard' }).click();
+  await expect(preview).toHaveCount(0);
+  expect(await ends()).toEqual(before);
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
 test('[TRIP-REPLAN] German phone preview is optional, apply and undo keep the route, added day survives reload offline', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 });
   await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));

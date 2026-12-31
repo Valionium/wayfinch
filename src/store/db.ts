@@ -7,6 +7,15 @@ export type Db = IDBPDatabase;
 export type Migration = (db: Db) => void;
 export type Tx = IDBPTransaction<unknown, string[], 'readwrite'>;
 
+/** Queue a bounded group in the caller's transaction. Waiting on every row costs a browser round trip.
+ * The async callback turns synchronous clone errors into rejections so Promise.all observes every request. */
+export async function writeRows<T>(rows: readonly T[], write: (row: T) => Promise<unknown>): Promise<void> {
+  const size = 256;
+  for (let i = 0; i < rows.length; i += size) {
+    await Promise.all(rows.slice(i, i + size).map(async row => write(row)));
+  }
+}
+
 export const DB_NAME = 'copilot';
 
 /** The single record of a store that holds one thing: the trip, the forecast, the baseline, the water left. */
@@ -164,8 +173,9 @@ export async function inTx<T>(stores: string[], mode: 'readonly' | 'readwrite', 
   } catch (e) {
     try { tx.abort(); } catch { /* already ended */ }
     await tx.done.catch(() => undefined);
-    // A full disk can show first as a request aborted: the transaction's own error says why.
-    if ((e as { name?: string } | null)?.name === 'AbortError' && tx.error) throw tx.error;
+    // A later queued put may see an inactive transaction before the earlier request
+    // reports its abort. Keep the transaction's specific out-of-space diagnosis.
+    if (tx.error && (tx.error.name === 'QuotaExceededError' || (e as { name?: string } | null)?.name === 'AbortError')) throw tx.error;
     throw e;
   }
 }

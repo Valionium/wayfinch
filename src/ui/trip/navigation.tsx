@@ -11,6 +11,7 @@ import { OsmCredit } from './credit.tsx';
 import './navigation.css';
 
 type Props = {
+  requestedDay?: number;
   route: Route; number?: (stage: number) => number; stops?: RouteStop[]; check?: TourCheck | null; say: Translate; km: (n: number) => string; review: number;
 };
 
@@ -27,7 +28,7 @@ export function download(name: string, text: string, type: string) {
 const PAGE = 20;
 const known = (stop: NavStop) => Number.isFinite(stop.km);
 
-export function Navigation({ route, number = n => n, stops, check, say, km, review }: Props) {
+export function Navigation({ route, number = n => n, stops, check, say, km, review, requestedDay = 0 }: Props) {
   const [day, changeDay] = useState(0);
   const [selected, select] = useState<string[]>([]);
   const [limit, setLimit] = useState(PAGE);
@@ -35,7 +36,7 @@ export function Navigation({ route, number = n => n, stops, check, say, km, revi
   const [busy, setBusy] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   // Reset for the tour check before the rider can select a day in the opened panel.
-  useLayoutEffect(() => { changeDay(0); setOpen(null); }, [review]);
+  useLayoutEffect(() => { changeDay(requestedDay); setOpen(null); }, [review, requestedDay]);
   const stage = route.stages[day - 1];
   const title = stage ? say('Day %1', number(day)) : say('Whole trip');
   const list = useMemo(() => navigationStops(route, stops ?? [], check, day, say), [route, stops, check, day, say]);

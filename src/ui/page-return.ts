@@ -1,7 +1,7 @@
 // What a page must catch up on when the rider comes back to it (owner's try-out, 5 November 2026): a theme chosen in the bag planner
 // or another Wayfinch window, and bikes the bag planner saved while this page sat in the browser's back-forward cache, which holds no
 // storage events; and the one theme checked by its rule (theme-choice.ts) right after the first paint. Loaded after the first screen
-// (main.tsx), so the first screen does not carry it.
+// (TabTop in app.tsx), so the first screen does not carry it.
 //
 // Out of the back-forward cache (owner's iPhone rehearsal, 6 November 2026), Wayfinch reads again all that may have changed while it
 // was away: the bikes, the theme, every screen's sections (another Wayfinch window may have written), and the trip handoff the bag

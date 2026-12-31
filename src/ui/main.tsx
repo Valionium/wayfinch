@@ -39,8 +39,6 @@ if (location.hash === '#/finch?install') {
     online: () => navigator.onLine,
     addOnlineListener: (cb) => { window.addEventListener('online', cb); window.addEventListener('offline', cb); },
   });
-  // After the first screen: the theme rule, returning to the page, weather refresh and handoff cleanup.
-  void import('./page-return.ts');
   void openOnFirstScreen(browserTripServices(), location.hash.replace(/^#\/?/, '') !== '');
   // Only a --test-hooks build has this; in any other the condition is false and the hook is not built in.
   if (__WF_TEST_HOOKS__) void import('./test-hooks.ts');

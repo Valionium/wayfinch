@@ -93,6 +93,7 @@ jobs:
           # Tests serve these files from separate loopback origins. Build each variant once per job.
           export WAYFINCH_E2E_SITES="$RUNNER_TEMP/wayfinch-e2e-sites"
           node tools/build.mjs --launch=on --out="$WAYFINCH_E2E_SITES/launch"
+          if [ "$part" = budgets ]; then node tools/size-budget.mjs "$WAYFINCH_E2E_SITES/launch"; fi
           if [ "$part" != budgets ]; then
             node tools/build.mjs --launch=on --test-hooks --out="$WAYFINCH_E2E_SITES/hooks"
           fi

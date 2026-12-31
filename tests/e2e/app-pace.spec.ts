@@ -25,6 +25,74 @@ async function start(page: Page, lang: 'de' | 'en') {
   return { origin: app.origin, panel, open, button, result };
 }
 
+for (const de of [true, false]) test('[FINCH-HISTORY] per-question consent, luggage modes and a shorter variant offline ' + (de ? 'DE' : 'EN'), async ({ page }) => {
+  const t = (en: string, german: string) => de ? german : en;
+  await page.setViewportSize({ width: 320, height: 680 });
+  const { panel, open, button, result, origin } = await start(page, de ? 'de' : 'en');
+  await open.click();
+  await button(t('Log riding time', 'Fahrzeit eintragen')).click();
+  await panel.locator('input[type=date]').fill('2026-05-22');
+  await panel.getByLabel(t('Ridden (km)', 'Gefahren (km)')).fill('43');
+  await panel.getByLabel(t('Ascent (m)', 'Anstieg (m)')).fill('170');
+  await panel.getByLabel(t('Hours', 'Stunden')).fill('3');
+  await button(t('Save', 'Speichern')).click();
+  await expect(result).toBeVisible();
+  await open.click();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const outside: string[] = [];
+  page.on('request', r => { if (new URL(r.url()).origin !== origin) outside.push(r.url()); });
+  await page.evaluate(() => {
+    const get = IDBObjectStore.prototype.get;
+    document.body.dataset.paceReads = '';
+    IDBObjectStore.prototype.get = function (key) {
+      if (key === 'personal-ride-times') document.body.dataset.paceReads += 'x';
+      return get.call(this, key);
+    };
+  });
+  const opener = page.getByRole('button', { name: t('Ask Finch', 'Finch fragen') });
+  const dialog = page.getByRole('dialog', { name: 'Finch' });
+  const last = dialog.getByRole('log').locator('p').last();
+  await opener.click();
+  await dialog.getByRole('button', { name: t('Enable Finch', 'Finch einschalten') }).click();
+  const ask = async () => {
+    const entry = dialog.getByRole('textbox');
+    await entry.fill(t('Is stage 2 too hard for me?', 'Ist Etappe 2 realistisch für mich?'));
+    await entry.press('Enter');
+    await expect(last).toContainText(/this question|diese Frage/);
+    await expect(last).not.toContainText('43 km');
+  };
+  await ask();
+  await expect(page.locator('body')).toHaveAttribute('data-pace-reads', '');
+  await dialog.getByRole('button', { name: t('Cancel', 'Abbrechen') }).click();
+  await expect(last).toContainText(/No comparison|Kein Vergleich/);
+  await expect(page.locator('body')).toHaveAttribute('data-pace-reads', '');
+  await ask();
+  await page.keyboard.press('Escape');
+  await opener.click();
+  await ask();
+  await expect(page.locator('body')).toHaveAttribute('data-pace-reads', '');
+  await dialog.getByRole('button', { name: t('Without luggage', 'Ohne Gepäck') }).click();
+  await expect(last).toContainText(/no matching|keine passenden/i);
+  await expect(last).not.toContainText('43 km');
+  await ask();
+  await dialog.getByRole('button', { name: t('With luggage', 'Mit Gepäck') }).click();
+  await expect(last).toHaveText(/43 km.*170 m.*(?:Etappe|Stage) 2.* min/s);
+  await expect(last).not.toContainText('2026-05-22');
+  await expect(page.locator('body')).toHaveAttribute('data-pace-reads', 'xx');
+  await expect(dialog.getByRole('button', { name: /What did my last trip cost|Was hat meine letzte Tour gekostet/ })).toBeVisible();
+  await dialog.getByRole('button', { name: /Shorten stage 2|Etappe 2 verkürzen/ }).click();
+  await expect(last).toContainText(/A · .* km.*B · /s);
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.keyboard.press('Escape');
+  await opener.click();
+  await expect(dialog.getByRole('log')).not.toContainText('43 km');
+  const cost = dialog.getByRole('textbox');
+  await cost.fill(t('What did my last trip cost?', 'Was hat meine letzte Tour gekostet?'));
+  await cost.press('Enter');
+  await expect(last).toContainText(/No .*expenses|Keine .*Ausgaben/);
+  expect(outside).toEqual([]);
+});
+
 test('[TRIP-PERSONAL-PACE] German journal import, accessible estimates per stage, correction and private backup offline', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 });
   const { origin, panel, open, button, result } = await start(page, 'de');

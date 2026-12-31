@@ -23,7 +23,7 @@ const validDate = (d: Date | null): d is Date => d !== null && Number.isFinite(d
 
 const zoneAt = routeZoneAt;
 
-const sunAt = (f: LeaveFacts, km: Km, date: string): SunTimes => {
+export const sunAt = (f: LeaveFacts, km: Km, date: string): SunTimes => {
   const { lat, lon } = pointAtRouteKm(f.trip.route, km);
   return f.sun(lat, lon, date);
 };

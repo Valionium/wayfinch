@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Wayfinch · Finch im Offline-Test</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:28px 5% 48px;background:#f6f4ea;color:#222d24;font:16px/1.48 system-ui,sans-serif;max-width:1180px}
+header{border-top:5px solid #264d3e;padding-top:16px}h1{font-size:clamp(28px,5vw,47px);letter-spacing:-.04em;margin:.2em 0;line-height:1.15}
+h2{font-size:22px;margin-top:30px}small,.hint{color:#4d5a50;font-size:14px}small{font-variant-numeric:tabular-nums}
+p{margin:.48em 0;max-width:82ch}header b{letter-spacing:.14em;font-size:13px;color:#995023}
+.stats,.keys,.filters,nav{display:flex;flex-wrap:wrap;gap:12px}.stats{margin:24px 0 14px}.stats>div{flex:1;min-width:125px;border-top:1px solid #aeb8a7;padding-top:6px}
+.stats strong{display:block;font-size:27px}.keys{gap:7px 18px;font-size:14px}.keys span:before{content:"";display:inline-block;width:11px;height:11px;background:var(--v);margin-right:6px}
+.pass{--v:#216349}.partial{--v:#ab6b06}.fallback{--v:#676e7f}.wrong{--v:#a13b23}
+button,input,select{background:#fffcf2;color:inherit;padding:9px;border:1px solid #979f8f;border-radius:4px;font:inherit;min-height:44px;max-width:100%}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}button:hover:enabled{background:#ebeedf}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #a94c0b}
+.row{display:grid;grid-template-columns:230px 1fr 96px;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid #d5dacd;text-align:left;background:transparent;padding:6px 0}
+.row i{display:flex;height:15px}.row i span{background:var(--v)}.row small{text-align:right}
+.filters{align-items:flex-end;margin-bottom:16px}label{font-size:14px}label:last-child{flex:1;min-width:175px}
+input,select{display:block;margin-top:4px;font-size:16px;width:100%}
+article{border-top:1px solid #b7c1af;padding:16px 0;overflow-wrap:anywhere}article strong{color:var(--v)}
+article p{white-space:pre-line}article h3{margin:6px 0;font-size:17px}nav{align-items:center;justify-content:space-between}
+details{margin-top:12px}summary{cursor:pointer;color:#285341}code{overflow-wrap:anywhere;font-size:14px}
+@media(max-width:620px){.row{grid-template-columns:1fr 92px;gap:2px}.row i{grid-row:2;grid-column:span 2;height:9px}.filters label{flex:1 1 43%}nav{font-size:14px}}
+</style>
+<header><b>WAYFINCH &nbsp; / &nbsp; QUALITÄT</b>
+<h1>Finch im Offline-Test</h1>
+<p id="desc"></p></header>
+<div class="stats" id="stats"></div>
+<div class="keys" id="keys"></div>
+<h2>Ergebnisse je Bereich</h2>
+<p class="hint">Rechts stehen der Anteil vollständig bestandener Fälle und die Fallzahl. Ein Klick filtert die Antworten nach Bereich.</p>
+<div id="bars"></div>
+<details><summary>Wie wird gemessen?</summary>
+<p>Eine Frage besteht die Prüfung, wenn die erwartete Kernaussage, die geforderten Details und gegebenenfalls das Linkziel oder die Rückfrage passen. Ein Dialog muss auch beim ersten Schritt bestehen. Die Grauzone „Allgemeine Rückfrage“ umfasst das Standardmenü ohne konkrete Antwort.</p>
+<p>Die Regeln erkennen typische Wörter und Zahlen. Sie können sinngleiche Formulierungen oder unzutreffende Zusätze übersehen. Ob eine Antwort verständlich ist, lässt sich an den Beispielen prüfen. Die Fälle sind synthetisch und bilden keine repräsentative Stichprobe aus der Nutzung.</p>
+<p>Gemessen wird im Offline-Dialog vom Abschicken bis zum sichtbaren Antworttext. Öffnen und Tippen sind ausgenommen. Bei Dialogen zählt die letzte Nachricht. Die Testtour führt am 10. und 11. Juni 2026 von Heidelberg nach Straßburg. Der Gewitterfall nutzt eine simulierte Vorhersage. Sonst fehlen Wetter und Ortsdaten.</p>
+<p class="hint" id="build"></p></details>
+<h2 id="review">Fragen und Antworten</h2>
+<div class="filters">
+<label>Bereich<select id="cat"><option value="">Alle Bereiche</option></select></label>
+<label>Ergebnis<select id="status"><option value="">Alle Ergebnisse</option></select></label>
+<label>Sprache<select id="lang"><option value="">Beide</option><option value="de">Deutsch</option><option value="en">Englisch</option></select></label>
+<label>Suche<input type="search" id="search" placeholder="Frage, Antwort oder Test-ID"></label>
+</div>
+<nav><button id="prev">Zurück</button><small id="count" aria-live="polite"></small><button id="next">Weiter</button></nav>
+<section id="results"></section>
+<script id="data" type="application/json">__RESULTS__</script>
+<script>
+const get=id=>document.getElementById(id);
+const {overview,rows,build,browser,dataset,labels}=JSON.parse(get('data').textContent);
+const names={app:'App-Bedienung',route:'Tour und Navigation',weather:'Wetter und Tageslicht',supplies:'Wasser und Verpflegung',bike:'Fahrrad und Reparatur',gear:'Gepäck und Ausrüstung',personal:'Persönliche Tourdaten',conversation:'Gesprächsverlauf',informal:'Tippfehler und Alltagssprache',unknown:'Unbeantwortbare Fragen'};
+const verdicts={pass:'Bestanden',partial:'Teilweise',fallback:'Allgemeine Rückfrage',wrong:'Nicht erfüllt'};
+function add(root,tag,text='',cls=''){const e=document.createElement(tag);e.className=cls;e.textContent=text;root.append(e);return e}
+const pct=(n,total)=> (100*n/total).toLocaleString('de',{maximumFractionDigits:1})+' %';
+const t=overview.total;
+get('desc').textContent=(dataset==='control'?'Kontrollsatz · ':'Haupttest · ')+t.n.toLocaleString('de')+' Fälle auf Deutsch und Englisch. Die Auswertung prüft den sichtbaren Dialog anhand festgelegter Kriterien.';
+get('build').textContent='Chromium '+browser+' · SHA-256 des Build-Manifests '+build;
+for(const [v,k] of [[pct(t.pass,t.n),'Bestanden'],[t.partial,'Teilweise'],[t.fallback,'Allgemeine Rückfrage'],[t.wrong,'Nicht erfüllt'],[t.median+' ms','Median'],[t.p95+' ms','95. Perzentil']]){
+ const box=add(get('stats'),'div');add(box,'strong',String(v).replace('.',','));add(box,'small',k)
+}
+for(const [v,label] of Object.entries(verdicts)){add(get('keys'),'span',label,v);get('status').add(new Option(label,v))}
+for(const [key,name] of Object.entries(names)){
+ const c=overview.categories[key];get('cat').add(new Option(name,key));
+ const bar=add(get('bars'),'button','','row');add(bar,'span',name);const strip=add(bar,'i');
+ for(const [v,label] of Object.entries(verdicts)){const seg=add(strip,'span','',v);seg.style.width=100*c[v]/c.n+'%';seg.title=label+' · '+c[v]}
+ add(bar,'small',pct(c.pass,c.n)+' · '+c.n);bar.onclick=()=>{get('cat').value=key;reset();get('review').scrollIntoView()}
+}
+let page=0;const size=15;
+function reset(){page=0;render()}
+function render(){
+ const s=get('search').value.toLowerCase(),group=get('cat').value,filter=get('status').value,lang=get('lang').value;
+ const found=rows.filter(q=>(!group||q.category===group)&&(!filter||q.verdict===filter)&&(!lang||q.lang===lang)&&[q.id,q.question,q.previous,q.opening?.text,q.text,q.goal].join(' ').toLowerCase().includes(s));
+ get('prev').disabled=!page;get('next').disabled=(page+1)*size>=found.length;
+ get('count').textContent=found.length?(page*size+1)+'–'+Math.min((page+1)*size,found.length)+' von '+found.length:'Keine Treffer';
+ get('results').replaceChildren();
+ for(const q of found.slice(size*page,size*(page+1))){
+  const item=add(get('results'),'article');add(item,'strong',verdicts[q.verdict],q.verdict);
+  add(item,'small',' · '+names[q.category]+' · '+q.lang.toUpperCase()+' · '+q.ms.toLocaleString('de')+' ms');
+  if(q.previous){add(item,'h3',q.previous);add(item,'p',q.opening.text);add(item,'small','Erste Antwort · '+verdicts[q.first.verdict]+' · '+labels[q.lead])}
+  add(item,'h3',q.question);add(item,'p',q.text);
+  add(item,'p','Erwartet · '+labels[q.goal],'hint');
+  if(q.href)add(item,'p','Ziel · '+q.href,'hint');
+  if(q.proposal)add(item,'p','Änderung vorgeschlagen, keine Bestätigung','hint');
+  const more=add(item,'details');add(more,'summary','Prüfdetails');
+  add(more,'code',[q.id,q.goal,q.fixture,verdicts[q.finalTurn],...q.missing,...(q.first?.missing||[])].join(' · '));
+ }
+}
+for(const key of ['cat','status','lang','search'])get(key).oninput=reset;
+get('next').onclick=()=>{page++;render();get('review').scrollIntoView()};
+get('prev').onclick=()=>{page--;render();get('review').scrollIntoView()};render();
+</script>
+</html>

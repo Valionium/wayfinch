@@ -107,11 +107,11 @@ function ageText(time: string, minutes: number, words: PositionWording): string 
 }
 
 /** Capture the same distances, settlement and time for every language. */
-function positionReadout(i: ScreenInputs, p: Position | null): PositionReadout | null {
+function positionReadout(i: ScreenInputs, p: Position | null, settlements: Place[]): PositionReadout | null {
   if (!p || !validDate(p.at) || !Number.isFinite(p.km)) return null;
   const { lengthKm } = i.trip.route;
   const km = Math.max(0, Math.min(lengthKm, p.km));
-  const town = townNear(i.places, i.matches, km);
+  const town = townNear(settlements, i.matches, km);
   const offRoute = isOffRoute(p);
   const time = formatHm(p.at, routeZoneAt(i, km));
   // A clock behind the fix counts as now, as before.
@@ -311,6 +311,7 @@ export type ScreenParts = {
   climbReadout: ClimbingReadout | null;
   schedule: Schedule; position: Position | null; readout: PositionReadout | null; forecast: StoredForecast | null; stop: StopFacts; water: WaterFacts; leave: LeaveFacts; weather: WeatherFacts; food: StopFacts & Pick<ScreenInputs, 'holidays'>;
   windows: RainWindow[]; plans: RainPlan[]; lb: LeaveBy | null; wg: WaitOrGo | null; targets: ReturnType<typeof findS1S2> | null; ideas: Ideas | null;
+  refillLitres: number | null;
 };
 
 export function buildScreen(raw: ScreenInputs, makeEmergency = emergencyCard): { screen: Screen; faults: string[]; parts: ScreenParts } {
@@ -341,7 +342,7 @@ export function buildScreen(raw: ScreenInputs, makeEmergency = emergencyCard): {
   // Share results of this position fix only. A later fix has different arrival times.
   const windows = part('windows', () => weatherWindows(weather), () => []);
   const shelters = sheltersForFix(stop);
-  const plans = part('plans', () => rainPlans(windows, stop, shelters), () => []);
+  const plans = part('plans', () => rainPlans(windows, { ...stop, allWindows: windows }, shelters), () => []);
   // Leave-by comes first: T1's second clause reads its closure (INV-16), and wait or go its limits.
   const lb: LeaveBy | null = part('leave-by', () => leaveBy(leave, ride), () => null);
   const wg: WaitOrGo | null = lb ? part('wait-or-go', () => waitOrGo({ ...weather, sun }, windows, plans, lb), () => null) : null;
@@ -354,10 +355,12 @@ export function buildScreen(raw: ScreenInputs, makeEmergency = emergencyCard): {
 
   let climbReadout: ClimbingReadout | null = null;
   let waterHeadline: WaterHeadline = ({ say }) => say(W.waterCantWorkOut);
+  let refillLitres: number | null = null;
   let weatherHeadline: WeatherHeadline = (words) => words.weatherCantWorkOut;
   let daylightHeadline: DaylightHeadline | null = null;
   const cards: Record<CardName, Answer> = {
-    water: part('water', () => waterAnswer(water, (heading) => { waterHeadline = heading; }, targets), () => fallbackAnswer('water', W.waterCantWorkOut)),
+    water: part('water', () => waterAnswer(water, (heading) => { waterHeadline = heading; }, targets,
+      litres => { refillLitres = litres; }), () => fallbackAnswer('water', W.waterCantWorkOut)),
     food: part('food', () => {
       if (!ideas) throw new Error('no stop ideas');
       return foodAnswer(food, ideas);
@@ -372,9 +375,12 @@ export function buildScreen(raw: ScreenInputs, makeEmergency = emergencyCard): {
   const help = { trip, places, matches, hours, savedKm, positions, now, routeZones, sun, ride };
   const chip = (kind: HelpKind): Answer => part(kind, () => helpChip(kind, help), () => fallbackAnswer('help', W.helpCantWorkOut));
   const thunder = part('thunder', () => thunderNear(stop, windows), () => false);
+  // One settlement index serves both versions of Share and the position line.
+  let towns: Place[] | undefined;
+  const settlements = () => towns ??= places.filter(p => p.kind === 'settlement');
   const emergency = part('emergency', () => makeEmergency({
     position, now, country: part('country', () => countryAt(i, position), () => null),
-    settlements: places.filter((p) => p.kind === 'settlement'), shelters: places.filter((p) => p.kind === 'shelter'),
+    settlements: settlements(), shelters: places.filter((p) => p.kind === 'shelter'),
     rescuePoints: i.rescuePoints, thunderNear: thunder, dataDate: newestDataDate(places),
     timeZone: part('country-zone', () => (position ? zoneLookupOf(routeZones)(position.km).timeZone : null), () => null),
   }), () => makeEmergency({ position: null, now: new Date(NaN), country: null, settlements: [], shelters: [], rescuePoints: [], thunderNear: false, dataDate: '' }));
@@ -385,10 +391,10 @@ export function buildScreen(raw: ScreenInputs, makeEmergency = emergencyCard): {
   };
 
   const share = (addMapLink: boolean, words?: ProgressWording): string | null => part('share', () => progressText({
-    ride, position, schedule, trip, settlements: places.filter((p) => p.kind === 'settlement'), matches, addMapLink, now, routeZones, planTomorrow: i.planTomorrow,
+    ride, position, schedule, trip, settlements: settlements(), matches, addMapLink, now, routeZones, planTomorrow: i.planTomorrow,
   }, words), () => null);
 
-  const readout = part('position-line', () => positionReadout(i, position), () => null);
+  const readout = part('position-line', () => positionReadout(i, position, settlements()), () => null);
   const screen: Screen = {
     positionLine: readout?.() ?? null,
     strip: part('strip', () => stripOf(i, ride, schedule, windows, plans, { s1: placeKm(targets?.s1), s2: placeKm(targets?.s2) }, ideas, cards),
@@ -398,7 +404,7 @@ export function buildScreen(raw: ScreenInputs, makeEmergency = emergencyCard): {
     stamps: stampsOf(i, ride, cards, chips),
   };
   const shareIn: ScreenParts['shareIn'] = (words) => ({ text: share(false, words), mapText: share(true, words) });
-  return { screen, faults, parts: { schedule, position, readout, shareIn, weatherHeadline, daylightHeadline, waterHeadline, climbReadout, forecast, stop, water, leave, weather, food, windows, plans, lb, wg, targets, ideas } };
+  return { screen, faults, parts: { schedule, position, readout, shareIn, weatherHeadline, daylightHeadline, waterHeadline, climbReadout, forecast, stop, water, leave, weather, food, windows, plans, lb, wg, targets, refillLitres, ideas } };
 }
 
 export const screen = (inputs: ScreenInputs): Screen => buildScreen(inputs).screen;

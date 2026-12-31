@@ -1,6 +1,7 @@
 import { redistribute, type Replan, type ReplanProblem } from '../core/route/replan.ts';
 import { dayStopOf, plannedEnds, sameKms } from '../core/route/day-stops.ts';
 import { sampleGrid } from '../core/route/grid.ts';
+import { plannedRide } from '../core/route/alternatives.ts';
 import type { ScreenInputs, Trip } from '../core/types.ts';
 import { NewerDataError } from '../store/changed.ts';
 import { readInputs } from '../store/inputs.ts';
@@ -8,7 +9,21 @@ import { sameLine } from '../store/trip.ts';
 import { applyReplan, planOf } from '../store/variants.ts';
 import { stopsCode } from './trip-stops-code.ts';
 
-export type Proposal = { trip: Trip; request: Replan };
+function comparison(input: ScreenInputs, revised: Trip, day: number) {
+  const { trip } = input;
+  function arrival(plan: Trip) {
+    const p = plannedRide({ ...input, trip: plan }, day - 1);
+    return p?.timed ? p.clock(p.endKm) : null;
+  }
+  // Count a new or moved overnight boundary once, even when both its
+  // kilometre and the suggested place change. Ignore the final finish.
+  const nights = revised.route.stages.slice(0, -1).filter((s, i) =>
+    i >= trip.route.stages.length - 1 || Math.abs(s.endKm - trip.route.stages[i]!.endKm) > 1e-6 ||
+    (dayStopOf(trip, i)?.placeId ?? null) !== (dayStopOf(revised, i)?.placeId ?? null)).length;
+  return { before: arrival(trip), after: arrival(revised), nights };
+}
+
+export type Proposal = { trip: Trip; request: Replan; comparison: ReturnType<typeof comparison> };
 
 export async function previewReplan(inputs: ScreenInputs, request: Replan): Promise<Proposal | ReplanProblem> {
   const { trip } = inputs;
@@ -51,10 +66,10 @@ export async function previewReplan(inputs: ScreenInputs, request: Replan): Prom
       const finish = copy[last + request.extraDays]!;
       if (returnBy) finish.returnBy = returnBy;
       if (night) finish.night = night;
-      revised.journey = { id: trip.journey!.id, days: copy };
+      revised.journey = { ...trip.journey!, days: copy };
     }
   }
-  return { trip: revised, request };
+  return { trip: revised, request, comparison: comparison(inputs, revised, request.day) };
 }
 
 export const sameTripPlan = (a: Trip, b: Trip) =>

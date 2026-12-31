@@ -18,6 +18,7 @@ import { lazy, lazyValue } from '../lazy.tsx';
 import type { BriefProps } from './day-brief.tsx';
 import { access } from '../finch/session.ts';
 import { railSignal } from '../wide/wide.ts';
+import { BikeComputer } from './computer.tsx';
 import './ahead.css';
 
 // The top card's button and progress before Get ready offline: a chunk only a rider without it loads (AH-BEFORE-READY).
@@ -57,7 +58,7 @@ function focusLater(id: string, view?: string): void {
  * With a route, jump to the emergency panel by the shortcuts. Without one the panel is right here,
  * so a single button opens it. Neither action changes the tab address.
  */
-function RideHeader({ onOpen, inlineOpen, emergency }: { onOpen: () => void; inlineOpen?: boolean; emergency: string }) {
+function RideHeader({ onOpen, inlineOpen, emergency, computer }: { onOpen: () => void; inlineOpen?: boolean; emergency: string; computer?: import('preact').VNode }) {
   // Focus after the panel has rendered, even when it was already open.
   const [jumps, setJumps] = useState(0);
   useLayoutEffect(() => { if (jumps) focusShown('chip-emergency'); }, [jumps]);
@@ -72,6 +73,7 @@ function RideHeader({ onOpen, inlineOpen, emergency }: { onOpen: () => void; inl
           <button type="button" class="btn ah-emergency-link" data-emergency-link aria-expanded={inlineOpen} aria-controls="chip-emergency" onClick={jump}>{emergency}</button>
         </div>
       )}
+      {computer}
     </div>
   );
 }
@@ -94,6 +96,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   }, [open]);
   const [chip, setChip] = useState<ChipKey | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [riding, ride] = useState(false);
   const shareFrom = useRef<HTMLButtonElement | null>(null);
   // Folded at every width, as on a phone (the owner's ruling of 14 Nov 2026, sweep item 23); on a computer no position is asked for (spec 9.2).
   const rail = railSignal.value;
@@ -170,9 +173,13 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   const need = v.beforeReady || v.failedSteps.length > 0 ? (
     <NeedReady actions={actions} failed={v.failedSteps} before={v.beforeReady} />
   ) : null;
+  const controls = <PositionControls v={v} actions={actions} say={say} lang={lang} pickerOpen={pickerOpen} onPicker={setPicker} pickerUse={pickerUse} onPickerUsed={pickerUsed} onFixKept={fixKept} rail={rail} />;
   return (
     <div class="ahead" data-ahead="answers" onKeyDown={onKeyDown}>
-      <RideHeader emergency={say(W.appAheadChipEmergency)} onOpen={() => { actions.freshen(); setChip('emergency'); }} />
+      <RideHeader emergency={say(W.appAheadChipEmergency)} onOpen={() => { actions.freshen(); setChip('emergency'); }}
+        computer={v.computer && !s.ride.pause && !s.ride.noRide && ['before-ride', 'riding'].includes(s.ride.phase) ?
+          <button type="button" class="btn" aria-haspopup="dialog" onClick={() => { actions.freshen(); ride(true); }}>{say('Bike computer')}</button> : undefined} />
+      {riding && <BikeComputer v={v} close={() => ride(false)} open={name => name === 'emergency' ? openChip(name) : openCard(name)}>{controls}</BikeComputer>}
       {s.ride.pause ? <Pause ride={s.ride} /> : v.brief
         ? <DayBrief screen={s} parts={v.brief} copy={copy} weather={topic('weather')} open={openCard} />
         : topic('weather')}
@@ -188,7 +195,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
             onClose={() => { setSharing(false); shareFrom.current?.focus(); }}
           />
         ) : null}
-        <PositionControls v={v} actions={actions} say={say} lang={lang} pickerOpen={pickerOpen} onPicker={setPicker} pickerUse={pickerUse} onPickerUsed={pickerUsed} onFixKept={fixKept} rail={rail} />
+        {!riding && controls}
         {s.notes.length > 0 ? <ul id="ah-notes" class="ah-notes notice" tabIndex={-1}>{s.notes.map((n, i) => <li key={i} lang={lang}>{german?.line(n) ?? n}</li>)}</ul> : null}
         {backOffered ? <p id="ah-back-today" data-back-today><button type="button" class="btn" lang={lang} onClick={() => void dayActions.backToToday()}>{say(W.daylightBackToToday)}</button></p> : null}
         {v.badSpeed ? <p class="notice"><a href="#/trip">{W.appAheadSpeedLink}</a></p> : null}

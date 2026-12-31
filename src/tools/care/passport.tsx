@@ -54,6 +54,7 @@ function Compare({ parts, t }: { parts: Spare[]; t: Text }) {
 
 export function PassportPanel(props: Props) {
   const { bike, ids, de } = props;
+  const t: Text = (en, german) => de ? german : en;
   const [missing, setMissing] = useState<Pick<Passport, 'bike' | 'name' | 'serial'>[]>([]);
   const [archived, select] = useState('');
   const [tick, reload] = useState(0);
@@ -69,18 +70,18 @@ export function PassportPanel(props: Props) {
   const orphan = missing.find((p) => p.bike === archived);
   const id = orphan?.bike ?? bike?.id;
   return <div class="bp">
-    {!!missing.length && <label>{de ? 'Pässe ohne Fahrradprofil' : 'Passports without a bike profile'}
+    {!!missing.length && <label>{t('Passports without a bike profile', 'Pässe ohne Fahrradprofil')}
       <select value={orphan?.bike ?? ''} onChange={(e) => select(e.currentTarget.value)}>
-        <option value="">{de ? 'Aktuelle Auswahl' : 'Current selection'}</option>
+        <option value="">{t('Current selection', 'Aktuelle Auswahl')}</option>
         {missing.map((p) => <option key={p.bike} value={p.bike}>{[p.name, p.serial].filter(Boolean).join(' · ')}</option>)}
       </select>
     </label>}
     {!id ? <div class="bp-box">
-      <h3>{de ? 'Dein Fahrradpass' : 'Your bike passport'}</h3>
-      <p>{de ? 'Sichere Rahmennummer, Fotos und Kaufbeleg für den Fall eines Diebstahls.' :
-        'Keep your frame number, photos and receipt together in case of theft.'}</p>
-      {ids.length ? <p>{de ? 'Wähle oben ein Fahrrad aus.' : 'Choose a bike above.'}</p> :
-        <a class="btn btn-primary" href={bikeDetailsHref('new', 'care')}>{de ? 'Fahrrad anlegen' : 'Add a bike'}</a>}
+      <h3>{t('Your bike passport', 'Dein Fahrradpass')}</h3>
+      <p>{t('Keep your frame number, photos and receipt together in case of theft.',
+        'Sichere Rahmennummer, Fotos und Kaufbeleg für den Fall eines Diebstahls.')}</p>
+      {ids.length ? <p>{t('Choose a bike above.', 'Wähle oben ein Fahrrad aus.')}</p> :
+        <a class="btn btn-primary" href={bikeDetailsHref('new', 'care')}>{t('Add a bike', 'Fahrrad anlegen')}</a>}
     </div> : <RecordView key={id} {...props} bike={orphan ? null : bike} id={id} refresh={refresh} />}
   </div>;
 }

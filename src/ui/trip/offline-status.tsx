@@ -1,7 +1,8 @@
-import { useLayoutEffect, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { formatHm } from '../../core/answers/time.ts';
 import { offlineResult } from './trip-info.ts';
-import { W } from '../../core/wording/en.ts';
+import { showKm, W } from '../../core/wording/en.ts';
+import type { Stretch } from '../../data/prepare.ts';
 import { TR } from '../../core/wording/en-trip.ts';
 import { fillText, germanTripText } from '../language.ts';
 import { useGermanTrip } from './gpx-words.ts';
@@ -47,15 +48,34 @@ function useOfflineFiles(snapshot: TripSnapshot['offline']) {
   return active;
 }
 
-type Props = { snap: TripSnapshot; folded?: boolean; reload?: () => Promise<void> };
+type Props = {
+  snap: TripSnapshot; folded?: boolean; reload?: () => Promise<void>;
+  repair?: (stretch: Stretch) => void; expanded?: boolean;
+};
 
-export function OfflineStatus({ snap, folded, reload }: Props) {
+export function OfflineStatus({ snap, folded, reload, repair, expanded }: Props) {
   const german = useGermanTrip();
   const say = german?.tripText ?? fillText;
   const locale = german ? germanTripText.value?.saved : undefined;
   const { offline: data, forecastTo, now } = snap;
   const active = useOfflineFiles(data);
   const [checking, setChecking] = useState(false);
+  const summaryButton = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (expanded) summaryButton.current?.focus();
+  }, [expanded]);
+  const [checked, mark] = useState(false);
+  const [offline, setOffline] = useState(() => navigator.onLine === false);
+  useLayoutEffect(() => {
+    if (!repair) return;
+    const change = () => { mark(false); setOffline(navigator.onLine === false); };
+    window.addEventListener('online', change);
+    window.addEventListener('offline', change);
+    return () => {
+      window.removeEventListener('online', change);
+      window.removeEventListener('offline', change);
+    };
+  }, [!!repair]);
   const stored = say(TR.appTripOfflineStored);
   const missing = say(TR.appTripOfflineMissing);
   const partial = say(TR.appTripOfflinePartial);
@@ -97,6 +117,8 @@ export function OfflineStatus({ snap, folded, reload }: Props) {
       && <span key={key}>{title} · {state}</span>)}
     {launch}
   </span>;
+  const km = (n: number) => german ? showKm(n).replace('.', ',') : showKm(n);
+  const routeId = snap.trip?.route.id;
   return <section class="offline-overview" aria-labelledby="offline-title" data-offline-status>
     <h3 id="offline-title" data-offline-summary aria-live="polite">{summary}</h3>
     <dl>{rows.map(([key, title, state, good]) => (
@@ -107,10 +129,31 @@ export function OfflineStatus({ snap, folded, reload }: Props) {
         </dd>
       </div>
     ))}</dl>
+    {repair && routeId && data?.stages?.length ? <details data-stage-packs open={!!expanded}>
+      <summary ref={summaryButton}>{say('Places by stage')}</summary>
+      <p>{say('Download missing places and opening hours only. The track works offline. Street maps need internet.')}</p>
+      <ul class="prep-list">
+        {data.stages.map(({ day, gaps }) => <li key={day}>
+          <strong>{say('Stage %1', day)}</strong>
+          {gaps.length ? gaps.map(([fromKm, toKm]) => <button type="button" class="btn" disabled={offline}
+            aria-label={say('Stage %1', day) + ' · ' + say('Download · km %1–%2', km(fromKm), km(toKm))}
+            onClick={() => repair({ routeId, fromKm, toKm })}>
+            {say('Download · km %1–%2', km(fromKm), km(toKm))}
+          </button>) : <span class="pack-kept">✓ {stored}</span>}
+        </li>)}
+      </ul>
+      {snap.packBytes != null && <p data-pack-bytes>{say('Place packs · %1 bytes uncompressed · built %2',
+        snap.packBytes.toLocaleString(german ? 'de' : 'en'), snap.packBuilt ?? '—')}</p>}
+      {snap.storageMb !== null && <p>{say('Total browser storage for Wayfinch · about %1 MB', snap.storageMb.toLocaleString(german ? 'de' : 'en'))}</p>}
+    </details> : null}
+    {repair && <p role="status" class="tool-line">
+      {say(offline ? checked ? 'Checked offline' : 'Offline · check again now' : 'Flight mode test: disconnect, then check again.')}
+      {active && ' · ' + say('App files saved')}
+    </p>}
     {launch}
     {reload && <button type="button" class="trip-step-change" disabled={checking} onClick={async () => {
       setChecking(true);
-      try { await reload(); } finally { setChecking(false); }
+      try { await reload(); mark(navigator.onLine === false); } finally { setChecking(false); }
     }}>{say(checking ? 'Checking…' : 'Check again without downloading')}</button>}
   </section>;
 }

@@ -9,6 +9,7 @@ import type { EditPlan } from './tour-check.tsx';
 import './alternatives.css';
 
 type Props = {
+  preferred?: { day: number; group: Group };
   trip: Trip; today: string; now: Date; tick: string; say: Translate; km: (n: number) => string;
   onEdit?: EditPlan; onMap: (day: number, stop: MapStop) => void;
 };
@@ -18,20 +19,27 @@ const advice = {
   train: 'Check train times and bicycle carriage.', bed: 'Check availability before heading there.',
   bike: 'Check repair services and opening hours.', water: 'Mapped water only. Check availability locally.',
 };
-const weatherText = {
+export const weatherText = {
   missing: 'No forecast for the ride.', stale: 'Forecast out of date.', undated: 'Set a start date for a weather check.',
   past: 'The planned stage is in the past.', thunder: 'Thunderstorms possible', rain: 'Rain likely',
   possible: 'Rain possible', gusts: 'Strong gusts expected', partial: 'Weather data incomplete.',
   quiet: 'No rain window in the saved forecast.',
 };
 
-export function Alternatives({ trip, now, today, tick, say, km, onEdit, onMap }: Props) {
+export function Alternatives({ trip, now, today, tick, say, km, onEdit, onMap, preferred }: Props) {
   const { route } = trip;
   const c = travel(trip, today);
   const [picked, pick] = useState(() => (c.stage || (trip.journey?.days && c.next) || 1) - 1);
   const index = route.stages[picked] ? picked : 0;
   const [chosen, choose] = useState<Group>();
   const [more, expand] = useState(false);
+  useEffect(() => {
+    if (preferred) {
+      pick((preferred.day || c.stage || (trip.journey?.days && c.next) || 1) - 1);
+      choose(preferred.group);
+      expand(false);
+    }
+  }, [preferred]);
   const [read, store] = useState<{ tick: string; data?: ScreenInputs }>();
   useEffect(() => {
     let live = true;

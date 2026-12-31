@@ -91,6 +91,12 @@ for (const de of [true, false]) test('[FINCH-UI] ' + (de ? 'DE' : 'EN') + ' opti
   await expect(panel.getByRole('log')).toContainText('09:30 → 08:30');
   await button('Save for tomorrow', 'Für morgen speichern').click();
   await expect.poll(saved).toBeUndefined();
+  const precise = t('Can you propose this? Start at 10:15 instead of 08:30 tomorrow.',
+    'Kannst du das vorschlagen? Morgen um 10:15 statt um 08:30 starten.');
+  await expect(await ask(precise)).toContainText('08:30 → 10:15');
+  expect(await saved()).toBeUndefined();
+  await button('Cancel', 'Abbrechen').click();
+  expect(await saved()).toBeUndefined();
   const hints = panel.getByRole('checkbox');
   await expect(hints).not.toBeChecked();
   await hints.check();
@@ -110,4 +116,59 @@ for (const de of [true, false]) test('[FINCH-UI] ' + (de ? 'DE' : 'EN') + ' opti
   await page.evaluate(() => { location.hash = '#/trip'; });
   await open.click();
   await expect(start).toBeVisible();
+});
+
+for (const de of [true, false]) test('[FINCH-UI] compare stages offline without changing the trip ' + (de ? 'DE' : 'EN'), async ({ page }) => {
+  const t = (en: string, german: string) => de ? german : en;
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.clock.setFixedTime(new Date('2026-06-10T07:00:00Z'));
+  if (de) await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  await preparedTrip(page, 'heidelberg-strasbourg', { departureDate: '2026-06-10', nights: 1 });
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await withStore(page);
+  const read = () => page.evaluate(async () => JSON.stringify(await __store.readTrip()));
+  const before = await read();
+  await goOffline(page);
+  const external: string[] = [];
+  page.on('request', r => { if (new URL(r.url()).origin !== app!.origin) external.push(r.url()); });
+  await page.getByRole('button', { name: t('Ask Finch', 'Finch fragen') }).click();
+  const panel = page.getByRole('dialog', { name: 'Finch' });
+  const pick = (en: string, german: string) => panel.getByRole('button', { name: t(en, german), exact: true }).click();
+  const last = panel.getByRole('log').locator('p').last();
+  await pick('Enable Finch', 'Finch einschalten');
+  await pick('All stages', 'Alle Etappen');
+  await expect(last).toContainText(t('Stage 2', 'Etappe 2') + ' · 2026-06-11');
+  await pick('Compare stages 1 and 2', 'Vergleiche Etappe 1 und 2');
+  await expect(last).toContainText('2 − 1');
+  await pick('Most climbing?', 'Meiste Höhenmeter?');
+  await expect(last).toContainText(t('Most climbing', 'Meiste Höhenmeter'));
+  await pick('Longest stage?', 'Längste Etappe?');
+  await expect(last).toContainText(t('Longest distance', 'Längste Strecke'));
+  await pick('Which stage takes the longest?', 'Welche Etappe dauert am längsten?');
+  await expect(last).toContainText(t('Longest planned riding time', 'Längste geplante Fahrzeit'));
+  const entry = panel.getByRole('textbox');
+  await entry.fill(t('Compare stages 2 and 1', 'Vergleiche Etappe 2 mit 1'));
+  await entry.press('Enter');
+  await expect(last).toContainText('1 − 2');
+  await expect(last).toContainText('min');
+  // A hypothetical plan must not update the stored start time or reuse
+  // today's position. Run from the installed offline build at phone width.
+  await entry.fill(t('Will the second half be wet tomorrow if I start at 10:00?',
+    'Werde ich morgen auf der zweiten Hälfte der Etappe nass, wenn ich erst um 10 Uhr losfahre?'));
+  await entry.press('Enter');
+  await expect(last).toContainText('2026-06-11');
+  await expect(last).toContainText('10:00');
+  await expect(last).toContainText(t('Second half', 'Zweite Hälfte'));
+  await expect(last).toContainText(t('forecast is missing', 'Vorhersage fehlt'));
+  await entry.fill(t('When is sunset on the second stage?', 'Wann geht auf Etappe 2 die Sonne unter?'));
+  await entry.press('Enter');
+  await expect(last).toContainText(t('Sunset at the finish', 'Sonnenuntergang am Ziel'));
+  await expect(last).toHaveText(/2026-06-11[^]*\d\d:\d\d$/);
+  await expect(panel.getByRole('button', { name: t('Save for tomorrow', 'Für morgen speichern') })).toHaveCount(0);
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect(await read()).toBe(before);
+  expect(external).toEqual([]);
 });

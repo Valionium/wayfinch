@@ -89,7 +89,7 @@ function bandSeen(p: RidePoint, fetchedAt: Date): boolean {
 }
 
 /** The first kilometre of the day's ride the forecast says nothing about; null when it covers the whole ride. */
-function firstGap(f: WeatherFacts): Km | null {
+export function firstGap(f: WeatherFacts): Km | null {
   const start = f.ride.startKm;
   const points = onRide(f);
   if (points.length === 0) return start;

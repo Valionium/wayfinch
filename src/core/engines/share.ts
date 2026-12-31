@@ -9,6 +9,7 @@ import { shortIsoDay, W } from '../wording/en.ts';
 import { routeZoneAt } from './leaveby.ts';
 import { adjusted, isOffRoute } from './locate.ts';
 import type { Schedule } from './pace.ts';
+import { passesOf } from './place-index.ts';
 import { ridingDate } from './tripday.ts';
 import { weekdayOf } from './weather-windows.ts';
 
@@ -43,15 +44,13 @@ function plainName(raw: unknown): string | null {
 /** The nearest settlement within 5 km of a route kilometre, counted along the route and out to the place. One place for Share and the position line. */
 export function townNear(places: Place[], matches: RouteMatch[], km: Km): string | null {
   if (!Number.isFinite(km)) return null;
-  const byId = new Map(places.filter((p) => p.kind === 'settlement').map((p) => [p.id, p]));
   let best: { name: string; d: number; place: Place } | null = null;
-  for (const m of matches) {
-    const place = byId.get(m.placeId);
-    if (!place || place.kind !== 'settlement' || !Number.isFinite(m.km) || !(m.offRouteM >= 0) || m.offRouteM === Infinity) continue;
-    const name = plainName(place.name);
-    if (name === null) continue;
+  for (const { place, match: m } of passesOf({ places, matches })) {
+    if (place.kind !== 'settlement') continue;
     const d = Math.abs(m.km - km) + m.offRouteM / 1000;
     if (d > SETTLEMENT_KM + EPS) continue;
+    const name = plainName(place.name);
+    if (name === null) continue;
     if (best === null || d < best.d || (d === best.d && compareFinal(place, best.place) < 0)) best = { name, d, place };
   }
   return best?.name ?? null;

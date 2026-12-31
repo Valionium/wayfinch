@@ -131,16 +131,7 @@ export function replaceRoute(route: Route, savedRoutes?: SavedRouteWrite, journe
 
 // ---- The pack tiles of the route (spec sections 5 and 5a) ---------------------------------------------------------------
 
-/** The run the saved tiles belong to. Under the route's prefix, so it goes with the route. */
-export const PACK_RUN_META = `${ROUTE_META_PREFIX}packRun`;
-
-/** The route was replaced, here or in another window, while its data was on the way: that data is of no use any more. */
-export class RouteGoneError extends RefusedError {
-  constructor() {
-    super('the route has been replaced');
-    this.name = 'RouteGoneError';
-  }
-}
+export { PACK_RUN_META, RouteGoneError } from './offline-fields.ts';
 
 async function replacing(route: Route, savedRoutes?: SavedRouteWrite, journeyId?: string): Promise<void> {
   const problem = routeProblem(route);

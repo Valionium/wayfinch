@@ -1,0 +1,37 @@
+.trip-now {
+  flex: 1 1 100%; min-width: 0; border-top: 1px solid var(--line); padding-top: 6px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; overflow-wrap: anywhere;
+}
+.trip-now strong { flex: 1 1 100%; color: var(--sage); margin-bottom: 5px; }
+@media (max-width: 440px) {
+  /* The planning shortcuts already sit just under Continue planning. Keep dated checks visible. */
+  .trip-now[data-moment="planning"] strong:not(:has(small)) { display: none; }
+}
+.trip-resume .trip-now .btn { flex: 1 1 7rem; padding-inline: 7px; background: transparent; }
+.trip-now small { font-size: .9375rem; font-weight: 400; color: var(--muted); }
+[data-finch-trip] { align-items: center; gap: 6px; margin-block: 8px; }
+[data-finch-trip] .btn:first-child {
+  flex: 1 1 15rem; min-width: 0; white-space: normal; text-align: left;
+  text-transform: none; letter-spacing: normal; line-height: 1.4; border-inline-start: 4px solid var(--sage);
+}
+.trip .sample-open { width: 100%; justify-content: center; white-space: normal; margin-top: 4px; }
+.sample-trip .sample-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+.sample-trip .sample-top h3 { margin: 0; font-size: 1.4rem; }
+.sample-top button { font-size: 1.5rem; min-width: 44px; }
+.sample-trip svg { display: block; width: 100%; max-height: 10rem; background: var(--ground); margin: 12px 0; border-radius: 8px; }
+.sample-days { display: flex; gap: 6px; flex-wrap: wrap; }
+.sample-days .btn { flex: 1 1 4rem; padding: 6px 4px; }
+.sample-days [aria-pressed=true] { color: var(--ground); background: var(--blaze); border-color: var(--blaze); }
+.sample-trip :is(.btn, h3, h4) { white-space: normal; overflow-wrap: anywhere; }
+.sample-trip h4 { font-size: 1.12rem; margin: 14px 0 4px; }
+.sample-trip section p { margin: 6px 0; }
+.sample-trip ol { list-style: none; margin: 12px 0 20px; padding: 0; }
+.sample-trip li { padding: 3px 4px 3px 14px; margin-left: 6px; border-left: 2px solid var(--line); position: relative; }
+.sample-trip li::before {
+  content: ''; position: absolute; left: -5px; top: .8em; width: 8px; height: 8px;
+  border-radius: 50%; background: var(--sage);
+}
+.sample-trip li:last-child::before { background: var(--blaze); }
+.sample-kit { margin: 0 0 16px; border-block: 1px solid var(--line); }
+.sample-kit summary { padding-block: 12px; color: var(--sage); cursor: pointer; font-weight: 600; }
+.sample-kit label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }

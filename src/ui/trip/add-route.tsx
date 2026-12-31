@@ -17,6 +17,7 @@ import type { IncomingGpx } from '../nav.ts';
 import { englishGpx, useGermanTrip } from './gpx-words.ts';
 import { lineKey } from './model.ts';
 import { PlanAB } from './plan.tsx';
+import { Example } from './example.tsx';
 import { routeFromGpx, type GpxStep } from './read-gpx.ts';
 import { reveal, watchInteraction } from '../section-focus.ts';
 import { reasonOf } from './services.ts';
@@ -317,6 +318,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
                 </li>)}
               </ul>)}
           </div>
+          {!old && <Example de={!!german} />}
           {error ? <p class="notice" role="alert" data-gpx-refusal={refusal}>{error}<ActionNotice text={error} error /></p> : null}
           {said ? <p role="status">{said}<ActionNotice text={said} /></p> : null}
           {pending && old ? (
