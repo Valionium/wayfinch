@@ -53,6 +53,7 @@ for (const de of [true, false]) test('[FINCH-HISTORY] per-question consent, lugg
   const dialog = page.getByRole('dialog', { name: 'Finch' });
   const last = dialog.getByRole('log').locator('p').last();
   await opener.click();
+  await dialog.getByRole('button', { name: /Finch settings|Finch-Einstellungen/ }).click();
   await dialog.getByRole('button', { name: t('Enable Finch', 'Finch einschalten') }).click();
   const ask = async () => {
     const entry = dialog.getByRole('textbox');

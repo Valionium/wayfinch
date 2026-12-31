@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { parseAst, type ESTree, type Plugin } from 'vite';
 import { layouts } from '../src/ui/element.ts';
 
@@ -93,14 +94,29 @@ export function compactElements(code: string, catalogue = false) {
   return code;
 }
 
+// The startup layouts are ordered static attributes, just like the layouts
+// shipped with lazy screen catalogues. Inline them so rendering never waits
+// on a second request. Any change to their order also invalidates the reader.
+const attributes = JSON.stringify(layouts).replaceAll('<', '\\u003c');
+const sheetId = 'wf-layouts-' + createHash('sha256').update(attributes).digest('hex').slice(0, 16);
+
 export const compactJsx: Plugin = {
   name: 'wf-compact-jsx', apply: 'build', enforce: 'post',
+  transformIndexHtml: {
+    order: 'post',
+    handler: () => [{ tag: 'script', attrs: { id: sheetId, type: 'application/json' }, children: attributes, injectTo: 'head' }],
+  },
   transform(code, id) {
+    if (id.endsWith('/src/ui/element.ts')) {
+      const field = /(?:export )?const layouts = \[[\s\S]*?\];/;
+      if (!field.test(code)) throw Error('Missing JSX layout catalogue');
+      return code.replace(field, 'const layouts = JSON.parse(document.getElementById("' + sheetId + '").textContent);');
+    }
     if (!id.endsWith('.tsx') || !code.includes('wfH(')) return;
     if (code.includes('wfElement')) throw Error('Reserved JSX helper name');
     // Only the panels already served with a screen catalogue. Do not
     // introduce another fetch or a new dependency during startup.
-    const sheet = /\/src\/(?:ui\/(?:finch\/(?:panel|assistant)|you\/[\w-]+|carry-check|tab-top|trip\/(?!trip\.|route-map\.|journal\.|recap\.|personal-pace\.|bike-hint\.|offline-status\.|day-plan\.)[\w-]+)|tools\/(?:tyre|finder|learn|care)\/[\w-]+)\.tsx$/.test(id.replaceAll('\\', '/'));
+    const sheet = /\/src\/(?:ui\/(?:finch\/(?:panel|assistant)|you\/[\w-]+|tools\/(?:tools|bike-line)|carry-check|tab-top|trip\/(?!trip\.|route-map\.|bike-hint\.)[\w-]+)|tools\/(?:tyre|finder|learn|care)\/[\w-]+)\.tsx$/.test(id.replaceAll('\\', '/'));
     const result = compactElements(code, sheet);
     if (result !== code) return "import { element as wfElement } from '/src/ui/element.ts';\n" + result;
   },

@@ -30,6 +30,7 @@ for (const de of [true, false]) test('[FINCH-READ] read private trip details off
     const before = await snapshot();
     await page.getByRole('button', { name: t('Ask Finch', 'Finch fragen') }).click();
     const panel = page.getByRole('dialog', { name: 'Finch' });
+    await panel.getByRole('button', { name: /Finch settings|Finch-Einstellungen/ }).click();
     await panel.getByRole('button', { name: t('Enable Finch', 'Finch einschalten') }).click();
     const entry = panel.getByRole('textbox');
     const last = panel.getByRole('log').locator('p').last();

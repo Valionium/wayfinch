@@ -68,6 +68,7 @@ export function Kit({ trip, now, german, say, revision, onPreview }: {
   if (!preview) return <p role="status">{t('Checking bags…', 'Taschen werden geprüft…')}</p>;
   const { result: r, group, rider, bike, unresolved, groupOpen } = preview;
   const { mountedL, overL } = r.plan.summary;
+  const water = r.waterL + (r.items.find(item => item.id === 'water')?.litres ?? 0);
   const art = tripArt(resolveBikeSpec(bike, r.view), r.view, { theme, idPrefix: 'trip-kit-' }, bike?.look?.paint);
   const label = (id: string) => say(names[id] ?? '');
   const itemName = (id: string) => (german && kitNamesDE[id]) || preview.labels.get(id) || id;
@@ -87,6 +88,8 @@ export function Kit({ trip, now, german, say, revision, onPreview }: {
       </select>
     </label>}
     <strong>{preview.saved ? t('Saved plan', 'Gespeicherter Plan') : t('Suggested for this trip', 'Vorschlag')} · {r.bagCount} {r.bagCount === 1 ? t('bag', 'Tasche') : t('bags', 'Taschen')}</strong>
+    <div data-kit-water><b>{litres(water)} {t('water in the plan', 'Wasser im Plan')}</b></div>
+    <small>{t('Packed water is not an estimate of your needs. Check refills and weather.', 'Die Wassermenge im Gepäck ist kein Bedarfswert. Prüfe Nachfüllstellen und Wetter.')}</small>
     <figure>
       <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: art.svg }} />
       <figcaption>{bike?.name || t('Example bike', 'Beispielrad')}</figcaption>

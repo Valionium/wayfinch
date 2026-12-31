@@ -34,6 +34,7 @@ test('[FINCH-KNOW] tyre pressure uses the displayed split and updates after edit
     const open = page.getByRole('button', { name: 'Ask Finch' });
     const panel = page.getByRole('dialog', { name: 'Finch' });
     await open.click();
+    await panel.getByRole('button', { name: /Finch settings|Finch-Einstellungen/ }).click();
     await panel.getByRole('button', { name: 'Enable Finch' }).click();
     const field = panel.getByRole('textbox');
     await field.fill('What can I do here?');
@@ -73,6 +74,7 @@ test('[FINCH-KNOW] offline help on a phone, follow-up, actual error context, for
     };
     const log = panel.getByRole('log');
     await open.click();
+    await panel.getByRole('button', { name: /Finch settings|Finch-Einstellungen/ }).click();
     await panel.getByRole('button', { name: 'Finch einschalten' }).click();
     await ask('Meine Bremse schleift');
     await expect(log).toContainText('Welche Art');

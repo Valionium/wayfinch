@@ -103,7 +103,7 @@ export function LearnCard({ services, snap, reload, say, lang }: {
   };
 
   return (
-    <Card lang={lang} title={say(Y.youLearnTitle)} help={
+    <Card fold lang={lang} title={say(Y.youLearnTitle)} help={
       <InfoHelp title={say(Y.youLearnTitle)} closeLabel={say(W.appAheadClose)}>{say(Y.youLearnIntro)}</InfoHelp>
     }>
       <div data-learn>

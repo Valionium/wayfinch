@@ -177,7 +177,13 @@ progress { width: 100%; accent-color: var(--blaze); }
 /* A change of nights says once that the stops are chosen afresh (review of PR 101, M4); empty, the line takes no room. */
 [data-nights-stops]:empty, [data-plan-stops]:empty { margin: 0; }
 .trip-steps-list { list-style: none; margin: 0 0 12px; padding: 0; }
-.trip-step { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 10px; position: relative; padding-inline-start: 8px; }
+.trip-step { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 10px; position: relative; padding-inline-start: 8px; padding-inline-end: 8px; margin-bottom: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.trip-step-body[data-folded] > :not(.trip-step-head) { display: none; }
+.trip-step-open::after, .card h2 [aria-expanded]::after {
+  content: ''; display: inline-block; width: 8px; height: 8px; margin: 0 6px 4px 12px;
+  border: solid var(--sage); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.trip-step-open[aria-expanded=true]::after, .card h2 [aria-expanded=true]::after { transform: rotate(225deg); margin-bottom: 0; }
 .trip-step::before { content: ''; position: absolute; left: 21px; top: 30px; bottom: 0; width: 2px; background: var(--line); }
 .trip-step:last-child::before { display: none; }
 .trip-dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; border: 2px solid var(--line); background: var(--ground); color: var(--muted); position: relative; z-index: 1; box-sizing: border-box; margin-top: 8px; }
@@ -188,6 +194,12 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-step-head h2 { font-family: var(--font-display); font-size: 1.25rem; margin: 0; }
 .trip-step-later .trip-step-head h2 { color: var(--muted); }
 .trip-step-open, .trip-step-change { min-height: 44px; min-width: 44px; padding: 0 4px; background: none; border: 0; font: inherit; cursor: pointer; }
+.trip-toggle { display: flex; align-items: center; position: relative; }
+.trip-fold { order: 1; }
+.trip-fold::before { content: ''; position: absolute; inset: 0; }
+.trip-step:has(.trip-step-body[data-folded]) > .trip-optional, [data-finch-ride] p:empty { display: none; }
+[data-finch-ride] p { margin: 4px 0 8px; }
+[data-finch-ride] .btn { color: var(--blaze); }
 .trip-step-open { color: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .trip-step-change { color: var(--blaze); font-weight: 600; font-family: var(--font-body); font-size: 0.9375rem; }
 .trip-step-line { margin: 0; overflow-wrap: anywhere; }
@@ -232,7 +244,7 @@ progress { width: 100%; accent-color: var(--blaze); }
 }
 .trip-details .field > .choice-option { display: inline-flex; font-weight: 400; }
 .trip-details .choice-option input { margin-inline: 0; }
-.trip-step[data-open='true'] { margin-bottom: 12px; border-radius: 12px; padding: 4px 12px 0 8px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.trip-step[data-open='true'] { margin-bottom: 12px; border-radius: 12px; padding: 4px 12px 0 8px; background: var(--panel); }
 .trip-step[data-open='true']::before { bottom: -12px; }
 /* Do not anchor to the disappearing route form. After jumping to the
    summary, keep it in place while the pack list above it finishes loading. */

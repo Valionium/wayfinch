@@ -3,6 +3,12 @@
 [data-you-loaded] { min-width: 0; overflow-wrap: anywhere; }
 [data-you-loaded] h2 { scroll-margin-top: 16px; }
 [data-you-loaded] .card { padding: 12px; }
+[data-you-loaded] .card[data-folded] > h2 { display: block; padding: 0; margin: 0; }
+[data-you-loaded] .card[data-folded] > :not(h2) { display: none; }
+[data-you-loaded] .card > h2 button {
+  display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px;
+  padding: 0; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; font: inherit;
+}
 [data-you-loaded] .card-with-info > h2 { min-height: 28px; }
 .you-sections { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .you-sections .btn { flex: 1 1 auto; padding: 6px; font-size: 0.9375rem; font-weight: 600; color: var(--blaze); }

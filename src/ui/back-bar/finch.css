@@ -5,7 +5,15 @@
 #gearDialog header button.wf-finch { width: auto; }
 #gearDialog header button.wf-finch, .wf-bar button.wf-finch, .bike-dialog-head button.wf-finch {
   min-height: 44px; padding: 6px; cursor: pointer; border: 0; border-radius: 12px;
-  font: 600 16px/1.2 system-ui, sans-serif; background: #425c2b; color: white;
+  font: 600 16px/1.2 system-ui, sans-serif; background: #425c2b 4px center / 38px auto no-repeat; padding-left: 44px; color: white;
+}
+.wf-bar button.wf-finch::after { display: block; content: attr(aria-description); font-size: 12px; }
+.wf-bar button.wf-finch {
+  position: fixed; right: 10px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20;
+  box-shadow: 0 3px 12px rgb(0 0 0 / 22%); border-radius: 24px; padding-right: 12px;
+}
+@media (max-width: 560px) {
+  .bike-dialog-head button.wf-finch, #gearDialog header button.wf-finch { font-size: 0; min-width: 44px; padding: 0; }
 }
 dialog.wf-finch-box {
   padding: 0; border: 0; width: min(34rem, 100vw); height: min(46rem, 100dvh);

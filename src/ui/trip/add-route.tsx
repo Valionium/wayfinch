@@ -1,6 +1,7 @@
 // Add a route on Trip (spec section 3.3): a GPX file (chosen, or dropped anywhere on Trip), or Plan from A to B; a second route asks
 // before it replaces the first. A chunk of its own, shown in the open Route step.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { rideRequest, type RideRequest } from './inspect.ts';
 import { GPX_MAX_BYTES, GpxError } from '../../core/route/gpx.ts';
 import { sameStops } from '../../core/route/personal-stops.ts';
 import type { Route } from '../../core/types.ts';
@@ -38,7 +39,7 @@ export function routeEnds(route: Route): { from: FoundPlace; to: FoundPlace } | 
 }
 
 /** The next step is lazy. Only follow the import once its actual button has rendered. */
-export type RouteLead = { text: string; id: string; name: string; follow: () => boolean };
+export type RouteLead = { back?: string; text: string; id: string; name: string; follow: () => boolean };
 
 export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken }: {
   services: TripServices; snap: TripSnapshot | null; reload: () => Promise<void>; onAdded: (lead: RouteLead | null) => void;
@@ -61,6 +62,8 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
   const [savedOpen, setSavedOpen] = useState(false);
   const [saved, setSaved] = useState<SavedRouteSummary[] | 'failed' | null>(null);
   const [round, setRound] = useState(0);
+  const [ride, draft] = useState<RideRequest>();
+  const incoming = rideRequest.value;
   const asking = useRef<HTMLHeadingElement>(null);
   const old = snap?.trip ?? null;
   const route = old?.route ?? null;
@@ -93,6 +96,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
     setRefusal(undefined);
     setError(pending || busy ? say(W.appStoreChangedElsewhere) : null);
     setBusy(null);
+    draft(undefined);
     setRound((n) => n + 1);
   }, [route]);
   const begin = (source: HTMLElement | null, reading: boolean) => {
@@ -107,6 +111,13 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
     setBusy(reading ? 'reading' : null);
     return () => request.current === mine;
   };
+  useLayoutEffect(() => {
+    if (!incoming || !snap || writing.current) return;
+    rideRequest.value = undefined;
+    begin(null, false);
+    draft(incoming);
+    setRound(n => n + 1);
+  }, [incoming, snap, busy]);
   useLayoutEffect(() => {
     if (!pending) return;
     pendingOpener.current = opener.current;
@@ -162,6 +173,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
       // after the write has finished. Preserve the stop update confirmation.
       if (out.kind !== 'same') previous.current = out.kind === 'stops' && old
         ? { ...old.route, gpxStops: found.route.gpxStops } : found.route;
+      draft(undefined);
       await reload();
       setRound((n) => n + 1);
       if (out.kind === 'same') setSaid(words.appTripSameRoute);
@@ -174,7 +186,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
         const text = out.kind === 'added' ? `${words.appTripAdded(out.name)}${note} ${next}`
           : `${out.dateNotSaved ? words.appTripReplacedNoDate(out.name) : words.appTripReplaced(out.name)} ${next}${note}`;
         let first = true;
-        onAdded({ text, id: found.route.id, name: out.name, follow: () => {
+        onAdded({ text, back: out.dateNotSaved ? undefined : found.ride?.back, id: found.route.id, name: out.name, follow: () => {
           if (!first) return false;
           first = false;
           return unmoved();
@@ -299,9 +311,9 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
             </>
           ) : null}
           <p class="muted trip-route-or" id="ab-meaning">{words.appTripRouteOr}</p>
-          <PlanAB key={`${round} ${old && lineKey(old.route)}`} services={services} ends={ends} under={!!old} words={words} lang={lang}
+          <PlanAB ride={ride} key={`${round} ${old && lineKey(old.route)}`} services={services} ends={ends} under={!!old} words={words} lang={lang}
             beginPlan={() => begin(document.querySelector('[data-plan-ab] .btn-primary'), false)}
-            onRoute={async (found) => { if (old) setPending(found); else await commit(found); }} />
+            onRoute={async (found) => { const choice = { ...found, ride }; if (old) setPending(choice); else await commit(choice); }} />
           <div class="trip-saved-routes" ref={savedBox}>
             <button type="button" class="btn trip-ab-toggle" aria-expanded={savedOpen} onClick={() => { savedFollow.current = watchInteraction(); setSaved(null); setSavedOpen(!savedOpen); }}>
               {words.appTripSavedRoutes}
@@ -326,7 +338,8 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
               onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); cancel(); } }}>
               <h3 id="trip-replace-title" tabIndex={-1} ref={asking}>{updatingStops ? say('Update personal stops?') : words.appTripReplaceTitle}</h3>
               <p>{updatingStops ? say('Only the stop list will be replaced. Your trip and offline data stay saved.')
-                : words.appTripReplaceBody(old.route.name, pending.route.name, german ? showKm(pending.route.lengthKm).replace('.', ',') : showKm(pending.route.lengthKm))}</p>
+                : words.appTripReplaceBody(old.route.name, pending.route.name, german ? showKm(pending.route.lengthKm).replace('.', ',') : showKm(pending.route.lengthKm),
+                  pending.ride?.date ?? (german ? 'heute' : 'today'))}</p>
               {pending.route.source === 'gpx' ? <p>{stopNote(pending)}</p> : null}
               <div class="row">
                 <button type="button" class="btn btn-primary" disabled={!!busy} onClick={() => void commit(pending)}>{updatingStops ? say('Update stops') : words.appTripReplaceYes}</button>

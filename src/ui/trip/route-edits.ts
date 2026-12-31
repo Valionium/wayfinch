@@ -25,7 +25,7 @@ function noteHeights(route: Route, hadHeights: boolean): void {
 }
 
 export async function acceptRoute(
-  { route, hadHeights, savedId }: RouteChoice, expected: Route | null,
+  { route, hadHeights, savedId, ride }: RouteChoice, expected: Route | null,
   now: () => Date,
 ): Promise<AddOutcome> {
   const settings = await readSettings();
@@ -50,7 +50,8 @@ export async function acceptRoute(
   const pace = before?.pace ?? settings.pace;
   // A replaced route starts with the stage model's nights; the first one takes what was set for the next trip.
   const withDays = planned(route, { flatKph, pace, nights: before ? null : settings.nights });
-  const today = localIsoDate(now(), deviceZone());
+  if (ride?.date && !goodDate(ride.date)) throw new RefusedError(W.appStoreDepartureDate);
+  const today = ride?.date ?? localIsoDate(now(), deviceZone());
   const savedRoutes = route.source === 'gpx' || before?.route.source === 'gpx'
     ? await prepareSavedRoutes(before?.route, route, savedId, now())
     : undefined;

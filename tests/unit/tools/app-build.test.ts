@@ -6,6 +6,7 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { parseAst, type Plugin } from 'vite';
+import { layouts } from '../../../src/ui/element.ts';
 import { STEP_PARTS } from '../../../src/core/parts/links.ts';
 import { EDGES } from '../../../src/core/parts/learn.ts';
 import { WORK_STEPS } from '../../../src/core/parts/works.ts';
@@ -110,6 +111,28 @@ test('[PREP-TRANSACTION] the offline writer is a single cached, window-independe
   expect(text(on, 'offline-worker.js')).toContain('/' + writers[0]);
 });
 
+test('[APP-SWITCH-ON] standalone scripts and styles ship compactly with the offline worker', () => {
+  for (const path of ['legal/theme.js', 'tools/bags/de-ui.js', 'tools/bags/gear.css',
+    'tools/feedback/feedback.css', 'tools/feedback/feedback.js']) {
+    const source = readFileSync(join(REPO, 'public', path));
+    const built = readFileSync(join(on, path));
+    expect(built.length, path).toBeLessThan(source.length);
+    expect(gzipBytes(built), path).toBeLessThan(gzipBytes(source));
+    expect(text(on, 'offline-worker.js')).toContain('/' + path);
+  }
+  expect(text(on, 'tools/bags/de-ui.js')).toContain('Ausrüstung wird geöffnet…');
+});
+
+test('[PERF-JS-LAZY] a single stylesheet and native imports need no runtime preload walker', () => {
+  const html = text(on, 'index.html');
+  expect(html.match(/<link [^>]*rel="stylesheet"/g)).toHaveLength(1);
+  expect(html).not.toContain('rel="modulepreload"');
+  const scripts = files(on).filter(f => /^assets\/.+\.js$/.test(f)).map(f => text(on, f)).join('\n');
+  expect(scripts.includes('Unable to preload CSS')).toBe(false);
+  expect(scripts.includes('__VITE_PRELOAD__')).toBe(false);
+  expect(scripts.includes('import("./')).toBe(true);
+});
+
 test('[PERF-JS-LAZY] report counts each precached URL once and separates the shell, lazy features and offline assets', () => {
   const report = sizeReport(on);
   const precached = Object.keys(buildJson(on).files).filter(path => !['/offline-worker.js', '/.well-known/assetlinks.json'].includes(path));
@@ -136,6 +159,16 @@ test('[PERF-JS-LAZY] report counts each precached URL once and separates the she
   expect(panel.scripts.some(url => url.includes('/catalogue-'))).toBe(true);
   expect(panel.scripts.some(url => /\/(trip-route|tour-sharing|tour-supplies|help)-/.test(url))).toBe(false);
   expect(panel.gzip).toBe(panel.scripts.reduce((sum, url) => sum + gzipBytes(readFileSync(join(on, url))), 0));
+});
+
+test('[PERF-JS-FIRST] the inline layout catalogue is inert and pinned by the startup script', () => {
+  const data = JSON.stringify(layouts).replaceAll('<', '\\u003c');
+  const id = 'wf-layouts-' + createHash('sha256').update(data).digest('hex').slice(0, 16);
+  const html = text(on, 'index.html');
+  const tag = html.split('<script').find(part => part.includes(id))!;
+  expect(tag.split('>')[0]).toContain('type="application/json"');
+  expect(tag.slice(tag.indexOf('>') + 1, tag.indexOf('</script>'))).toBe(data);
+  expect(measure(on).firstFiles.some(file => text(on, file).includes(id))).toBe(true);
 });
 
 test('[PERF-JS-FIRST] follow minified imports and re-exports exactly once, excluding dynamic imports and quoted examples', () => {
@@ -185,6 +218,18 @@ test('[PERF-JS-LAZY] every catalogue with form layouts is pinned to the consumin
   }
   const reader = modules.find(f => text(on, f).includes('Screen text unavailable'))!;
   expect(text(on, reader)).toContain('fetch(url,{integrity})');
+});
+
+test('[PERF-JS-LAZY] the journal and pace forms reuse the existing offline catalogue for ride records', () => {
+  const bundle = files(on).find(f => /^assets\/tour-records-.*\.js$/.test(f))!;
+  const script = text(on, bundle);
+  const sheets = files(on).filter(f => /^assets\/screen-.*\.json$/.test(f) && script.includes('/' + f));
+  expect(sheets).toHaveLength(1);
+  const content = text(on, sheets[0]!);
+  for (const name of ['journal-photos', 'pace-load']) {
+    expect(content.includes(name), name).toBe(true);
+    expect(script.includes(name), name).toBe(false);
+  }
 });
 
 test('[PERF-JS-LAZY] nested form layouts use the same pinned catalogue and do not load at startup', () => {

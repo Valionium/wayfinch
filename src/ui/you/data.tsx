@@ -254,7 +254,7 @@ function DeleteAll({ services, reload, copy }: Props & { copy: DataCopy }) {
 export function DataCard({ hasTrip, services, reload, german, pending }: Props & { german: ReturnType<typeof useGermanTripText>; pending: PendingBagDelete | null }) {
   const copy = useMemo<DataCopy>(() => german ? { say: german.say, lang: 'de', importCopy: { say: german.say, date: german.saved.mapDate } } : ENGLISH, [german]);
   return (
-    <Card title={copy.say(Y.youDataTitle)} lang={copy.lang}>
+    <Card fold title={copy.say(Y.youDataTitle)} lang={copy.lang}>
       <ExportImport hasTrip={hasTrip} services={services} reload={reload} copy={copy} />
       <DeleteAll services={services} reload={reload} copy={copy} />
       {pending ? (

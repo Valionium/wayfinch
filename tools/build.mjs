@@ -6,7 +6,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { build as esbuild } from 'esbuild';
+import { build as esbuild, transform } from 'esbuild';
 import { writeBackBar, writeImprint } from './build-legal.mjs';
 import bikeScript from './bike-script.cjs';
 import packing from './packing-script.cjs';
@@ -188,6 +188,16 @@ export async function buildDist({ out = join(ROOT, 'dist'), launch, emergency = 
     // The co-pilot goes to /, built by Vite; public/ (the manifest, the icons, the bag planner at /tools/bags/) is copied before packing.
     // Neither happens with the switch off, so that build stays byte for byte what it was.
     if (existsSync(PUBLIC)) cpSync(PUBLIC, target, { recursive: true });
+    // These standalone pages bypass Vite. Compact only their own scripts
+    // and styles, leaving the frozen planner engine and vendor files intact.
+    for (const file of ['legal/theme.js', 'tools/bags/de-ui.js', 'tools/bags/gear.css',
+      'tools/feedback/feedback.css', 'tools/feedback/feedback.js']) {
+      const path = join(target, file);
+      const { code } = await transform(readFileSync(path, 'utf8'), {
+        loader: file.endsWith('.css') ? 'css' : 'js', minify: true, target: 'es2022', charset: 'utf8', sourcefile: file,
+      });
+      writeFileSync(path, code);
+    }
     // Only the release copy is packed. Keep the proved source file untouched.
     for (const file of ['boundaries.v1.json', 'additional-countries.v1.json']) {
       const boundary = join(target, 'data', file);

@@ -55,7 +55,7 @@ export const TF = {
   appTripReplaced: (name: string): string => `Replaced with “${name}”.`,
   appTripPickGpx: 'Choose a GPX file',
   appTripReading: 'Reading the file…',
-  appTripReplaceBody: (oldName: string, newName: string, km: string): string => `“${newName}” (${km} km) would replace “${oldName}”. The places, forecast, positions, departure date and nights saved for the old route are removed. The departure date goes back to today and the nights to the stage model's suggestion; pace, speed, start time, stay and camp water stay.`,
+  appTripReplaceBody: (oldName: string, newName: string, km: string, departure = 'today'): string => `“${newName}” (${km} km) would replace “${oldName}”. The places, forecast, positions, departure date and nights saved for the old route are removed. The new departure date is ${departure}. The stage model suggests the number of nights. Your pace, speed, start time, stay and camp water stay the same.`,
   // Moved word for word from en.ts, as only Trip's chunks say them, to keep the first screen at main's figure with the date and
   // the nights in Trip details' folded line (the owner's ruling A of 15 Nov 2026)
   appTripUnnamed: 'Unnamed route',

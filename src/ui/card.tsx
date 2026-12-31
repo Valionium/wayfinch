@@ -7,10 +7,13 @@ import { StatusBadge } from './status.tsx';
 import { useGermanTripText, type LocalizedWords } from './language.ts';
 import { InfoHelp } from './info-help.tsx';
 
-export function Card({ title, help, status, children, lang }: { title: string; help?: ComponentChildren; status?: Status; children?: ComponentChildren; lang?: string }) {
+export function Card({ title, help, status, children, lang, fold }: { title: string; fold?: boolean; help?: ComponentChildren; status?: Status; children?: ComponentChildren; lang?: string }) {
+  const [expanded, expand] = useState(true);
   return (
-    <section class={help ? 'card card-with-info' : 'card'} lang={lang}>
-      <h2>{title}</h2>
+    <section data-folded={fold && !expanded || undefined} class={help ? 'card card-with-info' : 'card'} lang={lang}>
+      <h2 aria-label={fold ? title : undefined}>{fold ? <button type="button" aria-expanded={expanded}
+        aria-label={lang === 'de' ? title + (expanded ? ' einklappen' : ' ausklappen') : (expanded ? 'Collapse ' : 'Expand ') + title}
+        onClick={() => expand(!expanded)}>{title}</button> : title}</h2>
       {typeof help === 'string' ? <InfoHelp title={title}>{help}</InfoHelp> : help}
       {status ? <StatusBadge status={status} /> : null}
       {children}

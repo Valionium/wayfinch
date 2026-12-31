@@ -1,6 +1,6 @@
 # Finch in Wayfinch
 
-Open Finch from the navigation or a standalone page header and enable it for this tab. The help works without a trip. A prepared trip adds the same readings that the planning and riding screens use. Closing Finch clears the conversation. Only the tab preference survives closing the panel.
+Tap Finch in the lower right to type a question or tap the microphone to speak and send. The microphone uses on-device recognition when available. Stop cancels a recording. In Finch settings, **Enable Finch** adds trip suggestions, model controls and **Dictate** for reviewing text before sending. The help works without a trip. A prepared trip adds the same readings that the planning and riding screens use. Closing Finch clears the conversation. Only the tab preference survives closing the panel.
 
 ## What happens to a question
 
@@ -9,7 +9,17 @@ Opening Finch loads the panel. A ride question such as “How far?” can use lo
 1. A local search compares the question with German and English headings, examples and synonyms. Character trigrams give distinctive words more weight and tolerate some misspellings. Longer passages are a fallback. The build assembles the reference from the existing component descriptions, lessons, maintenance tasks, roadside cards, bike types, GPX refusals and explanatory screen text. The offline worker stores the hashed catalogue.
 2. The current view supplies a section identifier. A rejected GPX supplies one of the known error codes. The pressure explanation can also include the displayed wheel split. The assistant does not collect the contents of forms or journal entries.
 3. Related questions can refer to the preceding topic. An ambiguous puncture or rubbing brake prompts a choice before any repair instructions. Equipment-specific steps and workshop procedures direct the rider to Bike care. Pressure, battery, arrival, water, stage and cost explanations describe the app’s assumptions. Dynamic bag explanations use the actual packing preview.
-4. Ride questions use current local records. The only proposed write is the existing change to tomorrow’s start, with separate confirmation and a fresh check of the plan. A question, a suggested follow-up or generated text cannot confirm a proposal.
+4. Ride questions use current local records. Finch can propose a change to tomorrow’s start, with separate confirmation and a fresh check of the plan. A question, a suggested follow-up or generated text cannot confirm a proposal.
+
+## Planning a route
+
+In the main app, try “Bau mir eine Route von Heidelberg nach Mannheim” or “Plan a bike route from York to Leeds”. Choose a departure date for weather preparation and how you will return. An empty date means today. **Find places online** sends the two names to the usual place search. Pick matching towns, then choose **Plan the route** to share the two points with the bicycle router. A cycling return uses a second route in the opposite direction. Train, one-way and undecided returns include only the outward ride. Check your train and bike carriage separately.
+
+You can include the day and return in the question. For example, “Ich möchte morgen von Heidelberg nach Mannheim und zurück fahren” suggests tomorrow and a cycling return. “Plan a ride from York to Leeds tomorrow, back by train” suggests a train return. Check or change both choices before searching. A new question starts with fresh choices. For an intermediate stop, start with the two endpoints.
+
+If a route already exists, confirm the replacement in Trip. The Bags step shows the suggested kit and water included in that plan. Check water needs and refill opportunities separately. Open **Weather & offline data** to get to the normal preparation step. The date alone does not download a forecast.
+
+Ask “Can I leave a bag at home?” to try a smaller set with the same gear. The suggestion leaves the plan unchanged. Use the packing list follow-up to review that trip. Ask “Where is the Bag Planner?” to open the standalone tool directly.
 
 ## Comparing planned stages
 
@@ -19,7 +29,7 @@ Finch ranks distance, planned riding time and ascent separately. For “hardest�
 
 ## Hints in this tab
 
-With an active trip, open Finch and turn on **Show Finch hints in Trip and En route**. Open **Hint topics** to select weather, daylight, water, food and shops, packing or offline data. The selection stays in this tab. Turning off Finch clears it. An older tab with ride-only permission keeps its original scope until you choose topics or enable hints again.
+With an active trip, enable the extra features in Finch settings and turn on **Show Finch hints in Trip and En route**. Open **Hint topics** to select weather, daylight, water, food and shops, packing or offline data. The selection stays in this tab. Turning off Finch clears it. An older tab with ride-only permission keeps its original scope until you choose topics or enable hints again.
 
 En route can highlight one fresh warning on today's ride. Trip can point to a changed forecast, a shop that may be closed at arrival, a gap in saved places or a rain jacket still unchecked. A hidden jacket stays hidden. An equipment reminder counts only explicitly named USB-C chargers in the saved packing list. Check the power requirements yourself. Matching plugs alone cannot establish compatibility.
 
@@ -27,7 +37,7 @@ Hints reuse the open view and local plan review. They leave the ride cards, pack
 
 ## Optional model
 
-Open **Offline AI** and choose **Download model**. On a device with enough memory and browser storage this installs [Qwen2.5 0.5B Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) and the [wllama](https://github.com/ngxson/wllama) WebAssembly runtime. The two downloads total about 501 MB. They use fixed versions, SHA-256 integrity checks, omitted credentials and no referrer. Only installation contacts the file providers. There is no AI service key or per-question API charge.
+In Finch settings enable the extra features, open **Offline AI** and choose **Download model**. On a device with enough memory and browser storage this installs [Qwen2.5 0.5B Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) and the [wllama](https://github.com/ngxson/wllama) WebAssembly runtime. The two downloads total about 501 MB. They use fixed versions, SHA-256 integrity checks, omitted credentials and no referrer. Only installation contacts the file providers. There is no AI service key or per-question API charge.
 
 For eligible app and component answers, **Explain with local AI** uses the question and its public reference text in a local worker. This can take time and use substantially more RAM than the file size. The original remains visible. A vocabulary and control-name check rejects some unsupported wording. It cannot verify meaning. The optional generator has no tools or access to app actions. Calculations, live trip records, repair instructions and diagnostic decisions stay out of its input.
 

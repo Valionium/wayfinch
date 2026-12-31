@@ -90,7 +90,7 @@ export function screenWords(): Plugin {
         || /\/src\/tools\/(care\/service|tyre\/ui)\.tsx$/.test(path)
         || path.endsWith('/src/ui/carry-check.tsx');
       // The backup panel and its preview already load alongside the profile's offline text.
-      const choices = /\/src\/ui\/(tab-top|you\/data|trip\/(?:trip-budget|review|replan))\.tsx$/.test(path);
+      const choices = /\/src\/ui\/(tab-top|you\/data|trip\/(?:trip-budget|review|replan|stage-packing|stage-supply-estimate))\.tsx$/.test(path);
       if (panel || /\/src\/ui\/you\/(data\.tsx|services\.ts)$/.test(path) ||
         /\/src\/core\/wording\/de-(weather-refresh|weather-headline|climbing-card)\.ts$/.test(path)) {
         for (const { start, end, text } of tripPhrases(id, code))
@@ -101,13 +101,14 @@ export function screenWords(): Plugin {
         path.endsWith('/core/parts/links.ts') ? { name: 'STEP_PARTS', data: STEP_PARTS } :
         path.endsWith('/core/parts/guide.ts') ? { name: 'GUIDE', data: GUIDE } :
         path.endsWith('/core/care/pictures.ts') ? { name: 'STEP_PICTURES', data: STEP_PICTURES } : undefined;
-      const bilingual = /\/src\/(ui\/trip\/(kit|departure|transfer|example|diary)|tools\/care\/(passport|pass-editor))\.tsx$/.test(path)
+      const bilingual = /\/src\/(ui\/trip\/(kit|plan|departure|transfer|example|diary)|tools\/care\/(passport|pass-editor))\.tsx$/.test(path)
         || /\/src\/(ui|core)\/finch\/.*\.tsx?$/.test(path);
       const tables = path.endsWith('/src/core/wording/de-kit.ts') ? ['kitNamesDE'] :
+        path.endsWith('/src/ui/trip/kit.tsx') ? ['positions', 'en', 'de'] :
         path.endsWith('/src/ui/finch/model.ts') ? ['files', 'prompts', 'connectors'] :
         path.endsWith('/src/core/finch/help.ts') ? ['guides', 'filler', 'related'] :
         path.endsWith('/src/core/finch/vocabulary.ts') ? ['words'] :
-        path.endsWith('/src/core/finch/query.ts') ? ['patterns', 'grammar', 'months', 'continuations'] :
+        path.endsWith('/src/core/finch/query.ts') ? ['patterns', 'grammar', 'months', 'continuations', 'nouns'] :
         path.endsWith('/src/core/finch/stages.ts') ? ['titles'] :
         path.endsWith('/src/core/finch/details.ts') ? ['locations', 'synonyms'] :
         path.endsWith('/src/core/finch/talk.ts') ? ['bagNames'] :

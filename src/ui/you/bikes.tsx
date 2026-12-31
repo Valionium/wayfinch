@@ -46,7 +46,7 @@ export function BikesCards({ say = fillText, lang = 'en' }: { say?: Translate; l
   useEffect(() => noteSeen('y'), []);
   return (
     <>
-      <Card lang={lang} title={say(Y.youBikesTitle)}>
+      <Card fold lang={lang} title={say(Y.youBikesTitle)}>
         <div data-bikes onClick={markBikes}>
           {/* No bike yet: the small grey typical bike beside what adding one changes (wish 17). */}
           {rows.length === 0 ? (
@@ -76,7 +76,7 @@ export function BikesCards({ say = fillText, lang = 'en' }: { say?: Translate; l
           <a class="btn btn-primary" href={bikeDetailsHref('new', 'you')}>{say(Y.youBikeAdd)}</a>
         </div>
       </Card>
-      <Card lang={lang} title={say(Y.youTyreTitle)} help={
+      <Card fold lang={lang} title={say(Y.youTyreTitle)} help={
         <InfoHelp title={say(Y.youTyreTitle)} closeLabel={say(W.appAheadClose)}>{say(Y.youTyreBody)}</InfoHelp>
       }>
         <a class="btn" href="#/tools/tyre">{say(Y.youTyreOpen)}</a>

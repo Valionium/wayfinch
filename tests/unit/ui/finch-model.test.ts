@@ -45,6 +45,21 @@ test('[FINCH-MODEL] rephrasing cannot reverse a restriction, separate a quantity
   expect(grounded('Unter Tour findest du die Streckenkarte.', 'Öffne unter Tour die Streckenkarte.', true)).toBe(true);
 });
 
+test('[FINCH-MODEL] do not start a large download offline or with too little browser space', async () => {
+  const request = vi.fn();
+  const ctrl = new AbortController();
+  vi.stubGlobal('caches', { open: async () => ({ addAll: request }) });
+  try {
+    vi.stubGlobal('navigator', { onLine: false });
+    await expect(install(ctrl.signal)).rejects.toThrow('offline');
+    vi.stubGlobal('navigator', { onLine: true, storage: { estimate: async () => ({ quota: 800_000_000, usage: 350_000_000 }) } });
+    await expect(install(ctrl.signal)).rejects.toThrow('space');
+    expect(request).not.toHaveBeenCalled();
+    ctrl.abort();
+    await expect(install(ctrl.signal)).rejects.toMatchObject({ name: 'AbortError' });
+  } finally { vi.unstubAllGlobals(); }
+});
+
 test('[FINCH-MODEL] atomic explicit installation, local-only prompts, removal and cancellation', async () => {
   const local = new Map<string, Response>();
   const request = vi.fn(async (requests: Request[]) => {

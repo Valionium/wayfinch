@@ -48,6 +48,7 @@ for (const de of [true, false]) test('[FINCH-UI] ' + (de ? 'DE' : 'EN') + ' opti
   const panel = page.getByRole('dialog', { name: 'Finch' });
   const button = (en: string, german: string) => panel.getByRole('button', { name: t(en, german), exact: true });
   const start = button('Enable Finch', 'Finch einschalten');
+  await button('Finch settings', 'Finch-Einstellungen').click();
   await expect(start).toBeVisible();
   await expect(panel.getByRole('textbox')).toHaveCount(0);
   await start.click();
@@ -75,6 +76,8 @@ for (const de of [true, false]) test('[FINCH-UI] ' + (de ? 'DE' : 'EN') + ' opti
   }
   await expect(await ask(t('And tomorrow?', 'Und morgen?'))).toContainText(t('Tomorrow', 'Morgen'));
   await expect(await ask(t('Can I leave a bag at home?', 'Kann ich eine Tasche zu Hause lassen?'))).toContainText('kg');
+  await button('How do I open the packing list?', 'Wie öffne ich die Packliste?').click();
+  await expect(panel.getByRole('link')).toHaveAttribute('href', '#/trip?kit');
   await expect(await ask('xyz')).toContainText(t('Do you mean', 'Meinst du'));
   await expect(await ask(t('Last trip?', 'Letzte Tour?'))).toContainText(t('journal', 'Tagebuch'));
   const later = button('Tomorrow +1 h?', 'Morgen +1 Std.?');
@@ -115,6 +118,7 @@ for (const de of [true, false]) test('[FINCH-UI] ' + (de ? 'DE' : 'EN') + ' opti
   await expect(page.locator('.finch-ride')).toHaveCount(0);
   await page.evaluate(() => { location.hash = '#/trip'; });
   await open.click();
+  await button('Finch settings', 'Finch-Einstellungen').click();
   await expect(start).toBeVisible();
 });
 
@@ -138,6 +142,7 @@ for (const de of [true, false]) test('[FINCH-UI] compare stages offline without 
   const panel = page.getByRole('dialog', { name: 'Finch' });
   const pick = (en: string, german: string) => panel.getByRole('button', { name: t(en, german), exact: true }).click();
   const last = panel.getByRole('log').locator('p').last();
+  await pick('Finch settings', 'Finch-Einstellungen');
   await pick('Enable Finch', 'Finch einschalten');
   await pick('All stages', 'Alle Etappen');
   await expect(last).toContainText(t('Stage 2', 'Etappe 2') + ' · 2026-06-11');

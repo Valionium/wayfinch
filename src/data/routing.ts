@@ -166,6 +166,13 @@ export async function planRoute(a: LatLon, b: LatLon, fetchIt: Fetch, routers: r
   return { none: true };
 }
 
+/** A town can snap to different roads on the two requests. Never bridge a gap. */
+export function joinRide(out: RawPoint[], back: RawPoint[]) {
+  if (!out.length || !back.length || haversineKm(out.at(-1)!, back[0]!) > 0.05 ||
+    haversineKm(back.at(-1)!, out[0]!) > 0.05) return null;
+  return out.concat(back.slice(1));
+}
+
 // ---- place search ---------------------------------------------------------------------------------------------------------
 
 /**

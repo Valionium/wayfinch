@@ -15,6 +15,14 @@ async function read() {
 export const installed = async () => await caches.has(store) && (await read()).every(Boolean);
 export const remove = () => caches.delete(store);
 export async function install(signal: AbortSignal) {
+  signal.throwIfAborted();
+  const device = globalThis.navigator;
+  if (device?.onLine === false) throw Error('offline');
+  if (!globalThis.caches) throw Error('storage');
+  // Quota is an estimate, and unavailable in some private browsers.
+  const space = await device?.storage?.estimate?.().catch(() => undefined);
+  signal.throwIfAborted();
+  if (space?.quota && space.usage !== undefined && space.quota - space.usage < 501_526_216) throw Error('space');
   const cache = await caches.open(store);
   signal.throwIfAborted();
   await cache.addAll(files.map(([url, integrity]) => new Request(url!, {

@@ -28,6 +28,7 @@ for (const de of [true, false]) test('[FINCH-HINT] opt-in, choose a topic, reope
     await expect(page.locator('[data-moment]')).toBeVisible();
     await hidden();
     await ask.click();
+    await panel.getByRole('button', { name: /Finch settings|Finch-Einstellungen/ }).click();
     await panel.getByRole('button', { name: t('Enable Finch', 'Finch einschalten') }).click();
     await panel.getByRole('checkbox').check();
     await select.locator('summary').click();
@@ -59,6 +60,7 @@ for (const de of [true, false]) test('[FINCH-HINT] opt-in, choose a topic, reope
     await hidden();
     expect(await page.evaluate(() => Object.keys(sessionStorage).filter(k => k.startsWith('wf:finch:')))).toEqual([]);
     await ask.click();
+    await panel.getByRole('button', { name: /Finch settings|Finch-Einstellungen/ }).click();
     await panel.getByRole('button', { name: t('Enable Finch', 'Finch einschalten') }).click();
     await expect(panel.getByRole('checkbox')).not.toBeChecked();
     await expect(select).toHaveCount(0);
@@ -79,6 +81,7 @@ test('[FINCH-HINT] the saved rainy day points to the jacket, reacts to a tick an
     await page.reload();
     await page.getByRole('button', { name: 'Finch fragen', exact: true }).click();
     const panel = page.getByRole('dialog', { name: 'Finch', exact: true });
+    await panel.getByRole('button', { name: /Finch settings|Finch-Einstellungen/ }).click();
     await panel.getByRole('button', { name: 'Finch einschalten' }).click();
     await panel.getByRole('checkbox').check();
     await page.keyboard.press('Escape');

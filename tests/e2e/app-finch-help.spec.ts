@@ -17,6 +17,7 @@ test.describe('A stale translation file on first visit', () => {
     try {
       await page.getByRole('button', { name: 'Ask Finch' }).click();
       const panel = page.getByRole('dialog', { name: 'Finch' });
+      await panel.getByRole('button', { name: /Finch settings|Finch-Einstellungen/ }).click();
       await panel.getByRole('button', { name: 'Enable Finch' }).click();
       const entry = panel.getByRole('textbox');
       await entry.fill('How do I import a GPX file?');
@@ -42,6 +43,7 @@ test('[FINCH-UI] opening Finch offline keeps reference data and trip editors on 
     const reference = () => scripts.filter(url => /\/assets\/en-learn-parts-.*\.json$/.test(url));
     await page.getByRole('button', { name: 'Ask Finch' }).click();
     const panel = page.getByRole('dialog', { name: 'Finch' });
+    await panel.getByRole('button', { name: /Finch settings|Finch-Einstellungen/ }).click();
     await panel.getByRole('button', { name: 'Enable Finch' }).click();
     await expect(panel.getByRole('textbox')).toBeVisible();
     expect(editors()).toEqual([]);
@@ -74,6 +76,7 @@ for (const de of [true, false]) test('[FINCH-UI] app questions without a trip, n
     const panel = page.getByRole('dialog', { name: 'Finch' });
     await expect(open).toBeInViewport();
     await open.click();
+    await panel.getByRole('button', { name: /Finch settings|Finch-Einstellungen/ }).click();
     await panel.getByRole('button', { name: de ? 'Finch einschalten' : 'Enable Finch' }).click();
     const field = panel.getByRole('textbox');
     await field.fill(de ? 'Wie kann ich eine GPX Datei importieren?' : 'How do I load a GPX file?');

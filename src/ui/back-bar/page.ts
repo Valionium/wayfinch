@@ -7,10 +7,12 @@ import { watchBar } from './back-bar.ts';
 function addButton(bar: HTMLElement) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.textContent = 'Finch';
+  button.style.backgroundImage = 'url(/finch.webp)';
   button.className = 'wf-finch';
   let lang = navigator.language;
   try { lang = localStorage.getItem('copilot:language:v1') || lang; } catch { /* browser default */ }
+  button.textContent = 'Finch';
+  button.setAttribute('aria-description', /^de/i.test(lang) ? 'KI-Hilfe' : 'AI help');
   button.setAttribute('aria-label', /^de/i.test(lang) ? 'Finch fragen' : 'Ask Finch');
   button.setAttribute('aria-haspopup', 'dialog');
   button.onclick = () => {

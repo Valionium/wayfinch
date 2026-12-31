@@ -29,6 +29,7 @@ for (const de of [true, false]) test('[FINCH-ACTION] review a shorter day, keep 
     const apply = form.getByRole('button', { name: t('Apply new stages', 'Etappen übernehmen') });
     const propose = async (enable: boolean) => {
       await show.click();
+      if (enable) await panel.getByRole('button', { name: /Finch settings|Finch-Einstellungen/ }).click();
       if (enable) await panel.getByRole('button', { name: t('Enable Finch', 'Finch einschalten') }).click();
       const entry = panel.getByRole('textbox');
       if (enable) {
@@ -106,6 +107,7 @@ for (const de of [true, false]) test('[FINCH-TALK] follow a ranked stage through
     const show = page.getByRole('button', { name: t('Ask Finch', 'Finch fragen') });
     await show.click();
     const panel = page.getByRole('dialog', { name: 'Finch' });
+    await panel.getByRole('button', { name: /Finch settings|Finch-Einstellungen/ }).click();
     await panel.getByRole('button', { name: t('Enable Finch', 'Finch einschalten') }).click();
     const entry = panel.getByRole('textbox');
     const last = panel.getByRole('log').locator('p').last();
