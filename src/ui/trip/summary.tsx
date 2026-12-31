@@ -79,6 +79,8 @@ export function MyTrips({ snap, opened, review, pack, visit, clock }: {
   const [note, setNote] = useState('');
   const [transfer, select] = useState(false);
   const [together, ask] = useState(0);
+  const diary = jump.value?.section === 'diary';
+  useEffect(() => { if (diary) setOpen(true); }, [diary]);
   const button = useRef<HTMLButtonElement>(null);
   const library = <section class="trip-library" data-library>
     <button ref={button} class="btn trip-ab-toggle" type="button" aria-expanded={open}
@@ -346,7 +348,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
   const behind = trip !== null && snap.settings.nights !== null && trip.route.stages.length !== snap.settings.nights + 1;
   const target = jump.value;
   useEffect(() => {
-    if (!target || !trip) return;
+    if (!target || !trip || target.section === 'diary') return;
     jump.value = undefined;
     if (!target.valid(trip)) return;
     const { day, section } = target;

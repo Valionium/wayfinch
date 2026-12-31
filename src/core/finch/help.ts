@@ -147,6 +147,9 @@ const guides: Guide[] = [
   ['#/tools/care', 'wartungserinnerung|add maintenance reminder|wartungsintervall einstellen',
     'Select your bike in Bike care. Under “Mileage and reminders”, choose “Add reminder”. Enter the task and an interval in kilometres or days, then save.',
     'Wähle in der Fahrradpflege dein Rad. Tippe unter „Kilometerstand und Wartung“ auf „Erinnerung hinzufügen“. Trage Aufgabe und Intervall in Kilometern oder Tagen ein und speichere.'],
+  ['#/trip', 'jahresrückblick|year in review|print journal|journal pdf|tagebuch drucken|reisebericht',
+    'In Trip, open “Saved trips” → “Year in review”. Pick the year and trip. Include notes and photos if you want them, then choose “Print / PDF”.',
+    'Öffne unter Tour „Gespeicherte Reisen“ → „Jahresrückblick“. Wähle Jahr und Reise. Schalte bei Bedarf Notizen und Fotos ein und tippe auf „Drucken / PDF“.', 'diary'],
 ];
 
 // Use inverse document frequency so rare fragments count more than shared

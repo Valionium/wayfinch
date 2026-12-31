@@ -4,7 +4,7 @@ import { BREAKS, effortBetween } from './pace.ts';
 
 export type RideDay = { date: string; km: number; up: number; minutes: number; loaded: boolean };
 
-export const rideEffort = (r: RideDay) => r.km + r.up * CLIMB_COST_KM / 100;
+export const rideEffort = (r: Pick<RideDay, 'km' | 'up'>) => r.km + r.up * CLIMB_COST_KM / 100;
 
 export function recentRides(history: RideDay[], loaded: boolean, through: string) {
   return history.filter(r => r.loaded === loaded && r.date <= through)

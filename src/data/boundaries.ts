@@ -1,4 +1,4 @@
-// The bundled boundary file: served by the site, precached with the launch, fetched at preparation only.
+// The bundled boundary file: served by the site, precached with the launch, used during preparation and for local diary maps.
 import { zoneAt } from '../core/route/zones.ts';
 export { routeZones } from '../core/route/zones.ts';
 import type { BoundaryFile, Zone } from '../core/route/zones.ts';
