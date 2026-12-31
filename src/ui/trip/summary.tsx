@@ -103,13 +103,12 @@ export function MyTrips({ snap, opened, review, pack, visit, clock }: {
     {snap.trip && <RecapPanel source={snap.trip} say={say} de={!!german} nights={snap.settings.nights}
       finish={() => { opened(true); announceHere('all'); }} />}
     <details data-private-trip class={!snap.trip && !open && !transfer ? 'receive-trip' : ''} onToggle={e => e.currentTarget.open ? select(v => v || true) : select(false)}>
-      <summary class="btn linky">{snap.trip && !receiving ? german ? 'Tour aufs Smartphone kopieren' : 'Copy a trip to your phone'
-        : german ? 'Tour empfangen' : 'Receive trip'}</summary>
+      <summary class="btn linky">{say(snap.trip && !receiving ? 'Copy a trip to your phone' : 'Receive trip')}</summary>
       {transfer && <Transfer key={String(receiving) + (snap.trip?.journey?.id ?? snap.trip?.route.id)} receiving={receiving} snap={snap} de={!!german} added={() => setOpen(false)} />}
     </details>
     {note && <p role="status">{note}</p>}
     {open && typeof location !== 'undefined' && location.hostname === 'app.wayfinch.app' &&
-      <a class="btn" href="#/you?transfer">{german ? 'Touren von der alten Adresse holen' : 'Get trips from the old address'}</a>}
+      <a class="btn" href="#/you?transfer">{say('Get trips from the old address')}</a>}
     {open && <Library snap={snap} together={together} say={say} german={!!german} km={german ? localizedKm : showKm} opened={() => {
       setOpen(false);
       setNote(say('Trip opened. Prepare it for offline use.'));

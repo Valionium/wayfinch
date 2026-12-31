@@ -16,6 +16,16 @@ function compile(code: string, file = '/src/core/finch/talk.ts') {
   return { built, output };
 }
 
+test('[PERF-JS-LAZY] Bike passport setup uses the same offline bilingual catalogue as the records', () => {
+  const file = 'src/tools/care/passport.tsx';
+  const { built, output } = compile(readFileSync(file, 'utf8'), '/' + file);
+  expect(built).toHaveLength(1);
+  for (const label of ['Your bike passport', 'Pässe ohne Fahrradprofil', 'Keep your frame number', 'Sichere Rahmennummer']) {
+    expect(built[0]!.source.includes(label), label).toBe(true);
+    expect(output.includes(label), label).toBe(false);
+  }
+});
+
 test('[AH-CALL-CONFIRM] the day brief has no delayed catalogue request while the rider opens Share progress', () => {
   const file = 'src/ui/ahead/day-brief.tsx';
   const source = readFileSync(file, 'utf8');

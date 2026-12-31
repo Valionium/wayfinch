@@ -146,7 +146,7 @@ export function Library({ snap, together, opened, say, german, km }: Props) {
         <span>
           {t.plan.departureDate && <time dateTime={travel(t.plan).start!}>{calendar(t)}</time>}
           <strong>{t.name}</strong>
-          {t.copiedAt && <small>{german ? 'Kopie vom ' : 'Copy from '}{new Date(t.copiedAt).toLocaleString(german ? 'de' : 'en')}</small>}
+          {t.copiedAt && <small>{say('Copy from %1', new Date(t.copiedAt).toLocaleString(german ? 'de' : 'en'))}</small>}
           <span>{km(route.lengthKm)} km · {say(days === 1 ? '%1 day' : '%1 days', days)} · {say('%1 hrs', startTime)}</span>
           {t.group && <small>{say('Group & luggage')} · {t.group.riders.length}</small>}
           {same && <small>{say('Current plan')}</small>}
@@ -196,7 +196,7 @@ export function Library({ snap, together, opened, say, german, km }: Props) {
   return <fieldset aria-label={say('Saved trips')} disabled={busy}>
     <p ref={status} role={error ? 'alert' : 'status'} tabIndex={-1}>{message}</p>
     <details ref={album} onToggle={e => review(e.currentTarget.open)}>
-      <summary class="btn linky">{german ? 'Jahresrückblick' : 'Year in review'}</summary>
+      <summary class="btn linky">{say('Year in review')}</summary>
       {diary && !busy && <Diary de={german} />}
     </details>
     <details ref={proposals} class="proposals" onToggle={(e) => setPlanning(e.currentTarget.open)}>

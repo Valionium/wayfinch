@@ -44,6 +44,19 @@ for (const de of [true, false]) test('[FINCH-READ] read private trip details off
     await ask(t('Will my battery last until tomorrow?', 'Reicht mein Akku morgen?'), new RegExp('Reserve.*km ' + Math.floor(reserve!) + '\\b'));
     await ask(t('Who carries the shared tent?', 'Wer trägt das gemeinsame Zelt?'), /Tent.*Lina/);
     await ask(t('Which nights are still undecided?', 'Welche Übernachtungen sind noch ungeklärt?'), /2026-06-10/);
+    const inspection = 'copilot:inspection:v1:' + JSON.stringify([trip.journey?.id ?? trip.route.id, null, null, false, '2026-06-10']);
+    await page.evaluate(k => localStorage.setItem(k, '03'), inspection);
+    await ask(t('What do I still need to do before departure?', 'Was muss ich vor der Abfahrt noch erledigen?'),
+      /(?:Chain|Kette).*(?:Gears|Schaltung).*(?:Tyres|Reifen)[\s\S]*Notebook/);
+    await expect(last).not.toContainText(/Brakes|Bremsen|Lights|Licht/);
+    expect(await page.evaluate(k => localStorage.getItem(k), inspection)).toBe('03');
+    await page.evaluate(k => localStorage.setItem(k, '01234'), inspection);
+    await ask(t('What is still open before I set off?', 'Was ist vor dem Start noch offen?'), /(?:checked off|abgehakt)[\s\S]*Notebook/);
+    await expect(last).not.toContainText(/Chain|Kette/);
+    await expect(last).toContainText(/\d+ (?:more|weitere)/);
+    await expect(panel.getByRole('button', { name: /How do I open the packing list|Wie öffne ich die Packliste/ })).toBeVisible();
+    expect(await page.evaluate(k => localStorage.getItem(k), inspection)).toBe('01234');
+    expect(await snapshot()).toBe(before);
     await ask(t('What is still unchecked on my packing list?', 'Was fehlt noch auf meiner Packliste?'), /Notebook/);
     await expect(panel.getByRole('link', { name: /Open section|Zum Bereich/ })).toHaveCount(0);
     await panel.getByRole('button', { name: /How do I open the packing list|Wie öffne ich die Packliste/ }).click();

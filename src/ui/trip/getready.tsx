@@ -170,7 +170,7 @@ export function PlanBags({ handOff, say, snap, children, jacket, handled }: {
         refresh={() => { show(undefined); refresh(n => n + 1); }} />}
     </details>}
     <details data-planner-options>
-      <summary class="btn linky">{german ? 'Weitere Planungsoptionen' : 'More planning options'}</summary>
+      <summary class="btn linky">{say('More planning options')}</summary>
       {handOff && <div data-handoff>
         <div class="with-info">
           <button type="button" class="btn linky" disabled={busy} onClick={async () => {

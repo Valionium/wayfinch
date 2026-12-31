@@ -37,6 +37,15 @@ test('[FINCH-KNOW] explain missing packs and flight mode without mistaking downl
   expect(intent('Wie viele Flaschen brauche ich für morgen?')).toMatchObject({ subject: 'bottles', tomorrow: true });
 });
 
+test('[FINCH-READ] departure checks are specific to today and separate from service and departure advice', () => {
+  for (const q of ['Was ist vor der Abfahrt noch zu tun?', 'Welche Aufgaben sind heute vor dem Start noch offen?',
+    'What else do I need to check before I leave?', 'Any tasks left before departure?'])
+    expect(intent(q).subject, q).toBe('departure');
+  for (const q of ['Which maintenance is due before departure?', 'Welche Wartung ist vor der Abfahrt noch offen?',
+    'Was ist vor der Abfahrt morgen noch offen?', 'What should I check before I start tomorrow?', 'When should I set off?'])
+    expect(intent(q).subject, q).not.toBe('departure');
+});
+
 test('[FINCH-KNOW] broad feature words keep the more specific question intact', () => {
   for (const [q, key] of [
     ['Hinweise zu gespeicherten Fragen an Finch?', 'datenschutz'],

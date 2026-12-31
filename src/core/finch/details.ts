@@ -70,7 +70,7 @@ const synonyms: Record<string, string> = {
 
 // The lookup sees only the manifest, not custom gear notes, photos or the
 // rider's other saved setups. A partial tick cannot hide an outstanding unit.
-export function findGear(rows: CargoRow[], list: Parameters<typeof quantity>[0] & { skipped: string[] }, raw: string, de: boolean) {
+export function findGear(rows: CargoRow[], list: Parameters<typeof quantity>[0] & { skipped: string[] }, raw: string, de: boolean, brief = false) {
   const t = (en: string, german: string) => de ? german : en;
   const norm = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const search = ' ' + norm(raw) + ' ';
@@ -84,9 +84,10 @@ export function findGear(rows: CargoRow[], list: Parameters<typeof quantity>[0] 
         r.pos.split(',').map(p => locations[p]?.[+de] || p).join(', '));
     } else {
       const left = r.count - quantity(list, r);
-      if (left) found.push(left + ' × ' + label);
+      if (left) found[brief && r.row.startsWith('own-') ? 'unshift' : 'push'](left + ' × ' + label);
     }
   }
+  if (brief && found.length > 4) found.splice(4, found.length, '+ ' + (found.length - 4) + t(' more', ' weitere'));
   return found.join('\n') || (raw ? t('No saved location found for this item. Check Bags.', 'Kein gespeicherter Packort für diesen Gegenstand. Prüfe deine Taschen.') :
     rows.length ? t('All listed items checked off.', 'Alle aufgeführten Teile abgehakt.') :
       t('No saved packing progress. Open the packing list.', 'Kein Packstatus gespeichert. Öffne deine Packliste.'));

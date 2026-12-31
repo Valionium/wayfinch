@@ -81,6 +81,12 @@ test('[FINCH-READ] only saved positions count, distinguish unplaced, partially c
   expect(where('')).toContain('1 × Spare shirt');
   expect(findGear(rows, { ...list, skipped: ['change'] }, '', false)).not.toContain('Spare shirt');
   expect(findGear([], list, '', false)).toMatch(/no .*progress/i);
+  const many = [item, shirt, ...['lamp', 'pins', 'bowl', 'own-one'].map(row => ({ ...shirt, row, id: row, name: row }))];
+  const brief = findGear(many, { checked: [], skipped: [] }, '', true, true);
+  expect(brief).toMatch(/^1 × own-one/);
+  expect(brief.split('\n')).toHaveLength(5);
+  expect(brief).toMatch(/2 weitere$/);
+  expect(findGear(many, { checked: [], skipped: [] }, '', true).split('\n')).toHaveLength(6);
   expect(intent('Was fehlt mir noch?').subject).toBe('remaining');
   expect(intent('Wo befindet sich mein Wechselshirt?').subject).toBe('item');
 });

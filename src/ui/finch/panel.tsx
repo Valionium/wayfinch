@@ -151,7 +151,7 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
           : outlook(inputs, question, de) ?? (question.subject &&
             await (await import('./details.ts')).details(inputs, question, raw, de)) ?? reply(current, question, de, previous);
       const href = question.subject === 'service' ? '#/tools/care' : undefined;
-      const choices = question.subject === 'remaining' || question.subject === 'item'
+      const choices = question.subject === 'remaining' || question.subject === 'item' || question.subject === 'departure'
         ? [t('How do I open the packing list?', 'Wie öffne ich die Packliste?')] : undefined;
       chat([...turns.slice(-2), { text: raw, question, answer, href, choices, guard: question.stages && stamp(inputs.trip) }]);
     } catch {

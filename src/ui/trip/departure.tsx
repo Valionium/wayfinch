@@ -29,6 +29,15 @@ function jump(selector: string) {
   if (panel) { panel.open = true; panel.querySelector('summary')?.focus(); }
 }
 
+export function inspection(trip: NonNullable<TripSnapshot['trip']>, bike: BikeRecord | null, today: string, de: boolean) {
+  const t = (a: string, b: string) => de ? b : a;
+  const tasks = [t('Brakes', 'Bremsen'), bike?.drive === 'belt' ? t('Belt', 'Riemen') : t('Chain', 'Kette'),
+    t('Gears', 'Schaltung'), t('Lights', 'Licht'), t('Tyres and pressure', 'Reifen und Druck')];
+  if (bike?.look?.ebike) tasks.push(t('Battery', 'Akku'));
+  const key = 'copilot:inspection:v1:' + JSON.stringify([trip.journey?.id ?? trip.route.id, bike?.id, bike?.drive, !!bike?.look?.ebike, today]);
+  return { tasks, key };
+}
+
 function Bike(props: Props) {
   const { bike, snap, de, pack, clock } = props;
   const t = (a: string, b: string) => de ? b : a;
@@ -43,10 +52,7 @@ function Bike(props: Props) {
   const end = travel(trip).end || today;
   const [service, set] = useState<Log | null>();
   const [failed, fail] = useState(false);
-  const tasks = [t('Brakes', 'Bremsen'), bike?.drive === 'belt' ? t('Belt', 'Riemen') : t('Chain', 'Kette'),
-    t('Gears', 'Schaltung'), t('Lights', 'Licht'), t('Tyres and pressure', 'Reifen und Druck')];
-  if (bike?.look?.ebike) tasks.push(t('Battery', 'Akku'));
-  const key = 'copilot:inspection:v1:' + JSON.stringify([trip.journey?.id ?? trip.route.id, bike?.id, bike?.drive, !!bike?.look?.ebike, today]);
+  const { tasks, key } = inspection(trip, bike, today, de);
   const [record, show] = useState({ key: '', ticks: '' });
   const ticks = record.key === key ? record.ticks : '';
   useEffect(() => {
