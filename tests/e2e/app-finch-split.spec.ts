@@ -32,6 +32,10 @@ for (const de of [true, false]) test('[FINCH-ACTION] review a shorter day, keep 
       if (enable) await panel.getByRole('button', { name: t('Enable Finch', 'Finch einschalten') }).click();
       const entry = panel.getByRole('textbox');
       if (enable) {
+        await entry.fill(t('Can I plan an easier ride with less climbing?', 'Ich möchte möglichst wenig Höhenmeter fahren.'));
+        await entry.press('Enter');
+        await expect(panel.getByRole('log')).toContainText(t('less climbing on stage', 'weniger Höhenmeter auf Etappe'));
+        await expect(review).toHaveCount(0);
         await entry.fill(t('I want less climbing on stage two', 'Morgen möchte ich weniger Höhenmeter fahren'));
         await entry.press('Enter');
         await expect(panel.getByRole('log')).toContainText(/(?:total ascent|Gesamtanstieg).*240 m ↑.*199 m ↑.*231 m ↑/s);

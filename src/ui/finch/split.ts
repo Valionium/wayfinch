@@ -29,7 +29,8 @@ export async function suggestions(input: ScreenInputs, q: Question, last: Thread
     last?.split?.day ?? uniqueStage(stageFacts(input), last?.question.stages);
   const old = day && trip.route.stages[day - 1];
   if (!day || !old || (!start && !last?.split))
-    return { answer: t('Which stage? Try “Split stage 2”.', 'Welche Etappe? Zum Beispiel „Etappe 2 aufteilen“.') };
+    return { answer: flatter ? t('Which stage? Try “I want less climbing on stage 1”.', 'Welche Etappe? Zum Beispiel „Ich möchte weniger Höhenmeter auf Etappe 1“.') :
+      t('Which stage? Try “Split stage 2”.', 'Welche Etappe? Zum Beispiel „Etappe 2 aufteilen“.') };
   const length = old.endKm - old.startKm;
   if (flatter && old.ascentM == null) return { answer: t('Ascent unknown', 'Höhenmeter fehlen') };
   const extraDays = !short || day === trip.route.stages.length ? 1 : 0;
