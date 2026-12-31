@@ -437,6 +437,14 @@ test('[TRIP-ALTERNATIVES] stage-specific Plan B, weather and map pins work offli
   await expect(map.locator('.wf-map-stop')).toContainText('Südbahnhof');
   await expect(map.locator('select').first()).toHaveValue('2');
   await expect(map.locator('.leaflet-container canvas')).toBeVisible();
+  await expect(map.locator('[data-map-rain]')).toHaveCount(0);
+  await map.getByLabel('Kartenausschnitt').selectOption('1');
+  await expect(map.locator('[data-map-rain]')).toHaveCount(1);
+  await expect(map.locator('[data-map-rain]')).toContainText('Gewitter möglich');
+  await map.locator('[data-map-rain]').click();
+  await expect(map.getByRole('slider')).toHaveValue('0');
+  await map.getByLabel('Kartenausschnitt').selectOption('2');
+  await expect(map.locator('[data-map-rain]')).toHaveCount(0);
   const ask = page.getByRole('button', { name: 'Finch fragen' });
   const dialog = page.getByRole('dialog', { name: 'Finch' });
   const entry = dialog.getByRole('textbox');
@@ -628,9 +636,52 @@ test('[TRIP-MAP] explore a saved stage offline, link the map, profile, stops and
   await panel.getByRole('button', { name: 'Vergrößern' }).click();
   await panel.getByRole('button', { name: 'Ganze Strecke zeigen' }).click();
   await expect(panel.locator('.wf-map-profile rect')).toHaveCount(0);
+  const preview = panel.locator('[data-map-time]');
+  await preview.locator('summary').click();
+  const time = preview.getByRole('slider', { name: 'Geplante Uhrzeit' });
+  const distance = panel.getByLabel('Entfernung auf der Strecke');
+  // Browsers serialise a range value at a different precision to the max attribute.
+  const endpoint = await distance.evaluate((el: HTMLInputElement) => {
+    const probe = el.cloneNode() as HTMLInputElement;
+    probe.value = el.max;
+    return probe.value;
+  });
+  await time.press('End');
+  await expect(distance).toHaveValue(endpoint);
+  await time.press('Home');
+  await expect(distance).toHaveValue('0');
+  await expect(time).toHaveAttribute('aria-valuetext', new RegExp(trip.startTime));
+  await time.press('ArrowRight');
+  await expect(distance).not.toHaveValue('0');
+  await distance.press('End');
+  await expect(time).toHaveValue((await time.getAttribute('max'))!);
+  await expect(preview).toContainText('2026-06-11');
   expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   const scan = await new AxeBuilder({ page }).include('[data-route-map]').analyze();
   expect(scan.violations.map((v) => v.id)).toEqual([]);
+});
+
+test('[TRIP-MAP] a dated single stage can be scrubbed offline before downloading places or weather', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.clock.setFixedTime(new Date('2026-06-09T14:00:00Z'));
+  app = await loadApp(page, { launch: true, path: '/#/trip' });
+  const trip = await preparedTrip(page, 'alpine-pass', { departureDate: '2026-06-10' });
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await goOffline(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const panel = page.locator('[data-route-map]');
+  await panel.getByText('Route map', { exact: true }).click();
+  await panel.locator('[data-map-time] summary').click();
+  const time = panel.getByRole('slider', { name: 'Planned time' });
+  await expect(time).toHaveAttribute('aria-valuetext', /08:30/);
+  await expect(panel.locator('.wf-map-profile [data-grade]')).toHaveCount(trip.route.climbs.length);
+  expect(trip.route.climbs.length).toBeGreaterThan(0);
+  await expect(panel.locator('[data-map-grade]')).toContainText('%');
+  await expect(panel).toContainText('No forecast');
+  await expect(panel.locator('[data-gap], [data-map-rain]')).toHaveCount(0);
+  await time.press('End');
+  await expect(time).toHaveAttribute('aria-valuetext', new RegExp(String(Math.round(trip.route.lengthKm * 10) / 10) + ' km'));
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
 test('[TRIP-MAP] missing heights and places leave the route usable, streets require an explicit choice each time', async ({ page }) => {

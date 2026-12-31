@@ -440,7 +440,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
         }}>
           <summary class="btn linky">{say('Route map')}</summary>
           {mapping && <RouteMap key={trip.route.id + '/' + (pin?.tick === key ? pin.id : 0)} pin={pin?.tick === key ? pin : undefined}
-            trip={trip} tick={key} now={snap.now} say={say} km={km} onEdit={onEdit} />}
+            trip={trip} tick={key || [trip.route.id, snap.zone, snap.forecastFetchedAt?.getTime()].join('|')} now={snap.now} say={say} km={km} onEdit={onEdit} />}
         </details>
         <CarryCheck say={say} lang={german ? 'de' : 'en'} />
         {trip.route.gpxStops?.length ? <PersonalStops route={trip.route} say={say} german={!!german} /> : null}

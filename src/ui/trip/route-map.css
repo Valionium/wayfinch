@@ -55,10 +55,15 @@
 .wf-map-profile input { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; accent-color: var(--blaze); margin: 0; }
 .wf-map-profile svg + input { opacity: 0; cursor: ew-resize; }
 .wf-map-profile:has(svg)::after {
-  pointer-events: none; content: ''; position: absolute; bottom: -3px; left: clamp(4px, var(--cursor), 100% - 4px);
+  pointer-events: none; content: ''; position: absolute; bottom: -3px; left: clamp(7px, var(--cursor), 100% - 7px);
   width: 10px; height: 10px; border-radius: 50%; background: var(--blaze); border: 2px solid var(--panel); transform: translateX(-50%);
 }
 .wf-map-profile:focus-within { outline: 2px solid var(--blaze); outline-offset: 3px; }
+.wf-map [data-map-time] { border-block: 1px solid var(--line); padding-block: 4px; }
+.wf-map [data-map-time] summary { font-size: .95rem; }
+.wf-map [data-map-time] input { margin: 0; width: 100%; min-height: 44px; cursor: ew-resize; accent-color: var(--sage); }
+.wf-map [data-map-rain] { border-left: 5px solid var(--blaze); }
+.wf-map [data-map-grade] { border-left: 6px solid; padding-left: 6px; }
 .wf-map-filters { display: flex; gap: 6px; flex-wrap: wrap; }
 .wf-map .wf-map-filters button { flex: 1 1 auto; padding: 5px 8px; font-size: .94rem; }
 .wf-map-filters button::before { content: ''; display: inline-block; vertical-align: 1px; margin-right: 6px; width: 10px; height: 10px; border-radius: 50%; background: #384353; box-shadow: 0 0 0 1px #fffd; }

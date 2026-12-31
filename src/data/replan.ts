@@ -2,7 +2,6 @@ import { redistribute, type Replan, type ReplanProblem } from '../core/route/rep
 import { dayStopOf, plannedEnds, sameKms } from '../core/route/day-stops.ts';
 import { sampleGrid } from '../core/route/grid.ts';
 import { plannedRide } from '../core/route/alternatives.ts';
-import { formatHm, localIsoDate } from '../core/answers/time.ts';
 import type { ScreenInputs, Trip } from '../core/types.ts';
 import { NewerDataError } from '../store/changed.ts';
 import { readInputs } from '../store/inputs.ts';
@@ -14,11 +13,7 @@ function comparison(input: ScreenInputs, revised: Trip, day: number) {
   const { trip } = input;
   function arrival(plan: Trip) {
     const p = plannedRide({ ...input, trip: plan }, day - 1);
-    if (!p?.timed) return null;
-    const end = p.schedule.atKm(p.endKm);
-    const zone = p.zone(p.endKm).timeZone;
-    const date = localIsoDate(end, zone);
-    return (p.date === date ? '' : date + ' ') + formatHm(end, zone);
+    return p?.timed ? p.clock(p.endKm) : null;
   }
   // Count a new or moved overnight boundary once, even when both its
   // kilometre and the suggested place change. Ignore the final finish.

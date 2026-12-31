@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { atKm, mapSection, markerGroups, nearestKm, sectionStops, trackParts } from '../../../../src/core/route/trip-map.ts';
+import { ascentBands, atKm, mapSection, markerGroups, nearestKm, sectionStops, trackParts } from '../../../../src/core/route/trip-map.ts';
 import { flatRoute, pointAtKm } from '../../../fixtures/build.ts';
 import { placeAt } from '../../../fixtures/places.ts';
 
@@ -25,6 +25,22 @@ test('[TRIP-MAP] missing data leaves the gaps unknown even with visible stops, a
   expect(sectionStops({ route }, 0, 80).stops).toHaveLength(1);
   expect(sectionStops({ route }, 0, 80, { places: [], matches: [], savedKm: [{ fromKm: 0, toKm: 80 }] }).gaps?.water)
     .toEqual({ from: 0, to: 80 });
+});
+
+test('[TRIP-MAP] colour only the visible part of each measured climb, even when it crosses a stage boundary', () => {
+  const climbs = [[0, 7, 4], [11, 14, 6], [15, 20, 10], [21, 28, 4]].map(([startKm, topKm, avgGradePct]) =>
+    ({ startKm: startKm!, topKm: topKm!, gainM: 320, avgGradePct: avgGradePct!, steepest500mPct: 12 }));
+  const route = { ...flatRoute(30), climbs };
+  const section = mapSection(route, 3.2, 17.5);
+  const bands = ascentBands(section, 3.2);
+  expect(bands.map(b => [b.start, b.end, b.grade])).toEqual([[0, 3.8, 4], [7.8, 10.8, 6], [11.8, 14.3, 10]]);
+  for (const b of bands) {
+    expect(b.points[0]?.km).toBe(b.start);
+    expect(b.points.at(-1)?.km).toBe(b.end);
+    expect(b.points.every((p, i) => !i || p.km > b.points[i - 1]!.km)).toBe(true);
+  }
+  expect(route.climbs[0]!.startKm).toBe(0);
+  expect(ascentBands({ ...section, climbs: [] }, 3.2)).toEqual([]);
 });
 
 test('[TRIP-MAP] distance, tap and profile share exact interpolated day edges and never invent missing heights', () => {

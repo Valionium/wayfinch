@@ -19,7 +19,7 @@ const advice = {
   train: 'Check train times and bicycle carriage.', bed: 'Check availability before heading there.',
   bike: 'Check repair services and opening hours.', water: 'Mapped water only. Check availability locally.',
 };
-const weatherText = {
+export const weatherText = {
   missing: 'No forecast for the ride.', stale: 'Forecast out of date.', undated: 'Set a start date for a weather check.',
   past: 'The planned stage is in the past.', thunder: 'Thunderstorms possible', rain: 'Rain likely',
   possible: 'Rain possible', gusts: 'Strong gusts expected', partial: 'Weather data incomplete.',

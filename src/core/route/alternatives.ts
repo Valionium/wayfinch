@@ -1,5 +1,5 @@
 import { startOn, travel } from './travel.ts';
-import { instantAt, localIsoDate } from '../answers/time.ts';
+import { formatHm, instantAt, localIsoDate } from '../answers/time.ts';
 import { coverOfSpot, hoursLookup, isCover, savedCovers, spotsOf, type StopFacts } from '../engines/covers.ts';
 import { usableFlatKph } from '../engines/pace.ts';
 import { rainPlans } from '../engines/rain-plans.ts';
@@ -38,18 +38,70 @@ export function plannedRide(input: Facts, index: number) {
   };
   const schedule = scheduleFor(ride, trip, input);
   const timed = departureDate && usableFlatKph(trip.flatKph) && Number.isFinite(departure.getTime());
-  return { ride, schedule, timed, c, zone, date, startKm, endKm };
+  function clock(km: number) {
+    const time = schedule.atKm(km);
+    const tz = zone(km).timeZone;
+    const local = localIsoDate(time, tz);
+    return (local === date ? '' : local + ' ') + formatHm(time, tz);
+  }
+  return { ride, schedule, timed, c, zone, date, startKm, endKm, clock };
+}
+
+function stageWeather(input: Facts, index: number, planDay: NonNullable<ReturnType<typeof plannedRide>>) {
+  const { trip, now, forecast } = input;
+  const { route, departureDate } = trip;
+  const { ride, schedule, timed, c, endKm } = planDay;
+  const f = { ...input, positions: [], ride, schedule, position: null, baseline: null };
+  const past = timed && schedule.atKm(endKm) < now;
+  const usable = timed && !past;
+  let weather: Weather = !departureDate ? 'undated' : past ? 'past' : forecast && isStale(forecast, now) ? 'stale' : 'missing';
+  let nightStorm = false;
+  const fresh = usable && weather === 'missing' && forecast && routeForecast(forecast, route);
+  // Storms in the hour either side still count when the exact arrival hour is unavailable.
+  const windows = fresh ? weatherWindows(f).filter((w) => w.fromKm <= endKm) : [];
+  const event = windows.find((w) => w.thunderKms.length) ?? windows.find((w) => w.cls === 'likely') ?? windows[0];
+  if (fresh) {
+    const { reasons, status } = weatherStatus(f, windows);
+    nightStorm = c.number(index + 1) < c.count && reasons.some((r) => r.kind === 'night-thunder');
+    if (event) weather = event.thunderKms.length ? 'thunder' : event.cls === 'likely' ? 'rain' : 'possible';
+    else if (reasons.some((r) => r.kind === 'gusts')) weather = 'gusts';
+    else if (ridePoints(fresh, schedule).some((p) => p.km <= endKm && hourAt(p.g.hours, p.t))) {
+      weather = status === 'fine' ? 'quiet' : 'partial';
+    }
+  }
+  return { f, usable, weather, event, windows, nightStorm };
+}
+
+// Invert the actual stage schedule in elapsed minutes. Wall time may jump
+// at a zone boundary. A route may also have an uneven climbing profile.
+export function timeline(input: Facts, index: number) {
+  const day = plannedRide(input, index);
+  if (!day?.timed) return null;
+  const { startKm, endKm, schedule, clock, date } = day;
+  const elapsed = (km: number) => (+schedule.atKm(km) - +schedule.departure) / 60000;
+  const minutes = elapsed(endKm);
+  if (!(minutes > 0) || !Number.isFinite(minutes)) return null;
+  function at(minute: number) {
+    if (minute <= 0) return startKm;
+    if (minute >= minutes) return endKm;
+    let lo = startKm, hi = endKm;
+    for (let i = 0; i < 32; i++) {
+      const km = (lo + hi) / 2;
+      if (elapsed(km) < minute) lo = km;
+      else hi = km;
+    }
+    return hi;
+  }
+  const { weather, windows } = stageWeather(input, index, day);
+  return { date, at, clock, elapsed, minutes, windows, weather };
 }
 
 export function alternatives(input: Facts, index: number) {
   const planDay = plannedRide(input, index);
   if (!planDay) return null;
-  const { trip, now, forecast } = input;
-  const { route, departureDate } = trip;
-  const { ride, schedule, timed, c, zone, date, startKm, endKm } = planDay;
-  const f = { ...input, positions: [], ride, schedule, position: null, baseline: null };
-  const past = timed && schedule.atKm(endKm) < now;
-  const usable = timed && !past;
+  const { trip, now } = input;
+  const { schedule, zone, date, startKm, endKm } = planDay;
+  const { f, usable, weather, event, nightStorm } = stageWeather(input, index, planDay);
   const hours = hoursLookup(f);
   const byId = new Map(input.places.map((p) => [p.id, p]));
   const options: Record<Group, Option[]> = { shelter: [], train: [], bike: [], water: [], bed: [] };
@@ -78,22 +130,7 @@ export function alternatives(input: Facts, index: number) {
     } else if (kind === 'repair_station') add('bike', m, p, 'Repair stand');
     else if (p.tags['service:bicycle:repair'] !== 'no') add('bike', m, p, 'Bike shop');
   }
-  let weather: Weather = !departureDate ? 'undated' : past ? 'past' : forecast && isStale(forecast, now) ? 'stale' : 'missing';
   let hazardKm: number | null = null;
-  let nightStorm = false;
-  const fresh = usable && weather === 'missing' && forecast && routeForecast(forecast, route);
-  // Storms in the hour either side still count when the exact arrival hour is unavailable.
-  const windows = fresh ? weatherWindows(f).filter((w) => w.fromKm <= endKm) : [];
-  const event = windows.find((w) => w.thunderKms.length) ?? windows.find((w) => w.cls === 'likely') ?? windows[0];
-  if (fresh) {
-    const { reasons, status } = weatherStatus(f, windows);
-    nightStorm = c.number(index + 1) < c.count && reasons.some((r) => r.kind === 'night-thunder');
-    if (event) weather = event.thunderKms.length ? 'thunder' : event.cls === 'likely' ? 'rain' : 'possible';
-    else if (reasons.some((r) => r.kind === 'gusts')) weather = 'gusts';
-    else if (ridePoints(fresh, schedule).some((p) => p.km <= endKm && hourAt(p.g.hours, p.t))) {
-      weather = status === 'fine' ? 'quiet' : 'partial';
-    }
-  }
   // Reuse En route's time band and opening-hour rules. Do not send anyone on
   // towards a storm at the start, or label a later stop as pre-storm cover.
   const plan = event && rainPlans([event], f)[0];
