@@ -22,6 +22,32 @@ test('[FINCH-KNOW] installation help links to the specific Finch answer and rest
   } finally { await app.close(); }
 });
 
+test('[FINCH-UI] closing Finch must not steal focus from the next tyre edit', async ({ page }) => {
+  const app = await loadApp(page, { launch: true, path: '/#/tools/tyre' });
+  try {
+    const field = page.getByRole('textbox', { name: /Tyre maximum/ });
+    await field.fill('5');
+    await page.getByLabel('Hooked').check();
+    const split = page.locator('.tyre-split strong');
+    await expect(split).toBeVisible();
+    await page.getByRole('button', { name: 'Ask Finch' }).click();
+    const panel = page.locator('dialog[data-finch]');
+    await expect(panel).toBeVisible();
+    // The browser closes the modal synchronously, then queues its close event.
+    // Focus and select before that event every time, independent of CPU speed.
+    await field.evaluate((input: HTMLInputElement) => {
+      document.querySelector<HTMLDialogElement>('dialog[data-finch]')!.close();
+      input.focus();
+      input.select();
+    });
+    await expect(panel).toHaveCount(0);
+    await expect(field).toBeFocused();
+    await page.keyboard.press('Backspace');
+    await expect(field).toHaveValue('');
+    await expect(split).toHaveCount(0);
+  } finally { await app.close(); }
+});
+
 test('[FINCH-KNOW] tyre pressure uses the displayed split and updates after editing the bike', async ({ page }) => {
   const app = await loadApp(page, { launch: true, path: '/#/tools/tyre' });
   try {
