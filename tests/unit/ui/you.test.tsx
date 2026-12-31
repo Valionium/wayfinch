@@ -272,6 +272,31 @@ describe('Water learning (spec sections 3.5 and 6.3)', () => {
     await type(field('ride-drank'), drank);
   };
 
+  test('[YOU-WATER-LEARN] confirmation waits for the updated count even on a slow read', async () => {
+    const svc = services();
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    let refreshing = false;
+    await show({ ...svc, load: async () => {
+      const snap = await svc.load();
+      if (snap.rides) {
+        refreshing = true;
+        await gate;
+      }
+      return snap;
+    } });
+    await report('5', '2.5');
+    await click(button(Y.youRideAdd));
+    await until(() => refreshing, 'the saved ride to be read back');
+    try {
+      expect(await readRides()).toHaveLength(1);
+      expect(text()).toContain(Y.youLearnNoRides);
+      expect(host.querySelector('[data-ride-result]')).toBeNull();
+    } finally { release(); }
+    await until(() => host.querySelector('[data-ride-result]') !== null, 'the updated result');
+    expect(text()).toContain(Y.youLearnRides(1));
+  });
+
   test('[YOU-WATER-LEARN] the status starts "not calibrated" and rises as rides are logged; the report keeps nothing it cannot read', async () => {
     await show();
     expect(host.querySelector('[data-calibration]')!.textContent).toBe(W.waterNotCalibrated);
