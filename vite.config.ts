@@ -14,6 +14,16 @@ export default defineConfig({
   // an empty #app, so the hold keeps back nothing a rider could see; a script that fails ends it (LC-GLIDE-OFF). Vite drops the
   // attribute from index.html's own tag, so it is put back on the built one here.
   plugins: [projectionBuild, wordKeys(true), holidayAsset, tripWords(), screenWords(), compactJsx, {
+    // Vite still wraps dynamic imports for lazy styles when module preloads
+    // are off. With one blocking stylesheet these lists are always empty.
+    // Let import failures propagate to each screen's existing retry path.
+    name: 'wf-native-imports', apply: 'build', enforce: 'pre',
+    transform(_code, id) {
+      const { modulePreload, cssCodeSplit } = this.environment.config.build;
+      if (id === '\0vite/preload-helper.js' && modulePreload === false && !cssCodeSplit)
+        return 'export const __vitePreload = load => load();';
+    },
+  }, {
     // Simplify linked modules after the text catalogues have been extracted.
     // Keep Terser last for stable quoting and the existing module contracts.
     name: 'wf-compact-modules', apply: 'build', enforce: 'post',

@@ -90,7 +90,7 @@ export function screenWords(): Plugin {
         || /\/src\/tools\/(care\/service|tyre\/ui)\.tsx$/.test(path)
         || path.endsWith('/src/ui/carry-check.tsx');
       // The backup panel and its preview already load alongside the profile's offline text.
-      const choices = /\/src\/ui\/(tab-top|you\/data|trip\/(?:trip-budget|review|replan))\.tsx$/.test(path);
+      const choices = /\/src\/ui\/(tab-top|you\/data|trip\/(?:trip-budget|review|replan|stage-packing|stage-supply-estimate))\.tsx$/.test(path);
       if (panel || /\/src\/ui\/you\/(data\.tsx|services\.ts)$/.test(path) ||
         /\/src\/core\/wording\/de-(weather-refresh|weather-headline|climbing-card)\.ts$/.test(path)) {
         for (const { start, end, text } of tripPhrases(id, code))
