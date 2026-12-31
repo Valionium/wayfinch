@@ -76,6 +76,8 @@ for (const de of [true, false]) test('[FINCH-UI] ' + (de ? 'DE' : 'EN') + ' opti
   }
   await expect(await ask(t('And tomorrow?', 'Und morgen?'))).toContainText(t('Tomorrow', 'Morgen'));
   await expect(await ask(t('Can I leave a bag at home?', 'Kann ich eine Tasche zu Hause lassen?'))).toContainText('kg');
+  await button('How do I open the packing list?', 'Wie öffne ich die Packliste?').click();
+  await expect(panel.getByRole('link')).toHaveAttribute('href', '#/trip?kit');
   await expect(await ask('xyz')).toContainText(t('Do you mean', 'Meinst du'));
   await expect(await ask(t('Last trip?', 'Letzte Tour?'))).toContainText(t('journal', 'Tagebuch'));
   const later = button('Tomorrow +1 h?', 'Morgen +1 Std.?');

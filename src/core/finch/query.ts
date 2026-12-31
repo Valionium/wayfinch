@@ -1,3 +1,5 @@
+import { addDaysIso } from '../answers/time.ts';
+
 // Only domain nouns are eligible. Do not repair verbs, numbers, dates or negations.
 // Drop ambiguous edits and leave the original text in the conversation.
 const nouns = 'language sprache installation forecast weather wetter wetterdaten vorhersage offline internet planner planer taschenplaner packliste gepack packing panniers supplies supermarket supermarkt laden grocery groceries wasser refill bottles flaschen drinking fountain pressure reifendruck luftdruck brakes bremse bremsen puncture tubeless fahrrad bicycle backup budget ausgaben expenses journal tagebuch journey journeys history navigation elevation distance climb ascent hohenmeter stages etappe vergleich longest shortest largest highest steepest regen showers thunderstorms sunlight sunset sonnenuntergang gegenwind headwind crosswind zeltplatz campingplatz campsite maintenance wartung werkstatt derailleur schaltung batterie battery charging ausrustung equipment';
@@ -13,17 +15,48 @@ for (const word of nouns.split(' ')) {
   }
 }
 
+function rideCommand(raw: string) {
+  return raw.trim().replace(/\s+/g, ' ').replace(/[!?.]$/, '')
+    .replace(/^(?:(?:can|could) you |(?:kannst|könntest) du (?:mir )?)/i, '')
+    .replace(/,? (?:bitte|please|for me)$/i, '')
+    .replace(/ (?:planen|bauen|erstellen|zeigen)$/i, '')
+    .replace(/^(?:bitte |please )?(?:(?:baue?|plane?|erstelle?|mach|zeig|build|create|make|plot)(?: mir| me)? )?(?:eine? |a )?(?:fahrrad|rad|bike |cycling )?(?:route|tour|strecke|ride) /i, 'route ');
+}
+
 /** Propose two town names only. A search always requires a separate tap. */
 export function routeRequest(raw: string): [string, string] | undefined {
-  const command = raw.trim().replace(/\s+/g, ' ').replace(/[!?.]$/, '')
-    .replace(/^(?:(?:can|could) you |(?:kannst|könntest) du (?:mir )?)/i, '')
-    .replace(/ (?:planen|bauen|erstellen|zeigen)$/i, '');
-  const match = command.match(/^(?:bitte |please )?(?:(?:baue?|plane?|erstelle?|mach|zeig|build|create|make|plot)(?: mir| me)? )?(?:eine? |a )?(?:fahrrad|rad|bike |cycling )?(?:route|tour|strecke|ride) (?:von|from) (.+?) (?:nach|bis|to) (.+)$/i);
+  const command = rideCommand(raw);
+  const match = command.match(/^(?:ich (?:möchte|moechte|will|würde gerne?) (?:mit dem (?:fahr)?rad )?)von (.+?) nach (.+?) (?:radeln|fahren)$/i)
+    ?? command.match(/^wie komme ich mit dem (?:fahr)?rad von (.+?) nach (.+)$/i)
+    ?? command.match(/^(?:i(?: want| would like|['’]d like) to |how (?:can|do) i )(?:cycle|ride|bike) from (.+?) to (.+)$/i)
+    ?? command.match(/^how (?:can|do) i get from (.+?) to (.+?) by bike$/i)
+    ?? command.match(/^route (?:von|from) (.+?) (?:nach|bis|to) (.+)$/i);
   if (!match) return;
   const [, from, to] = match;
   const place = (name: string) => /^\p{L}[\p{L}\p{M} .’'-]{0,62}[\p{L}\p{M}]$/u.test(name)
-    && !/(?:^| )(?:und|and|nach|via|to|über|mit|with|morgen|today|tomorrow|heute|zurück|back|um|nicht|not|ohne|without|please|bitte|übermorgen|yesterday|gestern)(?: |$)/i.test(name);
+    && !/(?:^| )(?:und|and|von|nach|bis|via|to|from|by train|by bus|über|mit|with|ab|for|then|share|fahren|radeln|morgen|today|tomorrow|heute|zurück|back|um|nicht|not|ohne|without|please|bitte|übermorgen|yesterday|gestern|next|or|oder|dann|danach|at|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?: |$)/i.test(name);
   if (from && to && place(from) && place(to) && from.toLowerCase() !== to.toLowerCase()) return [from, to];
+}
+
+// An incomplete or more complex request gets an example, never a partial route.
+export function needsTowns(raw: string) {
+  return /^route (?:von|from|nach|to)\b/i.test(rideCommand(raw));
+}
+
+// Remove one explicit return and day before parsing the two endpoints.
+// Leave unknown or conflicting constraints in place for the strict parser.
+// Never carry over a previous draft or send the raw message to place search.
+export function rideProposal(raw: string, today: string) {
+  let text = raw.trim().replace(/\s+/g, ' ').replace(/[!?.]$/, '');
+  const home = /,? (und zurück|and back|zurück mit (?:der bahn|dem zug)|back by train)(?= (?:fahren|radeln)$|$)/i;
+  const day = / (heute|morgen|today|tomorrow)(?= (?:von|from|mit dem|fahren|radeln)\b|$)/i;
+  const back = text.match(home)?.[1];
+  text = text.replace(home, '');
+  const when = text.match(day)?.[1];
+  const towns = routeRequest(text.replace(day, ''));
+  if (!towns) return;
+  const date = !when ? '' : /morgen|tomorrow/i.test(when) ? addDaysIso(today, 1) : today;
+  return { towns, date, back: !back ? '' : /bahn|zug|train/i.test(back) ? 'rail' : 'bike' };
 }
 
 export function spellingOf(text: string) {

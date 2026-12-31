@@ -15,7 +15,11 @@ Opening Finch loads the panel. A ride question such as “How far?” can use lo
 
 In the main app, try “Bau mir eine Route von Heidelberg nach Mannheim” or “Plan a bike route from York to Leeds”. Choose a departure date for weather preparation and how you will return. An empty date means today. **Find places online** sends the two names to the usual place search. Pick matching towns, then choose **Plan the route** to share the two points with the bicycle router. A cycling return uses a second route in the opposite direction. Train, one-way and undecided returns include only the outward ride. Check your train and bike carriage separately.
 
+You can include the day and return in the question. For example, “Ich möchte morgen von Heidelberg nach Mannheim und zurück fahren” suggests tomorrow and a cycling return. “Plan a ride from York to Leeds tomorrow, back by train” suggests a train return. Check or change both choices before searching. A new question starts with fresh choices. For an intermediate stop, start with the two endpoints.
+
 If a route already exists, confirm the replacement in Trip. The Bags step shows the suggested kit and water included in that plan. Check water needs and refill opportunities separately. Open **Weather & offline data** to get to the normal preparation step. The date alone does not download a forecast.
+
+Ask “Can I leave a bag at home?” to try a smaller set with the same gear. The suggestion leaves the plan unchanged. Use the packing list follow-up to review that trip. Ask “Where is the Bag Planner?” to open the standalone tool directly.
 
 ## Comparing planned stages
 

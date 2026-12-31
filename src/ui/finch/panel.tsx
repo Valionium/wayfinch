@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { localSpeech, speechAvailable } from './local-speech.ts';
-import { routeRequest } from '../../core/finch/query.ts';
+import { localIsoDate } from '../../core/answers/time.ts';
+import { deviceZone } from '../../store/rules.ts';
+import { needsTowns, rideProposal } from '../../core/finch/query.ts';
 import { rideRequest } from '../trip/inspect.ts';
 import { rideFacts, type Facts } from '../../core/finch/ride.ts';
 import { outlook, period } from '../../core/finch/outlook.ts';
@@ -89,19 +91,26 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
     const question = loaded === undefined ? intent(raw, last?.question) : last!.question;
     const now = new Date();
     try {
-      const towns = routeRequest(raw);
+      const draft = rideProposal(raw, localIsoDate(now, deviceZone()));
+      const towns = draft?.towns;
       if (towns && page) {
         chat([...turns.slice(-2), { text: raw, question, href: '#/trip', answer: t('Open Trip and ask Finch there to plan this ride.', 'Öffne Tour und bitte Finch dort, diese Fahrt zu planen.') }]);
         return;
       }
       if (towns) {
-        depart('');
-        returnBy('');
+        depart(draft.date);
+        returnBy(draft.back);
         chat([...turns.slice(-2), { text: raw, question, towns, answer: towns.join(' → ') }]);
         return;
       }
       if (question.topic === 'unsupported') {
         chat([...turns.slice(-2), { text: raw, question, answer: unavailable(de) }]);
+        return;
+      }
+      if (needsTowns(raw)) {
+        const answer = t('Please give just the start and destination, for example “Plan a ride from York to Leeds”. You can choose a day and return next.',
+          'Nenne bitte nur Start und Ziel, zum Beispiel „Plane eine Tour von Heidelberg nach Mannheim“. Danach kannst du Tag und Rückweg wählen.');
+        chat([...turns.slice(-2), { text: raw, question, answer }]);
         return;
       }
       const start = reset || startRequest(raw);
@@ -167,8 +176,10 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
           ? t('I can’t shift this stage. Check the date and the 04:00–14:00 start range.', 'Ich kann diese Etappe nicht verschieben. Prüfe das Datum und die Startzeit von 04:00 bis 14:00 Uhr.')
           : outlook(inputs, question, de) ?? (question.subject &&
             await (await import('./details.ts')).details(inputs, question, raw, de)) ?? reply(current, question, de, previous);
-      const href = question.topic === 'bags' ? '/tools/bags/#ride' : question.subject === 'service' ? '#/tools/care' : undefined;
-      const choices = question.subject === 'remaining' || question.subject === 'item' || question.subject === 'departure'
+      // A smaller set is a what-if, not the saved standalone planner. Offer
+      // the current trip's packing list, where the rider can check the kit.
+      const href = question.subject === 'service' ? '#/tools/care' : undefined;
+      const choices = question.topic === 'bags' || question.subject === 'remaining' || question.subject === 'item' || question.subject === 'departure'
         ? [t('How do I open the packing list?', 'Wie öffne ich die Packliste?')] : undefined;
       chat([...turns.slice(-2), { text: raw, question, answer, href, choices, guard: question.stages && stamp(inputs.trip) }]);
     } catch {

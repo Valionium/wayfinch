@@ -91,6 +91,42 @@ test('[FINCH-PLAN] speak, pick towns, route both directions, pack and prepare wi
   } finally { await app.close(); }
 });
 
+test('[FINCH-PLAN] day and return stay editable and a new request clears the previous ride', async ({ page }) => {
+  const lookups: string[] = [];
+  await page.route('https://geocoding-api.open-meteo.com/**', async r => {
+    lookups.push(r.request().url());
+    await r.fulfill({ json: { results: [] } });
+  });
+  const app = await loadApp(page, { launch: true });
+  try {
+    await page.clock.setFixedTime(new Date('2027-03-27T12:00:00Z'));
+    await page.getByRole('button', { name: 'Ask Finch' }).click();
+    const dialog = page.locator('dialog[data-finch]');
+    const ask = async (text: string) => {
+      const field = dialog.getByRole('textbox', { name: 'Question', exact: true });
+      await field.fill(text);
+      await field.press('Enter');
+      await expect(dialog.getByRole('log').locator('small').last()).toHaveText(text);
+    };
+    await ask('Ich möchte morgen von Heidelberg nach Mannheim und zurück fahren.');
+    const date = dialog.locator('[type=date]');
+    const back = dialog.getByRole('combobox');
+    await expect(dialog.getByRole('log')).toContainText('Heidelberg → Mannheim');
+    await expect(date).toHaveValue('2027-03-28');
+    await expect(back).toHaveValue('bike');
+    await back.selectOption('rail');
+    await expect(back).toHaveValue('rail');
+    await ask('Plan a ride from Bath to Bristol');
+    await expect(date).toHaveValue('');
+    await expect(back).toHaveValue('');
+    await expect(dialog.getByRole('button', { name: 'Find places online' })).toBeDisabled();
+    await ask('Plan a ride from Bath to Bristol via Keynsham');
+    await expect(dialog.getByRole('log').locator('p').last()).toContainText('start and destination');
+    await expect(dialog.locator('.finch-plan')).toHaveCount(0);
+    expect(lookups).toEqual([]);
+  } finally { await app.close(); }
+});
+
 test('[FINCH-UI] fold Trip without losing a draft, fold You and reopen by shortcut', async ({ page }) => {
   const app = await loadApp(page);
   try {
