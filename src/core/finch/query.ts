@@ -24,6 +24,7 @@ const patterns = [
   ['+split', 'aufteil|in zwei .*teil|split|break .*up|divide', 'etappe|\\bstage\\b|\\b(die|sie) (aufteil|in zwei)|\\b(it|that|this one)\\b', '^(?!.*(gruppe|group|gear|kit|packing|aufgeteilt|split cost|kosten|nicht |don t|do not))'],
   ['+shorten', 'verkurz|kurzer (machen|fahren|planen)|shorten|make .*shorter|cut .*short|(?:km|kilometer) (weniger|less)', 'etappe|tagesstrecke|stage|ride|tomorrow|morgen|heute|today', '^(?!.*(nicht|don t|do not|never|keine|shorter than|kurzer als|time|fahrzeit))'],
   ['+lower', 'weniger (hohen|anstieg|bergauf)|less (climb|ascent|elevation)|fewer (vertical|metres)', 'davon|variante|welche|which|option'],
+  ['+flatter', 'wenig(er)? (hohenmeter|anstieg|bergauf)|less (climb|ascent|elevation)|fewer (vertical|metres)', 'etappe|stage|heute|morgen|today|tomorrow|mochte|i want|moglichst', '^(?!.*(nicht|do not|don t|kein|wie viel|how much|vergleich|compare|\\d+ ?(hm|m\\b)))'],
   ['+A', '^(und |and |zeig |show )?(variante|option) a( bitte| please)?$'],
   ['+B', '^(und |and |zeig |show )?(variante|option) b( bitte| please)?$'],
   ['+progress', 'weich|ruckstand|hinterher|bisher|abweichung|ahead|behind|on track|differ|so far', 'plan|tagebuch|journal|im soll', '^(?!.*(stage|etappe|vergleich|compare|kosten|budget))'],

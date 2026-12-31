@@ -134,7 +134,7 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
         chat([...turns.slice(-2), { text: raw, question, ...reply }]);
         return;
       }
-      if (question.subject && ['split', 'shorten', 'lower', 'camp', 'A', 'B'].includes(question.subject)) {
+      if (question.subject && ['split', 'shorten', 'flatter', 'lower', 'camp', 'A', 'B'].includes(question.subject)) {
         const reply = await (await import('./details.ts')).suggestions(inputs, question, last, de);
         chat([...turns.slice(-2), { text: raw, question, guard: stamp(inputs.trip), ...reply }]);
         return;

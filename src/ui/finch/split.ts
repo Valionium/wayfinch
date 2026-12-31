@@ -18,8 +18,9 @@ export async function suggestions(input: ScreenInputs, q: Question, last: Thread
   const what = q.subject;
   // “Less climbing on the first day” means the proposed first part,
   // even when we are splitting a much later stage of the trip.
-  const start = what === 'split' || what === 'shorten';
-  const short = start ? what === 'shorten' : !!last?.split?.short;
+  const flatter = what === 'flatter';
+  const start = what === 'split' || what === 'shorten' || flatter;
+  const short = start ? what !== 'split' : !!last?.split?.short;
   const less = start ? q.less : last?.split?.less;
   const direct = start && (q.stage != null || q.tomorrow || q.today || q.on);
   if (!direct && last?.guard && last.guard !== stamp(trip))
@@ -30,6 +31,7 @@ export async function suggestions(input: ScreenInputs, q: Question, last: Thread
   if (!day || !old || (!start && !last?.split))
     return { answer: t('Which stage? Try “Split stage 2”.', 'Welche Etappe? Zum Beispiel „Etappe 2 aufteilen“.') };
   const length = old.endKm - old.startKm;
+  if (flatter && old.ascentM == null) return { answer: t('Ascent unknown', 'Höhenmeter fehlen') };
   const extraDays = !short || day === trip.route.stages.length ? 1 : 0;
   function summary(stage: Stage) {
     const km = (stage.endKm - stage.startKm).toLocaleString(de ? 'de' : 'en', { maximumFractionDigits: 1 });
@@ -51,7 +53,11 @@ export async function suggestions(input: ScreenInputs, q: Question, last: Thread
   if (!a || !b || a.stage.endKm === b.stage.endKm)
     return { answer: t('No two feasible splits. Check day lengths and fixed nights.', 'Keine zwei passenden Aufteilungen. Prüfe Tagesstrecken und feste Nächte.') };
   const labels = [t('Option A', 'Variante A'), t('Option B', 'Variante B')];
-  const info = t('Stage ', 'Etappe ') + day + ' · ' + summary(old) + '\n' + (extraDays ?
+  if (flatter && !options.some(o => o.up != null && o.up < Math.round(old.ascentM!)))
+    return { answer: t('Neither option reduces the climb on this stage.', 'Keine der Varianten spart auf dieser Etappe Höhenmeter.') };
+  const info = (flatter ? t('Same route and total ascent. Some climbing moves to later stages.\n',
+    'Strecke und Gesamtanstieg bleiben gleich. Ein Teil der Anstiege verlagert sich auf spätere Etappen.\n') : '') +
+    t('Stage ', 'Etappe ') + day + ' · ' + summary(old) + '\n' + (extraDays ?
     t('Preview only. One extra day, remaining stages redistributed.', 'Nur Vorschau. Ein zusätzlicher Tag, weitere Etappen neu verteilt.') :
     t('Preview only. Same finish day, remaining stages redistributed.', 'Nur Vorschau. Zieltag bleibt gleich, weitere Etappen neu verteilt.'));
   if (start) return { answer: [info, a.text, b.text].join('\n'), split: { day, short, less },

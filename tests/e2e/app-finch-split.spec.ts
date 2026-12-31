@@ -31,6 +31,16 @@ for (const de of [true, false]) test('[FINCH-ACTION] review a shorter day, keep 
       await show.click();
       if (enable) await panel.getByRole('button', { name: t('Enable Finch', 'Finch einschalten') }).click();
       const entry = panel.getByRole('textbox');
+      if (enable) {
+        await entry.fill(t('I want less climbing on stage two', 'Morgen möchte ich weniger Höhenmeter fahren'));
+        await entry.press('Enter');
+        await expect(panel.getByRole('log')).toContainText(/(?:total ascent|Gesamtanstieg).*240 m ↑.*199 m ↑.*231 m ↑/s);
+        await expect(review).toHaveCount(0);
+        expect(await ends()).toEqual(original);
+        await page.keyboard.press('Escape');
+        await expect(panel).not.toBeVisible();
+        await show.click();
+      }
       await entry.fill(t("Could you shorten tomorrow's stage a little?", 'Kannst du meine morgige Etappe etwas verkürzen?'));
       await entry.press('Enter');
       await expect(panel.getByRole('log')).toContainText(/(?:Stage|Etappe) 2 .*82[.,]6 km · 240 m ↑ · 270 min.*A · 66[.,]1 km · 199 m ↑ · 217 min.*B · 74[.,]4 km · 231 m ↑ · 245 min/s);

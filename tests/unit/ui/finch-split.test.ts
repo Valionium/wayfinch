@@ -6,6 +6,30 @@ import { intent } from '../../../src/core/finch/talk.ts';
 import { stagesEndingAt } from '../../../src/core/route/stages.ts';
 import { suggestions, type Thread } from '../../../src/ui/finch/split.ts';
 
+test('[TRIP-REPLAN] a request for less ascent compares the same route, never invents a flatter course', async () => {
+  const input = example();
+  const before = structuredClone(input.trip);
+  for (const text of ['Auf Etappe 2 möchte ich möglichst wenig Höhenmeter fahren', 'I want less climbing on stage two']) {
+    const question = intent(text);
+    expect(question.subject, text).toBe('flatter');
+    const first = await suggestions(input, question, undefined, true);
+    expect(first.answer).toMatch(/Gesamtanstieg.*gleich/);
+    expect(first.answer).toMatch(/Etappe 2.*1000 m.*A · 80 km · 800 m.*B · 90 km · 900 m/s);
+    expect(first.review).toBeUndefined();
+    const picked = await suggestions(input, intent('Which has less climbing?'), { ...first, question }, false);
+    expect(picked.review).toBeTypeOf('function');
+    expect(picked.answer).toMatch(/A · 80 km · 800 m/);
+  }
+  expect(input.trip).toEqual(before);
+  const fixed = inputsOf({ trip: testTrip({ route: flatRoute(120, { stageEnds: [60], ele: null }) }) });
+  const result = await suggestions(fixed, intent('Plan less climbing on stage 1'), undefined, false);
+  expect(result.answer).toMatch(/unknown|missing/i);
+  expect(result.choices).toBeUndefined();
+  expect(result.review).toBeUndefined();
+  for (const text of ['Which stage has less climbing?', 'Welche Etappe hat weniger Höhenmeter?', 'Do not plan less climbing today'])
+    expect(intent(text).subject).not.toBe('flatter');
+});
+
 test('[FINCH-ACTION] shortening compares the selected stage to smaller distances and keeps the finish where possible', async () => {
   const input = example();
   const before = structuredClone(input.trip);
