@@ -3,7 +3,7 @@
 // carry the route's prefix, so replacing the route removes them.
 import type { Baseline, Place, PlaceHours, RescuePoint, Roof, RouteMatch, StoredForecast, ZoneSpan } from '../core/types.ts';
 import { markChanged, tracked } from './changed.ts';
-import { CURRENT, inExistingTx, inTx, ROUTE_META_PREFIX } from './db.ts';
+import { CURRENT, inExistingTx, inTx, ROUTE_META_PREFIX, writeRows } from './db.ts';
 import type { Tx } from './db.ts';
 import { HOLIDAYS_META, SAVED_KM_META, ZONES_META } from './inputs.ts';
 import { usableHolidays, usableZones } from './rules.ts';
@@ -67,10 +67,10 @@ export function saveMatched(routeId: string, m: Matched, onlyPlaces = false): Pr
       if (!kept.has(id)) await hours.delete(key);
     }
     for (const name of ['places', 'roofs', 'rescuePoints', 'matches']) await tx.objectStore(name).clear();
-    for (const p of m.places) await tx.objectStore('places').put(p);
-    for (const r of m.roofs) await tx.objectStore('roofs').add(r);
-    for (const r of m.rescuePoints) await tx.objectStore('rescuePoints').add(r);
-    for (const x of m.matches) await tx.objectStore('matches').add(x);
+    await writeRows(m.places, p => tx.objectStore('places').put(p));
+    await writeRows(m.roofs, r => tx.objectStore('roofs').add(r));
+    await writeRows(m.rescuePoints, r => tx.objectStore('rescuePoints').add(r));
+    await writeRows(m.matches, x => tx.objectStore('matches').add(x));
     const stretches = usableSavedKm(await tx.objectStore('meta').get(STRETCHES_META));
     const savedKm = mergeRanges([...m.savedKm, ...stretches]);
     await tx.objectStore('meta').put(savedKm, SAVED_KM_META);
@@ -92,7 +92,7 @@ export const saveHolidays = (routeId: string, holidays: Record<string, string[]>
 
 /** One batch of hour records, whole. */
 export const saveHours = (routeId: string, batch: PlaceHours[]): Promise<void> =>
-  guarded(routeId, ['hours'], async (tx) => { for (const h of batch) await tx.objectStore('hours').put(h); });
+  guarded(routeId, ['hours'], tx => writeRows(batch, h => tx.objectStore('hours').put(h)));
 
 /** Through Update weather's own write: never over a newer forecast, never over another route. */
 export async function saveForecast(routeId: string, forecast: StoredForecast, now: Date): Promise<void> {

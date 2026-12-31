@@ -29,6 +29,34 @@ async function started(): Promise<void> {
 }
 
 describe('a batch of tiles', () => {
+  test('[PREP-TRANSACTION] dense tiles queue bounded groups of writes and roll back earlier groups on failure', async () => {
+    await started();
+    const rows = Array.from({ length: 1025 }, (_, i) => placeAt('water', 49, 8, { id: 'n' + i }));
+    const put = IDBObjectStore.prototype.put;
+    let active = 0;
+    let peak = 0;
+    IDBObjectStore.prototype.put = function (value, key) {
+      const request = put.call(this, value, key);
+      if (this.name === 'places') {
+        peak = Math.max(peak, ++active);
+        request.addEventListener('success', () => { active--; });
+      }
+      return request;
+    };
+    try {
+      await saveTiles(content(rows), report);
+    } finally {
+      IDBObjectStore.prototype.put = put;
+    }
+    expect(await counts()).toEqual([rows.length, 1, 1, 1]);
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThan(rows.length);
+    const newer = rows.map(p => ({ ...p, id: p.id + '0x' }));
+    newer.at(-1)!.tags = { bad: (() => undefined) as unknown as string };
+    await expect(saveTiles(content(newer), { ...report, saved: [{ z: 9, x: 1, y: 3 }] })).rejects.toThrow();
+    expect(await counts()).toEqual([rows.length, 1, 1, 1]);
+  });
+
   test('[PREP-TRANSACTION] a batch saves its places, roofs, rescue points and savedTiles rows together', async () => {
     await started();
     await saveTiles(content([placeAt('water', 49, 8, { id: 'n1' })]), report);

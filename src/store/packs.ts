@@ -9,7 +9,7 @@ import { kitchenHoursId } from '../core/hours/check.ts';
 import type { Place, RescuePoint, Roof, Route, Trip } from '../core/types.ts';
 import type { PackRun, TileStore } from '../data/packs/download.ts';
 import { tracked } from './changed.ts';
-import { CURRENT, inTx, ROUTE_META_PREFIX } from './db.ts';
+import { CURRENT, inTx, ROUTE_META_PREFIX, writeRows } from './db.ts';
 import type { Tx } from './db.ts';
 import { SAVED_KM_META } from './inputs.ts';
 import { mergeRanges, STRETCHES_META } from './stretch.ts';
@@ -214,12 +214,10 @@ export function saveTiles(content: TileContent[], report: TileReport, routeId?: 
     await holdsRoute(tx, routeId);
     const run = (await tx.objectStore('meta').get(PACK_RUN_META)) as { buildId?: unknown } | undefined;
     if (run?.buildId !== report.buildId) throw new RouteGoneError();
-    // Each is awaited: a value the browser can't store throws at its call, and the requests before it would then be left
-    // to fail unheard when the transaction is undone.
     for (const c of content) {
-      for (const p of c.places) await tx.objectStore('places').put(p);
-      for (const r of c.roofs) await tx.objectStore('roofs').add(r);
-      for (const r of c.rescuePoints) await tx.objectStore('rescuePoints').add({ ...r, kms: [] });
+      await writeRows(c.places, p => tx.objectStore('places').put(p));
+      await writeRows(c.roofs, r => tx.objectStore('roofs').add(r));
+      await writeRows(c.rescuePoints, r => tx.objectStore('rescuePoints').add({ ...r, kms: [] }));
     }
     for (const t of report.saved) await tx.objectStore('savedTiles').put({ buildId: report.buildId, z: t.z, x: t.x, y: t.y }, tileKey(t));
   }));
