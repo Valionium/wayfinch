@@ -15,6 +15,7 @@ import './route-map.css';
 type Props = {
   trip: Trip; tick: string; now: Date; say: Translate; km: (n: number) => string; onEdit?: EditPlan;
   pin?: { day: number; stop?: MapStop };
+  planStop: (day: number, distanceKm?: number) => void;
 };
 type Kind = MapStop['kind'];
 const kinds: Kind[] = ['water', 'food', 'gpx', 'night'];
@@ -51,7 +52,7 @@ export function RouteMap(props: Props) {
   </div>;
 }
 
-function MapSection({ trip, now, say, km, day, from, to, saved, pending, onEdit, pin }: Props & {
+function MapSection({ trip, now, say, km, day, from, to, saved, pending, onEdit, pin, planStop }: Props & {
   day: number; from: number; to: number; saved?: ScreenInputs; pending: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -76,6 +77,8 @@ function MapSection({ trip, now, say, km, day, from, to, saved, pending, onEdit,
   const selected = cursor.selected?.kind === 'alternative' ? cursor.selected : visible.find((s) => s.kind === cursor.selected?.kind && s.km === cursor.selected.km
     && s.lat === cursor.selected.lat && s.lon === cursor.selected.lon && s.name === cursor.selected.name);
   const { distance } = cursor;
+  const night = selected?.kind === 'night' ? trip.route.stages.find(s => s.endKm === selected.km)?.day : day;
+  const here = Math.round(distance * 10) / 10;
   const climb = climbs.find(c => distance >= c.start && distance <= c.end);
   const point = atKm(route, distance);
   const label = { water: say('Water'), food: say('Food'), gpx: say('GPX stops'), night: say('Overnight stay'), alternative: say('Plan B') };
@@ -173,6 +176,13 @@ function MapSection({ trip, now, say, km, day, from, to, saved, pending, onEdit,
     {plan?.windows.map((w, i) => <button key={i} data-map-rain type="button" onClick={() => {
       seek(w.fromKm - from); reveal();
     }}>{say(weatherText[w.thunderKms.length ? 'thunder' : w.cls === 'likely' ? 'rain' : 'possible'])} · {km(w.fromKm)}{w.toKm > w.fromKm && '–' + km(Math.min(to, w.toKm))} km</button>)}
+    {!!night && night < trip.route.stages.length && <button class="btn" type="button" onClick={() => planStop(night)}>
+      {say('Plan an overnight stay or rest day')}
+    </button>}
+    {day >= (trip.stops?.fixedThrough ?? 1) && here >= 1 && here < route.lengthKm - .05 && !split &&
+      <button data-map-end class="btn" type="button" onClick={() => planStop(day, here)}>
+        {say('Preview stage end here')} · {km(here)} km
+      </button>}
     {stops.length > 0 && <>
       {grouped && <small>{say('Tap a number to see the stops there.')}</small>}
       <div class="wf-map-filters">

@@ -195,7 +195,7 @@ export function ReplanDays({ snap, trip, de, say }: Props) {
   if (!stage || day < first) return <p>{stale}</p>;
   return <div class="replan">
     {pending && <button class="btn" type="button" disabled={busy} onClick={load}>
-      {de ? 'Finch-Vorschlag laden' : 'Load Finch preview'} · {dayLabel(trip, pending.request.day, de)} · {distance(pending.request.distanceKm, de)}
+      {pending.map ? say('Load map preview') : de ? 'Finch-Vorschlag laden' : 'Load Finch preview'} · {dayLabel(trip, pending.request.day, de)} · {distance(pending.request.distanceKm, de)}
     </button>}
     <form onSubmit={e => { e.preventDefault(); void calculate(); }}>
       <label>{say('Which stage is changing?')}

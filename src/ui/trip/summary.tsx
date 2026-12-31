@@ -39,7 +39,8 @@ import type { Translate } from '../language.ts';
 import { lazy } from '../lazy.tsx';
 import { editor } from './editor.ts';
 import { show } from './now.tsx';
-import { inspect, jump } from './inspect.ts';
+import { editNight, inspect, jump } from './inspect.ts';
+import { sameTripPlan } from '../../data/replan.ts';
 export { Now } from './now.tsx';
 import { OsmCredit } from './credit.tsx';
 import { useGermanTrip } from './gpx-words.ts';
@@ -440,7 +441,17 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
         }}>
           <summary class="btn linky">{say('Route map')}</summary>
           {mapping && <RouteMap key={trip.route.id + '/' + (pin?.tick === key ? pin.id : 0)} pin={pin?.tick === key ? pin : undefined}
-            trip={trip} tick={key || [trip.route.id, snap.zone, snap.forecastFetchedAt?.getTime()].join('|')} now={snap.now} say={say} km={km} onEdit={onEdit} />}
+            trip={trip} tick={key || [trip.route.id, snap.zone, snap.forecastFetchedAt?.getTime()].join('|')} now={snap.now} say={say} km={km} onEdit={onEdit}
+            planStop={(day, distanceKm) => {
+              if (distanceKm) inspect.value = {
+                map: true, today: localIsoDate(snap.now, snap.zone), valid: next => sameTripPlan(trip, next),
+                request: { day, distanceKm, extraDays: Number(day === trip.route.stages.length) },
+              };
+              else {
+                editNight.value = { route: trip.route.id, stage: day };
+                show(document.querySelector<HTMLDetailsElement>('.trip details[data-calendar]'));
+              }
+            }} />}
         </details>
         <CarryCheck say={say} lang={german ? 'de' : 'en'} />
         {trip.route.gpxStops?.length ? <PersonalStops route={trip.route} say={say} german={!!german} /> : null}
