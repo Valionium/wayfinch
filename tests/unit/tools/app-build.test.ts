@@ -100,6 +100,16 @@ test('[FINCH-KNOW] the reference checks the exact translation file shipped by th
   expect(text(on, 'offline-worker.js')).toContain('/' + asset);
 });
 
+test('[PREP-TRANSACTION] the offline writer is a single cached, window-independent module shared with the page', () => {
+  const writers = files(on).filter(f => /^assets\/offline-store-[\w-]+\.js$/.test(f));
+  expect(writers).toHaveLength(1);
+  const writer = text(on, writers[0]!);
+  expect(writer).toContain('import.meta.url');
+  expect(writer).toContain('createObjectStore');
+  expect(writer).not.toMatch(/\bimport\s*(?:\(|\{|\*|["'])|\bfrom\s*["']\.\//);
+  expect(text(on, 'offline-worker.js')).toContain('/' + writers[0]);
+});
+
 test('[PERF-JS-LAZY] report counts each precached URL once and separates the shell, lazy features and offline assets', () => {
   const report = sizeReport(on);
   const precached = Object.keys(buildJson(on).files).filter(path => !['/offline-worker.js', '/.well-known/assetlinks.json'].includes(path));

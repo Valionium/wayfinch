@@ -15,6 +15,38 @@ test.afterAll(() => removeBuilds());
 // A long download on a throttled phone takes its time.
 test.setTimeout(180_000);
 
+test('[PREP-TRANSACTION] the cached production worker refuses stale routes and rolls back a failed batch offline', async ({ page }) => {
+  const script = page.waitForResponse(r => /\/assets\/offline-store-[\w-]+\.js$/.test(r.url()));
+  app = await loadApp(page);
+  const trip = await preparedTrip(page, 'heidelberg-strasbourg');
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.context().setOffline(true);
+  const result = await page.evaluate(async ({ url, routeId }) => {
+    const db = await __store.openDb();
+    const rows = Array.from({ length: 256 }, (_, i) => ({ placeId: 'offline-' + i }));
+    const send = async (id: string, batch: unknown[]) => {
+      const worker = new Worker(url, { type: 'module' });
+      try {
+        return await new Promise<string>((resolve, reject) => {
+          worker.onerror = event => reject(new Error(event.message));
+          worker.onmessage = ({ data }) => {
+            if (data === 'ready') worker.postMessage({ kind: 'hours', routeId: id, batch });
+            else resolve(data.error ?? 'ok');
+          };
+        });
+      } finally { worker.terminate(); }
+    };
+    const stale = await send('replaced', rows);
+    const refused = await db.count('hours');
+    // A missing key after the first group must abort the earlier 256 puts too.
+    const invalid = await send(routeId, [...rows, {}]);
+    const rolledBack = await db.count('hours');
+    const saved = await send(routeId, rows);
+    return { stale, refused, invalid, rolledBack, saved, committed: await db.count('hours') };
+  }, { url: (await script).url(), routeId: trip.route.id });
+  expect(result).toEqual({ stale: 'RouteGoneError', refused: 0, invalid: 'DataError', rolledBack: 0, saved: 'ok', committed: 256 });
+});
+
 const counts = (page: Page) => page.evaluate(async () => {
   const db = await __store.openDb();
   return { places: await db.count('places'), hours: await db.count('hours'), matches: await db.count('matches'), tiles: (await db.getAllKeys('savedTiles')).map(String) };

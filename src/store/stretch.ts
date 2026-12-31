@@ -3,14 +3,15 @@
 import type { Place } from '../core/places/types.ts';
 import type { Km, PlaceHours, RescuePoint, Roof, Route, RouteMatch, ZoneSpan } from '../core/types.ts';
 import { markChanged, tracked } from './changed.ts';
-import { CURRENT, inTx, ROUTE_META_PREFIX } from './db.ts';
+import { CURRENT, inTx } from './db.ts';
 import type { Tx } from './db.ts';
 import { HOLIDAYS_META, SAVED_KM_META, ZONES_META } from './inputs.ts';
 import { usableHolidays, usableSavedKm, usableTrip, usableZones, zonesOrDevice } from './rules.ts';
 import { readLocalSettings } from './settings-local.ts';
+import { mergeRanges, STRETCHES_META } from './offline-fields.ts';
 
 /** The refreshed stretches with their dates. It goes with the route. */
-export const STRETCHES_META = `${ROUTE_META_PREFIX}refreshedStretches`;
+export { STRETCHES_META, mergeRanges };
 
 export type StretchRecord = { fromKm: Km; toKm: Km; date: string };
 export type StretchBatch = {
@@ -34,18 +35,6 @@ export function readKnownPlaces(ids: string[]): Promise<Map<string, Place>> {
     const found = await Promise.all(ids.map((id) => tx.objectStore('places').get(id) as Promise<Place | undefined>));
     return new Map(found.filter((p) => p !== undefined).map((p) => [p.id, p]));
   });
-}
-
-/** Ranges in order, with those that touch made one. */
-export function mergeRanges(ranges: { fromKm: Km; toKm: Km }[]): { fromKm: Km; toKm: Km }[] {
-  const sorted = [...ranges].sort((a, b) => a.fromKm - b.fromKm);
-  const out: { fromKm: Km; toKm: Km }[] = [];
-  for (const r of sorted) {
-    const last = out[out.length - 1];
-    if (last && r.fromKm <= last.toKm) last.toKm = Math.max(last.toKm, r.toKm);
-    else out.push({ fromKm: r.fromKm, toKm: r.toKm });
-  }
-  return out;
 }
 
 async function replaceMatches(tx: Tx, batch: StretchBatch): Promise<void> {

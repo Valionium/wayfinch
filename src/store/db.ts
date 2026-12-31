@@ -173,8 +173,9 @@ export async function inTx<T>(stores: string[], mode: 'readonly' | 'readwrite', 
   } catch (e) {
     try { tx.abort(); } catch { /* already ended */ }
     await tx.done.catch(() => undefined);
-    // A full disk can show first as a request aborted: the transaction's own error says why.
-    if ((e as { name?: string } | null)?.name === 'AbortError' && tx.error) throw tx.error;
+    // A later queued put may see an inactive transaction before the earlier request
+    // reports its abort. Keep the transaction's specific out-of-space diagnosis.
+    if (tx.error && (tx.error.name === 'QuotaExceededError' || (e as { name?: string } | null)?.name === 'AbortError')) throw tx.error;
     throw e;
   }
 }

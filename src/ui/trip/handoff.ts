@@ -232,7 +232,6 @@ export async function cleanupHandoff(deps: Pick<HandoffDeps, 'now' | 'deleteReco
 export async function cleanupStoredHandoff(): Promise<void> {
   // No envelope, nothing handed off since the last cleanup (each handoff cleans before it writes): the database is not touched.
   try { if (localStorage.getItem(HANDOFF_KEY) === null && localStorage.getItem(KIT_KEY) === null) return; } catch { return; }
-  const { inExistingTx } = await import('../../store/db.ts');
   await cleanupHandoff({
     now: () => new Date(),
     storage: localStorage,

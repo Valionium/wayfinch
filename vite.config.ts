@@ -73,6 +73,8 @@ import { h as wfH, Fragment as wfFragment } from 'preact';
       output: {
         codeSplitting: {
           groups: [
+            // The same module runs on the page and in the offline writer. It must not import the UI.
+            { name: 'offline-store', priority: 10, test: /[/\\](?:store[/\\](?:offline-batch|offline-fields|db)\.ts|node_modules[/\\]idb[/\\])/ },
             { name: 'shell', tags: ['$initial'] },
             // The Kit illustration also uses this renderer. Keep the optional
             // paint features separate from the planning and packing panels.
@@ -90,9 +92,9 @@ import { h as wfH, Fragment as wfFragment } from 'preact';
             // The gear library and ride history can also be opened independently.
             { name: 'gear-library', test: /[/\\]core[/\\]gear[/\\]library\.ts$/ },
             { name: 'ride-history', test: /[/\\](?:store[/\\](?:journal|ride-times)\.ts|ui[/\\]trip[/\\]journal\.css)$/ },
-            // These three diary views use the same editors and private records.
+            // The diary, recap and pace views share private ride records.
             // Keep them out of the store chunk so opening a trip stays cheap.
-            { name: 'tour-records', test: /[/\\]ui[/\\]trip[/\\](?:journal|recap|personal-pace)\.tsx$/ },
+            { name: 'tour-records', test: /[/\\]ui[/\\]trip[/\\](?:diary|journal|recap|personal-pace)\.tsx$/ },
             // The kit already reads the shared group plan. Keep both editors off the route import path.
             { name: 'tour-supplies', test: /[/\\]ui[/\\]trip[/\\](?:battery|meals|packing-list|trip-budget)\.tsx$/ },
             { name: 'tour-sharing', test: /[/\\]ui[/\\]trip[/\\](?:library|group|proposals|plans|transfer|departure|kit|kit-request|manifest|packing-preview|pack-progress|pack-names)\.tsx?$/ },

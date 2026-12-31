@@ -163,9 +163,7 @@ export const deviceZone = (): string => Intl.DateTimeFormat().resolvedOptions().
 export const zonesOrDevice = (spans: ZoneSpan[]): ZoneSpan[] => (spans.length > 0 ? spans
   : [{ fromKm: 0, toKm: Infinity, timeZone: deviceZone(), holidayZone: null, country: '' }]);
 
-export const usableSavedKm = (raw: unknown): ScreenInputs['savedKm'] => (Array.isArray(raw)
-  ? raw.filter((s): s is ScreenInputs['savedKm'][number] => isRecord(s) && finite(s.fromKm) && finite(s.toKm))
-  : []);
+export { usableSavedKm } from './offline-fields.ts';
 
 export function usableHolidays(raw: unknown): ScreenInputs['holidays'] {
   if (!isRecord(raw)) return {};
