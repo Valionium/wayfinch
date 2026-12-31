@@ -1,6 +1,7 @@
 // Bike care's step view (care pictures design of 7 November 2026, section 2; the owner's answers of 8 November): a roadside card or a Care
 // task full screen, one step at a time, each with its picture where one is drawn. Back and Next only, no swiping (answer 4). Opening it adds
 // one history entry, so the phone's back gesture closes it in one go. While a roadside card is open the screen is kept awake (answer 5).
+import { useAwake } from '../../ui/awake.ts';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { FinchButton } from '../../ui/finch/button.tsx';
 import { fillText } from '../../ui/language.ts';
@@ -29,40 +30,6 @@ export type StepSource =
 
 const readAll = (): boolean => { try { return localStorage.getItem(ALL_STEPS_KEY) === '1'; } catch { return false; } };
 const writeAll = (on: boolean): void => { try { localStorage.setItem(ALL_STEPS_KEY, on ? '1' : '0'); } catch { /* storage blocked: this visit only */ } };
-
-type Sentinel = { released: boolean; release: () => Promise<void> };
-type WakeLockish = { request: (kind: 'screen') => Promise<Sentinel> };
-
-/** Keeps the screen awake while `on`: asked again when the page shows again (the phone lets go when it is hidden), let go at the end. */
-function useAwake(on: boolean): void {
-  useEffect(() => {
-    if (!on) return undefined;
-    const wake = (navigator as { wakeLock?: WakeLockish }).wakeLock;
-    if (!wake) return undefined;
-    let alive = true;
-    let held: Sentinel | null = null;
-    // An ask still open counts as held: the page showing again in that moment asks no second time (review of PR 72: a second lock
-    // would overwrite the first, which then was never let go).
-    let asking = false;
-    const ask = async (): Promise<void> => {
-      if (asking || document.visibilityState === 'hidden' || (held && !held.released)) return;
-      asking = true;
-      try {
-        const s = await wake.request('screen');
-        if (alive) held = s;
-        else void s.release().catch(() => {});
-      } catch { /* refused (battery saver, no permission): the steps work all the same */ } finally { asking = false; }
-    };
-    const onVisible = (): void => { void ask(); };
-    void ask();
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      alive = false;
-      document.removeEventListener('visibilitychange', onVisible);
-      if (held && !held.released) void held.release().catch(() => {});
-    };
-  }, [on]);
-}
 
 function suppliesOf(task: Extract<StepSource, { kind: 'task' }>['item']): CareTaskSupplies | null {
   const { signs, tools, minutes } = task;
