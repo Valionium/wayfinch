@@ -16,6 +16,12 @@ function compile(code: string, file = '/src/core/finch/talk.ts') {
   return { built, output };
 }
 
+test('[AH-CALL-CONFIRM] the day brief has no delayed catalogue request while the rider opens Share progress', () => {
+  const file = 'src/ui/ahead/day-brief.tsx';
+  const source = readFileSync(file, 'utf8');
+  expect(compile(source, '/' + file).built).toEqual([]);
+});
+
 test('[PERF-JS-LAZY] static language patterns use their own integrity-checked screen data and keep flags and escaping', async () => {
   const code = String.raw`const words = 'today tomorrow this evening';
     const match = input => [/\b(morgen|tomorrow|nächster tag|a\/b)\b/iu.test(input),

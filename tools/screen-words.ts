@@ -28,6 +28,7 @@ function literal(node: ts.Node): unknown {
 // Keep controls and short labels together with their code. Long descriptions
 // are resolved once, when their owning screen is first loaded.
 // Share progress and the position picker open with one ride-forms request.
+// The day brief may still be mounting then. Keep its short labels in its script.
 const pages = ['care-link', 'tyre-warn', 'advisor',
   'you', 'care', 'tyre', 'tyre-calc', 'tyre-notes', 'trip', 'trip-fields', 'prep', 'climb', 'import', 'import-refuse', 'ride-refuse',
   'tyre-screen', 'tyre-fields', 'tyre-labels', 'finder', 'learn', 'paint', 'climb-gear', 'trip-summary', 'track',
@@ -87,7 +88,7 @@ export function screenWords(): Plugin {
       const match = /\/src\/core\/wording\/en-([a-z-]+)\.ts$/.exec(path);
       const panel = /\/src\/ui\/trip\/(summary|plan-changes|tour-check|stage-packing|personal-stops|add-route|stops|getready|offline-status|climb-check|settings|stage-supply-estimate)\.tsx$/.test(path)
         || /\/src\/tools\/(care\/service|tyre\/ui)\.tsx$/.test(path)
-        || path.endsWith('/src/ui/ahead/day-brief.tsx') || path.endsWith('/src/ui/carry-check.tsx');
+        || path.endsWith('/src/ui/carry-check.tsx');
       // The backup panel and its preview already load alongside the profile's offline text.
       const choices = /\/src\/ui\/(tab-top|you\/data|trip\/trip-budget)\.tsx$/.test(path);
       if (panel || /\/src\/ui\/you\/(data\.tsx|services\.ts)$/.test(path) ||

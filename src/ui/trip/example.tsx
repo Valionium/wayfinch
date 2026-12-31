@@ -31,7 +31,7 @@ export function Example({ de }: { de: boolean }) {
     }}>{t('Explore an example trip', 'Beispieltour entdecken')}</button>
     <dialog class="sample-trip info-help-dialog" aria-labelledby="sample-title" ref={box} onClose={() => mark([])}>
       <div class="sample-top">
-        <h2 id="sample-title">{t('Three days at the lake', 'Drei Tage am See')}</h2>
+        <h3 id="sample-title">{t('Three days at the lake', 'Drei Tage am See')}</h3>
         <button type="button" class="btn" aria-label={t('Close example', 'Beispiel schließen')} onClick={() => box.current?.close()}>×</button>
       </div>
       <p class="muted">{t('Fictional example · Nothing is saved', 'Frei erfundenes Beispiel · Keine Speicherung')}</p>
@@ -49,7 +49,7 @@ export function Example({ de }: { de: boolean }) {
         </button>)}
       </div>
       <section aria-live="polite">
-        <h3>{row[+de]}</h3>
+        <h4>{row[+de]}</h4>
         <strong>{row[2]} · {row[3]}</strong>
         <p>{row[5 + +de]}</p>
         <ol>{[7, 9, 11].map(i => <li>{row[i + +de]}</li>)}</ol>

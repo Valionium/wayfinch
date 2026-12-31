@@ -19,6 +19,16 @@ for (const de of [true, false]) test('[TRIP-COPY] a public QR opens the local fi
     const send = page.locator('[data-private-trip]');
     const summary = send.locator(':scope > summary');
     await expect(summary).toContainText(t('phone', 'Smartphone'));
+    const viewport = page.viewportSize()!;
+    await page.setViewportSize({ width: 320, height: 700 });
+    const recap = page.locator('[data-trip-recap] > summary');
+    await expect(recap).toBeVisible();
+    const a = (await recap.boundingBox())!, b = (await summary.boundingBox())!;
+    expect(a.y).toBe(b.y);
+    expect(a.x + a.width).toBeLessThanOrEqual(b.x);
+    expect(Math.min(a.height, b.height)).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.setViewportSize(viewport);
     await summary.click();
     await expect(send.locator('img')).toHaveCount(0);
     await send.getByRole('button', { name: t('Preview file', 'Datei prüfen') }).click();
