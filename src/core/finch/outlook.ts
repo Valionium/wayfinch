@@ -80,11 +80,14 @@ export function outlook(input: ScreenInputs, q: Question, de: boolean): string |
     }
     if (key === 'shopping') {
       const { open, hoursOf } = foodStops(parts.food, true);
-      const found = open.find(({ x }) => x.match.km >= from && x.match.km <= to);
-      if (!found) return t('No shop with confirmed opening hours at arrival.', 'Keine bestätigten Öffnungszeiten für einen Laden bei Ankunft.');
+      const found = open.find(({ x }) => x.match.km >= from && x.match.km <= to &&
+        (!q.supermarket || x.place.tags['shop'] === 'supermarket'));
+      if (!found) return t('No shop with confirmed opening hours at arrival. No travel time available.',
+        'Keine bestätigten Öffnungszeiten für einen Laden bei Ankunft. Keine Fahrzeit verfügbar.');
       const { x, arrival } = found, tz = zoneOfPass(x, parts.food);
       const until = stateAt(hoursOf(x.place.id), arrival).until;
-      return [x.place.name || t('Shop', 'Laden'), 'km ' + n(x.match.km), t('Arrival ≈ ', 'Ankunft ≈ ') + formatHm(arrival, tz),
+      const minutes = Math.round((arrival.getTime() - ride.departure.getTime()) / 60_000);
+      return [x.place.name || t('Shop', 'Laden'), 'km ' + n(x.match.km), '≈ ' + minutes + ' min', t('Arrival ≈ ', 'Ankunft ≈ ') + formatHm(arrival, tz),
         until && t('Open until ', 'Offen bis ') + formatHm(until, tz)].filter(Boolean).join(' · ');
     }
     if (key === 'water' || key === 'bottles') {

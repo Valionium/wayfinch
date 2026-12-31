@@ -6,7 +6,7 @@ import { selection, stageAnswer, type Selection } from './stages.ts';
 
 type Topic = 'help' | 'ride' | 'rain' | 'water' | 'bags' | 'plan' | 'history' | 'unsupported';
 export type Question = { topic: Topic; tomorrow: boolean; today?: boolean; details: boolean; stages?: Selection;
-  less?: number;
+  less?: number; supermarket?: boolean;
   stage?: number | null; calendar?: boolean; part?: number | null; start?: string; on?: string; guide?: string; subject?: string; also?: 'water' };
 
 // Like the offline prototype, normalise German compounds and ignore filler.
@@ -25,14 +25,14 @@ export function intent(input: string, last?: Question): Question {
       return { topic: 'unsupported', details, tomorrow };
   }
   if (route) return { details, tomorrow, today: /\b(today|heute|heutige[nr]?)\b/.test(q), ...period,
-    less,
+    less, supermarket: route === '+shopping' && /supermarke?t/.test(q),
     topic: route === 'unsupported' ? 'unsupported' : route === '+water' ? 'water' : 'help',
     guide: route.startsWith('@') ? route.slice(1) : undefined,
     subject: route.startsWith('+') ? route.slice(1) : undefined };
   if (last && (['rain', 'water', 'ride'].includes(last.topic) ||
       /^(battery|shopping|sunset|leave|wind|offline|bottles)$/.test(last.subject ?? ''))) {
     if (continues('day', q)) return { ...period, details, tomorrow, today: /heute|today/.test(q),
-      topic: last.topic, subject: last.subject, also: last.also };
+      topic: last.topic, subject: last.subject, also: last.also, supermarket: last.supermarket };
     if (period.start && continues('time', q)) return { ...last, start: period.start };
   }
   const topic = (): Topic => {

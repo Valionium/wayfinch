@@ -48,6 +48,33 @@ test('[FINCH-READ] use named dates and actual calendar days, including breaks an
   expect(ask('Wann sollte ich morgen am besten losfahren?')).toContain(time);
 });
 
+test('[FINCH-READ] time to the next open supermarket starts at departure and includes the detour', () => {
+  const spots = [{ b: shop('24/7', { name: 'Kiosk' }), km: 3 },
+    { b: supermarket('24/7', { name: 'Markt' }), km: 21, off: 400 },
+    { b: shop('24/7', { name: 'Shop' }), km: 90 }];
+  const q = intent('Wie lange dauert die Fahrt zum nächsten Supermarkt?');
+  for (const clock of [now, '2026-10-17 10:30']) {
+    const input = data({ spots, now: clock });
+    const { screen, parts } = buildScreen(input);
+    const arrival = parts.schedule.atPlace(input.matches[1]!);
+    const minutes = Math.round((arrival.getTime() - screen.ride.departure.getTime()) / 60_000);
+    const de = outlook(input, q, true)!;
+    expect(de).toContain('Markt');
+    expect(de).not.toContain('Kiosk');
+    expect(de).toContain(formatHm(arrival, 'Europe/Berlin'));
+    expect(de).toContain(minutes + ' min');
+    const en = outlook(input, intent('How long to the next supermarket?'), false)!;
+    expect(en).toContain('Markt');
+    expect(en).toContain(minutes + ' min');
+    expect(outlook(input, intent('Und morgen?', q), true)).not.toContain('Shop');
+  }
+  const missing = outlook(data({ spots, hours: [] }), q, true)!;
+  expect(missing).toMatch(/keine .*Öffnungs/i);
+  expect(missing).toMatch(/keine Fahrzeit/i);
+  expect(missing).not.toMatch(/\d+ min|Markt|Kiosk/);
+  expect(ask('Where is the next shop?', { spots }, false)).toContain('Kiosk');
+});
+
 test('[FINCH-READ] food must be a shop open on arrival before the stage ends and water must be a mapped refill', () => {
   const spots = [{ b: cafe('24/7', { name: 'Cafe' }), km: 9 }, { b: shop('24/7', { name: 'Dorfmarkt' }), km: 32 },
     { b: supermarket('24/7', { name: 'Super' }), km: 79 }, { b: tap(), km: 42 }, { b: tap(), km: 90 }];
