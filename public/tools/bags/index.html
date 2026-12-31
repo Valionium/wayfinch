@@ -5836,16 +5836,20 @@ function advisorBase(input){
 }
 function advisorTrialBags(s, input){ return [...advisorBase(input).bags.filter(b => b.uid !== s.remove), ...s.add].map(({ hand, ...b }) => ({ ...b })); }
 // The trial's bags in Contract 1's shape, for bike.js: planBagView, read on the trial's copies as on a finished plan.
-function advisorBagView(bags, decks, input){
+function advisorBagView(bags, decks, input, plan){
   return withInputs(advisorChanges(bags, decks, input.context), () => {
     const step = S.step; S.step = 4;
-    try { return planBagView(); } finally { S.step = step; }
+    try { return plan ? packingRules.planBagView(false, plan) : planBagView(); } finally { S.step = step; }
   });
 }
-// Where things move, in the planner's own words for the bags (planDiff between the compared plan and the trial).
-function advisorMoves(s, input){
+// One comparison per card, shared by the drawing, moves and reasons. No plan survives a render.
+function advisorComparison(s, input, basePlan){
   const base = advisorBase(input), bags = advisorTrialBags(s, input);
-  const a = advisorPlan(base.bags, base.decks, input), b = advisorPlan(bags, s.decks, input);
+  const a = basePlan || advisorPlan(base.bags, base.decks, input), b = advisorPlan(bags, s.decks, input);
+  return { base, bags, a, b };
+}
+// Where things move, in the planner's own words for the bags (planDiff between the compared plan and the trial).
+function advisorMoves(s, input, { base, bags, a, b } = advisorComparison(s, input)){
   const diff = planDiff(a, b), name = id => (kitById(id) ? kitName(kitById(id)) : id);
   const where = (keys, list) => {
     const labels = [...new Set(String(keys).split(',').filter(Boolean).map(k => {
@@ -5863,28 +5867,23 @@ function advisorMoves(s, input){
   return lines;
 }
 /* What comes off the back and what goes onto it, item by item, in litres: the compared plan's body slots against the trial's, read
-   on planWith's copies. Kept per suggestion, as the cards and the combinations both read it. */
-const ADVISOR_FLOWS = new WeakMap();
-function advisorBackFlow(s, input){
-  if(ADVISOR_FLOWS.has(s)) return ADVISOR_FLOWS.get(s);
-  const base = advisorBase(input), a = advisorPlan(base.bags, base.decks, input), b = advisorPlan(advisorTrialBags(s, input), s.decks, input);
+   on planWith's copies. */
+function advisorBackFlow(s, input, { a, b } = advisorComparison(s, input)){
   const back = P => { const m = {}; P.slots.forEach(sl => { if(POSITIONS[sl.pos].onBody) (sl.items || []).forEach(k => { m[k.id] = (m[k.id] || 0) + k.vol; }); }); return m; };
   const A = back(a), B = back(b);
   let off = 0, on = 0;
   new Set([...Object.keys(A), ...Object.keys(B)]).forEach(id => { const d = (B[id] || 0) - (A[id] || 0); if(d > 0) on += d; else off -= d; });
-  const flow = { off:+off.toFixed(1), on:+on.toFixed(1) };
-  ADVISOR_FLOWS.set(s, flow);
-  return flow;
+  return { off:+off.toFixed(1), on:+on.toFixed(1) };
 }
 // Why it helps the goal, in one or two lines (design §2).
-function advisorWhy(s, input){
+function advisorWhy(s, input, comparison){
   const base = advisorBase(input).result, r = s.result, out = [];
   // only when the suggestion itself leaves nothing over (sweep 14 Nov 2026, #40)
   if((base.overL > 0 || base.spillIds.length) && !(r.overL > 0) && !r.spillIds.length) out.push(advisorWord('fitsOver'));
   const off = +(base.backL - r.backL).toFixed(1);
   const left = +r.backL.toFixed(1);   // litres that round to nothing are nothing on the back
   // the back's change is what comes off less what goes in: when other things go in, both are said, never "stay there" (#40)
-  const flow = off >= 0.1 ? advisorBackFlow(s, input) : null;
+  const flow = off >= 0.1 ? advisorBackFlow(s, input, comparison) : null;
   // the figures as shown add up: each rounded once, what goes in worked out from the shown ones (review of PR 137, m1)
   const was = +base.backL.toFixed(1), on = flow ? +(left - was + flow.off).toFixed(1) : 0;
   if(flow && flow.on >= 0.1 && on >= 0.1) out.push(advisorWord('backSwap', { off:flow.off, on, left, was }));
@@ -5911,7 +5910,10 @@ function advisorDrawnName(s, input){
 }
 // One suggestion's card: what to get, its tags, the bike drawn with it, why it helps and where things move.
 // What one suggestion shows, read once: its bike view (for the card and its sketch) and where things move.
-function advisorShown(s, input){ return { view:advisorBagView(advisorTrialBags(s, input), s.decks, input), moves:advisorMoves(s, input) }; }
+function advisorShown(s, input, basePlan){
+  const pair = advisorComparison(s, input, basePlan);
+  return { view:advisorBagView(pair.bags, s.decks, input, pair.b), moves:advisorMoves(s, input, pair), why:advisorWhy(s, input, pair) };
+}
 function advisorCardHtml(s, input, i, shown0 = advisorShown(s, input), expanded = i === 0){
   const tags = s.tags.length ? `<p class="adv-tags">${s.tags.map(htmlEsc).join(' · ')}</p>` : '';
   const art = bikeDrawing(S.bikeProfile, shown0.view, { theme:bikeTheme(), idPrefix:'adv' + i }, true);
@@ -5919,7 +5921,7 @@ function advisorCardHtml(s, input, i, shown0 = advisorShown(s, input), expanded 
   return `<article class="adv-card" aria-labelledby="advS${i}"><details class="adv-option"${expanded ? ' open' : ''}>`
     + `<summary aria-labelledby="advS${i}"><h4 id="advS${i}">${htmlEsc(advisorWhat(s, input))}</h4></summary><div class="adv-description">${tags}`
     + (advisorSeatDeck(s, input) ? `<p class="adv-note">${htmlEsc(advisorWord('seatDeck'))}</p>` : '')
-    + `<div class="adv-why"><strong>${advisorWord('whyTitle')}</strong>${advisorWhy(s, input).map(line => `<p>${htmlEsc(line)}</p>`).join('')}</div>`
+    + `<div class="adv-why"><strong>${advisorWord('whyTitle')}</strong>${shown0.why.map(line => `<p>${htmlEsc(line)}</p>`).join('')}</div>`
     // the drawing is named by its bag; the bike image inside, which names only the bike, is hidden
     + `<div class="adv-drawing" role="img" aria-label="${htmlEsc(advisorDrawnName(s, input))}">${art ? art.svg.replace(/^<svg\b/, '<svg aria-hidden="true"') : ''}</div>`
     + (moves.length ? `<details class="adv-pack-details"><summary>${advisorWord('movesTitle')} (${moves.length})</summary><ul class="adv-moves">${moves.map(l => `<li>${htmlEsc(l)}</li>`).join('')}</ul></details>` : '')
@@ -5934,7 +5936,7 @@ function advisorCombosHtml(list, input, key){
   return `<p class="adv-sub" id="advCombo${key}">${advisorWord('comboTitle')}</p><ul class="adv-combos" aria-labelledby="advCombo${key}">`
     + list.map(([s, i, shown]) => {
       const art = bikeDrawing(S.bikeProfile, shown.view, { theme:bikeTheme(), idPrefix:'advc' + i }, true);
-      const why = advisorWhy(s, input)[0] || advisorWord('lower');
+      const why = shown.why[0] || advisorWord('lower');
       const how = shown.moves.length ? (shown.moves.length > 1 ? advisorWord('howMore', { first:shown.moves[0], n:shown.moves.length - 1 }) : shown.moves[0]) : advisorWord('howNone');
       return `<li><button type="button" class="adv-combo" data-card="advS${i}" aria-label="${htmlEsc(advisorDrawnName(s, input))}" aria-describedby="advCw${i} advCh${i}">`
         + (art ? art.svg.replace(/^<svg\b/, '<svg aria-hidden="true"') : '')
@@ -5945,8 +5947,10 @@ function advisorCombosHtml(list, input, key){
 // Two kinds of answer, each labelled (the owner, 7 Nov): Minimal, the fewest new bags that do it, and Looking ahead, a set that covers more.
 function advisorTwoKindsHtml(answer, input){
   const n = answer.items.length, same = answer.minimalSame || [], alts = answer.ahead ? (answer.aheadAlts || []) : [];
-  const shown = answer.items.map(s => advisorShown(s, input));
-  const aheads = answer.ahead ? [answer.ahead, ...alts] : [], aheadShown = aheads.map(s => advisorShown(s, input));
+  const base = advisorBase(input), plan = advisorPlan(base.bags, base.decks, input);
+  const show = s => advisorShown(s, input, plan);
+  const shown = answer.items.map(show);
+  const aheads = answer.ahead ? [answer.ahead, ...alts] : [], aheadShown = aheads.map(show);
   return `<section class="adv-kind" aria-labelledby="advMinT"><h3 id="advMinT">${advisorWord('minimal')}</h3><p class="adv-note">${advisorWord('minimalIntro')}</p>`
     + (same.length >= 2 ? advisorCombosHtml(same.map(i => [answer.items[i], i, shown[i]]), input, 'Min') : '')
     + `<ol class="adv-list">${answer.items.map((s, i) => advisorSuggestionHtml(s, input, i, shown[i])).join('')}</ol></section>`

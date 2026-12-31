@@ -182,6 +182,34 @@ test('[GA-PROGRESS] the heavy plan (many bags, five nights, a lot; Panniers are 
   expect(median, 'the page gets its hand back every 150 ms or sooner, as a rule').toBeLessThan(150);
 });
 
+test('[GA-PROGRESS] showing the heavy result needs only the base plan and one plan per card, with the same fills, moves and reasons', async ({ page }) => {
+  await planner(page);
+  await heavy(page);
+  await page.evaluate("openAdvisor(document.getElementById('rigBikeDetails'))");
+  const box = page.locator('#advisorBox');
+  await box.locator('label.adv-choice', { hasText: 'Panniers are fine' }).click();
+  await box.locator('label.adv-choice', { hasText: 'Better handling' }).click();
+  await expect(page.locator('#advisorAnswer h3').first()).toBeVisible({ timeout: 60_000 });
+  const report = await page.evaluate(`(() => {
+    const I = ADVISOR.input, cards = advisorCards(ADVISOR.answer), before = JSON.stringify(S);
+    const previous = advisorPlan, seen = new Map(), original = advisorShown;
+    let runs = 0;
+    advisorPlan = (...args) => { runs++; return previous(...args); };
+    advisorShown = (s, ...args) => { const shown = original(s, ...args); seen.set(s, shown); return shown; };
+    try { advisorAnswerHtml(ADVISOR.answer, I); } finally { advisorPlan = previous; advisorShown = original; }
+    return { runs, count:cards.length, unchanged:before === JSON.stringify(S), same:cards.every(s => {
+      const read = seen.get(s);
+      return read && JSON.stringify(read.view) === JSON.stringify(advisorBagView(advisorTrialBags(s,I), s.decks, I))
+        && JSON.stringify(read.moves) === JSON.stringify(advisorMoves(s, I))
+        && JSON.stringify(read.why) === JSON.stringify(advisorWhy(s, I));
+    }) };
+  })()`) as { runs: number; count: number; unchanged: boolean; same: boolean };
+  expect(report.count).toBeGreaterThan(1);
+  expect(report.runs).toBeLessThanOrEqual(report.count + 1);
+  expect(report.unchanged).toBe(true);
+  expect(report.same).toBe(true);
+});
+
 test('[GA-SCREEN] advisor.js still loading: a setup tapped before it arrives is kept, the view is not drawn again under the rider\'s focus, and no second search starts when it loads (review of PR 61, m4)', async ({ page }) => {
   await planner(page);
   await gravel(page);
