@@ -2187,6 +2187,9 @@ button.info-button:focus-visible{outline:2px solid var(--blaze);outline-offset:-
   #s4 .meter{flex-wrap:wrap}
 }
 </style>
+<!-- WebKit can reveal a streamed document while only the head has arrived.
+     The bicycle is static markup. Wait for it only when a transition is possible. -->
+<link rel="expect" href="#rigSvg" blocking="render" media="(prefers-reduced-motion: no-preference)">
 <!-- a number in the text never becomes a call on the first tap (owner's iPhone check, 6 Nov 2026) -->
 <meta name="format-detection" content="telephone=no">
 <!-- Wayfinch's own Source Sans 3 for the header and the step labels (the owner's ruling of 14 Nov 2026): the launch build writes the

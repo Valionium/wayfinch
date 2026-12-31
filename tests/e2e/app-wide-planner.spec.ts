@@ -260,6 +260,37 @@ const namedAtReveal = (page: Page) => page.evaluate(() => sessionStorage.getItem
 
 const BIKES = JSON.stringify([{ id: 'bike_glide', name: 'Glide', look: { colour: '#3366cc', bars: 'drop', ebike: false } }]);
 
+test('[LC-GLIDE-OFF] a cancelled tab download offers recovery and leaves the first Tools bike usable', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  let blocked = 0;
+  await page.route(/\/assets\/tab-top-[^/]+\.js$/, route => {
+    blocked++;
+    return route.abort('aborted');
+  });
+  app = await loadApp(page, { launch: true, path: '/#/tools' });
+  const bike = page.locator('main[data-screen="tools"] a[href="/tools/bags/#ride"]');
+  await expect(bike).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again' }).first()).toBeVisible();
+  expect(blocked).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+  await bike.click();
+  await page.waitForURL(/\/tools\/bags\/$/);
+  await ready(page);
+  expect(errors).toEqual([]);
+});
+
+test('[LC-GLIDE] a streaming Bag planner response waits for its drawing before revealing the new page', async ({ page }) => {
+  app = await loadApp(page, { launch: true, path: '/tools/bags/#ride' });
+  await ready(page);
+  const marker = page.locator('head link[rel="expect"][href="#rigSvg"]');
+  await expect(marker).toHaveAttribute('blocking', 'render');
+  await expect(marker).toHaveAttribute('media', '(prefers-reduced-motion: no-preference)');
+  expect(await marker.evaluate(el =>
+    !!(el.compareDocumentPosition(document.querySelector('link[rel=stylesheet]')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  await expect(page.locator('#rigSvg')).toHaveCount(1);
+});
+
 test('[LC-GLIDE] Chromium: both apps opt in under no-preference only; one wf-bike per page, on a 320 x 150 drawing; the small drawings never; the bike glides both ways', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'cross-document view transitions: Chromium');
   const errors: string[] = [];

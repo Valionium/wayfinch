@@ -62,7 +62,10 @@ export const Finch = lazy(() => import('./finch/panel.tsx').then(m => m.Panel));
 
 // En route puts its subtitle beside Emergency. Trip reserves its own line until the words arrive.
 const loadTabTop = () => import('./tab-top.tsx');
-const TabTop = lazy(() => loadTabTop().then((m) => m.TabTop), ({ name }) => name === 'trip' ? <p class="tab-sub" data-tab-sub="trip" /> : null);
+// Every tab mounts this after first paint. Keep return handling in the same
+// retry path if following a tool link interrupts the module download.
+const TabTop = lazy(() => Promise.all([loadTabTop(), import('./page-return.ts')]).then(([m]) => m.TabTop),
+  ({ name }) => name === 'trip' ? <p class="tab-sub" data-tab-sub="trip" /> : null);
 
 const MovedCardSlot = lazy(() => loadTabTop().then((m) => m.MovedCardSlot), () => null);
 
