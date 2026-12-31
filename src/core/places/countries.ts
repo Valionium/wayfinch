@@ -1,10 +1,12 @@
-// The ten first-release countries: dial code, trunk rule and the one IANA zone each uses (section 5a), and the emergency
-// numbers of section 6.9. The pipeline imports this file, so its own imports keep their explicit .ts endings.
+// Place packs need dialling and time zones. The separately verified emergency
+// table (section 6.9) and the original holiday calendar cover the first ten.
 import { W } from '../wording/en.ts';
 
-export type CountryCode = 'DE' | 'AT' | 'CH' | 'FR' | 'BE' | 'NL' | 'DK' | 'PL' | 'CZ' | 'LU';
+export type FirstCountry = 'DE' | 'AT' | 'CH' | 'FR' | 'BE' | 'NL' | 'DK' | 'PL' | 'CZ' | 'LU';
+export type CountryCode = FirstCountry | 'GB' | 'IE' | 'ES' | 'PT' | 'IT';
+type Country = { dial: string; trunk: 'replace-0' | 'prefix'; timeZone: string };
 
-export const COUNTRIES: Record<CountryCode, { dial: string; trunk: 'replace-0' | 'prefix'; timeZone: string }> = {
+const first: Record<FirstCountry, Country> = {
   DE: { dial: '49', trunk: 'replace-0', timeZone: 'Europe/Berlin' },
   AT: { dial: '43', trunk: 'replace-0', timeZone: 'Europe/Vienna' },
   CH: { dial: '41', trunk: 'replace-0', timeZone: 'Europe/Zurich' },
@@ -17,7 +19,16 @@ export const COUNTRIES: Record<CountryCode, { dial: string; trunk: 'replace-0' |
   LU: { dial: '352', trunk: 'prefix', timeZone: 'Europe/Luxembourg' },
 };
 
-export const COUNTRY_CODES = Object.keys(COUNTRIES) as CountryCode[];
+export const COUNTRY_CODES = Object.keys(first) as FirstCountry[];
+export const COUNTRIES: Record<CountryCode, Country> = {
+  ...first,
+  GB: { dial: '44', trunk: 'replace-0', timeZone: 'Europe/London' },
+  IE: { dial: '353', trunk: 'replace-0', timeZone: 'Europe/Dublin' },
+  ES: { dial: '34', trunk: 'prefix', timeZone: 'Europe/Madrid' },
+  PT: { dial: '351', trunk: 'prefix', timeZone: 'Europe/Lisbon' },
+  IT: { dial: '39', trunk: 'prefix', timeZone: 'Europe/Rome' },
+};
+export const PACK_CODES = Object.keys(COUNTRIES) as CountryCode[];
 
 export type EmergencyNumbers = {
   general: '112'; source: string; checked: string;

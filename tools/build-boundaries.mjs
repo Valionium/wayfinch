@@ -8,7 +8,7 @@
 // side of their borders. It stays as a check: each region must lie in the Natural Earth region of its own code.
 // Local zones come first in the file, as the first area holding a point is the one that counts. Prints sizes.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { COUNTRIES } from '../src/core/places/countries.ts';
@@ -86,7 +86,7 @@ function peucker(line, tolerance) {
  * are cut at each vertex where the neighbouring stretch changes. A stretch between regions of one country takes the inland
  * tolerance; any other, the border's. A wrong region costs less than a wrong country.
  */
-function simplifyTogether(areas) {
+function simplifyTogether(areas, border, inland) {
   const neighbours = new Map();
   const owners = new Map();
   const edgeKey = (a, b) => (keyOf(a) < keyOf(b) ? `${keyOf(a)}|${keyOf(b)}` : `${keyOf(b)}|${keyOf(a)}`);
@@ -111,7 +111,7 @@ function simplifyTogether(areas) {
   const isNode = (p) => neighbours.get(keyOf(p)).size !== 2;
   const toleranceOf = (a, b) => {
     const list = owners.get(edgeKey(a, b));
-    return list.length >= 2 && new Set(list.map((o) => o.country)).size === 1 ? INLAND_TOLERANCE : BORDER_TOLERANCE;
+    return list.length >= 2 && new Set(list.map((o) => o.country)).size === 1 ? inland : border;
   };
   const done = new Map();
   const simplifiedArc = (arc) => {
@@ -130,7 +130,7 @@ function simplifyTogether(areas) {
       if (first < 0) {
         // A ring that touches nothing: two far points are held, so the result is still a ring.
         const half = Math.floor(ring.length / 2);
-        const tolerance = BORDER_TOLERANCE;
+        const tolerance = border;
         return [...peucker(ring.slice(0, half + 1), tolerance).slice(0, -1), ...peucker([...ring.slice(half), ring[0]], tolerance).slice(0, -1)];
       }
       const rotated = [...ring.slice(first), ...ring.slice(0, first), ring[first]];
@@ -294,6 +294,15 @@ function dissolve(rings) {
 /** Where the outside area ends: well beyond the first countries on every side. */
 const OUTSIDE_BOX = { west: -12, east: 40, south: 34, north: 72 };
 
+export function simplifyBoundaries(areas, border = BORDER_TOLERANCE, inland = INLAND_TOLERANCE) {
+  const raw = areas.map(a => ({ ...a, rings: a.rings.map(clean).filter(r => r.length >= 3) }));
+  return simplifyTogether(raw, border, inland).map(a => {
+    const rings = a.rings.map(clean).filter(r => r.length >= 3);
+    const big = rings.filter(r => ringArea(r) >= MIN_RING_AREA);
+    return { ...a, rings: big.length ? big : rings };
+  });
+}
+
 function main() {
   const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
   const folder = arg('osm');
@@ -307,12 +316,9 @@ function main() {
   });
   checkAgainstNaturalEarth(ne, raw);
 
-  const simplified = simplifyTogether(raw);
-  const areas = simplified.map((a) => {
-    const rings = a.rings.map(clean).filter((r) => r.length >= 3);
-    const big = rings.filter((r) => ringArea(r) >= MIN_RING_AREA);
-    return { country: a.country, holidayZone: a.zone, timeZone: COUNTRIES[a.country].timeZone, rings: big.length > 0 ? big : rings };
-  });
+  const areas = simplifyBoundaries(raw).map(a => ({
+    country: a.country, holidayZone: a.zone, timeZone: COUNTRIES[a.country].timeZone, rings: a.rings,
+  }));
   // Everything else in the box is outside the first countries: Italy, Liechtenstein, the sea beyond the coastal waters. Its rings
   // are the box and the first countries' own outer edge, the very vertices of their areas, so no gap opens at a border. It
   // comes last: a point it holds is in none of the others.
@@ -330,4 +336,4 @@ function main() {
   for (const a of areas) console.log(`  ${a.holidayZone}: ${a.rings.length} ring(s), ${a.rings.reduce((m, r) => m + r.length, 0)} vertices`);
 }
 
-main();
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) main();
