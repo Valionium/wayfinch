@@ -171,6 +171,9 @@ const guides: Guide[] = [
   ['#/trip', 'frühere ausgaben|average cost of past trips',
     'I can’t give a reliable average across trips. In Saved trips → Year in review, check spending on logged days by currency. Ask “What did my last trip cost?” for a daily average for one trip.',
     'Über mehrere Reisen habe ich keinen verlässlichen Durchschnitt. Unter „Gespeicherte Reisen“ → „Jahresrückblick“ siehst du Ausgaben an erfassten Tagen je Währung. Für einen Tagesschnitt frage „Was hat meine letzte Tour gekostet?“', 'diary'],
+  ['#/trip', 'länderpakete|country coverage|offline country packs|offline maps uk|karten uk',
+    'UK coverage includes England, Scotland, Wales and Northern Ireland. Ireland, Spain, Portugal and Italy have separate packs. While online, load a route in Trip and tap “Prepare this route”. Check the downloaded sections under “Places by stage”. Availability depends on the published data for each country. The track and saved places work offline. The street map needs internet.',
+    'Das britische Paket umfasst England, Schottland, Wales und Nordirland. Für Irland, Spanien, Portugal und Italien gibt es eigene Pakete. Lade mit Internet eine Strecke unter Tour und wähle „Strecke für offline vorbereiten“. Prüfe unter „Orte je Etappe“, welche Abschnitte gespeichert sind. Die Abdeckung hängt von den veröffentlichten Daten je Land ab. Die Strecke und gespeicherte Orte funktionieren offline. Die Straßenkarte braucht Internet.'],
 ];
 
 // Use inverse document frequency so rare fragments count more than shared

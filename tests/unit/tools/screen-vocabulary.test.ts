@@ -26,6 +26,16 @@ test('[PERF-JS-LAZY] Bike passport setup uses the same offline bilingual catalog
   }
 });
 
+test('[PERF-JS-LAZY] trip review and replanning translations stay in their offline screen catalogue', () => {
+  for (const [view, label] of [['review', 'Review gear after this trip'], ['replan', 'Load Finch preview']] as const) {
+    const file = 'src/ui/trip/' + view + '.tsx';
+    const { built, output } = compile(readFileSync(file, 'utf8'), '/' + file);
+    expect(built).toHaveLength(1);
+    expect(built[0]!.source).toContain(label);
+    expect(output).not.toContain(label);
+  }
+});
+
 test('[AH-CALL-CONFIRM] the day brief has no delayed catalogue request while the rider opens Share progress', () => {
   const file = 'src/ui/ahead/day-brief.tsx';
   const source = readFileSync(file, 'utf8');

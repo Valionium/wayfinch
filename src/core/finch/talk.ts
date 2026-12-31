@@ -1,5 +1,5 @@
 import { mentions } from './vocabulary.ts';
-import { continues, purpose, scope } from './query.ts';
+import { continues, purpose, scope, spellingOf } from './query.ts';
 import type { Facts } from './ride.ts';
 import type { experience } from './history.ts';
 import { selection, stageAnswer, type Selection } from './stages.ts';
@@ -12,7 +12,7 @@ export type Question = { topic: Topic; tomorrow: boolean; today?: boolean; detai
 // Like the offline prototype, normalise German compounds and ignore filler.
 // Unknown topics trigger a choice. A follow-up never repeats an action.
 export function intent(input: string, last?: Question): Question {
-  const text = input.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9:]+/g, ' ').trim();
+  const text = spellingOf(input.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9:]+/g, ' ').trim());
   const { q, ...period } = scope(text);
   const details = /\b(mehr|details?|genauer|warum|more|explain|why)\b/.test(q);
   const tomorrow = /\b(morgen|tomorrow|morgige[nr]?|next stage|next leg|next day|nachsten tag|nachsten etappe|nachsten tagesstrecke)\b/.test(q);
