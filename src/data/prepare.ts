@@ -120,8 +120,10 @@ async function heightsStep(deps: PrepareDeps, store: PreparedStore, online: bool
 export async function zonesOfRoute(deps: Pick<PrepareDeps, 'fetch'>, route: Route): Promise<ZoneSpan[] | null> {
   try {
     // The map index and decoder are only needed once there is a route.
-    const { routeZones, loadBoundaries } = await import('./boundaries.ts');
-    return routeZones(route, await loadBoundaries(deps.fetch));
+    const { routeZones, loadBoundaries, loadCoverage } = await import('./boundaries.ts');
+    const base = loadBoundaries(deps.fetch);
+    const spans = routeZones(route, await base);
+    return spans.some(s => s.country === 'XX') ? routeZones(route, await loadCoverage(deps.fetch, base)) : spans;
   } catch {
     return null;
   }

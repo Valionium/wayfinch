@@ -4,6 +4,7 @@ export { routeZones } from '../core/route/zones.ts';
 import type { BoundaryFile, Zone } from '../core/route/zones.ts';
 
 export const BOUNDARY_PATH = '/data/boundaries.v1.json';
+const EXTRA = '/data/additional-countries.v1.json';
 
 const isCoord = (c: unknown): boolean => Array.isArray(c) && c.length === 2 && c.every((x) => typeof x === 'number' && Number.isFinite(x));
 
@@ -26,7 +27,7 @@ function usableFile(raw: unknown): raw is BoundaryFile {
 
 /** Refresh this stretch's `deps.zoneAt`: the zone of a point from the bundled file, null outside the first countries (area XX). */
 export async function loadZoneAt(fetcher: typeof fetch): Promise<(lat: number, lon: number) => Zone | null> {
-  const file = await loadBoundaries(fetcher);
+  const file = await loadCoverage(fetcher);
   return (lat, lon) => zoneAt(lat, lon, file);
 }
 
@@ -59,8 +60,8 @@ function unpackRing(row: unknown): number[][] {
   return points.length === row[0] ? points : invalid();
 }
 
-export async function loadBoundaries(fetcher: typeof fetch): Promise<BoundaryFile> {
-  const answer = await fetcher(BOUNDARY_PATH);
+export async function loadBoundaries(fetcher: typeof fetch, path = BOUNDARY_PATH): Promise<BoundaryFile> {
+  const answer = await fetcher(path);
   if (!answer.ok) throw new Error(`boundary file: http-${answer.status}`);
   const raw: unknown = await answer.json();
   if (raw && typeof raw === 'object' && 'encoding' in raw) {
@@ -71,4 +72,17 @@ export async function loadBoundaries(fetcher: typeof fetch): Promise<BoundaryFil
   }
   if (!usableFile(raw)) throw new Error('boundary file: not readable');
   return raw;
+}
+
+// Keep the verified first-release file independent. Its last area is the
+// outside mask, so real countries must be looked up before it.
+export async function loadCoverage(fetcher: typeof fetch, original = loadBoundaries(fetcher)): Promise<BoundaryFile> {
+  const [base, extra] = await Promise.all([original, loadBoundaries(fetcher, EXTRA).catch(() => null)]);
+  if (extra && !extra.areas.some(a => a.country === 'XX')) {
+    // A previous lookup may have cached an index for the original object.
+    const areas = base.areas.slice();
+    areas.splice(-1, 0, ...extra.areas);
+    return { ...base, areas, source: base.source + ' ' + extra.source };
+  }
+  return base;
 }

@@ -9,7 +9,7 @@ on:
       countries:
         description: Country codes, separated by commas
         type: string
-        default: DE,DK,PL,CZ,AT,CH,FR,LU,BE,NL
+        default: DE,DK,PL,CZ,AT,CH,FR,LU,BE,NL,GB,IE,ES,PT,IT
       publish:
         description: Publish the build to the data host
         type: boolean
@@ -58,6 +58,7 @@ jobs:
       - id: matrix
         env:
           COUNTRIES: ${{ inputs.countries || 'DE,DK,PL,CZ,AT,CH,FR,LU,BE,NL' }}
+          EXTRA_COUNTRIES: ${{ inputs.countries == '' && 'GB,IE,ES,PT,IT' || '' }}
           FORCE_FAIL: ${{ inputs.force_fail }}
           STAGED_SHA: ${{ inputs.staged_sha256 }}
           FRANCE_SHA: ${{ inputs.france_sha256 }}
@@ -71,7 +72,7 @@ jobs:
             STAGED_SHA=$FRANCE_SHA
           fi
           if [[ -n "$STAGED_SHA" ]]; then
-            if [[ ! "$COUNTRIES" =~ ^(DE|DK|PL|CZ|AT|CH|FR|LU|BE|NL)$ || -n "$FORCE_FAIL" || ! "$STAGED_SHA" =~ ^[0-9a-f]{64}$ ]]; then
+            if [[ ! "$COUNTRIES" =~ ^(DE|DK|PL|CZ|AT|CH|FR|LU|BE|NL|GB|IE|ES|PT|IT)$ || -n "$FORCE_FAIL" || ! "$STAGED_SHA" =~ ^[0-9a-f]{64}$ ]]; then
               echo 'A staged pack requires one country, a lowercase SHA-256 and no forced failure.'
               exit 1
             fi
@@ -81,7 +82,7 @@ jobs:
             fi
             printf 'staged_cc=%s\nstaged_sha=%s\n' "$COUNTRIES" "$STAGED_SHA" >> "$GITHUB_OUTPUT"
           fi
-          list=$(echo "$COUNTRIES,$FORCE_FAIL" | tr -d ' ' | tr ',' '\n' | grep -E '^(DE|DK|PL|CZ|AT|CH|FR|LU|BE|NL)$' | sort -u | jq -R . | jq -sc '{cc: .}')
+          list=$(echo "$COUNTRIES,$EXTRA_COUNTRIES,$FORCE_FAIL" | tr -d ' ' | tr ',' '\n' | grep -E '^(DE|DK|PL|CZ|AT|CH|FR|LU|BE|NL|GB|IE|ES|PT|IT)$' | sort -u | jq -R . | jq -sc '{cc: .}')
           if [ "$list" = '{"cc":[]}' ]; then echo "No known country code in the input"; exit 1; fi
           echo "matrix=$list" >> "$GITHUB_OUTPUT"
 

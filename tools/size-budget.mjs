@@ -134,8 +134,10 @@ export function measure(distDir) {
 function main(args) {
   const dist = args.find(arg => arg !== '--json') ?? fileURLToPath(new URL('../dist', import.meta.url));
   const boundaries = join(dist, 'data', 'boundaries.v1.json');
+  const extra = join(dist, 'data', 'additional-countries.v1.json');
   const showBoundary = () => {
-    if (existsSync(boundaries)) console.log(`Boundary file: ${boundaryGzip(boundaries)} bytes gzipped (budget ${BOUNDARY_BUDGET}).`);
+    const additional = existsSync(extra) ? boundaryGzip(extra) : 0;
+    if (existsSync(boundaries)) console.log(`Boundary files: ${boundaryGzip(boundaries) + additional} bytes gzipped (budget ${BOUNDARY_BUDGET}).`);
   };
   // A standalone Vite build has no worker manifest. Keep the JS-only CLI
   // available without guessing which files would be installed for offline use.

@@ -28,8 +28,17 @@ export function franceNationalFromRegions(features: BoundaryFeature[]): Boundary
   return { level: 4, iso2In: FRANCE_METROPOLITAN_REGIONS };
 }
 
+// Country membership comes from the OSM polygon, never the longitude alone.
+// The same split is used to label each island group in the bundled outlines.
+export const STRAIT_LAT = 35.997; // between Tarifa and Ceuta, across open water
+
+export function placeClock(cc: CountryCode, lat: number, lon: number): string {
+  if (cc === 'PT' && lon < -12) return lon < -24 ? 'Atlantic/Azores' : 'Atlantic/Madeira';
+  if (cc === 'ES' && lat < STRAIT_LAT) return lat < 31 ? 'Atlantic/Canary' : 'Africa/Ceuta';
+  return COUNTRIES[cc].timeZone;
+}
+
 export function makeZoneOf(job: CountryJob, cc: CountryCode, idx: BoundaryIndex): (lat: number, lon: number) => Zone | null {
-  const timeZone = COUNTRIES[cc].timeZone;
   return (lat, lon) => {
     const found = idx.lookup(lat, lon);
     const sub = job.subdivision ? found.find((f) => matches(job.subdivision!, f, cc)) : undefined;
@@ -41,7 +50,7 @@ export function makeZoneOf(job: CountryJob, cc: CountryCode, idx: BoundaryIndex)
     for (const lz of job.localZones) {
       if (subdivision === lz.inSubdivision && found.some((f) => f.tags['admin_level'] === String(lz.level) && f.tags['name'] === lz.name)) holidayZone = lz.zone;
     }
-    return { country: cc, subdivision, hoursRegionKey, holidayZone, timeZone };
+    return { country: cc, subdivision, hoursRegionKey, holidayZone, timeZone: placeClock(cc, lat, lon) };
   };
 }
 

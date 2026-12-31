@@ -189,10 +189,12 @@ export async function buildDist({ out = join(ROOT, 'dist'), launch, emergency = 
     // Neither happens with the switch off, so that build stays byte for byte what it was.
     if (existsSync(PUBLIC)) cpSync(PUBLIC, target, { recursive: true });
     // Only the release copy is packed. Keep the proved source file untouched.
-    const boundary = join(target, 'data', 'boundaries.v1.json');
-    const geographic = JSON.parse(readFileSync(boundary, 'utf8'));
-    for (const area of geographic.areas) area.rings = area.rings.map(packRing);
-    writeFileSync(boundary, JSON.stringify({ encoding: 'polyline3', ...geographic }));
+    for (const file of ['boundaries.v1.json', 'additional-countries.v1.json']) {
+      const boundary = join(target, 'data', file);
+      const geographic = JSON.parse(readFileSync(boundary, 'utf8'));
+      for (const area of geographic.areas) area.rings = area.rings.map(packRing);
+      writeFileSync(boundary, JSON.stringify({ encoding: 'polyline3', ...geographic }));
+    }
     // Keep the translator's source readable. Precache only its JSON values.
     const language = join(target, 'locales', 'de-gpx.json');
     writeFileSync(language, JSON.stringify(JSON.parse(readFileSync(language, 'utf8'))));
