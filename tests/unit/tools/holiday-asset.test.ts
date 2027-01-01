@@ -10,8 +10,21 @@ test('[PERF-JS-LAZY] the offline parser preserves normalised rules and intervals
   let dictionary = '';
   const packed = packHours(hoursForApp(source), rows => { dictionary = rows; return '/dictionary'; });
   expect(packed).not.toContain('this.isEqualTo =');
+  // The token vocabulary and tag presets share the same offline request.
+  for (const word of ['collection_times', 'specified as automatic', 'calcday']) expect(dictionary).toContain(word);
+  expect(packed).not.toContain('specified as automatic');
+  const layers = (s: string) => JSON.parse(runInNewContext(s.replace(/^import .*$/m, '').replace(/export \{ (\w+) as default \};/,
+    '$1.spellings?.fill(dictionary); JSON.stringify([resolver_layers.canonical,resolver_layers.universal])'),
+    { getTimes, Date, dictionary }) as string);
+  expect(layers(packed)).toEqual(layers(source));
+  expect(packed).not.toContain('monday: "Mo"');
   const Offline = runInNewContext(packed.replace(/^import .*$/m, '').replace(/export \{ (\w+) as default \};/,
     '$1.spellings.fill(dictionary); $1'), { getTimes, Date, dictionary }) as typeof OpeningHours;
+  for (const value of ['yes', 'no', 'automatic', 'limited']) {
+    const formatted = (Ctor: typeof OpeningHours) => new Ctor(value, null,
+      { tag_key: 'lit', map_value: true, mode: undefined, warnings_severity: undefined, locale: undefined }).prettifyValue();
+    expect(formatted(Offline)).toBe(formatted(OpeningHours));
+  }
   for (const tag of ['24/7', 'PH off', 'Sa-Su sunrise-sunset', 'unknown', 'Mo-Fr 8-18', 'Mo 22:00-01:00', 'Mo 08:00+', 'Di 13:15-16:30', 'Mo-Fr 09.00-17.00; PH off', 'Mo garbage', 'invalid']) {
     function check(Parser: typeof OpeningHours) {
       try {

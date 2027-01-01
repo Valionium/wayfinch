@@ -13,7 +13,8 @@ import { englishGpx, germanGpx } from './gpx-words.ts';
 import type { RouteEntryWords } from './gpx-words.ts';
 import { routeFromPoints } from './read-gpx.ts';
 import { reveal, watchInteraction } from '../section-focus.ts';
-import type { TripServices } from './services.ts';
+import type { RouteChoice, TripServices, TripSnapshot } from './services.ts';
+import { JourneyPreview } from './journey-preview.tsx';
 
 type Slot = 'from' | 'to';
 
@@ -121,9 +122,10 @@ function PlaceChoice({ id, label, words, services, chosen, onChoose, initial }: 
  * `ends`: Start and End already chosen, the current route's towns (TRIP-ROUTE-KEPT); `under`: the form sits under "Use another route",
  * so its heading is one level down (review of PR 177, m-2).
  */
-export function PlanAB({ services, onRoute, beginPlan, ends, under, words = englishGpx, lang = 'en', ride }: {
+export function PlanAB({ services, onRoute, beginPlan, ends, under, words = englishGpx, lang = 'en', ride, snap }: {
+  snap?: TripSnapshot | null;
   ride?: import('./inspect.ts').RideRequest;
-  services: TripServices; onRoute: (found: { route: Route; hadHeights: boolean }) => Promise<void>; ends?: Record<Slot, FoundPlace> | null;
+  services: TripServices; onRoute: (found: RouteChoice) => Promise<void>; ends?: Record<Slot, FoundPlace> | null;
   /** A file or saved route can supersede this request. A write already in progress cannot be superseded. */
   beginPlan?: () => (() => boolean) | null;
   under?: boolean; words?: RouteEntryWords; lang?: AppLanguage;
@@ -131,6 +133,7 @@ export function PlanAB({ services, onRoute, beginPlan, ends, under, words = engl
   const t = (en: string, de: string) => lang === 'de' ? de : en;
   const Heading = under ? 'h4' : 'h3';
   const [open, setOpen] = useState(!!ride);
+  const [preview, review] = useState<{ route: Route; current: () => boolean }>();
   const [picked, setPicked] = useState<Record<Slot, FoundPlace | null>>(!ride && ends || { from: null, to: null });
   const [waiting, setWaiting] = useState(false);
   const request = useRef<(() => boolean) | null>(null);
@@ -157,8 +160,9 @@ export function PlanAB({ services, onRoute, beginPlan, ends, under, words = engl
     const target = next ? document.getElementById(next) : planButton.current;
     target?.focus({ preventScroll: true });
     reveal(target);
-  }, [picked]);
+  }, [picked, preview]);
   const choose = (slot: Slot) => (p: FoundPlace | null): void => {
+    review(undefined);
     request.current = null;
     setWaiting(false);
     setFailure(null);
@@ -196,7 +200,10 @@ export function PlanAB({ services, onRoute, beginPlan, ends, under, words = engl
         line = loop;
       }
       const route = await routeFromPoints(line, name);
-      if (current()) await onRoute({ route, hadHeights: route.points.every((p) => p.ele !== null) });
+      if (current()) {
+        if (ride?.plan) review({ route, current: () => latest?.() ?? true });
+        else await onRoute({ route, hadHeights: route.points.every((p) => p.ele !== null) });
+      }
     } catch (e) {
       if (!current()) return;
       const reason = e instanceof GpxError ? (lang === 'de' && germanGpx.peek()?.errors[e.reason]) || e.message : undefined;
@@ -222,7 +229,14 @@ export function PlanAB({ services, onRoute, beginPlan, ends, under, words = engl
         {ride && <p class="muted" data-ride-plan>Finch · {ride.date} · {ride.back === 'bike' ? t('Round trip', 'Hin und zurück') :
           ride.back === 'rail' ? t('Train back · check times and bike carriage', 'Zurück mit der Bahn · Verbindung und Radmitnahme prüfen') :
             t('Outbound only', 'Nur Hinfahrt')}</p>}
-        {picked.from && picked.to ? <button type="button" class="btn btn-primary" ref={planButton} aria-disabled={busy ? 'true' : undefined} onClick={() => void plan()}>{words.appAbPlan}</button> : null}
+        {preview?.current() && ride && snap ?
+          <JourneyPreview route={preview.route} snap={snap} ride={ride} de={lang === 'de'} services={services}
+            cancel={() => { picking.current = true; review(undefined); }} accept={draft => {
+              if (!preview.current()) return;
+              review(undefined);
+              void onRoute({ route: preview.route, hadHeights: preview.route.points.every(p => p.ele !== null), draft });
+            }} /> :
+          picked.from && picked.to ? <button type="button" class="btn btn-primary" ref={planButton} aria-disabled={busy ? 'true' : undefined} onClick={() => void plan()}>{words.appAbPlan}</button> : null}
       </div>
       {busy ? <p role="status">{words.appAbPlanning}</p> : null}
       {message ? <p class="notice" role="alert" ref={alert}>{message}</p> : null}

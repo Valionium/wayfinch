@@ -1,4 +1,5 @@
 import { addDaysIso } from '../answers/time.ts';
+import type { Wishes } from './journey.ts';
 
 // Only domain nouns are eligible. Do not repair verbs, numbers, dates or negations.
 // Drop ambiguous edits and leave the original text in the conversation.
@@ -44,20 +45,54 @@ export function needsTowns(raw: string) {
   return /^route (?:von|from|nach|to)\b/i.test(rideCommand(raw));
 }
 
+// Only recognised clauses may leave the request. The strict two-town
+// parser still checks the remainder before a search can be offered.
+function itinerary(text: string) {
+  const plan: Wishes = {};
+  const month = new RegExp(' (?:im|in) ' + named + '\\b', 'i');
+  text = text.replace(month, (_, name: string) => {
+    plan.month = 1 + months.findIndex(m => m.split('|').includes(name.toLowerCase()));
+    return '';
+  });
+  text = text.replace(/[.,]? (?:ich habe |i have |für |for |in )?(\d+|eine?|one|zwei|two|drei|three|vier|four|f[üu]nf|five|sechs|six|sieben|seven|acht|eight|neun|nine|zehn|ten) (tage?|days?|wochen?|weeks?)\b(?: zeit)?/i,
+    (_, n: string, unit: string) => {
+      plan.days = (choiceNumber(n.toLowerCase().replace('ü', 'u')) ?? 1) * (/^w/i.test(unit) ? 7 : 1);
+      return '';
+    });
+  text = text.replace(/,? (?:mit der bahn anreisen|anreise mit (?:der bahn|dem zug)|arrive by train)\b/i, () => {
+    plan.arrive = true;
+    return '';
+  });
+  text = text.replace(/,? (?:möchte |ich möchte |i want to )?(?:möglichst wenig geld ausgeben|günstig|preiswert|on a budget|low budget|cheaply)(?: und| and)?\b/i, () => {
+    plan.cheap = true;
+    return '';
+  });
+  text = text.replace(/,? (?:mit |with |mostly |überwiegend |und |and )?(zelten|zelt|camping|hotels?|unterkünften|hostels?)(?=,|$| (?:on a budget|back by train|zurück mit))/i, (_, stay: string) => {
+    plan.stay = /^(zelt|camp)/i.test(stay) ? 'camping' : 'accommodation';
+    return '';
+  });
+  const command = text.replace(/\b(?:radreise|reise|trip|journey) (?=von |from )/i, 'route ');
+  return { command, plan: command === text && !Object.keys(plan).length ? undefined : plan };
+}
+
 // Remove one explicit return and day before parsing the two endpoints.
 // Leave unknown or conflicting constraints in place for the strict parser.
 // Never carry over a previous draft or send the raw message to place search.
 export function rideProposal(raw: string, today: string) {
-  let text = raw.trim().replace(/\s+/g, ' ').replace(/[!?.]$/, '');
+  if (!/\b(von|from)\b/i.test(raw)) return;
+  const { command, plan } = itinerary(raw.trim().replace(/\s+/g, ' ').replace(/[!?.]$/, ''));
+  if (/\. |\b(passwort|password|buche|book|email|sende|send|ohne|without|kinder|children|für|tage?|days?|wochen?|weeks?)\b/i.test(command.replace(/\bst\. /gi, ''))) return;
+  let text = command;
   const home = /,? (und zurück|and back|zurück mit (?:der bahn|dem zug)|back by train)(?= (?:fahren|radeln)$|$)/i;
   const day = / (heute|morgen|today|tomorrow)(?= (?:von|from|mit dem|fahren|radeln)\b|$)/i;
   const back = text.match(home)?.[1];
   text = text.replace(home, '');
   const when = text.match(day)?.[1];
+  if (plan?.days === 0 || (plan?.month && when)) return;
   const towns = routeRequest(text.replace(day, ''));
   if (!towns) return;
   const date = !when ? '' : /morgen|tomorrow/i.test(when) ? addDaysIso(today, 1) : today;
-  return { towns, date, back: !back ? '' : /bahn|zug|train/i.test(back) ? 'rail' : 'bike' };
+  return { towns, date, back: !back ? '' : /bahn|zug|train/i.test(back) ? 'rail' : 'bike', ...(plan && { plan }) };
 }
 
 export function spellingOf(text: string) {
@@ -264,7 +299,7 @@ export function choiceNumber(q: string) {
   const word = q.replace(/^(the|nummer|number|die|den) /, '').replace(/ (please|bitte)$/, '');
   return /^\d+$/.test(word) ? Number(word) : digits.findIndex(re => re.test(word)) + 1 || undefined;
 }
-const months = ['jan|januar|january', 'feb|februar|february', 'mar|marz|maerz|march', 'apr|april', 'mai|may',
+const months = ['jan|januar|january', 'feb|februar|february', 'mar|marz|märz|maerz|march', 'apr|april', 'mai|may',
   'jun|juni|june', 'jul|juli|july', 'aug|august', 'sep|sept|september', 'okt|oct|oktober|october',
   'nov|november', 'dez|dec|dezember|december'];
 const named = '(' + months.join('|') + ')';

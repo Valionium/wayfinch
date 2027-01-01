@@ -66,7 +66,8 @@ export type TripSnapshot = {
 
 /** `dateNotSaved`: the route was replaced, but the write of its departure date was refused. */
 export type AddOutcome = { kind: 'added' | 'replaced' | 'same' | 'stops'; name: string; dateNotSaved?: true };
-export type RouteChoice = { ride?: import('./inspect.ts').RideRequest; route: Route; hadHeights: boolean; savedId?: string; skippedStops?: number };
+export type RouteChoice = { ride?: import('./inspect.ts').RideRequest; route: Route; hadHeights: boolean; savedId?: string; skippedStops?: number;
+  draft?: ReturnType<typeof import('../../core/finch/journey.ts').journeyPreview> };
 export type SettingsOutcome = { ok: boolean; reasons: Partial<Record<keyof Settings, string>>; note: string | null };
 
 export type TripEnv = {

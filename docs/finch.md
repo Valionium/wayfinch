@@ -17,11 +17,21 @@ After “How much rain on day three?” a short “And the wind?” keeps the tr
 
 ## Planning a route
 
-In the main app, try “Bau mir eine Route von Heidelberg nach Mannheim” or “Plan a bike route from York to Leeds”. Choose a departure date for weather preparation and how you will return. An empty date means today. **Find places online** sends the two names to the usual place search. Pick matching towns, then choose **Plan the route** to share the two points with the bicycle router. A cycling return uses a second route in the opposite direction. Train, one-way and undecided returns include only the outward ride. Check your train and bike carriage separately.
+In the main app, try “Bau mir eine Route von Heidelberg nach Mannheim” or “Plan a bike route from York to Leeds”. Choose a departure date for weather preparation and how you will return. For a quick route, an empty date means today. **Find places online** sends the two names to the usual place search. Pick matching towns, then choose **Plan the route** to share the two points with the bicycle router. A cycling return uses a second route in the opposite direction. Train, one-way and undecided returns include only the outward ride. Check your train and bike carriage separately.
 
 You can include the day and return in the question. For example, “Ich möchte morgen von Heidelberg nach Mannheim und zurück fahren” suggests tomorrow and a cycling return. “Plan a ride from York to Leeds tomorrow, back by train” suggests a train return. Check or change both choices before searching. A new question starts with fresh choices. For an intermediate stop, start with the two endpoints.
 
 If a route already exists, confirm the replacement in Trip. The Bags step shows the suggested kit and water included in that plan. Check water needs and refill opportunities separately. Open **Weather & offline data** to get to the normal preparation step. The date alone does not download a forecast.
+
+### Planning a multi-day trip
+
+Try “Plan a trip from York to Edinburgh in August for two weeks, camping on a budget, back by train” or “Ich möchte im August von Heidelberg nach Barcelona fahren. Ich habe zwei Wochen Zeit, möchte möglichst wenig Geld ausgeben und überwiegend zelten.” You can also select **Plan stages, nights and supplies** on a simple route request.
+
+Choose an exact departure date and a return option. Leave riding days blank for a suggestion based on your pace, or choose 1–31 consecutive riding days. The preview lets you change the days, accommodation and train arrival. Compare the daily distances with Finch’s recommended duration, especially if the router supplied no heights.
+
+**Find stays and supplies online** requests the place catalogue and map tiles along the route. Tile identifiers can reveal the approximate corridor. Coverage varies by region. The preview can move stage ends to suggested overnight stops and shows an alternative when available. It also looks for a mapped drinking water point and a shop near the middle of each stage. The distances in metres are offsets from the route. Check access, opening times, water availability and reservations separately.
+
+The example budget uses €15 per riding day for food on a budget or €25 otherwise. Overnight allowances are €15 for camping, €35 for mixed stays and €55 for rooms. Add travel costs separately. These are planning assumptions. **Use this trip** saves the itinerary and budget together. You can edit the amounts in the trip budget. Prepare the saved route for offline place data and weather. Cancelling leaves the active trip unchanged.
 
 Ask “Can I leave a bag at home?” to try a smaller set with the same gear. The suggestion leaves the plan unchanged. Use the packing list follow-up to review that trip. Ask “Where is the Bag Planner?” to open the standalone tool directly.
 

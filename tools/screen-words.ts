@@ -106,7 +106,7 @@ export function screenWords(): Plugin {
         path.endsWith('/core/parts/links.ts') ? { name: 'STEP_PARTS', data: STEP_PARTS } :
         path.endsWith('/core/parts/guide.ts') ? { name: 'GUIDE', data: GUIDE } :
         path.endsWith('/core/care/pictures.ts') ? { name: 'STEP_PICTURES', data: STEP_PICTURES } : undefined;
-      const bilingual = /\/src\/(ui\/trip\/(kit|plan|departure|transfer|example|diary)|tools\/care\/(passport|pass-editor))\.tsx$/.test(path)
+      const bilingual = /\/src\/(ui\/trip\/(kit|plan|journey-preview|departure|transfer|example|diary)|tools\/care\/(passport|pass-editor))\.tsx$/.test(path)
         || /\/src\/(ui|core)\/finch\/.*\.tsx?$/.test(path);
       const tables = path.endsWith('/src/core/wording/de-kit.ts') ? ['kitNamesDE'] :
         path.endsWith('/src/core/packing/for-trip.ts') ? ['kitItems'] :
@@ -116,7 +116,7 @@ export function screenWords(): Plugin {
         path.endsWith('/src/core/bike/part-points.ts') ? ['NEEDS'] :
         path.endsWith('/src/core/care/type-order.ts') ? ['TYPE_USUAL', 'KEYS'] :
         path.endsWith('/src/core/finder/rank.ts') ? ['QUESTIONS', 'ORDER', 'TYPES'] :
-        path.endsWith('/src/ui/trip/kit.tsx') ? ['positions', 'en', 'de'] :
+        path.endsWith('/src/ui/trip/bag-label.ts') ? ['positions', 'en', 'de'] :
         path.endsWith('/src/ui/finch/model.ts') ? ['files', 'prompts', 'connectors'] :
         path.endsWith('/src/core/finch/help.ts') ? ['guides', 'filler', 'related'] :
         path.endsWith('/src/core/finch/vocabulary.ts') ? ['words'] :

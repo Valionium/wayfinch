@@ -1,0 +1,8 @@
+.journey-preview { display: grid; min-width: 0; gap: 1rem; border-top: 3px solid var(--sage); padding: 1rem 0; overflow-wrap: anywhere; }
+.journey-preview > * { min-width: 0; margin: 0; }
+.journey-preview > div, .journey-preview details { display: grid; gap: .45rem; padding: .8rem; border: 1px solid var(--muted); border-radius: .75rem; background: var(--panel); }
+.journey-preview .row { grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap: .8rem; }
+.journey-preview summary { cursor: pointer; font-weight: 600; min-height: 44px; padding-block: .6rem; }
+.journey-preview :is(input:not([type=checkbox]),select) { display: block; min-width: 0; width: 100%; padding: .55rem; min-height: 44px; font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--muted); }
+.journey-preview small { display: block; color: var(--muted); }
+.journey-preview p { margin: .25rem 0; }

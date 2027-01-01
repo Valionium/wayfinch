@@ -40,6 +40,7 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
   const submit = useRef<((value: string) => void) | null>(null);
   const [date, depart] = useState('');
   const [back, returnBy] = useState('');
+  const [plan, setPlan] = useState<import('../../core/finch/journey.ts').Wishes>();
   const [facts, show] = useState<Facts | null>();
   const [text, edit] = useState('');
   const [busy, wait] = useState(false);
@@ -100,6 +101,7 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
       if (towns) {
         depart(draft.date);
         returnBy(draft.back);
+        setPlan(draft.plan);
         chat([...turns.slice(-2), { text: raw, question, towns, answer: towns.join(' → ') }]);
         return;
       }
@@ -282,9 +284,15 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
         </div>)}
       </div>
       {last?.towns && <div class="finch-plan">
+        <label><input type="checkbox" checked={!!plan} onChange={e => setPlan(e.currentTarget.checked ? {} : undefined)} />{' '}
+          {t('Plan stages, nights and supplies', 'Etappen, Nächte und Versorgung planen')}</label>
+        {plan?.month && <strong>{new Intl.DateTimeFormat(lang, { month: 'long' }).format(new Date(2028, plan.month - 1, 1))}</strong>}
         <label>{t('When are you riding? For the forecast', 'Wann fährst du? Für die Wettervorhersage')}
           <input type="date" value={date} onInput={e => depart(e.currentTarget.value)} />
         </label>
+        {plan && <label>{t('Riding days · blank for my pace', 'Fahrtage · leer für mein Tempo')} (1–31)
+          <input type="number" min="1" max="31" placeholder="1–31" value={plan.days ?? ''}
+            onInput={e => setPlan({ ...plan, days: e.currentTarget.value ? +e.currentTarget.value : undefined })} /></label>}
         <label>{t('How will you get back to ', 'Wie kommst du zurück nach ')}{last.towns[0]}?
           <select value={back} onChange={e => returnBy(e.currentTarget.value)}>
             <option value="">{t('Choose return', 'Rückweg wählen')}</option>
@@ -294,10 +302,13 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
             <option value="later">{t('Decide later', 'Später entscheiden')}</option>
           </select>
         </label>
-        <small>{t('Search sends both names to the place services. Pick the matching towns to plan. Without a date we use today.',
+        <small>{plan ? t('Choose a date and return. Only the two town names go to the place search. Review your trip before saving.',
+          'Wähle Datum und Rückweg. Nur die beiden Ortsnamen gehen an die Suche. Vor dem Speichern prüfst du die Reise.') :
+          t('Search sends both names to the place services. Pick the matching towns to plan. Without a date we use today.',
           'Die Ortssuche sendet beide Namen an die Suchdienste. Wähle die passenden Orte aus. Ohne Datum gilt heute.')}</small>
-        <button class="btn btn-primary" type="button" disabled={!back || busy} onClick={() => {
-          rideRequest.value = { towns: last.towns!, date: date || undefined, back };
+        <button class="btn btn-primary" type="button" disabled={!back || busy || !!plan && (!date ||
+          plan.days !== undefined && (!Number.isInteger(plan.days) || plan.days < 1 || plan.days > 31))} onClick={() => {
+          rideRequest.value = { towns: last.towns!, date: date || undefined, back, plan };
           dialog.current?.close();
           location.hash = '#/trip';
         }}>{t('Find places online', 'Orte online suchen')}</button>

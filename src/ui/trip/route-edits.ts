@@ -8,6 +8,7 @@ import { stopsCode } from '../../data/trip-stops-code.ts';
 import { deviceZone, goodDate } from '../../store/rules.ts';
 import { prepareSavedRoutes } from '../../store/saved-routes.ts';
 import { readSettings, writeSettings } from '../../store/settings.ts';
+import { checkedBudget, importBudget } from '../../store/trip-budget.ts';
 import { readTrip, replaceRoute, sameLine, saveTrip } from '../../store/trip.ts';
 import { planned } from '../../core/route/planned.ts';
 import type { Settings } from '../../store/rules.ts';
@@ -25,7 +26,7 @@ function noteHeights(route: Route, hadHeights: boolean): void {
 }
 
 export async function acceptRoute(
-  { route, hadHeights, savedId, ride }: RouteChoice, expected: Route | null,
+  { route, hadHeights, savedId, ride, draft }: RouteChoice, expected: Route | null,
   now: () => Date,
 ): Promise<AddOutcome> {
   const settings = await readSettings();
@@ -55,6 +56,21 @@ export async function acceptRoute(
   const savedRoutes = route.source === 'gpx' || before?.route.source === 'gpx'
     ? await prepareSavedRoutes(before?.route, route, savedId, now())
     : undefined;
+  if (draft) {
+    const { trip, budget } = draft;
+    if (!ride?.plan || !sameLine(trip.route, route) || trip.departureDate !== ride.date ||
+        trip.flatKph !== flatKph || trip.pace !== pace || !checkedBudget(budget)) throw new RefusedError(W.appStoreChangedElsewhere);
+    // Archive, trip, suggested nights and budget share the same transaction.
+    await saveTrip({ ...trip, journey: { ...trip.journey, id: crypto.randomUUID() } }, {
+      existing: savedRoutes?.existing,
+      async apply(tx) {
+        await savedRoutes?.apply(tx);
+        await importBudget(tx, budget);
+      },
+    });
+    noteHeights(route, hadHeights);
+    return { kind: before ? 'replaced' : 'added', name: route.name };
+  }
   if (before) {
     await replaceRoute(withDays, savedRoutes, crypto.randomUUID());
     // The route is replaced from here on. If only the date is refused, that is said as it is.
