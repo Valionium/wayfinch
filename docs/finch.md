@@ -27,6 +27,18 @@ Open **All stages** in Finch or ask “Which stage takes the longest?” or “V
 
 Finch ranks distance, planned riding time and ascent separately. For “hardest” it shows the longest planned riding time. Weather, surface and personal fatigue can change how a ride feels. Tied stages share a result at the displayed precision. If any stage lacks elevation data, Finch avoids ranking ascent. Comparisons run offline from the current plan without an AI model and do not write to the trip.
 
+## Personal ride advice
+
+Open a planned trip and ask “Can I manage the whole ride?” or “Schaffe ich die ganze Tour?” For one day, try “Is stage 2 realistic for me?” or follow up with “Und morgen?”. A numbered **day** includes rest days. A numbered **stage** counts only riding days.
+
+Choose **With luggage** or **Without luggage** to compare this question with the last twelve matching days recorded under **Trip → Personal riding time** on this device. Today and future dates are excluded. Cancel to leave the records unread. Follow-ups require a fresh choice. Changing the trip or rolling into a new day invalidates a pending comparison. Finch performs the calculation locally and keeps personal records out of the optional language model.
+
+The estimate uses the same effort profile as the planner. Every 100 m of climbing adds the equivalent of 4 flat kilometres. The median minutes per equivalent kilometre gives riding time. The stage estimate with breaks adds the planner's usual 15%. Four or more rides also show a range based on the middle recorded rates. This describes past variation. Weather, surface, long stops and fatigue can change the result.
+
+For a whole trip, Finch highlights the longest estimated riding time. Ties use rounded minutes. With at least two matching rides, Finch compares the selected stage to the median effort of those days. For a demanding day it traces the elevation profile to find a shorter distance. It can suggest redistributing the existing days or allowing more riding days. The count assumes even effort and excludes rest days. With missing elevation Finch withholds the time estimate. One ride gives a rough reference only.
+
+For a whole trip, **Review in Trip** can take the suggested stage length and extra riding days straight into the replanning preview. **Shorten** and **Split** offer separate alternatives. Preview times use the pace set in Trip. The personal estimate stays in Finch. Review later stages, overnight stops and weather before applying any change. The comparison itself leaves the trip, departure times and ride calculations untouched.
+
 ## Hints in this tab
 
 With an active trip, enable the extra features in Finch settings and turn on **Show Finch hints in Trip and En route**. Open **Hint topics** to select weather, daylight, water, food and shops, packing or offline data. The selection stays in this tab. Turning off Finch clears it. An older tab with ride-only permission keeps its original scope until you choose topics or enable hints again.

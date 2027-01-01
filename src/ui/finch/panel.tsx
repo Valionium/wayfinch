@@ -151,6 +151,12 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
         return;
       }
       const inputs = await readInputs(now, 'readonly');
+      if (!inputs && question.subject === 'personal') {
+        chat([...turns.slice(-2), { text: raw, question, href: '#/trip',
+          answer: t('Plan a route or import a GPX in Trip first. Then I can compare it with your rides.',
+            'Plane zuerst unter Tour eine Strecke oder importiere eine GPX-Datei. Dann kann ich sie mit deinen Fahrten vergleichen.') }]);
+        return;
+      }
       if (!inputs) throw Error();
       const bags = question.topic === 'bags' ? await tryBags(inputs.trip, now).catch(() => null) : null;
       const current = rideFacts(inputs, bags);
@@ -240,7 +246,9 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
     </> : <>
       {settings && <div role="status">{facts ? <strong>{facts.km.toLocaleString(lang, { maximumFractionDigits: 1 })} km · {facts.stages.length} {facts.stages.length === 1 ? t('stage', 'Etappe') : t('stages', 'Etappen')}</strong> :
         facts === null ? t('App help', 'App-Hilfe') : '…'}</div>}
-      <div class="finch-log" tabIndex={0} role="log" aria-live="polite" aria-busy={busy} ref={el => { if (el) el.scrollTop = el.scrollHeight; }}>
+      <div class="finch-log" tabIndex={0} role="log" aria-live="polite" aria-busy={busy} ref={el => {
+        if (el) el.scrollTop = el.scrollHeight - (el.lastElementChild?.clientHeight ?? 0);
+      }}>
         {settings && !last && <p>{t('What would you like to do in Wayfinch?', 'Was möchtest du in Wayfinch machen?')}</p>}
         {turns.map(turn => <div>
           <small>{turn.text}</small>

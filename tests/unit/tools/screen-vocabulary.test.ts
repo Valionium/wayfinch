@@ -73,6 +73,15 @@ test('[PERF-JS-LAZY] selectors, short and stateful expressions stay local and un
   expect(compile(other, '/src/ui/ahead/ahead.tsx').output).toBe(other);
 });
 
+test('[PERF-JS-LAZY] drawing dimensions remain numbers in the offline catalogue and computed values are refused', () => {
+  const file = '/src/core/parts/view.ts';
+  const { built, output } = compile("const TYPICAL = { road: { rim: 622, mm: 28, bars: 'drop' } };", file);
+  expect(built).toHaveLength(1);
+  expect(JSON.parse(JSON.parse(built[0]!.source)[0])).toEqual({ road: { rim: 622, mm: 28, bars: 'drop' } });
+  expect(output).not.toContain('622');
+  expect(() => compile('const TYPICAL = { road: { rim: getRim() } };', file)).toThrow();
+});
+
 test('[PERF-JS-LAZY] private wording for tools shares its existing offline screen asset', () => {
   for (const [page, text] of [
     ['finder', 'Wide tyres smooth the bumps.'],

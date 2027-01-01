@@ -16,6 +16,7 @@ import { encode } from '../src/core/finch/catalogue.ts';
 // reject computed properties or references instead of evaluating source code.
 function literal(node: ts.Node): unknown {
   if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) return literal(node.expression);
+  if (ts.isNumericLiteral(node)) return Number(node.text);
   if (ts.isStringLiteral(node)) return node.text;
   if (ts.isArrayLiteralExpression(node)) return node.elements.map(literal);
   if (node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword) return node.kind === ts.SyntaxKind.TrueKeyword;
@@ -39,13 +40,14 @@ const pages = ['care-link', 'tyre-warn', 'advisor',
 // values together, with the same cache and validation as the rest of the text.
 const dictionaries: Record<string, string[]> = {
   works: ['BRAKE_LESSON'],
+  parts: ['TAG_WORDS'],
   prep: ['PREP_CHECKS'], enroute: ['E'], subtitles: ['SUB'],
   trip: ['TR'], 'trip-fields': ['OFFLINE'], tools: ['TL'], 'care-pictures': ['KIND_WORDS', 'IF_WORDS'],
   'tyre-notes': ['TN'], 'tyre-screen': ['TS'], 'tyre-labels': ['TF'], tyre: ['T', 'TS'],
   'ride-refuse': ['YR'], 'import-refuse': ['IR'], import: ['IM'],
   care: ['ROAD_CARD_INDEX', 'CARRY', 'VALUE_WORDS', 'RIM_WORDS', 'FIELD_WORDS', 'PART_LABEL', 'SECTION_LABEL', 'PARTS', 'SECTIONS', 'WHO_LABEL'],
   learn: ['NAMES', 'GROUP_NAMES', 'STEP_NAMES', 'KIND_NAMES', 'MORE_TAGS'],
-  finder: ['FN_QUESTIONS', 'FN_ANSWERS', 'FN_TYPES', 'FN_NEED'],
+  finder: ['FN_QUESTIONS', 'FN_ANSWERS', 'FN_TYPES', 'FN_NEED', 'FN_LOOK_LABEL'],
 };
 export function screenWords(): Plugin {
   const phrases: string[] = [];
@@ -108,6 +110,11 @@ export function screenWords(): Plugin {
         || /\/src\/(ui|core)\/finch\/.*\.tsx?$/.test(path);
       const tables = path.endsWith('/src/core/wording/de-kit.ts') ? ['kitNamesDE'] :
         path.endsWith('/src/core/packing/for-trip.ts') ? ['kitItems'] :
+        path.endsWith('/src/core/route/meals.ts') ? ['groceries'] :
+        path.endsWith('/src/core/prep/items.ts') ? ['EVERY_TRIP', 'LONGER_TRIP'] :
+        path.endsWith('/src/core/parts/view.ts') ? ['TYPICAL'] :
+        path.endsWith('/src/core/bike/part-points.ts') ? ['NEEDS'] :
+        path.endsWith('/src/core/care/type-order.ts') ? ['TYPE_USUAL', 'KEYS'] :
         path.endsWith('/src/core/finder/rank.ts') ? ['QUESTIONS', 'ORDER', 'TYPES'] :
         path.endsWith('/src/ui/trip/kit.tsx') ? ['positions', 'en', 'de'] :
         path.endsWith('/src/ui/finch/model.ts') ? ['files', 'prompts', 'connectors'] :
@@ -202,8 +209,8 @@ export function screenWords(): Plugin {
           uses.push({ start: node.initializer.getStart(file), end: node.initializer.end, text: JSON.stringify(literal(node.initializer)), table: true });
           return;
         }
-        // Keep the primary ride explanations and pressure advice with their modules.
-        if (match?.[1] === 'finder' || match?.[1] === 'works') {
+        // Keep the primary ride explanations, parts guide and pressure advice with their modules.
+        if (match?.[1] === 'finder' || match?.[1] === 'works' || match?.[1] === 'parts') {
           ts.forEachChild(node, visit);
           return;
         }

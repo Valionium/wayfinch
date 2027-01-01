@@ -2,7 +2,8 @@ import type { TripRecap } from '../route/trip-recap.ts';
 import type { Route } from '../types.ts';
 import type { Budget } from '../route/trip-budget.ts';
 import { addDaysIso } from '../answers/time.ts';
-import { forecast, recentRides, type RideDay } from '../engines/personal-pace.ts';
+import { forecast, recentRides, rideEffort, type RideDay } from '../engines/personal-pace.ts';
+import { BREAKS, effortBetween } from '../engines/pace.ts';
 
 export function spending(old: Budget | undefined, days: number, current: Budget, de: boolean) {
   const t = (en: string, german: string) => de ? german : en;
@@ -15,26 +16,80 @@ export function spending(old: Budget | undefined, days: number, current: Budget,
     (current.plan.limit == null ? '' : t('\nCurrent daily limit · ', '\nAktuelles Tageslimit · ') + money(current.plan.limit, current));
 }
 
-// Exclude an unfinished current day even if it is already in Personal pace.
-// Only summary numbers leave this function, never dates or journal entries.
 export function comparePace(route: Route, day: number, history: RideDay[], loaded: boolean, today: string, de: boolean) {
-  const stage = route.stages[day - 1];
+  return rideAdvice(route, day, history, loaded, today, de)?.answer ?? null;
+}
+
+// A null day asks about the whole route. Exclude an unfinished current
+// day. Only aggregate values and a possible preview leave this function.
+export function rideAdvice(route: Route, day: number | null, history: RideDay[], loaded: boolean, today: string, de: boolean) {
   const rides = recentRides(history, loaded, addDaysIso(today, -1));
-  if (!stage || !rides.length) return null;
+  const stages = route.stages;
+  if (!rides.length || !stages.length || (day !== null && !stages[day - 1])) return null;
   const t = (en: string, german: string) => de ? german : en;
-  const km = stage.endKm - stage.startKm;
   const mean = (key: 'km' | 'up' | 'minutes') => rides.reduce((sum, r) => sum + r[key], 0) / rides.length;
   const n = (v: number) => v.toLocaleString(de ? 'de' : 'en', { maximumFractionDigits: 1 });
-  const up = stage.ascentM;
-  const time = up == null ? null : forecast(route, rides, loaded, today)!.days[day - 1]!;
-  const longer = km > mean('km') || up !== null && up > mean('up');
-  return [rides.length + (loaded ? t(' × with luggage', ' × mit Gepäck') : t(' × without luggage', ' × ohne Gepäck')) +
-    ' · Ø ' + n(mean('km')) + ' km · ' + Math.round(mean('up')) + ' m · ' + Math.round(mean('minutes')) + ' min',
-  t('Stage ', 'Etappe ') + day + ' · ' + n(km) + ' km · ' + (time == null ? t('Ascent unknown, no time estimate.', 'Höhenmeter fehlen, keine Zeitprognose.') :
-    Math.round(up!) + ' m ↑ · ~' + Math.round(time) + t(' min riding, excluding breaks.', ' min Fahrzeit ohne Pausen.')),
-  rides.length === 1 && t('Only one ride, a rough guide.', 'Nur ein Fahrtag, grober Anhaltspunkt.'),
-  longer ? t('More distance or ascent than usual. Consider a shorter stage.', 'Mehr Strecke oder Anstieg als im Schnitt. Prüfe eine kürzere Variante.') :
-    t('Allow extra time for weather and stops.', 'Plane Zeit für Wetter und Stopps ein.')].filter(Boolean).join('\n');
+  const lines = [rides.length + (loaded ? t(' × with luggage', ' × mit Gepäck') : t(' × without luggage', ' × ohne Gepäck')) +
+    ' · Ø ' + n(mean('km')) + ' km · ' + Math.round(mean('up')) + ' m · ' + Math.round(mean('minutes')) + ' min'];
+  const whole = day === null && stages.length > 1;
+  if (day === null ? stages.some(s => s.ascentM == null) : stages[day - 1]!.ascentM == null) {
+    lines.push(t('Ascent unknown. No personal time estimate.', 'Höhenmeter fehlen. Keine persönliche Zeitprognose.'));
+    return { answer: lines.join('\n') };
+  }
+  const { minutes, days, range } = forecast(route, rides, loaded, today)!;
+  // Match the times shown to the rider. A fractional second should not
+  // single out one day of a trip planned with equally demanding stages.
+  const longest = Math.round(Math.max(...days));
+  const tied = days.flatMap((v, i) => Math.round(v) === longest ? [i + 1] : []);
+  const focus = day ?? tied[0]!;
+  const time = days[focus - 1]!;
+  const { startKm, endKm, ascentM } = stages[focus - 1]!;
+  const min = (value: number) => Math.round(value) + ' min';
+  if (whole) {
+    lines.push(t('Trip · ', 'Tour · ') + n(route.lengthKm) + ' km · ~' + min(minutes) + t(' at your pace', ' bei deinem Tempo'));
+    lines.push(tied.length > 1 ? tied.length + t(' stages tied for most riding time', ' Etappen dauern etwa gleich lang') :
+      t('Most demanding stage', 'Anspruchsvollste Etappe'));
+  }
+  lines.push(t('Stage ', 'Etappe ') + focus + ' · ' + n(endKm - startKm) + ' km · ' + Math.round(ascentM!) + ' m ↑ · ~' +
+    min(time) + t(' at your pace, ~', ' bei deinem Tempo, ~') + min(time * BREAKS) + t(' with breaks (+15%).', ' mit Pausen (+15 %).'));
+  if (range && minutes) lines.push(t('Riding time range · ', 'Spanne ohne Pausen · ') +
+    Math.round(range[0] * time / minutes) + '–' + min(range[1] * time / minutes));
+  const efforts = rides.map(rideEffort).sort((a, b) => a - b);
+  const typical = (efforts[Math.floor(rides.length / 2)]! + efforts[Math.floor((rides.length - 1) / 2)]!) / 2;
+  const effort = effortBetween(route, startKm, endKm);
+  const extra = Math.round((effort / typical - 1) * 100);
+  let less: number | undefined;
+  let extraDays = 0;
+  if (rides.length === 1) lines.push(t('Only one ride, a rough guide.', 'Nur ein Fahrtag, grober Anhaltspunkt.'));
+  else lines.push(extra > 0 ? extra + t('% above your usual daily effort, including climbs.', ' % über deinem üblichen Tagespensum, Anstiege eingerechnet.') :
+    t('Within your typical daily effort. Allow time for weather.', 'Im Rahmen deines üblichen Tagespensums. Plane Zeit für Wetter ein.'));
+  // Use the profile up to the new endpoint. Scaling the distance alone
+  // would miss a steep climb concentrated near the beginning or end.
+  if (extra > 0 && rides.length > 1) {
+    if (whole) {
+      const count = Math.ceil(effortBetween(route, 0, route.lengthKm) / typical);
+      extraDays = Math.max(0, count - days.length);
+      lines.push(count > days.length ? t('At your usual effort, allow ', 'Plane eher ') +
+        count + t(' riding days instead of ', ' Fahrtage statt ') + days.length + '.' :
+        t('Spread the distance more evenly over ', 'Verteile die Strecke gleichmäßiger auf ') +
+        days.length + t(' riding days.', ' Fahrtage.'));
+    }
+    let lo = startKm, hi = endKm;
+    while (hi - lo > .01) {
+      const mid = (hi + lo) / 2;
+      if (effortBetween(route, startKm, mid) > typical) hi = mid;
+      else lo = mid;
+    }
+    const cut = Math.round((endKm - lo) * 10) / 10;
+    if (cut && cut < endKm - startKm) {
+      less = cut;
+      lines.push(t('Try about ', 'Vorschlag für diese Etappe · ') +
+        n(endKm - startKm - cut) + t(' km on this stage. Check later stages.', ' km. Prüfe die Folgetage.'));
+    }
+  }
+  const request = whole && less && (extraDays || focus < days.length) ?
+    { day: focus, distanceKm: Math.round((endKm - startKm - less) * 10) / 10, extraDays } : undefined;
+  return { answer: lines.join('\n'), day: focus, less, request };
 }
 
 // Select by the last ride, never the last edit or the creation date of a copy.
