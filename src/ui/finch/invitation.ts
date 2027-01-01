@@ -17,18 +17,17 @@ export function setWelcome(show: boolean) {
 
 // A new document can also mean switching to a standalone tool. Don't
 // introduce Finch again on the way there or back. No persistent flag.
-export function introduce(button: HTMLButtonElement | null) {
-  if (!button || !welcomeEnabled() || (document.referrer.startsWith(location.origin + '/') &&
+export function introduce(group: HTMLDivElement | null) {
+  if (!group || !welcomeEnabled() || (document.referrer.startsWith(location.origin + '/') &&
     (performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined)?.type !== 'reload')) return;
-  const bubble = button.querySelector('span')!;
+  const bubble = group.querySelector('span')!;
   bubble.className = 'invite';
   const leave = () => { bubble.className = 'leaving'; };
   const timer = setTimeout(leave, 5000);
   const hide = () => { clearTimeout(timer); bubble.className = ''; };
-  button.addEventListener('click', hide, { once: true });
+  group.querySelector('button')!.addEventListener('click', hide, { once: true });
   bubble.onanimationend = hide;
   // Capture on the bubble only. Vertical gestures belong to the page.
-  bubble.onclick = e => e.stopPropagation();
   bubble.onpointerdown = e => {
     if (!e.isPrimary || e.button !== 0) return;
     bubble.setPointerCapture(e.pointerId);

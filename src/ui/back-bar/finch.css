@@ -3,8 +3,7 @@
 .guide-launch-row.wf-bar .back-wayfinch { flex: 1 1 min-content; max-width: max-content; white-space: normal; }
 .bike-dialog-head button.wf-finch { order: -1; }
 #gearDialog header button.wf-finch, .guide-launch-row button.wf-finch { width: var(--diameter); padding: 0; }
-.wf-bar .wf-finch.wf-float { position: fixed; }
-[inert] .wf-finch, body:has(dialog[open]) .wf-bar .wf-finch { visibility: hidden; }
+[inert] .wf-finch, [inert] .wf-float, body:has(dialog[open]) .wf-bar .wf-float { visibility: hidden; }
 .walkthrough-head { position: sticky; top: 0; z-index: 1; background: var(--panel); }
 .walkthrough-head button.wf-finch, .info-head button.wf-finch { order: -1; }
 #bagPop > button.wf-finch, #legalBox > button.wf-finch {

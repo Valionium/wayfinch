@@ -7,10 +7,11 @@ import { introduce, invitation } from './invitation.ts';
 export const askedBy = signal<HTMLButtonElement | HTMLAnchorElement | null>(null);
 
 export function FinchButton({ nav = false }: { nav?: boolean }) {
-  return <button type="button" class={nav ? 'wf-bird wf-float' : 'wf-bird'} data-ask-finch ref={nav ? introduce : undefined}
+  const bird = <button type="button" class="wf-bird" data-ask-finch
     aria-label={language.value === 'de' ? 'Finch fragen' : 'Ask Finch'}
     aria-description={language.value === 'de' ? 'KI-Hilfe' : 'AI help'}
-    aria-haspopup="dialog" onClick={e => { askedBy.value = e.currentTarget; }}>
-    {nav && <span aria-hidden="true">{invitation(language.value === 'de')}</span>}
-  </button>;
+    aria-haspopup="dialog" onClick={e => { askedBy.value = e.currentTarget; }} />;
+  return nav ? <div class="wf-float" ref={introduce}>
+    {bird}<span aria-hidden="true">{invitation(language.value === 'de')}</span>
+  </div> : bird;
 }

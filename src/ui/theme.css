@@ -121,10 +121,12 @@ button, a { font: inherit; }
 .tab[aria-current='page'] { color: var(--ink); border-top-color: var(--blaze); }
 /* The sticky navigation already accounts for the safe area and wrapped labels. */
 @media (max-width: 839px) {
-  body .tabs .wf-bird.wf-float { position: absolute; bottom: calc(100% + 12px); }
+  /* The invitation can slide past the right edge without widening the page. */
+  .tabs { overflow-x: clip; }
+  body .tabs .wf-float { position: absolute; bottom: calc(100% + 12px); }
   .shell > div > .screen { padding-bottom: 88px; }
 }
-body:has(dialog[open]) .tabs .wf-bird { visibility: hidden; }
+body:has(dialog[open]) .tabs .wf-float { visibility: hidden; }
 dialog.info-help-dialog .wf-bird:is(button, a) {
   position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom));
   z-index: 1; margin: 0; font-size: 0;

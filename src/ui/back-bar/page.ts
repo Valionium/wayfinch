@@ -13,13 +13,16 @@ function addButton(bar: HTMLElement) {
   let lang = navigator.language;
   try { lang = localStorage.getItem('copilot:language:v1') || lang; } catch { /* browser default */ }
   const de = /^de/i.test(lang);
+  let entry: HTMLElement = button;
   if (bar.classList.contains('wf-bar')) {
-    button.classList.add('wf-float');
+    const group = document.createElement('div');
+    group.className = 'wf-float';
     const bubble = document.createElement('span');
     bubble.ariaHidden = 'true';
     bubble.textContent = invitation(de);
-    button.append(bubble);
-    introduce(button);
+    group.append(button, bubble);
+    introduce(group);
+    entry = group;
   }
   button.ariaDescription = de ? 'KI-Hilfe' : 'AI help';
   button.ariaLabel = de ? 'Finch fragen' : 'Ask Finch';
@@ -43,10 +46,10 @@ function addButton(bar: HTMLElement) {
   };
   // Keep Back aligned with the planner title and the advisor's keyboard path to its choices intact.
   if (bar.classList.contains('guide-launch-row')) {
-    const place = () => location.hash.startsWith('#gear-advisor') ? bar.prepend(button) : bar.append(button);
+    const place = () => location.hash.startsWith('#gear-advisor') ? bar.prepend(entry) : bar.append(entry);
     place();
     window.addEventListener('hashchange', place);
-  } else bar.append(button);
+  } else bar.append(entry);
 }
 for (const bar of document.querySelectorAll<HTMLElement>('.wf-bar, .bike-dialog-head, #calculationInfoBox .info-head')) {
   addButton(bar);

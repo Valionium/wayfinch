@@ -13,7 +13,7 @@ for (const de of [true, false]) test('[FINCH-UI] the bird stays above the tabs w
   const app = await loadApp(page, { launch: true, path: '/#/trip' });
   try {
     const bird = page.getByRole('button', { name: de ? 'Finch fragen' : 'Ask Finch', exact: true });
-    const bubble = bird.locator('span');
+    const bubble = page.locator('.wf-float span');
     const above = () => bird.evaluate(el => {
       const r = el.getBoundingClientRect();
       return r.bottom < document.querySelector('.tabs')!.getBoundingClientRect().top &&
@@ -22,6 +22,8 @@ for (const de of [true, false]) test('[FINCH-UI] the bird stays above the tabs w
     });
     await expect(bubble).toHaveText(de ? 'Frag Finch · KI-Hilfe' : 'Ask Finch AI');
     await expect(bubble).toBeVisible();
+    expect(await bubble.evaluate(el => el.closest('button'))).toBeNull();
+    await expect(bird).toHaveAccessibleName(de ? 'Finch fragen' : 'Ask Finch');
     expect(await above()).toBe(true);
     expect(await bubble.evaluate(el => getComputedStyle(el).touchAction)).toContain('pan-y');
     await page.clock.fastForward(4999);
@@ -49,6 +51,7 @@ for (const de of [true, false]) test('[FINCH-UI] the bird stays above the tabs w
     await expect(bubble).toBeVisible();
     await drag(70);
     expect((await bubble.boundingBox())!.x).toBeGreaterThan(r.x + 45);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     await page.mouse.up();
     await expect(bubble).toBeHidden();
     await expect(page.locator('[data-finch]')).toHaveCount(0);
@@ -99,6 +102,7 @@ test('[FINCH-UI] touch swipe dismisses only the invitation and a new launch slid
     const x = Math.round(rect.x + 10), y = Math.round(rect.y + 20);
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 65, y }] });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect(bubble).toBeHidden({ timeout: 2200 });
     await expect(page.locator('[data-finch]')).toHaveCount(0);
@@ -109,7 +113,7 @@ test('[FINCH-UI] touch swipe dismisses only the invitation and a new launch slid
     }));
     await expect(bubble).toHaveAttribute('data-flew', 'yes', { timeout: 8000 });
     await expect(bubble).toBeHidden();
-    await page.locator('.wf-float').click();
+    await page.getByRole('button', { name: 'Ask Finch', exact: true }).click();
     await expect(page.locator('[data-finch]')).toBeVisible();
   } finally { await app.close(); }
 });
