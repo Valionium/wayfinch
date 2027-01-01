@@ -3,23 +3,32 @@
 import './back-bar.css';
 import './finch.css';
 import { watchBar } from './back-bar.ts';
+import { introduce, invitation } from '../finch/invitation.ts';
 
 function addButton(bar: HTMLElement) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.style.backgroundImage = 'url(/finch.webp)';
-  button.className = 'wf-finch';
+  button.style.setProperty('--finch-icon', 'url(/finch.webp)');
+  button.className = 'wf-finch wf-bird';
   let lang = navigator.language;
   try { lang = localStorage.getItem('copilot:language:v1') || lang; } catch { /* browser default */ }
-  button.textContent = 'Finch';
-  button.setAttribute('aria-description', /^de/i.test(lang) ? 'KI-Hilfe' : 'AI help');
-  button.setAttribute('aria-label', /^de/i.test(lang) ? 'Finch fragen' : 'Ask Finch');
-  button.setAttribute('aria-haspopup', 'dialog');
+  const de = /^de/i.test(lang);
+  if (bar.classList.contains('wf-bar')) {
+    button.classList.add('wf-float');
+    const bubble = document.createElement('span');
+    bubble.ariaHidden = 'true';
+    bubble.textContent = invitation(de);
+    button.append(bubble);
+    introduce(button);
+  }
+  button.ariaDescription = de ? 'KI-Hilfe' : 'AI help';
+  button.ariaLabel = de ? 'Finch fragen' : 'Ask Finch';
+  button.ariaHasPopup = 'dialog';
   button.onclick = () => {
     // Keep unsaved planner inputs in place while the same offline panel opens.
     const box = document.createElement('dialog');
     box.className = 'wf-finch-box';
-    box.setAttribute('aria-label', 'Finch');
+    box.ariaLabel = 'Finch';
     const frame = document.createElement('iframe');
     let screen = location.pathname;
     if (screen === '/tools/bags/') screen += location.hash.startsWith('#gear-advisor') ? '#gear-advisor&back=tools' : '#ride';
@@ -39,15 +48,18 @@ function addButton(bar: HTMLElement) {
     window.addEventListener('hashchange', place);
   } else bar.append(button);
 }
-for (const bar of document.querySelectorAll<HTMLElement>('.wf-bar, .bike-dialog-head')) {
+for (const bar of document.querySelectorAll<HTMLElement>('.wf-bar, .bike-dialog-head, #calculationInfoBox .info-head')) {
   addButton(bar);
   if (bar.classList.contains('wf-bar')) watchBar(bar);
 }
-// My gear renders its header only while the native dialog is open.
-const gear = document.querySelector<HTMLDialogElement>('#gearDialog');
-function gearHelp() {
-  const header = gear?.querySelector('header');
-  if (gear?.open && header && !header.querySelector('.wf-finch')) addButton(header);
+// The planner replaces these sheets' contents and makes the rest of the
+// page inert. Keep the help trigger inside the current focus boundary.
+for (const sheet of document.querySelectorAll<HTMLElement>('#gearDialog, #walkthroughBox, #legalBox, #bagPop')) {
+  const place = () => {
+    if (!sheet.firstElementChild || sheet.querySelector('.wf-finch') ||
+      (sheet.id === 'bagPop' && sheet.ariaModal !== 'true')) return;
+    addButton(sheet.querySelector<HTMLElement>('header, .walkthrough-head') ?? sheet);
+  };
+  new MutationObserver(place).observe(sheet, { childList: true, attributeFilter: ['aria-modal'] });
+  place();
 }
-gear?.addEventListener('toggle', gearHelp);
-gearHelp();

@@ -46,7 +46,7 @@ function TripInstall({ env }: { env: DeviceFacts }) {
       </button>
       <dialog ref={dialog} class="info-help-dialog" lang={language.value} aria-label={title}>
         <InstallAdvice env={env} />
-        <a href="#/finch?install" aria-haspopup="dialog" onClick={event => {
+        <a class="wf-bird" href="#/finch?install" aria-haspopup="dialog" onClick={event => {
           if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
           askedBy.value = event.currentTarget;

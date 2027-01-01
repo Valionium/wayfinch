@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { language } from '../language.ts';
 import { access, topics } from './session.ts';
-import { hint } from '../../core/finch/hint.ts';
+import { hint } from '../../core/finch/ride-hint.ts';
 import type { Screen, CardName } from '../../core/screen/screen.ts';
 
 let dismissed = '';

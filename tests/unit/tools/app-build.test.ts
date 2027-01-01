@@ -205,6 +205,9 @@ test('[PERF-JS-FIRST] follow minified imports and re-exports exactly once, exclu
 
 test('[PERF-JS-LAZY] Finch compares rides without loading trip editors and general details avoid the packing editors', () => {
   const { features } = sizeReport(on);
+  const hints = features.find(f => text(on, f.entry).includes('Finch · Ride hints on'));
+  expect(hints || measure(on).firstFiles.some(f => text(on, f).includes('Finch · Ride hints on'))).toBeTruthy();
+  expect(hints?.scripts.filter(path => path.includes('/trip-route-')) ?? []).toEqual([]);
   for (const [name, excluded] of [
     ['advice', /\/(trip-route|tools|tour-records|tour-sharing|tour-supplies|paint)-/],
     ['details', /\/(tour-sharing|tour-supplies|paint)-/],
@@ -967,6 +970,9 @@ test('[BF-OFFLINE-DATA] the detailed English buying notes are a precached file o
   const phrase = 'A sturdy rack: check its load limit.';
   const all = files(on).filter((f) => f.startsWith('assets/'));
   const words = all.filter((f) => /^assets\/en-finder-details-[\w-]+\.json$/.test(f));
+  const reason = 'Room for a frame bag, a seat pack and a bar bag.';
+  expect(all.some(f => f.endsWith('.json') && text(on, f).includes(reason))).toBe(true);
+  expect(all.some(f => f.endsWith('.js') && text(on, f).includes(reason))).toBe(false);
   expect(words).toHaveLength(1);
   expect(text(on, words[0]!)).toContain(phrase);
   expect(buildJson(on).files).toHaveProperty([`/${words[0]}`]);

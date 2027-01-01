@@ -14,6 +14,7 @@ import { delay, stamp, startRequest, type Change } from '../../core/finch/delay.
 import type { Thread } from './split.ts';
 import { confirmStart, previousRide } from '../../store/finch.ts';
 import { access, remember, toggle, topics } from './session.ts';
+import { setWelcome, welcomeEnabled } from './invitation.ts';
 import { Assistant } from './assistant.tsx';
 import './panel.css';
 
@@ -37,6 +38,7 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
   const dialog = useRef<HTMLDialogElement>(null);
   const on = !!access.value;
   const [settings, configure] = useState(on || !!install);
+  const [welcomeError, warn] = useState(false);
   const submit = useRef<((value: string) => void) | null>(null);
   const [date, depart] = useState('');
   const [back, returnBy] = useState('');
@@ -264,6 +266,16 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
         onClick={() => { voice.cancel(); configure(!settings); }}>{settings ? '←' : '⚙'}</button>
       <button class="btn" type="button" onClick={() => dialog.current?.close()} aria-label={t('Close', 'Schließen')}>×</button>
     </header>
+    {settings && <label class="finch-opt">
+      <input role="switch" type="checkbox" checked={welcomeEnabled()} onChange={event => {
+        const box = event.currentTarget;
+        const saved = setWelcome(box.checked);
+        if (!saved) box.checked = !box.checked;
+        warn(!saved);
+      }} />
+      {t('Show the speech bubble for 5 seconds at startup', 'Sprechblase beim Start 5 Sekunden zeigen')}
+    </label>}
+    {settings && welcomeError && <p role="alert">{t('Could not save this setting.', 'Einstellung konnte nicht gespeichert werden.')}</p>}
     {settings && !on ? <>
       <h3>{t('Extra features for this tab', 'Zusatzfunktionen für diesen Tab')}</h3>
       <p>{t('Enable suggestions, dictation with review and the optional offline model settings. Finch can use your route, last position, saved weather and packing plan to answer questions locally.',

@@ -1,6 +1,6 @@
 # Finch in Wayfinch
 
-Tap Finch in the lower right to type a question or tap the microphone to speak and send. The microphone uses on-device recognition when available. Stop cancels a recording. In Finch settings, **Enable Finch** adds trip suggestions, model controls and **Dictate** for reviewing text before sending. The help works without a trip. A prepared trip adds the same readings that the planning and riding screens use. Closing Finch clears the conversation. Only the tab preference survives closing the panel.
+Tap Finch in the lower right to type a question or tap the microphone to speak and send. The microphone uses on-device recognition when available. Stop cancels a recording. In Finch settings, **Enable Finch** adds trip suggestions, model controls and **Dictate** for reviewing text before sending. The help works without a trip. A prepared trip adds the same readings that the planning and riding screens use. Closing Finch clears the conversation. The bird stays above the bottom navigation. At launch, the speech bubble slides away after five seconds. Swipe it right to dismiss it sooner. Under **Finch settings**, turn off **Show the speech bubble for 5 seconds at startup** to hide it on this device. The bird stays available, including in dialogs and the bag planner.
 
 ## What happens to a question
 
