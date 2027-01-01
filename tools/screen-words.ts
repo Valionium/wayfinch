@@ -7,6 +7,7 @@ import { STEP_PICTURES } from '../src/core/care/pictures.ts';
 import { phrases as tripPhrases } from './trip-words.ts';
 import { book } from '../src/core/finch/book.ts';
 import { FN_FIT } from '../src/core/wording/en-finder.ts';
+import { POINTS } from '../src/core/finder/rank.ts';
 import { CARE_TASK_INDEX } from '../src/core/wording/en-care.ts';
 import { readFileSync } from 'node:fs';
 import { encode } from '../src/core/finch/catalogue.ts';
@@ -14,6 +15,8 @@ import { encode } from '../src/core/finch/catalogue.ts';
 // A data table can join the same translation file. Accept only literals and
 // reject computed properties or references instead of evaluating source code.
 function literal(node: ts.Node): unknown {
+  if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) return literal(node.expression);
+  if (ts.isNumericLiteral(node)) return Number(node.text);
   if (ts.isStringLiteral(node)) return node.text;
   if (ts.isArrayLiteralExpression(node)) return node.elements.map(literal);
   if (node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword) return node.kind === ts.SyntaxKind.TrueKeyword;
@@ -37,13 +40,14 @@ const pages = ['care-link', 'tyre-warn', 'advisor',
 // values together, with the same cache and validation as the rest of the text.
 const dictionaries: Record<string, string[]> = {
   works: ['BRAKE_LESSON'],
+  parts: ['TAG_WORDS'],
   prep: ['PREP_CHECKS'], enroute: ['E'], subtitles: ['SUB'],
   trip: ['TR'], 'trip-fields': ['OFFLINE'], tools: ['TL'], 'care-pictures': ['KIND_WORDS', 'IF_WORDS'],
   'tyre-notes': ['TN'], 'tyre-screen': ['TS'], 'tyre-labels': ['TF'], tyre: ['T', 'TS'],
   'ride-refuse': ['YR'], 'import-refuse': ['IR'], import: ['IM'],
-  care: ['ROAD_CARD_INDEX', 'CARRY', 'VALUE_WORDS', 'RIM_WORDS', 'FIELD_WORDS', 'PART_LABEL', 'SECTION_LABEL'],
+  care: ['ROAD_CARD_INDEX', 'CARRY', 'VALUE_WORDS', 'RIM_WORDS', 'FIELD_WORDS', 'PART_LABEL', 'SECTION_LABEL', 'PARTS', 'SECTIONS', 'WHO_LABEL'],
   learn: ['NAMES', 'GROUP_NAMES', 'STEP_NAMES', 'KIND_NAMES', 'MORE_TAGS'],
-  finder: ['FN_QUESTIONS', 'FN_ANSWERS', 'FN_TYPES', 'FN_NEED'],
+  finder: ['FN_QUESTIONS', 'FN_ANSWERS', 'FN_TYPES', 'FN_NEED', 'FN_LOOK_LABEL'],
 };
 export function screenWords(): Plugin {
   const phrases: string[] = [];
@@ -86,11 +90,11 @@ export function screenWords(): Plugin {
           'fetch("/locales/de-gpx.json",{integrity:' + JSON.stringify(integrity) + '}).then(r=>r.json()))));';
       }
       const match = /\/src\/core\/wording\/en-([a-z-]+)\.ts$/.exec(path);
-      const panel = /\/src\/ui\/trip\/(summary|plan-changes|tour-check|stage-packing|personal-stops|add-route|stops|getready|offline-status|climb-check|settings|stage-supply-estimate)\.tsx$/.test(path)
+      const panel = /\/src\/ui\/trip\/(summary|plan-changes|tour-check|stage-packing|personal-stops|add-route|stops|getready|offline-status|climb-check|settings|stage-supply-estimate|route-map|street-download)\.tsx$/.test(path)
         || /\/src\/tools\/(care\/service|tyre\/ui)\.tsx$/.test(path)
         || path.endsWith('/src/ui/carry-check.tsx');
       // The backup panel and its preview already load alongside the profile's offline text.
-      const choices = /\/src\/ui\/(tab-top|you\/data|trip\/(?:trip-budget|review|replan|stage-packing|stage-supply-estimate))\.tsx$/.test(path);
+      const choices = /\/src\/ui\/(tab-top|you\/data|trip\/(?:trip-budget|review|replan|stage-packing|stage-supply-estimate|route-map))\.tsx$/.test(path);
       if (panel || /\/src\/ui\/you\/(data\.tsx|services\.ts)$/.test(path) ||
         /\/src\/core\/wording\/de-(weather-refresh|weather-headline|climbing-card)\.ts$/.test(path)) {
         for (const { start, end, text } of tripPhrases(id, code))
@@ -98,12 +102,20 @@ export function screenWords(): Plugin {
         if (!choices) return code;
       }
       const table = match?.[1] === 'finder' ? { name: 'FN_FIT', data: FN_FIT } :
+        path.endsWith('/core/finder/rank.ts') ? { name: 'POINTS', data: POINTS } :
         path.endsWith('/core/parts/links.ts') ? { name: 'STEP_PARTS', data: STEP_PARTS } :
         path.endsWith('/core/parts/guide.ts') ? { name: 'GUIDE', data: GUIDE } :
         path.endsWith('/core/care/pictures.ts') ? { name: 'STEP_PICTURES', data: STEP_PICTURES } : undefined;
       const bilingual = /\/src\/(ui\/trip\/(kit|plan|departure|transfer|example|diary)|tools\/care\/(passport|pass-editor))\.tsx$/.test(path)
         || /\/src\/(ui|core)\/finch\/.*\.tsx?$/.test(path);
       const tables = path.endsWith('/src/core/wording/de-kit.ts') ? ['kitNamesDE'] :
+        path.endsWith('/src/core/packing/for-trip.ts') ? ['kitItems'] :
+        path.endsWith('/src/core/route/meals.ts') ? ['groceries'] :
+        path.endsWith('/src/core/prep/items.ts') ? ['EVERY_TRIP', 'LONGER_TRIP'] :
+        path.endsWith('/src/core/parts/view.ts') ? ['TYPICAL'] :
+        path.endsWith('/src/core/bike/part-points.ts') ? ['NEEDS'] :
+        path.endsWith('/src/core/care/type-order.ts') ? ['TYPE_USUAL', 'KEYS'] :
+        path.endsWith('/src/core/finder/rank.ts') ? ['QUESTIONS', 'ORDER', 'TYPES'] :
         path.endsWith('/src/ui/trip/kit.tsx') ? ['positions', 'en', 'de'] :
         path.endsWith('/src/ui/finch/model.ts') ? ['files', 'prompts', 'connectors'] :
         path.endsWith('/src/core/finch/help.ts') ? ['guides', 'filler', 'related'] :
@@ -112,14 +124,21 @@ export function screenWords(): Plugin {
         path.endsWith('/src/core/finch/stages.ts') ? ['titles'] :
         path.endsWith('/src/core/finch/details.ts') ? ['locations', 'synonyms'] :
         path.endsWith('/src/core/finch/talk.ts') ? ['bagNames'] :
-        path.endsWith('/src/ui/trip/battery.tsx') ? ['names'] :
+        path.endsWith('/src/ui/trip/battery.tsx') ? ['names', 'modes'] :
+        path.endsWith('/src/ui/trip/trip-budget.tsx') ? ['labels', 'kinds'] :
+        path.endsWith('/src/ui/trip/stage-packing.tsx') ? ['FIELDS'] :
+        path.endsWith('/src/ui/trip/stage-supply-estimate.tsx') ? ['fields'] :
+        path.endsWith('/src/ui/trip/calendar.tsx') ? ['modes', 'kinds'] :
+        path.endsWith('/src/ui/trip/route-map.tsx') ? ['kinds', 'supplies'] :
+        path.endsWith('/src/ui/trip/map-view.ts') ? ['colours'] :
         path.endsWith('/src/ui/trip/example.tsx') ? ['circuit'] :
         path.endsWith('/src/ui/trip/now.tsx') ? ['shortcuts', 'actions'] :
         path.endsWith('/src/ui/trip/pack-names.ts') ? ['names'] :
         path.endsWith('/src/ui/trip/packing-list.tsx') ? ['stays', 'missing'] :
         path.endsWith('/src/ui/trip/departure.tsx') ? ['words'] :
-        path.endsWith('/src/core/parts/learn.ts') ? ['EDGES', 'CLASS_STEP', 'TAGS', 'STEP_GROUPS'] :
-        path.endsWith('/src/core/parts/works.ts') ? ['WORK_STEPS'] :
+        path.endsWith('/src/core/parts/learn.ts') ? ['EDGES', 'CLASS_STEP', 'TAGS', 'STEP_GROUPS', 'STEPS', 'GROUPS', 'NEW_PARTS', 'FILLED', 'BUILD_SKIP'] :
+        path.endsWith('/src/tools/learn/ui.tsx') ? ['PART_LESSON', 'MODES'] :
+        path.endsWith('/src/core/parts/works.ts') ? ['WORK_STEPS', 'TOPICS'] :
         path.endsWith('/src/ui/trip/alternatives.tsx') ? ['names', 'advice', 'weatherText'] :
         path.endsWith('/src/core/wording/en-part-names.ts') ? ['PART_SHORT'] : match ? dictionaries[match[1]!] : undefined;
       const tripText = /\/src\/ui\/trip\/(gpx-words|handoff)\.ts$/.test(path);
@@ -190,8 +209,8 @@ export function screenWords(): Plugin {
           uses.push({ start: node.initializer.getStart(file), end: node.initializer.end, text: JSON.stringify(literal(node.initializer)), table: true });
           return;
         }
-        // Keep the primary ride explanations and pressure advice with their modules.
-        if (match?.[1] === 'finder' || match?.[1] === 'works') {
+        // Keep the primary ride explanations, parts guide and pressure advice with their modules.
+        if (match?.[1] === 'finder' || match?.[1] === 'works' || match?.[1] === 'parts') {
           ts.forEachChild(node, visit);
           return;
         }

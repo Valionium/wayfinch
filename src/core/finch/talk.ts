@@ -17,6 +17,10 @@ export function intent(input: string, last?: Question): Question {
   const details = /\b(mehr|details?|genauer|warum|more|explain|why)\b/.test(q);
   const tomorrow = /\b(morgen|tomorrow|morgige[nr]?|next stage|next leg|next day|nachsten tag|nachsten etappe|nachsten tagesstrecke)\b/.test(q);
   const route = purpose(text);
+  // An unspecified leg or a pair is not a request about the whole trip.
+  if (route === '+personal' && (/\d (und|and) ((stage|etappe) )?\d/.test(q) ||
+    !period.stage && !tomorrow && !period.on && !/\b(today|heute|heutige[nr]?)\b/.test(q) && /\b(die etappe|this stage|the stage)\b/.test(q)))
+    period.stage = 0;
   let less: number | undefined;
   if (route === '+shorten' && /\d ?(km|kilomet)/.test(text)) {
     const amounts = [...input.matchAll(/\b(\d+(?:[.,]\d+)?)\s*(km|kilometers?|kilometres?)\b/gi)];
@@ -30,10 +34,10 @@ export function intent(input: string, last?: Question): Question {
     guide: route.startsWith('@') ? route.slice(1) : undefined,
     subject: route.startsWith('+') ? route.slice(1) : undefined };
   if (last && (['rain', 'water', 'ride'].includes(last.topic) ||
-      /^(battery|shopping|sunset|leave|wind|offline|bottles)$/.test(last.subject ?? ''))) {
+      /^(battery|shopping|sunset|leave|wind|offline|bottles|personal)$/.test(last.subject ?? ''))) {
     if (continues('day', q)) return { ...period, details, tomorrow, today: /heute|today/.test(q),
       topic: last.topic, subject: last.subject, also: last.also, supermarket: last.supermarket };
-    if (period.start && continues('time', q)) return { ...last, start: period.start };
+    if (period.start && last.subject !== 'personal' && continues('time', q)) return { ...last, start: period.start };
   }
   const topic = (): Topic => {
     if (mentions(q, 'history')) return 'history';

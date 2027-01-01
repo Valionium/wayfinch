@@ -8,6 +8,7 @@ import { readInputs } from '../../store/inputs.ts';
 import type { Translate } from '../language.ts';
 import { OSM_COPYRIGHT } from './credit.tsx';
 import { gradeColour, makeView, type RouteView } from './map-view.ts';
+import { StreetDownload } from './street-download.tsx';
 import { profileOf } from './route-summary.ts';
 import type { EditPlan } from './tour-check.tsx';
 import './route-map.css';
@@ -46,7 +47,7 @@ export function RouteMap(props: Props) {
       <option value="0">{say('Whole trip')} · {km(route.lengthKm)} km</option>
       {route.stages.map((s, i) => <option key={i} value={i + 1}>{say('Day %1', travel(trip).number(s.day))} · {km(s.endKm - s.startKm)} km</option>)}
     </select>}
-    <MapSection key={from + '-' + to} {...props} day={route.stages.length === 1 ? 1 : day} pin={props.pin?.day === day ? props.pin : undefined}
+    <MapSection key={[route.id, route.hash, day, from, to].join('/')} {...props} day={route.stages.length === 1 ? 1 : day} pin={props.pin?.day === day ? props.pin : undefined}
       from={from} to={to} saved={data?.tick === tick ? data.saved : undefined}
       pending={data?.tick !== tick} />
   </div>;
@@ -143,6 +144,7 @@ function MapSection({ trip, now, say, km, day, from, to, saved, pending, onEdit,
       </>}
       <a class="wf-map-credit" href={OSM_COPYRIGHT} target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
     </div>
+    {view && <StreetDownload route={route} day={day} view={view} say={say} online={online} streets={streets} />}
     {selected && <div class="wf-map-stop" role="status"><strong>{selected.name || label[selected.kind]}</strong>
       {selected.kind === 'alternative' && <span>{selected.lat.toFixed(5)}, {selected.lon.toFixed(5)}</span>}
       <span>{selected.closed ? say('Closed that night') : selected.kind === 'gpx' ? say('GPX stop') : label[selected.kind]} · {selected.offM > 0 ? say('%1 m off route', Math.ceil(selected.offM)) : say('On the route')}</span>

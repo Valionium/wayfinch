@@ -2,13 +2,14 @@
 import type { LatLng } from '../../core/geo/haversine.ts';
 import { atKm, mapSection, markerGroups, nearestKm, trackParts, type MapStop, type Town, type ascentBands } from '../../core/route/trip-map.ts';
 import type { Route } from '../../core/types.ts';
+import type { Roads } from '../../core/route/street-map.ts';
 
 type XY = [number, number];
 type Bounds = object;
 type Options = Record<string, unknown>;
 type Layer = {
   addTo(map: View): Layer; remove(): void; on(event: string, handler: () => void): Layer;
-  setLatLng(at: XY): Layer; bringToFront(): Layer; getBounds(): Bounds;
+  setLatLng(at: XY): Layer; bringToFront(): Layer; bringToBack(): Layer; getBounds(): Bounds;
 };
 type View = {
   remove(): void; invalidateSize(): void; zoomIn(): void; zoomOut(): void; getZoom(): number;
@@ -100,6 +101,7 @@ export async function makeView(el: HTMLElement, route: Route, choose: (km: numbe
   let band: Layer | undefined;
   let focus: Layer | undefined;
   let streets: Layer | undefined;
+  let background: Layer[] = [];
   let names: Layer[] = [];
   let towns: Town[] = [];
   let visible: MapStop[] = [];
@@ -191,6 +193,13 @@ export async function makeView(el: HTMLElement, route: Route, choose: (km: numbe
       }
       cursor.setLatLng(p).bringToFront();
       map.panInside(p, { padding: [28, 28], animate: false });
+    },
+    roads(data?: Roads) {
+      background.forEach(layer => layer.remove());
+      background = data ? data.map((lines, i) => line(lines,
+        ['#519ccb', '#9d8755', '#898e87', '#c48245'][i]!, [2, 1, 1.6, 3][i]!)).reverse()
+        .map(layer => layer.bringToBack()) : [];
+      el.classList.toggle('wf-saved-roads', !!data);
     },
     streets(show: boolean, fail: () => void) {
       streets?.remove();

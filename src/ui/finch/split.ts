@@ -1,4 +1,5 @@
 import type { ScreenInputs, Stage, Trip } from '../../core/types.ts';
+import type { Replan } from '../../core/route/replan.ts';
 import { candidatesNear } from '../../core/engines/day-beds.ts';
 import { stamp } from '../../core/finch/delay.ts';
 import { period } from '../../core/finch/outlook.ts';
@@ -9,6 +10,10 @@ import { previewReplan } from '../../data/replan.ts';
 import { inspect } from '../trip/inspect.ts';
 
 export type Thread = { question: Question; guard?: string; split?: { day: number; option?: string; short: boolean; less?: number }; review?: () => void };
+
+export function reviewPlan(guard: string, today: string, request: Replan) {
+  return () => { inspect.value = { request, valid: (t: Trip) => stamp(t) === guard, today }; };
+}
 
 // Only keep the selected day and option between turns. Rebuild both previews
 // from the current offline data. The same planner protects booked nights.
@@ -23,7 +28,7 @@ export async function suggestions(input: ScreenInputs, q: Question, last: Thread
   const short = start ? what !== 'split' : !!last?.split?.short;
   const less = start ? q.less : last?.split?.less;
   const direct = start && (q.stage != null || q.tomorrow || q.today || q.on);
-  if (!direct && last?.guard && last.guard !== stamp(trip))
+  if ((!direct || last?.question.subject === 'personal') && last?.guard && last.guard !== stamp(trip))
     return { answer: t('The plan changed. Choose a stage again.', 'Der Plan hat sich geändert. Wähle die Etappe neu.') };
   const day = direct ? q.calendar || q.tomorrow || q.on || q.today ? period(input, q).stage : q.stage :
     last?.split?.day ?? uniqueStage(stageFacts(input), last?.question.stages);
@@ -59,8 +64,8 @@ export async function suggestions(input: ScreenInputs, q: Question, last: Thread
   const info = (flatter ? t('Same route and total ascent. Some climbing moves to later stages.\n',
     'Strecke und Gesamtanstieg bleiben gleich. Ein Teil der Anstiege verlagert sich auf spätere Etappen.\n') : '') +
     t('Stage ', 'Etappe ') + day + ' · ' + summary(old) + '\n' + (extraDays ?
-    t('Preview only. One extra day, remaining stages redistributed.', 'Nur Vorschau. Ein zusätzlicher Tag, weitere Etappen neu verteilt.') :
-    t('Preview only. Same finish day, remaining stages redistributed.', 'Nur Vorschau. Zieltag bleibt gleich, weitere Etappen neu verteilt.'));
+    t('Preview only. Times at planned pace. One extra day, remaining stages redistributed.', 'Nur Vorschau. Zeiten mit Plantempo. Ein zusätzlicher Tag, weitere Etappen neu verteilt.') :
+    t('Preview only. Times at planned pace. Same finish day, remaining stages redistributed.', 'Nur Vorschau. Zeiten mit Plantempo. Zieltag bleibt gleich, weitere Etappen neu verteilt.'));
   if (start) return { answer: [info, a.text, b.text].join('\n'), split: { day, short, less },
     choices: [t('Which has less climbing?', 'Welche hat weniger Höhenmeter?'), ...labels] };
   let option = what === 'camp' ? last?.split?.option : what;
@@ -69,9 +74,7 @@ export async function suggestions(input: ScreenInputs, q: Question, last: Thread
   if (!picked) return { answer: (what !== 'lower' ? '' : a.up == null || b.up == null ? t('Ascent unknown. ', 'Höhenmeter fehlen. ') :
     t('Same ascent. ', 'Gleiche Höhenmeter. ')) + t('Option A or B?', 'Variante A oder B?'), split: { day, short, less }, choices: labels };
   const split = { day, option, short, less };
-  const guard = stamp(trip);
-  const handoff = { request: picked.request, valid: (t: Trip) => stamp(t) === guard, today: period(input).today };
-  const review = () => { inspect.value = handoff; };
+  const review = reviewPlan(stamp(trip), period(input).today, picked.request);
   if (what !== 'camp') return { answer: info + '\n' + picked.text, split, review,
     choices: [t('Can I camp there?', 'Kann ich da zelten?'), labels[option === 'A' ? 1 : 0]!] };
   const sites = candidatesNear(picked.stage, input.places, input.matches, 'camping', {
