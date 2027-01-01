@@ -13,9 +13,10 @@ test.afterAll(() => removeBuilds());
 test('[FINCH-KNOW] measure offline answers in the production dialog', async ({ browser }) => {
   test.setTimeout(20 * 60_000);
   const dataset = process.env.FINCH_SET ?? 'main';
-  if (dataset !== 'main' && dataset !== 'control') throw Error('Use FINCH_SET=main or control');
-  const prompts = dataset === 'control' ? (await import('./control.ts')).control : cases;
-  expect(prompts).toHaveLength(dataset === 'main' ? 4000 : 200);
+  if (dataset !== 'main' && dataset !== 'control' && dataset !== 'sample') throw Error('Use FINCH_SET=main, control or sample');
+  const prompts = dataset === 'sample' ? (await import('./sample.ts')).sample :
+    dataset === 'control' ? (await import('./control.ts')).control : cases;
+  expect(prompts).toHaveLength({ main: 4000, control: 200, sample: 120 }[dataset]);
   const site = await siteFor(true);
   const build = createHash('sha256').update(readFileSync(join(site, 'build.json'))).digest('hex');
   const rows: Row[] = [];

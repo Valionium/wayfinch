@@ -11,6 +11,10 @@ Opening Finch loads the panel. A ride question such as “How far?” can use lo
 3. Related questions can refer to the preceding topic. An ambiguous puncture or rubbing brake prompts a choice before any repair instructions. Equipment-specific steps and workshop procedures direct the rider to Bike care. Pressure, battery, arrival, water, stage and cost explanations describe the app’s assumptions. Dynamic bag explanations use the actual packing preview.
 4. Ride questions use current local records. Finch can propose a change to tomorrow’s start, with separate confirmation and a fresh check of the plan. A question, a suggested follow-up or generated text cannot confirm a proposal.
 
+After “How much rain on day three?” a short “And the wind?” keeps the travel day, including rest days. A riding stage counts riding days only. A complete question with a new date or time can change the scope. Relative dates use the route’s local calendar. A comparison followed by “And the weather there?” uses the displayed ranking. A tie or a pair brings up a choice. If the trip has changed since the comparison, Finch asks for a fresh selection. The dialogue never carries over permission to change a plan.
+
+“Download” offers installation, offline trip data and the optional model. “Export” offers a GPX track or a backup. Choosing an answer opens the corresponding instructions. It does not start a download or export.
+
 ## Planning a route
 
 In the main app, try “Bau mir eine Route von Heidelberg nach Mannheim” or “Plan a bike route from York to Leeds”. Choose a departure date for weather preparation and how you will return. An empty date means today. **Find places online** sends the two names to the usual place search. Pick matching towns, then choose **Plan the route** to share the two points with the bicycle router. A cycling return uses a second route in the opposite direction. Train, one-way and undecided returns include only the outward ride. Check your train and bike carriage separately.

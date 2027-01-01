@@ -4,7 +4,7 @@ import { localIsoDate } from '../../core/answers/time.ts';
 import { deviceZone } from '../../store/rules.ts';
 import { needsTowns, rideProposal } from '../../core/finch/query.ts';
 import { rideRequest } from '../trip/inspect.ts';
-import { rideFacts, type Facts } from '../../core/finch/ride.ts';
+import { rideFacts, selectedStages, type Facts } from '../../core/finch/ride.ts';
 import { outlook, period } from '../../core/finch/outlook.ts';
 import { readInputs } from '../../store/inputs.ts';
 import { intent, reply, unavailable } from '../../core/finch/talk.ts';
@@ -114,7 +114,8 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
         return;
       }
       const start = reset || startRequest(raw);
-      const lookup = !start && !question.stages && !question.subject && (last?.id || needsReference(raw, question.topic));
+      const lookup = !start && !question.stages && !question.subject && !question.relative && !question.pick &&
+        (last?.id || needsReference(raw, question.topic));
       const section = lookup && currentSection();
       const reference = lookup && await import('../../core/finch/help.ts').catch(() => null);
       if (reference === null) {
@@ -161,6 +162,30 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
       const bags = question.topic === 'bags' ? await tryBags(inputs.trip, now).catch(() => null) : null;
       const current = rideFacts(inputs, bags);
       show(current);
+      if (question.relative && last?.question.stages) {
+        if (stamp(inputs.trip) !== last.guard) {
+          chat([...turns.slice(-2), { text: raw, question: { topic: 'help', tomorrow: false, details: false },
+            answer: t('The plan changed. Choose a stage again.', 'Der Plan hat sich geändert. Wähle die Etappe neu.') }]);
+          return;
+        }
+        const numbers = selectedStages(current.stages, last.question.stages);
+        question.relative = false;
+        if (numbers.length === 1) question.stage = numbers[0];
+        else question.pick = numbers;
+      }
+      if (question.pick) {
+        const day = question.calendar || question.pick === 'dates';
+        const label = day ? t('Day ', 'Tag ') : t('Stage ', 'Etappe ');
+        const choices = question.pick === 'dates' ? [
+          ...(question.today ? [t('Today', 'Heute')] : []),
+          ...(question.tomorrow ? [t('Tomorrow', 'Morgen')] : []),
+          ...(question.on === 2 ? [t('Day after tomorrow', 'Übermorgen')] : []),
+        ] :
+          question.pick.length <= 4 ? question.pick.map(n => label + n) : [];
+        const answer = day ? t('Which day do you mean?', 'Welchen Tag meinst du?') : t('Which stage do you mean?', 'Welche Etappe meinst du?');
+        chat([...turns.slice(-2), { text: raw, question, answer, choices }]);
+        return;
+      }
       if (question.subject === 'personal') {
         const reply = await (await import('./advice.ts')).personal(inputs, question, de, loaded, last?.consent);
         chat([...turns.slice(-2), { text: raw, question, ...reply }]);

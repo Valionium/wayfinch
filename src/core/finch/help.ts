@@ -174,6 +174,8 @@ const guides: Guide[] = [
   ['#/trip', 'länderpakete|country coverage|offline country packs|offline maps uk|karten uk',
     'UK coverage includes England, Scotland, Wales and Northern Ireland. Ireland, Spain, Portugal and Italy have separate packs. While online, load a route in Trip and tap “Prepare this route”. Check the downloaded sections under “Places by stage”. Availability depends on the published data for each country. The track and saved places work offline. Street maps need internet unless saved separately. On the route map choose a stage and check “Offline streets” (UK pilot).',
     'Das britische Paket umfasst England, Schottland, Wales und Nordirland. Für Irland, Spanien, Portugal und Italien gibt es eigene Pakete. Lade mit Internet eine Strecke unter Tour und wähle „Strecke für offline vorbereiten“. Prüfe unter „Orte je Etappe“, welche Abschnitte gespeichert sind. Die Abdeckung hängt von den veröffentlichten Daten je Land ab. Die Strecke und gespeicherte Orte funktionieren offline. Die Straßenkarte braucht ohne eigenen Download Internet. Wähle auf der Streckenkarte eine Etappe und prüfe „Offline-Straßen“ (UK-Test).'],
+  ['', 'ask-download', 'What would you like to download?', 'Was möchtest du herunterladen?'],
+  ['', 'ask-export', 'What would you like to export?', 'Was möchtest du exportieren?'],
 ];
 
 // Use inverse document frequency so rare fragments count more than shared
@@ -194,6 +196,8 @@ const help: Entry[] = guides.map(([href, terms, en, de], i) => ({ id: 'help-' + 
 // Stable first search terms identify navigation guides. Explicit follow-ups
 // point only at known documents and never replay a command or change a trip.
 const related: Record<string, [string, string, string][]> = {
+  'ask-download': [['installieren', 'Wayfinch app', 'Wayfinch-App'], ['tour vorbereiten', 'Offline trip data', 'Offline-Tourdaten'], ['info-ai', 'Finch model', 'Finch-Modell']],
+  'ask-export': [['export gpx', 'GPX track', 'GPX-Strecke'], ['backup', 'Full backup', 'Datensicherung']],
   'ask-flat': [['care-puncture-tube', 'Inner tube', 'Schlauch'], ['care-puncture-tubeless', 'Tubeless', 'Tubeless']],
   'ask-brake': [['care-brake-rub-disc', 'Disc brake', 'Scheibenbremse'], ['care-brake-rub-rim', 'Rim brake', 'Felgenbremse']],
   gpx: [['export gpx', 'Export GPX', 'GPX exportieren'], ['tour vorbereiten', 'Prepare route', 'Tour vorbereiten']],

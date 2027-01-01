@@ -27,8 +27,9 @@ export function period({ trip, now, routeZones }: ScreenInputs, q: Partial<Quest
   if (number != null) {
     date = number < 1 || number > days.count ? null : days.date(q.calendar ? number - 1 : days.index(number));
   }
-  if (q.on) {
-    const dates = Array.from({ length: days.count }, (_, i) => days.date(i)).filter(d => d?.endsWith(q.on!));
+  const on = typeof q.on === 'number' ? addDaysIso(today, q.on) : q.on;
+  if (on) {
+    const dates = Array.from({ length: days.count }, (_, i) => days.date(i)).filter(d => d?.endsWith(on));
     date = dates.length === 1 && (number == null || dates[0] === date) ? dates[0]! : null;
   }
   const stage = date && (!q.today || date === today) && (!q.tomorrow || date === tomorrow) ? travel(trip, date).stage : 0;

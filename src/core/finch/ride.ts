@@ -30,11 +30,15 @@ export function ranked(rows: ReturnType<typeof rounded>, metric: NonNullable<Sel
   return rows.filter(s => s[metric] === best);
 }
 
-export function uniqueStage(stages: ReturnType<typeof stageFacts>, selection?: Selection) {
-  if (!selection) return;
+export function selectedStages(stages: ReturnType<typeof stageFacts>, selection: Selection) {
   const { numbers, metric, low } = selection;
-  const chosen = numbers ?? (metric && ranked(rounded(stages), metric, low).map(s => s.number));
-  return chosen?.length === 1 ? chosen[0] : undefined;
+  return numbers ?? (metric ? ranked(rounded(stages), metric, low).map(s => s.number) : stages.map(s => s.number));
+}
+
+export function uniqueStage(stages: ReturnType<typeof stageFacts>, selection?: Selection) {
+  if (!selection || !selection.numbers && !selection.metric) return;
+  const chosen = selectedStages(stages, selection);
+  return chosen.length === 1 ? chosen[0] : undefined;
 }
 
 export function rideFacts(input: ScreenInputs, bags: Bags | null) {
