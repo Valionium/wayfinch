@@ -968,7 +968,7 @@
     "Could not load streets. Try again. Your track is still available.": "Straßen konnten nicht geladen werden. Versuche es erneut. Deine Strecke bleibt verfügbar.",
     "%1 bytes": "%1 Byte",
     "Orange · main roads. Grey · streets. Brown · paths. Check access locally.": "Orange · Hauptstraßen. Grau · Nebenstraßen. Braun · Wege. Prüfe vor Ort, wo du fahren darfst.",
-    "Rutland, UK pilot · Saving shares approximate map areas with Wayfinch. Your GPX stays here.": "Testgebiet Rutland, England · Beim Speichern erhält Wayfinch die ungefähren Kartenausschnitte. Deine GPX-Datei bleibt hier.",
+    "Checking and saving share approximate map areas with Wayfinch. Your GPX stays here.": "Beim Prüfen und Speichern erhält Wayfinch die ungefähren Kartenausschnitte. Deine GPX-Datei bleibt hier.",
     "Check availability": "Verfügbarkeit prüfen",
     "Show saved map": "Gespeicherte Karte anzeigen",
     "Hide saved map": "Gespeicherte Karte ausblenden",

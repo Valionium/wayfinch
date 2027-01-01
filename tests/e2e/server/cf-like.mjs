@@ -43,7 +43,7 @@ function parseHeaders(dir) {
 
 const pathMatches = (rule, path) => (rule.endsWith('*') ? path.startsWith(rule.slice(0, -1)) : rule === path);
 
-export async function startCfLike({ dir }) {
+export async function startCfLike({ dir, streetDir }) {
   let root = dir;
   let isDown = false;
   const requests = new Map(); // "METHOD path" -> count
@@ -52,6 +52,12 @@ export async function startCfLike({ dir }) {
   const redirects = new Map(); // path -> where it redirects, on top of the host's own rules
 
   const fileFor = (path) => {
+    // Let the local map rehearsal serve large archives without copying
+    // them into a build or exposing any other files from the data folder.
+    if (streetDir && /^\/streets\/v1\/(index\.json|[a-f0-9]{64}\.(json|bin))$/.test(path)) {
+      const file = join(streetDir, path.slice('/streets/v1/'.length));
+      return existsSync(file) && statSync(file).isFile() ? file : null;
+    }
     const relative = normalize(path === '/' || path.endsWith('/') ? `${path}index.html` : path).replace(/^[/\\]+/, '');
     if (relative.startsWith('..') || relative.split(sep).includes('_headers')) return null;
     const full = join(root, relative);
@@ -107,6 +113,19 @@ export async function startCfLike({ dir }) {
     if (req.headers['if-none-match'] === etag) {
       res.writeHead(304, headers);
       res.end();
+      return;
+    }
+    if (path.startsWith('/streets/v1/') && ext === '.bin' && req.headers.range) {
+      const match = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range);
+      if (!match || +match[1] > +match[2] || +match[2] >= body.length) {
+        res.writeHead(416, { 'content-range': 'bytes */' + body.length });
+        res.end();
+        return;
+      }
+      const slice = body.subarray(+match[1], +match[2] + 1);
+      res.writeHead(206, { ...headers, 'accept-ranges': 'bytes', 'content-length': slice.length,
+        'content-range': 'bytes ' + match[1] + '-' + match[2] + '/' + body.length });
+      res.end(req.method === 'HEAD' ? undefined : slice);
       return;
     }
     if (COMPRESSED.has(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) {

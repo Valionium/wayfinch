@@ -8,4 +8,4 @@ export interface CfLike {
   count(method: string, path: string): number;
   close(): Promise<void>;
 }
-export function startCfLike(options: { dir: string }): Promise<CfLike>;
+export function startCfLike(options: { dir: string; streetDir?: string }): Promise<CfLike>;

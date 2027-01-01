@@ -9,7 +9,7 @@ import { gzipSync } from 'node:zlib';
 import type { Roads, StreetIndex } from '../src/core/route/street-map.ts';
 
 type Point = [number, number];
-type Feature = { geometry: { type: string; coordinates: Point[] }; properties: Record<string, string> };
+export type Feature = { geometry: { type: string; coordinates: Point[] }; properties: Record<string, string> };
 
 function layer({ highway, waterway, area }: Record<string, string>) {
   if (area === 'yes') return;
@@ -38,35 +38,40 @@ export function streetGrid(west: number, south: number, east: number, north: num
     }
   }
   if (!grid.size) throw Error('No complete cells in bounds');
-  function add({ properties, geometry }: Feature) {
-    if (geometry.type !== 'LineString') return;
-    const kind = layer(properties);
-    if (kind === undefined) return;
-    let previous: Point[][] | undefined;
-    let points: Point[] = [];
-    for (let i = 1; i < geometry.coordinates.length; i++) {
-      const [x, y] = geometry.coordinates[i - 1]!, [toX, toY] = geometry.coordinates[i]!;
-      const at = (t: number): Point => [round(y + (toY - y) * t), round(x + (toX - x) * t)];
-      const times = [...cuts(x, toX, 25), ...cuts(y, toY, 50), 1].sort((a, b) => a - b);
-      let start = 0;
-      for (const end of times) {
-        if (end === start) continue;
-        const mid = (start + end) / 2;
-        const target = grid.get(Math.floor((x + (toX - x) * mid) * 25) + ',' +
-          Math.floor((y + (toY - y) * mid) * 50))?.[kind];
-        if (target) {
-          if (target !== previous) {
-            points = [at(start)];
-            target.push(points);
-          }
-          points.push(at(end));
-        }
-        previous = target;
-        start = end;
-      }
-    }
+  function add(feature: Feature) {
+    splitWay(feature, (key, kind, line) => grid.get(key)?.[kind]?.push(line));
   }
   return { add, grid };
+}
+
+// Emit a completed fragment before advancing to the next cell. The country
+// builder streams these to disk, while the small pilot keeps them in memory.
+export function splitWay({ properties, geometry }: Feature, write: (key: string, kind: number, line: Point[]) => void) {
+  if (geometry.type !== 'LineString') return;
+  const kind = layer(properties);
+  if (kind === undefined) return;
+  let previous = '';
+  let points: Point[] = [];
+  for (let i = 1; i < geometry.coordinates.length; i++) {
+    const [x, y] = geometry.coordinates[i - 1]!, [toX, toY] = geometry.coordinates[i]!;
+    const at = (t: number): Point => [round(y + (toY - y) * t), round(x + (toX - x) * t)];
+    const times = [...cuts(x, toX, 25), ...cuts(y, toY, 50), 1].sort((a, b) => a - b);
+    let start = 0;
+    for (const end of times) {
+      if (end === start) continue;
+      const mid = (start + end) / 2;
+      const key = Math.floor((x + (toX - x) * mid) * 25) + ',' +
+        Math.floor((y + (toY - y) * mid) * 50);
+      if (key !== previous) {
+        if (previous) write(previous, kind, points);
+        points = [at(start)];
+      }
+      points.push(at(end));
+      previous = key;
+      start = end;
+    }
+  }
+  if (previous) write(previous, kind, points);
 }
 
 export async function buildStreets(input: string, out: string, date: string, bounds: number[]) {
