@@ -1,19 +1,9 @@
+import { displayChoice } from '../display-choice.ts';
 import './bird.css';
 
 export const invitation = (de: boolean) => de ? 'Frag Finch · KI-Hilfe' : 'Ask Finch AI';
 
-const key = 'wf:finch:welcome';
-export function welcomeEnabled() {
-  try { return !localStorage.getItem(key); } catch { return true; }
-}
-
-export function setWelcome(show: boolean) {
-  try {
-    if (show) localStorage.removeItem(key);
-    else localStorage.setItem(key, 'off');
-    return true;
-  } catch { return false; }
-}
+export const { enabled: welcomeEnabled, set: setWelcome } = displayChoice('wf:finch:welcome');
 
 // A new document can also mean switching to a standalone tool. Don't
 // introduce Finch again on the way there or back. No persistent flag.

@@ -40,8 +40,8 @@
   display: grid;
   align-content: center;
   min-width: 0;
-  min-height: 64px;
-  padding: 8px 32px 8px 58px;
+  min-height: 60px;
+  padding: 7px 32px 7px 58px;
   background: var(--panel);
   border: 1px solid var(--line);
   overflow-wrap: anywhere;

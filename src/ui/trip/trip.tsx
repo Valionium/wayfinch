@@ -294,10 +294,10 @@ export function TripScreen({ services }: { services: TripServices }) {
         {snap && !snap.available && !degradedSignal.value.includes('storageBlocked') ? <p class="notice" role="status">{W.appStorageBlocked}</p> : null}
         {trip && <div class="trip-next trip-resume">
           <button type="button" class="btn" data-resume onClick={() => focusStep(openStep)}>
-            {t('Continue planning', 'Weiterplanen')}
+            {say(W.appTripStepNo('%1'), steps.indexOf(openStep) + 1)}
             <small>{say(headings[openStep])}</small>
           </button>
-          <a class="btn" data-ride-now href="#/ahead">{t('Ride view', 'Zur Fahrt')}</a>
+          <a class="btn" data-ride-now href="#/ahead">{say(W.appTripOpenAhead)}</a>
           <Now snap={timed!} de={!!german} choose={choose} />
         </div>}
         {hasTrip && bikeCard}

@@ -71,8 +71,20 @@
 .trip-check [data-preview] p strong { color: var(--ink); }
 .trip-check button + button { margin-inline-start: 12px; }
 .trip-check button:focus-visible, .trip-jump:focus-visible { outline-offset: 2px; }
-[data-summary] > details { margin: 8px 0; }
-[data-summary] > details > summary { cursor: pointer; font-weight: 600; }
+[data-summary] > details { margin: 0; border-top: 1px solid var(--line); }
+[data-summary] > details > summary.btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 44px; margin: 0; padding: 8px 4px; background: transparent;
+  cursor: pointer; font-weight: 600; list-style: none; border: 0; border-radius: 0;
+  white-space: normal; text-align: left;
+}
+[data-summary] > details > summary::-webkit-details-marker { display: none; }
+[data-summary] > details > summary::after {
+  content: ''; width: .45em; height: .45em; flex: none; margin-right: 4px;
+  border: solid var(--sage); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+[data-summary] > details[open] > summary::after { transform: rotate(225deg); }
+[data-summary] > details > summary:hover { text-decoration: underline; }
 [data-summary] > details[open] > summary { color: var(--blaze); }
 .day-plan { padding: 6px 0 16px; }
 .day-plan [data-day-preview] {
@@ -172,7 +184,7 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-resume [data-resume] { flex-direction: column; gap: 2px; color: var(--ground); background: var(--blaze); border-color: var(--blaze); font-weight: 600; }
 .trip-resume [data-resume] small { font-size: .9rem; font-weight: 400; color: inherit; }
 .trip-schedule { display: block; color: var(--muted); font-size: .94rem; line-height: 1.4; margin: 0 0 8px; }
-[data-summary] [data-trip-group] { margin: 18px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); font: 650 1.16rem/1.3 var(--font-display); }
+[data-summary] [data-trip-group] { margin: 18px 0 6px; color: var(--sage); font: 650 1.16rem/1.3 var(--font-display); }
 .trip-step-head [data-trip-line] { font-size: 0.9375rem; }
 /* A change of nights says once that the stops are chosen afresh (review of PR 101, M4); empty, the line takes no room. */
 [data-nights-stops]:empty, [data-plan-stops]:empty { margin: 0; }
@@ -200,9 +212,12 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-step:has(.trip-step-body[data-folded]) > .trip-optional, [data-finch-ride] p:empty { display: none; }
 [data-finch-ride] p { margin: 4px 0 8px; }
 [data-finch-ride] .btn { color: var(--blaze); }
-.trip-step-open { color: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.trip-step-open { color: inherit; text-align: left; }
+.trip-step-open:not(.trip-fold) { display: inline-flex; align-items: center; }
+.trip-step-open::after { flex: none; }
+.trip-step-open:hover { text-decoration: underline; text-underline-offset: 3px; }
 .trip-step-change { color: var(--blaze); font-weight: 600; font-family: var(--font-body); font-size: 0.9375rem; }
-.trip-step-line { margin: 0; overflow-wrap: anywhere; }
+.trip-step-line { margin: 0; overflow-wrap: anywhere; font-size: .9375rem; }
 /* The route kept above Use another route: a long name with no spaces wraps (review of PR 177, m-1). */
 [data-route-kept] { overflow-wrap: anywhere; }
 /* So does the route's name wherever else Trip shows it (Your route, the message once it is added, the questions before it is replaced
@@ -342,6 +357,12 @@ progress { width: 100%; accent-color: var(--blaze); }
 /* The two disclosures share a row until either one needs room for its contents. */
 .trip-main > .trip-library:has(> [data-together]):not(:has(> details[open])) > :is(button, details) { flex-basis: calc(50% - 2px); }
 .trip-main > .trip-library > details:not([open]) > summary { height: 100%; align-content: center; text-wrap: balance; }
+.trip-main > .trip-library > details > summary.btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; list-style: none;
+  background: transparent; border-color: transparent; text-align: left;
+}
+.trip-main > .trip-library > details > summary::-webkit-details-marker { display: none; }
+.trip-main > .trip-library > details > summary:hover { text-decoration: underline; }
 @media (max-width: 440px) {
   .trip-main > .trip-library > details > summary {
     font-size: .9375rem; padding: 3px 6px; line-height: 1.25;
@@ -380,7 +401,8 @@ progress { width: 100%; accent-color: var(--blaze); }
 .trip-library button + .field, .tour-actions > form:first-child { margin-top: 12px; }
 .trip-ab-toggle::after { margin-left: auto; }
 .trip-ab-toggle[aria-expanded='true'] { color: var(--blaze); border-color: currentColor; }
-.trip-ab-toggle::after, .trip-details .trip-step-change::after, .tour-entry::after {
+.trip-ab-toggle::after, .trip-details .trip-step-change::after, .tour-entry::after,
+.trip-main > .trip-library > details > summary::after {
   content: '';
   width: 0.45em;
   height: 0.45em;
@@ -389,7 +411,8 @@ progress { width: 100%; accent-color: var(--blaze); }
   border-width: 0 2px 2px 0;
   transform: translateY(-0.15em) rotate(45deg);
 }
-.trip-ab-toggle[aria-expanded='true']::after, .trip-details .trip-step-change[aria-expanded='true']::after, .tour-entry[aria-expanded='true']::after { transform: translateY(0.15em) rotate(225deg); }
+.trip-ab-toggle[aria-expanded='true']::after, .trip-details .trip-step-change[aria-expanded='true']::after, .tour-entry[aria-expanded='true']::after,
+.trip-main > .trip-library > details[open] > summary::after { transform: translateY(0.15em) rotate(225deg); }
 .trip-route-or { margin: 12px 0 6px; font-size: .9375rem; }
 [data-add-route] :is(.route-file .file-pick, [data-plan-ab] .trip-ab-toggle) {
   min-height: 48px; background: var(--ground); color: var(--blaze); border: 1px solid currentColor;

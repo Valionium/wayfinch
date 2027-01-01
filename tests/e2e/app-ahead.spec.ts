@@ -657,6 +657,49 @@ test('[AH-STRIP-GROUP] the +N badge reveals tappable stops beside the timeline b
 });
 
 
+test('[AH-STRIP] rain explains itself on the route and leaves the stops clear', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  const inputs = rainyStop();
+  await page.clock.install({ time: inputs.now });
+  app = await loadApp(page, { launch: true, testHooks: true });
+  await drawCase(page, inputs);
+  const key = page.locator('[data-strip] .ah-weather-key');
+  await expect(key).toBeVisible();
+  await expect(key.locator('span')).toHaveText(['Regen wahrscheinlich', 'Regen möglich']);
+  await page.evaluate(() => document.fonts.ready);
+  const [likely, possible] = await key.locator('span').evaluateAll(words => words.map(el => el.getBoundingClientRect().top));
+  expect(possible, 'both labels fit on one line at 360 px').toBe(likely);
+  await expect(page.locator('[data-card="weather"] .ah-card-detail')).toContainText('8 von 10 Prognosen zeigen hier gegen 14:30 Uhr Regen.');
+  const rails = await page.locator('[data-strip] .ah-band-bar').evaluateAll(bars => bars.map(bar => {
+    const top = getComputedStyle(bar, '::before'), bottom = getComputedStyle(bar, '::after');
+    return { centre: getComputedStyle(bar).backgroundColor, height: parseFloat(top.height) + parseFloat(bottom.height), opacity: +top.opacity };
+  }));
+  expect(rails.length).toBeGreaterThan(1);
+  for (const rail of rails) {
+    expect(rail.centre).toBe('rgba(0, 0, 0, 0)');
+    expect(rail.height).toBeGreaterThan(0);
+    expect(rail.height).toBeLessThanOrEqual(10);
+    expect(rail.opacity).toBeGreaterThan(0);
+    expect(rail.opacity).toBeLessThan(0.8);
+  }
+  await page.setViewportSize({ width: 320, height: 640 });
+  const last = page.locator('[data-strip] .ah-icon').last();
+  await expect(last).toBeInViewport();
+  await expect(page.locator('.tabs .wf-bird')).toBeVisible();
+  await expect.poll(() => last.evaluate(button => {
+    const bird = document.querySelector('.tabs .wf-bird')!.getBoundingClientRect();
+    const disc = button.querySelector('svg')!.getBoundingClientRect();
+    return disc.right <= bird.left || disc.bottom <= bird.top || disc.top >= bird.bottom;
+  })).toBe(true);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await expect(key).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await drawCase(page, rainyStop({ spells: [] }));
+  await expect(key).toHaveCount(0);
+  await expect(page.locator('.ah-band')).toHaveCount(0);
+});
+
 test('[AH-STRIP-LINE] an icon over a rain band: the band shows above and below it and can still be tapped', async ({ page }) => {
   test.skip(!['app-phone', 'app-laptop'].includes(test.info().project.name), 'both widths in the phone and laptop projects');
   const inputs = rainyStop();

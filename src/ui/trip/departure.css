@@ -2,7 +2,16 @@
 .departure { overflow-wrap: anywhere; }
 .departure section { margin-bottom: 16px; }
 .departure p { margin: 4px 0 8px; }
-[data-actual-pack] summary { padding: 12px 0; cursor: pointer; min-height: 44px; font-weight: 700; }
+[data-actual-pack] summary { padding: 10px 0; cursor: pointer; min-height: 44px; font-weight: 600; }
+[data-actual-pack] > details > summary { color: var(--sage); }
+.pack-groups, [data-inspection]:has(> label) {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp((100% - 12px) / 2, 8rem, 100%), 1fr));
+  column-gap: 12px; align-items: start;
+}
+.pack-groups > details { border-top: 1px solid var(--line); }
+.pack-groups summary { text-wrap: balance; }
+.pack-groups > details[open], [data-inspection] > :not(label) { grid-column: 1 / -1; }
+[data-inspection] > button { justify-self: start; }
 [data-load-item] { padding-block: 4px 10px; border-bottom: 1px solid var(--line); }
 [data-load-item] .trip-next { margin: 2px 0; }
 [data-load-item] small { display: block; color: var(--muted); }

@@ -28,7 +28,8 @@ a.prep-link { padding: 0 4px; color: var(--blaze); }
 }
 .offline-overview dd { text-align: end; color: var(--muted); }
 .offline-overview dd[data-available="true"] { color: var(--sage); font-weight: 600; }
-.offline-short span { display: block; overflow-wrap: anywhere; }
+.offline-short, .offline-short > * { display: block; overflow-wrap: anywhere; }
+.offline-short strong { color: var(--sage); margin-top: 4px; }
 .offline-start { display: block; margin-top: 6px; font-weight: 600; }
 [data-stage-packs] { border-block: 1px solid var(--line); margin-block: 8px; }
 [data-stage-packs] summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-weight: 600; }

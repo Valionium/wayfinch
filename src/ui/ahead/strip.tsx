@@ -9,6 +9,7 @@ import { showKm, W } from '../../core/wording/en.ts';
 import { BikeMarker } from '../bike/marker.tsx';
 import { useGermanTripText, fillText } from '../language.ts';
 import { InfoHelp } from '../info-help.tsx';
+import { reveal } from '../section-focus.ts';
 
 export const ICON_WORD: Record<StripIcon['kind'], (km: string) => string> = {
   water: W.appAheadIconWater, food: W.appAheadIconFood, sleep: W.appAheadIconSleep, cover: W.appAheadIconCover,
@@ -159,6 +160,7 @@ export function RouteStrip({ strip, bike, onOpen, onSetPosition, stopsLater = fa
   }
   const iconWord = (icon: StripIcon) => say(ICON_WORD[icon.kind]('%1'), km(icon.km));
   const label = german?.line(strip.label) ?? strip.label;
+  const conditions = new Set(strip.bands.map(b => b.kind));
   // The track's width decides which icons share a row; before it is measured, a phone's width is assumed.
   const { ref, width } = useStripWidth();
   const [picked, setPicked] = useState<number | null>(null);
@@ -168,18 +170,21 @@ export function RouteStrip({ strip, bike, onOpen, onSetPosition, stopsLater = fa
   const groupOpen = shown !== undefined;
   useLayoutEffect(() => {
     // After the options appear, keep the timeline and its options above the bottom tabs.
-    if (groupOpen) section.current?.scrollIntoView?.({ block: 'nearest' });
+    if (groupOpen) reveal(section.current, section.current?.querySelector('#ah-strip-stops'));
   }, [groupOpen, picked]);
   return (
     <section ref={section} class="ah-strip" lang={german ? 'de' : 'en'} aria-label={say(W.appAheadStripLabel('%1', '%2', '%3'), label, km(strip.startKm), km(strip.endKm))} data-strip>
       <div class="ah-strip-head">
-        <span class="ah-strip-label">{label}</span>
-        <div class="ah-strip-end with-info">
-          <span>{german?.line(strip.endText) ?? strip.endText}
+        <div class="ah-strip-summary">
+          <span class="ah-strip-label">{label}</span>
+          <span class="ah-strip-end">{german?.line(strip.endText) ?? strip.endText}
             {unconfirmed && <small data-time-basis>{say('Estimated from stage start')}</small>}
           </span>
-          {strip.bands.length > 0 ? <InfoHelp title={say(W.appAheadStripHelp)}><p>{say(W.appAheadStripKey)}</p></InfoHelp> : null}
+          {conditions.size > 0 && <div class="ah-weather-key">
+            {[...conditions].map(kind => <span key={kind} data-kind={kind}>{say(BAND_WORD[kind])}</span>)}
+          </div>}
         </div>
+        {conditions.size > 0 && <InfoHelp title={say(W.appAheadStripHelp)} closeLabel={say(W.appAheadClose)}><p>{say(W.appAheadStripKey)}</p></InfoHelp>}
       </div>
       <div class="ah-strip-body">
         <BikeMarker bike={bike} faded={unconfirmed} />

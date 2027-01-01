@@ -4,7 +4,7 @@
 }
 .trip-now strong { flex: 1 1 100%; color: var(--sage); margin-bottom: 5px; }
 @media (max-width: 440px) {
-  /* The planning shortcuts already sit just under Continue planning. Keep dated checks visible. */
+  /* The planning shortcuts already sit just under the current step. Keep dated checks visible. */
   .trip-now[data-moment="planning"] strong:not(:has(small)) { display: none; }
 }
 .trip-resume .trip-now .btn { flex: 1 1 7rem; padding-inline: 7px; background: transparent; }

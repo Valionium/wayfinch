@@ -20,6 +20,30 @@ test.afterAll(() => removeBuilds());
 
 const today = (): string => new Date().toISOString().slice(0, 10);
 
+test('[YOU-RIDER] compact sections survive reload and still open from shortcuts', async ({ page }) => {
+  app = await loadApp(page, { launch: true });
+  await tab(page, 'You').click();
+  const weight = page.getByLabel('Your weight (kg)');
+  await expect(weight).toBeVisible();
+  await page.getByRole('button', { name: 'Collapse all' }).click();
+  await expect(weight).toBeHidden();
+  await page.reload();
+  await expect(page.locator('[data-you-loaded]')).toBeVisible();
+  await expect(weight).toBeHidden();
+  await page.locator('.you-sections button').first().click();
+  await expect(weight).toBeVisible();
+  await expect(page.locator('[data-export-import]')).toBeHidden();
+  await page.evaluate(() => { location.hash = '#/you?transfer'; });
+  await expect(page.locator('[data-export-import]')).toBeVisible();
+  await expect(page.locator('[data-you-settings]')).toBeHidden();
+  await page.getByRole('button', { name: 'Expand all' }).click();
+  await expect(page.locator('[data-you-settings]')).toBeVisible();
+  await expect(page.locator('[data-export-import]')).toBeVisible();
+  await page.reload();
+  await expect(weight).toBeVisible();
+  await expect(page.locator('[data-export-import]')).toBeVisible();
+});
+
 /** Every request the page makes from now on. */
 function sent(page: Page): string[] {
   const out: string[] = [];
