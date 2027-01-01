@@ -131,7 +131,7 @@ export function OfflineStatus({ snap, folded, reload, repair, expanded }: Props)
     ))}</dl>
     {repair && routeId && data?.stages?.length ? <details data-stage-packs open={!!expanded}>
       <summary ref={summaryButton}>{say('Places by stage')}</summary>
-      <p>{say('Download missing places and opening hours only. The track works offline. Street maps need internet.')}</p>
+      <p>{say('Download missing places and opening hours only. The track works offline. Check offline streets separately on the route map.')}</p>
       <ul class="prep-list">
         {data.stages.map(({ day, gaps }) => <li key={day}>
           <strong>{say('Stage %1', day)}</strong>

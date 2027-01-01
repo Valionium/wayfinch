@@ -116,7 +116,7 @@ export const compactJsx: Plugin = {
     if (code.includes('wfElement')) throw Error('Reserved JSX helper name');
     // Only the panels already served with a screen catalogue. Do not
     // introduce another fetch or a new dependency during startup.
-    const sheet = /\/src\/(?:ui\/(?:finch\/(?:panel|assistant)|you\/[\w-]+|tools\/(?:tools|bike-line)|carry-check|tab-top|trip\/(?!trip\.|route-map\.|bike-hint\.)[\w-]+)|tools\/(?:tyre|finder|learn|care)\/[\w-]+)\.tsx$/.test(id.replaceAll('\\', '/'));
+    const sheet = /\/src\/(?:ui\/(?:finch\/(?:panel|assistant)|you\/[\w-]+|tools\/(?:tools|bike-line)|carry-check|tab-top|trip\/(?!trip\.|bike-hint\.)[\w-]+)|tools\/(?:tyre|finder|learn|care)\/[\w-]+)\.tsx$/.test(id.replaceAll('\\', '/'));
     const result = compactElements(code, sheet);
     if (result !== code) return "import { element as wfElement } from '/src/ui/element.ts';\n" + result;
   },

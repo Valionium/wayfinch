@@ -20,6 +20,12 @@
     linear-gradient(var(--grid) 1px, transparent 1px);
   background-size: 40px 40px; background-position: center;
 }
+.wf-map .wf-saved-roads { background-image: none; }
+.wf-street-pack { padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; }
+.wf-street-pack summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
+.wf-street-pack small { display: block; margin-bottom: 10px; }
+.wf-street-pack button { margin: 0 6px 10px 0; }
+.wf-street-pack progress { width: 100%; accent-color: var(--sage); }
 .wf-map .wf-pin {
   display: grid; place-items: center; border: 2px solid white; color: white; font: bold 14px var(--font-body);
   box-shadow: 0 1px 5px #0004; background: #11685f; border-radius: 50% 50% 0 50%;

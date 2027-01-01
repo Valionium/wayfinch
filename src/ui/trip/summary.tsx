@@ -64,7 +64,7 @@ const Variants = editor(() => plans().then((m) => m.Variants));
 const DayPlan = editor(() => plans().then((m) => m.DayPlan));
 const Transfer = editor(() => import('./transfer.tsx').then(m => m.Transfer));
 const Library = editor(() => import('./library.tsx').then((m) => m.Library));
-const RouteMap = editor(() => import('./route-map.tsx').then((m) => m.RouteMap));
+const RouteMap = lazy(() => import('./route-map.tsx').then((m) => m.RouteMap));
 const Alternatives = editor(() => import('./alternatives.tsx').then((m) => m.Alternatives));
 const TripBudget = editor(() => import('./trip-budget.tsx').then((m) => m.TripBudget));
 const Journal = editor(() => import('./journal.tsx').then((m) => m.Journal));

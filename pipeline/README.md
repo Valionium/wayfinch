@@ -1,6 +1,6 @@
 # The weekly place packs
 
-The weekly job builds offline place data for fifteen countries. The published manifest records which countries actually have data and the date of each successful extract. The app downloads tiles along the rider's route. Street backgrounds still require a network.
+The weekly job builds offline place data for fifteen countries. The published manifest records which countries actually have data and the date of each successful extract. The app downloads tiles along the rider's route. The optional [Rutland street pilot](../docs/offline-packs.md#build-and-check-the-local-pilot) runs separately.
 
 ## Checking the UK and neighbouring packs
 

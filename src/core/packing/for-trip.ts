@@ -21,14 +21,15 @@ export type TripPacking = {
 
 // Relationships describe the request. The existing kit rules decide what is
 // actually packed, including what is worn, pocketed or carried in bottle cages.
-const related = new Map<string, string[]>(Object.entries({
+const kitItems = {
   phone: ['phone', 'cables'], wallet: ['docs', 'cash'], water: ['water'], food: ['food', 'snacks'],
   lock: ['lock'], firstAid: ['firstaid'], reservoir: ['water'], power: ['bank'], rain: ['rain', 'rainpants'],
   warm: ['puffy'], sun: ['sun'], socks: ['socks'], change: ['base1', 'base2', 'bibs', 'underwear'],
   pump: ['pump', 'levers'], tube: ['tubes', 'patch'], tools: ['tool'], plugs: ['plugs'], link: ['link'],
   shift: ['shiftcharger'], boot: ['boot'], wash: ['teeth', 'wash', 'towel'], tent: ['tent'], sleep: ['quilt'],
   mat: ['pad'], stove: ['stove', 'pot', 'spork'],
-}));
+};
+const related = new Map<string, string[]>(Object.entries(kitItems));
 const outside = new Set(['helmet', 'lights', 'booking']);
 const aliases = new Map([['zelt', 'tent'], ['sleeping bag', 'quilt'], ['schlafsack', 'quilt'],
   ['isomatte', 'pad'], ['kocher', 'stove'], ['stove', 'stove']]);
