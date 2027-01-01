@@ -162,7 +162,7 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
       const current = rideFacts(inputs, bags);
       show(current);
       if (question.subject === 'personal') {
-        const reply = await (await import('./details.ts')).personal(inputs, question, de, loaded, last?.consent);
+        const reply = await (await import('./advice.ts')).personal(inputs, question, de, loaded, last?.consent);
         chat([...turns.slice(-2), { text: raw, question, ...reply }]);
         return;
       }

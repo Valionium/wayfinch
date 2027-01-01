@@ -1,5 +1,4 @@
-import type { ScreenInputs, Stage, Trip } from '../../core/types.ts';
-import type { Replan } from '../../core/route/replan.ts';
+import type { ScreenInputs, Stage } from '../../core/types.ts';
 import { candidatesNear } from '../../core/engines/day-beds.ts';
 import { stamp } from '../../core/finch/delay.ts';
 import { period } from '../../core/finch/outlook.ts';
@@ -7,13 +6,9 @@ import { stageFacts, uniqueStage } from '../../core/finch/ride.ts';
 import type { Question } from '../../core/finch/talk.ts';
 import { rideDates } from '../../core/route/travel.ts';
 import { previewReplan } from '../../data/replan.ts';
-import { inspect } from '../trip/inspect.ts';
+import { reviewPlan } from './advice.ts';
 
 export type Thread = { question: Question; guard?: string; split?: { day: number; option?: string; short: boolean; less?: number }; review?: () => void };
-
-export function reviewPlan(guard: string, today: string, request: Replan) {
-  return () => { inspect.value = { request, valid: (t: Trip) => stamp(t) === guard, today }; };
-}
 
 // Only keep the selected day and option between turns. Rebuild both previews
 // from the current offline data. The same planner protects booked nights.

@@ -7,7 +7,8 @@ const ids = new Map(layouts.map((key, index) => [key, index]));
 // Only compress a complete, known layout of a DOM element. Standalone
 // expressions are copied in place. Components, spreads and computed keys
 // keep normal Preact behavior and there is no runtime template evaluation.
-export function compactElements(code: string, catalogue = false) {
+export function compactElements(code: string, catalogue: boolean | 'initial' = false) {
+  const frame = catalogue === 'initial' ? '__initialFrame(' : '__screenFrame(';
   const edits: [number, number, string][] = [];
   function describe(node: ESTree.Node) {
     if (node.type !== 'CallExpression') return;
@@ -55,7 +56,7 @@ export function compactElements(code: string, catalogue = false) {
       const rows: string[] = [], slots: ESTree.Node[] = [];
       tree(node, rows, slots);
       if (rows.slice(1).some(Boolean)) {
-        let prefix = 'wfElement(__screenFrame(' + JSON.stringify(rows.join('|')) + ')';
+        let prefix = 'wfElement(' + frame + JSON.stringify(rows.join('|')) + ')';
         let from = node.start;
         for (const slot of slots) {
           edits.push([from, slot.start, prefix + ',(']);
@@ -68,7 +69,7 @@ export function compactElements(code: string, catalogue = false) {
       }
     }
     const sheet = catalogue && specific.length >= 14 && safe;
-    const full = ids.get(specific) ?? (sheet ? '__screenFrame(' + JSON.stringify(specific) + ')' : undefined);
+    const full = ids.get(specific) ?? (sheet ? frame + JSON.stringify(specific) + ')' : undefined);
     const index = full ?? ids.get(generic);
     if (index === undefined) return;
     let prefix = 'wfElement(' + index;
@@ -100,6 +101,32 @@ export function compactElements(code: string, catalogue = false) {
 const attributes = JSON.stringify(layouts).replaceAll('<', '\\u003c');
 const sheetId = 'wf-layouts-' + createHash('sha256').update(attributes).digest('hex').slice(0, 16);
 
+// Collect only frames which survived tree shaking, in output order. The
+// startup chunk and HTML carry the same fingerprint, just like layouts.
+export function initialFrames(): Plugin {
+  let id = '', data = '';
+  return {
+    name: 'wf-initial-frames', apply: 'build',
+    renderChunk(code, chunk) {
+      if (!code.includes('__initialFrame(')) return;
+      if (!chunk.isEntry || id) throw Error('Unexpected initial layouts in ' + chunk.name);
+      const rows = new Map<string, number>();
+      const script = code.replace(/__initialFrame\(["']([\w ~=:|-]+)["']\)/g, (_, fields: string) => {
+        if (!rows.has(fields)) rows.set(fields, rows.size);
+        return '__wfFrames[' + rows.get(fields) + ']';
+      });
+      if (script.includes('__initialFrame')) throw Error('Unresolved initial layout');
+      data = JSON.stringify([...rows.keys()]).replaceAll('<', '\\u003c');
+      id = 'wf-frames-' + createHash('sha256').update(data).digest('hex').slice(0, 16);
+      return 'const __wfFrames=JSON.parse(document.getElementById("' + id + '").textContent);\n' + script;
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler: () => id ? [{ tag: 'script', attrs: { id, type: 'application/json' }, children: data, injectTo: 'head' }] : [],
+    },
+  };
+}
+
 export const compactJsx: Plugin = {
   name: 'wf-compact-jsx', apply: 'build', enforce: 'post',
   transformIndexHtml: {
@@ -117,7 +144,8 @@ export const compactJsx: Plugin = {
     // Only the panels already served with a screen catalogue. Do not
     // introduce another fetch or a new dependency during startup.
     const sheet = /\/src\/(?:ui\/(?:finch\/(?:panel|assistant)|you\/[\w-]+|tools\/(?:tools|bike-line)|carry-check|tab-top|trip\/(?!trip\.|bike-hint\.)[\w-]+)|tools\/(?:tyre|finder|learn|care)\/[\w-]+)\.tsx$/.test(id.replaceAll('\\', '/'));
-    const result = compactElements(code, sheet);
+    const initial = /\/src\/ui\/(?:app|call|card|trip\/(?:trip|bike-hint)|ahead\/(?:ahead|answer-parts|cards|chips|computer|emergency|empty|position-line|share-sheet|strip))\.tsx$/.test(id.replaceAll('\\', '/'));
+    const result = compactElements(code, initial ? 'initial' : sheet || id.endsWith('/ui/theme-button.tsx'));
     if (result !== code) return "import { element as wfElement } from '/src/ui/element.ts';\n" + result;
   },
 };

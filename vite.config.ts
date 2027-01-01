@@ -1,10 +1,12 @@
 // The app's build (sub-project 5). tools/build.mjs runs it only with the launch switch on, into a folder of its own.
 // `publicDir` is off on purpose: tools/build.mjs copies public/ itself, so nothing in it reaches a build by accident.
 import { defineConfig, minify } from 'vite';
+import { minify as terser } from 'terser';
+import { importNames } from './tools/module-names.ts';
 import { wordKeys } from './tools/word-keys.ts';
 import { tripWords } from './tools/trip-words.ts';
 import { screenWords } from './tools/screen-words.ts';
-import { compactJsx } from './tools/compact-jsx.ts';
+import { compactJsx, initialFrames } from './tools/compact-jsx.ts';
 import { holidayAsset } from './tools/holiday-asset.ts';
 import { projectionBuild } from './tools/projection-build.ts';
 
@@ -13,7 +15,7 @@ export default defineConfig({
   // glides in from the bag planner is revealed (spec section 9.8; the owner's device check of 5 November). Before it runs the page is
   // an empty #app, so the hold keeps back nothing a rider could see; a script that fails ends it (LC-GLIDE-OFF). Vite drops the
   // attribute from index.html's own tag, so it is put back on the built one here.
-  plugins: [projectionBuild, wordKeys(true), holidayAsset, tripWords(), screenWords(), compactJsx, {
+  plugins: [projectionBuild, wordKeys(true), holidayAsset, tripWords(), screenWords(), compactJsx, initialFrames(), {
     // Vite still wraps dynamic imports for lazy styles when module preloads
     // are off. With one blocking stylesheet these lists are always empty.
     // Let import failures propagate to each screen's existing retry path.
@@ -33,7 +35,12 @@ export default defineConfig({
         codegen: { legalComments: 'inline' },
       });
       if (result.errors.length) throw new Error(result.errors.map(error => error.message).join('\n'));
-      return result.code;
+      const output = await terser(result.code, {
+        module: true, compress: { passes: 4 }, format: { wrap_func_args: false },
+        nameCache: importNames(result.code),
+      });
+      if (!output.code) throw new Error('Empty chunk: ' + chunk.fileName);
+      return output.code;
     },
   }, {
     name: 'preact-classic', enforce: 'pre',
@@ -71,8 +78,9 @@ import { h as wfH, Fragment as wfFragment } from 'preact';
     // a tool on demand without shipping a second dependency map and preload polyfill.
     modulePreload: false,
     // Leave room for translated flows within the existing startup and lazy JavaScript budgets.
-    minify: 'terser',
-    terserOptions: { module: true, compress: { passes: 4 }, format: { wrap_func_args: false } },
+    // The chunk hook above runs Terser once with a fresh name cache per file.
+    minify: false,
+    cssMinify: 'lightningcss',
     assetsInlineLimit: 0, // fonts stay files, so the worker precaches them
     cssCodeSplit: false,
     sourcemap: false,
@@ -81,6 +89,7 @@ import { h as wfH, Fragment as wfFragment } from 'preact';
     // the bundler splits shared wording and the JSX runtime into files of their own, which compress worse and cost requests.
     rolldownOptions: {
       output: {
+        minify: false,
         codeSplitting: {
           groups: [
             // The same module runs on the page and in the offline writer. It must not import the UI.
@@ -107,7 +116,8 @@ import { h as wfH, Fragment as wfFragment } from 'preact';
             { name: 'tour-records', test: /[/\\]ui[/\\]trip[/\\](?:diary|journal|recap|personal-pace)\.tsx$/ },
             // The kit already reads the shared group plan. Keep both editors off the route import path.
             { name: 'tour-supplies', test: /[/\\]ui[/\\]trip[/\\](?:battery|meals|packing-list|trip-budget)\.tsx$/ },
-            { name: 'tour-sharing', test: /[/\\]ui[/\\]trip[/\\](?:library|group|proposals|plans|transfer|departure|kit|kit-request|manifest|packing-preview|pack-progress|pack-names)\.tsx?$/ },
+            // Gear lookup uses the German kit names here. Keep this table off the cost, nights and maintenance paths.
+            { name: 'tour-sharing', test: /(?:[/\\]ui[/\\]trip[/\\](?:library|group|proposals|plans|transfer|departure|kit|kit-request|manifest|packing-preview|pack-progress|pack-names)\.tsx?|[/\\]core[/\\]finch[/\\]gear\.ts)$/ },
           ],
         },
       },

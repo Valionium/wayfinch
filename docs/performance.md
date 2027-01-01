@@ -19,6 +19,12 @@ node tools/size-budget.mjs dist --json
 
 The Android Trusted Web Activity opens the same site, so these web costs apply to both entry points. Measure the signed Android package separately from the site's offline files.
 
+## What to check when changing the build
+
+- Each linked module gets a fresh Terser name cache. Short import and export names can be reused where the module has no conflicting binding or global reference. Public properties, saved data and exports keep their original names.
+- Nested layouts used on the first screen are inert JSON in the HTML, bound to the JavaScript by a content hash. Include the HTML in comparisons. A first visit should require no separate layout request.
+- Check the rows for `panel`, `advice` and `details` in the report. Personal ride comparisons should use the existing panel and ride records. Looking up individual gear can open the packing module. A question about trip costs should leave that module unloaded.
+
 ## Check the time a rider waits
 
 Run `npx playwright test --project=app-budgets --workers=1 --no-deps` on an otherwise idle machine. The phone stand-in uses Chromium at 360 × 640 with fourfold CPU throttling for the timed checks. Compare the medians on the same host. Verify changes to a feature with its offline browser tests too. Fewer static imports alone cannot predict a start time on a real phone.
