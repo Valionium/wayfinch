@@ -101,11 +101,20 @@ test('[FINCH-UI] touch swipe dismisses only the invitation and a new launch slid
     const touch = await page.context().newCDPSession(page);
     const x = Math.round(rect.x + 10), y = Math.round(rect.y + 20);
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 65, y }] });
+    for (let dx = 5; dx <= 65; dx += 5)
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y }] });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect(bubble).toBeHidden({ timeout: 2200 });
     await expect(page.locator('[data-finch]')).toHaveCount(0);
+    // A native fling can swallow the following tap, even after the
+    // animation ended. A mouse click would not expose this.
+    const bird = (await page.getByRole('button', { name: 'Ask Finch', exact: true }).boundingBox())!;
+    const tap = { x: Math.round(bird.x + bird.width / 2), y: Math.round(bird.y + bird.height / 2) };
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [tap] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(page.locator('[data-finch]')).toBeVisible({ timeout: 2500 });
+    await page.keyboard.press('Escape');
     await page.reload();
     await expect(bubble).toBeVisible();
     await bubble.evaluate(el => el.addEventListener('animationstart', e => {
@@ -115,6 +124,25 @@ test('[FINCH-UI] touch swipe dismisses only the invitation and a new launch slid
     await expect(bubble).toBeHidden();
     await page.getByRole('button', { name: 'Ask Finch', exact: true }).click();
     await expect(page.locator('[data-finch]')).toBeVisible();
+  } finally { await app.close(); }
+});
+
+test('[FINCH-UI] a vertical touch over the invitation scrolls Trip without opening Finch', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 600 });
+  const app = await loadApp(page, { path: '/#/trip', launch: true });
+  try {
+    const bubble = page.locator('.wf-float span');
+    await expect(bubble).toBeVisible();
+    const rect = (await bubble.boundingBox())!;
+    const touch = await page.context().newCDPSession(page);
+    const x = Math.round(rect.x + 18), y = Math.round(rect.y + 20);
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let dy = 6; dy <= 90; dy += 6)
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 1, y: y - dy }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(15);
+    await expect(bubble).toBeVisible();
+    await expect(page.locator('[data-finch]')).toHaveCount(0);
   } finally { await app.close(); }
 });
 
