@@ -317,6 +317,8 @@ progress { width: 100%; accent-color: var(--blaze); }
 .bike-hint-dots { min-height: 44px; }
 /* On a 320 px phone the dots give way: the card keeps its height of before, so Choose a GPX file stays clear of the tab bar (review of PR 111) */
 @media (max-width: 339px) {
+  .trip-line strong { font-size: 1.1875rem; }
+  .trip-main > .trip-bike, .trip-main > .trip-library { margin-bottom: 8px; }
   .trip-resume [data-resume] { flex-basis: 9.5rem; }
   [data-step='route'] .trip-step-head { column-gap: 4px; }
   [data-step='route'] .trip-remove > .btn { padding-inline: 3px; }
@@ -324,6 +326,8 @@ progress { width: 100%; accent-color: var(--blaze); }
   .bike-hint .bike { grid-row: 1; }
   .bike-hint-dots { display: none; }
 }
+/* Keep the confirmation readable while the temporary invitation is still on screen. */
+body:has([data-remove-ask]) .tabs .wf-float span { visibility: hidden; }
 .bike-hint-try { display: flex; flex-wrap: wrap; }
 .bike-hint-try button { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: none; border: 0; border-radius: 50%; cursor: pointer; }
 .bike-hint-try span { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--muted); }
