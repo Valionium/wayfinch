@@ -1,6 +1,6 @@
 @media (max-width: 520px) {
   .ah-emergency-top:has([aria-haspopup=dialog]) .tab-sub { flex-basis: 100%; }
-  .ah-emergency-top [aria-haspopup=dialog] { flex: 1; padding-inline: 5px; }
+  .ah-emergency-top [aria-haspopup=dialog] { flex: 1 1 9rem; padding-inline: 5px; white-space: normal; overflow-wrap: anywhere; }
 }
 [data-computer] {
   margin: auto; width: min(100%, 30rem); max-width: 100%; max-height: 100dvh;

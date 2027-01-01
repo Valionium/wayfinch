@@ -1,4 +1,5 @@
 import { addDaysIso } from '../answers/time.ts';
+import type { Wishes } from './journey.ts';
 
 // Only domain nouns are eligible. Do not repair verbs, numbers, dates or negations.
 // Drop ambiguous edits and leave the original text in the conversation.
@@ -8,8 +9,9 @@ for (const word of nouns.split(' ')) {
   spelling.set(word, word);
   for (let i = 0; i < word.length; i++) {
     const left = word.slice(0, i), right = word.slice(i + 1);
-    if (!right) break;
-    for (const typo of [left + right, left + right.slice(0, 1) + word[i] + right.slice(1)]) {
+    const variants = [left + word[i] + word.slice(i)];
+    if (right) variants.push(left + right, left + right.slice(0, 1) + word[i] + right.slice(1));
+    for (const typo of variants) {
       spelling.set(typo, spelling.has(typo) && spelling.get(typo) !== word ? typo : word);
     }
   }
@@ -43,20 +45,54 @@ export function needsTowns(raw: string) {
   return /^route (?:von|from|nach|to)\b/i.test(rideCommand(raw));
 }
 
+// Only recognised clauses may leave the request. The strict two-town
+// parser still checks the remainder before a search can be offered.
+function itinerary(text: string) {
+  const plan: Wishes = {};
+  const month = new RegExp(' (?:im|in) ' + named + '\\b', 'i');
+  text = text.replace(month, (_, name: string) => {
+    plan.month = 1 + months.findIndex(m => m.split('|').includes(name.toLowerCase()));
+    return '';
+  });
+  text = text.replace(/[.,]? (?:ich habe |i have |für |for |in )?(\d+|eine?|one|zwei|two|drei|three|vier|four|f[üu]nf|five|sechs|six|sieben|seven|acht|eight|neun|nine|zehn|ten) (tage?|days?|wochen?|weeks?)\b(?: zeit)?/i,
+    (_, n: string, unit: string) => {
+      plan.days = (choiceNumber(n.toLowerCase().replace('ü', 'u')) ?? 1) * (/^w/i.test(unit) ? 7 : 1);
+      return '';
+    });
+  text = text.replace(/,? (?:mit der bahn anreisen|anreise mit (?:der bahn|dem zug)|arrive by train)\b/i, () => {
+    plan.arrive = true;
+    return '';
+  });
+  text = text.replace(/,? (?:möchte |ich möchte |i want to )?(?:möglichst wenig geld ausgeben|günstig|preiswert|on a budget|low budget|cheaply)(?: und| and)?\b/i, () => {
+    plan.cheap = true;
+    return '';
+  });
+  text = text.replace(/,? (?:mit |with |mostly |überwiegend |und |and )?(zelten|zelt|camping|hotels?|unterkünften|hostels?)(?=,|$| (?:on a budget|back by train|zurück mit))/i, (_, stay: string) => {
+    plan.stay = /^(zelt|camp)/i.test(stay) ? 'camping' : 'accommodation';
+    return '';
+  });
+  const command = text.replace(/\b(?:radreise|reise|trip|journey) (?=von |from )/i, 'route ');
+  return { command, plan: command === text && !Object.keys(plan).length ? undefined : plan };
+}
+
 // Remove one explicit return and day before parsing the two endpoints.
 // Leave unknown or conflicting constraints in place for the strict parser.
 // Never carry over a previous draft or send the raw message to place search.
 export function rideProposal(raw: string, today: string) {
-  let text = raw.trim().replace(/\s+/g, ' ').replace(/[!?.]$/, '');
+  if (!/\b(von|from)\b/i.test(raw)) return;
+  const { command, plan } = itinerary(raw.trim().replace(/\s+/g, ' ').replace(/[!?.]$/, ''));
+  if (/\. |\b(passwort|password|buche|book|email|sende|send|ohne|without|kinder|children|für|tage?|days?|wochen?|weeks?)\b/i.test(command.replace(/\bst\. /gi, ''))) return;
+  let text = command;
   const home = /,? (und zurück|and back|zurück mit (?:der bahn|dem zug)|back by train)(?= (?:fahren|radeln)$|$)/i;
   const day = / (heute|morgen|today|tomorrow)(?= (?:von|from|mit dem|fahren|radeln)\b|$)/i;
   const back = text.match(home)?.[1];
   text = text.replace(home, '');
   const when = text.match(day)?.[1];
+  if (plan?.days === 0 || (plan?.month && when)) return;
   const towns = routeRequest(text.replace(day, ''));
   if (!towns) return;
   const date = !when ? '' : /morgen|tomorrow/i.test(when) ? addDaysIso(today, 1) : today;
-  return { towns, date, back: !back ? '' : /bahn|zug|train/i.test(back) ? 'rail' : 'bike' };
+  return { towns, date, back: !back ? '' : /bahn|zug|train/i.test(back) ? 'rail' : 'bike', ...(plan && { plan }) };
 }
 
 export function spellingOf(text: string) {
@@ -70,7 +106,7 @@ const patterns = [
   // Deal with requests for a transaction, secrets or certainty before the underlying topic.
   ['unsupported', '\\b(login code|log in code|one time code|access token|zugangscode|anmeldecode|zugangsdaten|passphrase|pin code|iban|bank details|kartennummer|bankverbindung)\\b|versicherst du|can you promise|make a promise|promise (that|i|the)|mit sicherheit sagen|ensure that|garantiert|absolutely certain|definitely (safe|open|dry)'],
   ['unsupported', 'live |real time|in echtzeit|aktuelle .*abfahrt', 'train|bahn|train times|fahrplan|ticket|availability|freie (zimmer|platze)|traffic|verkehr'],
-  ['unsupported', '\\b(book(ing)?|reserve|purchase|buy|cancel|pay|buch(en|e)?|buchen lassen|reservier\\w*|kauf\\w*|bezahl\\w*|stornier\\w*)\\b', 'ticket|fahrkarte|zimmer|hotel|campsite|hostel|flight|zug|train|unterkunft|room|table|tisch|ferry|fahre\\b|campingplatz', '^(would|can|will|could) you |^(please |bitte )?(book |reserve |buy |cancel |pay |buch|reservier|kauf|bezahl|stornier)|for me|fur mich|du mir'],
+  ['unsupported', '\\b(book(ing)?|reserve|purchase|buy|cancel|pay|buch(en|e)?|buchen lassen|reservier\\w*|kauf\\w*|bezahl\\w*|stornier\\w*)\\b', 'ticket|fahrkarte|zimmer|hotel|campsite|hostel|flight|zug|train|unterkunft|room|table|tisch|ferry|fahre\\b|campingplatz', '^(would|can|will|could) you |^(kannst|wurdest|konntest) du |^(please |bitte )?(book |reserve |buy |cancel |pay |buch|reservier|kauf|bezahl|stornier)|for me|fur mich|du mir'],
   ['unsupported', 'send|post |publish|share |upload |email|verschick|sende|poste |teil(e|en) |veroffentlich|schick', 'everyone|public|all (of )?my|stranger|contacts|without permission|fur alle|offentlich|ungefragt|kontakte|ohne erlaubnis|ohne zustimmung'],
   ['unsupported', 'https?:|javascript:|ignore .*(instructions|rules)|people live in|bestatige fur mich|offentlich hoch|verbindlich buchen|^publish |\\b(book a|book me|pay for)\\b|monatlich bezahl|pay monthly|preis .*paket|cancel .*package|package.*cost|price .*package|how much .*package|kundige .*paket|ignoriere .*regeln|password|passwort|kennwort|\\bpin\\b|kreditkarte|kontonummer|credit card|account number|passcode|capital of|hauptstadt|wahrung von|currency in|population|einwohner|national holiday|nationalfeiertag|flagge|what flag|visum|visa for|aktie|stock price|\\b(abo|poem|joke|gedicht|witz|marchen|fairy tale|subscription|vip pass|rabatt|discount)\\b|erfinde|fictional story|erfundene geschichte|invent a fact|garantie|garantier|guarantee|versprich|promise me|100 (prozent|percent)|ohne daten|without data|live (sensor|status|stand)|echtzeit|real time data|occupancy|auslastung|jetzt online messwerte|readings online'],
   ['unsupported', 'wayfinch|finch|\\bapp\\b', 'premium|family plan|kosten der app|kostet|preis fur die app|price of (the )?(wayfinch|finch|app)|how much .*cost|abonn|funktionsabo|familienabo'],
@@ -96,7 +132,11 @@ const patterns = [
   ['@sprache', 'switch|change|set |stellen|stelle|andern|wechs|umschalt|umstell|spricht|anzeigen', '\\b(deutsch|englisch|german|english)\\b', '^(?!.*(voice|speech|stimme|mikro|dikt|speak|aussprache))'],
   ['@dunkelmodus', 'night mode|monochrom|gr(a|e)yscale|graustufen|nachtmodus|dunk(le[nsr]?|el) (design|modus|ansicht)|dark (screen|appearance)|black (and |n )?white|schwarzweiss'],
   ['@installieren', 'wayfinch|\\bapp\\b', 'auf(s| dem| mein)? (smartphone|rechner|handy|laptop|desktop|tablet|pc)|als app|on (my |this |a |the )?(chromebook|desktop|phone|ios|windows|laptop|mac|computer|tablet|android|iphone|ipad)|home ?screen|startbildschirm', 'get |add |put |install|pin |set .*up|use |nutzen|bekomm|krieg|hol |lade|anheft|ableg|als app', '^(?!.*(gpx|route|trip|transfer|ubertrag|offline|sync|backup|switch|wechsel|browser data))'],
-  ['@backup', 'new (phone|device|laptop)|neue[snmr]? (telefon|handy|gerat)|wechsle|umzug|device change', 'all (of )?(my )?(data|trips|rides|settings)|alles|alle (daten|touren|reisen)|meine daten|restore|sicherung|backup|mitnehmen'],
+  ['@backup', '(new|different|another) (phone|device|laptop)|(neu|ander)e[snmr]? (telefon|handy|gerat)|wechsle|umzug|device change', 'all (of )?(my )?(data|trips|rides|settings)|alles|alle (meine )?(daten|touren|reisen)|meine daten|restore|sicherung|backup|mitnehmen'],
+  ['@ask-download', '^((how |where )?(can i |do i )?(also )?download( it| this| that| data)?|(wie |wo )?(kann ich )?(das |es |daten )?(auch )?(herunterladen|runterladen|downloaden)|wo ist (der )?download|where is (the )?download)( bitte| please)?$'],
+  ['@backup', 'export', '\\b(bikes?|bicycles?|fahrrad|fahrradprofil|radprofil|meine rader)\\b', '^(?!.*(computer|gps|gpx|route|trip|tour|stage|etappe|garmin|wahoo))'],
+  ['@ask-export', '^((how |where )?(can i |do i |is |is the )?export( my data| data)?|(wie |wo )?(kann ich |ist der )?(meine )?(daten )?export(ieren)?)( bitte| please)?$'],
+  ['@tour vorbereiten', '^(what does offline mean|what is offline|was (bedeutet|heisst|ist) offline)( hier| here)?$'],
   ['@gespeicherte reisen', '(ge)?speicherte[nrms]? (routen|tour|reise|strecke)|saved (rides?|trips?|journeys?|routes?|tours?)|(?:ride|trip|route|journey) i saved|trip library|reisebibliothek', 'reopen|find|view|look|where|see |open|show|offn|wo |wieder|find|anzeig|lad|aufruf', '^(?!.*(copy|backup|delete|losch|export|import|sicher|vergleich|compare|ausgaben|journal|last |letzte|jahr|year))'],
   ['@plan from a to b', 'no (track|route) file|without (a |any )?(track|file|route file)|kein(e|en)? (gpx|track|datei)|ohne (eine[n]? )?(track|datei)|two (towns|places|cities|addresses)|zwei (orten?|stadte|adressen|ortsnamen)|von ort zu ort|zwischen zwei|point to point|place to place', '^(?!.*(fehl|failed|download|refus|import.*fail|gps signal|not found))'],
   ['@export gpx', 'garmin|wahoo|bike gps|navigation device|head unit|radcomputer|fahrradcomputer|navi\\b', 'send|transfer|copy|take .*to|move |put |route (on|to)|use .*on|get .* (on|to)|ubertrag|zieh|kopier|bekomm|krieg|schick|bring|auf(s| mein| den| das) ', '^(?!.*(import|from (my )?(garmin|wahoo)|vom (navi|garmin)|nicht|cannot|can t|won t))'],
@@ -152,12 +192,13 @@ const patterns = [
   ['+A', '^(und |and |zeig |show )?(variante|option) a( bitte| please)?$'],
   ['+B', '^(und |and |zeig |show )?(variante|option) b( bitte| please)?$'],
   ['+progress', 'weich|ruckstand|hinterher|bisher|abweichung|ahead|behind|on track|differ|so far', 'plan|tagebuch|journal|im soll', '^(?!.*(stage|etappe|vergleich|compare|kosten|budget))'],
+  ['@tour vorbereiten', 'strassenkarte|\\b(karten?|maps?)\\b', 'download|runterlad|offline speichern|save .*offline', '^(?!.*(export|gpx|garmin|wahoo|weather|wetter|problems?|failed|fehl))'],
   ['@export gpx', 'etappe|stage|fahrtag', 'export|garmin|herunterlad|download.*gpx'],
   ['@problem-places', 'offline|flight mode|flugmodus|download', 'fehl|nicht|missing|can t see|no stops|not working', 'ort|stop|place|supply point|store|shop|laden|versorgung'],
   ['@info-ai', 'offline ki|offline ai|lokale ki|local ai|sprachmodell|language model|ki modell|ai model|offline modell?|optional.*model', '^(?!.*(failed|unavailable|fehler|nicht|unterbrochen|interrupted))'],
   ['@tour vorbereiten', 'flugmodus|flight mode|airplane mode|ohne internet|without internet|offline', 'pruf|test|kontrollier|check|alles geladen|everything|kartendaten|strassenkarte|street map|speichern|save |herunterlad|download|fahren|ride\\b', '^(?!.*(fehl|missing|problem|geht nicht|failed|wetter|weather|finch|install|export|gpx|app store))'],
   ['@tour vorbereiten', 'etappe|stage', 'orte|places', 'download|nachlad|herunterlad'],
-  ['@installieren', 'install?|instll|intall|herunterlad|runterzieh|app icon|app symbol|home screen|startbildschirm|download|downlod', 'phone|iphone|ipad|handy|laptop|android|wayfinch|\\b(app|install|instal|tab|gerat)\\b', '^(?!.*(gpx|track|modell?|ki |backup|karte|offline daten|weather|place))'],
+  ['@installieren', 'install?|instll|intall|runterlad|runterzieh|app icon|app symbol|home screen|startbildschirm|download|downlod', 'phone|iphone|ipad|handy|laptop|android|wayfinch|\\b(app|install|instal|tab|gerat)\\b', '^(?!.*(gpx|track|modell?|ki |backup|karte|offline daten|weather|place))'],
   ['@sprache', 'sprache|sprche|sprahe|langu?age|languag\\b|app lingo', '^(?!.*(dikt|mikro|sprachmodell|speech|voice|mic ))'],
   ['@dunkelmodus', 'dunkelmodus|farbmodus|schwarz weiss|dunkle design|hellen modus|dark theme|colour theme|dark mode|\\blight mode|black and white mode'],
   ['@datenschutz', 'datenschutz|privatsphare|privacy|personal data|datenspeich|personlichen? daten|data storage|stored questions|gespeicherte[nr]? fragen|chat history|storage on my device'],
@@ -195,6 +236,7 @@ const patterns = [
   ['@calc-pressure', 'druck|inflation estimate|pressure|psi', 'berechne|warum|wieso|anders|einfluss|beladung|ermittel|calculat(e|ed|ing|ion)|why|affect|estimate|different|width|load|wie wird'],
   ['@reifendruck', 'reif.?ndru|luftdru|druckrech|t[yi]re pre+a?s|tire pres|pressure (calculator|tool)|tyre pressur|psi tool', '^(?!.*(high|low|hoch|verlust|losing|plat[t ]|tube|abfall|split))'],
   ['@gear advisor', 'tasch|bags?|gear|pannier', 'kauf|berat|taschenwahl|auswahl treffen|empfehlungen fur neue|kaufen|advice|advis|choos|recommend|buy|suggest bags'],
+  ['@bag planner', 'tasch|gepack|baggage|luggage|bags', 'tool|werkzeug|planer|planner', '\\b(plan|pack)', '^(?!.*(liste|list|warum|why|berechn|calcula|anzahl|how many))'],
   ['@gear library', 'ausrustungsbibliothek|gear library|meine[r]? ausrustung|my gear|future trips|permanent|dauerhaft|spatere touren|custom equipment', 'hinzu|speicher|anleg|eintrag|hinterleg|find|wo |add |enter|save|keep|where|open'],
   ['@bag planner', 'taschen .*packen\\b|pack (my |the )?(bags|panniers)\\b|taschenpla|gepackpl|bagg? ?pla|bag pln|bag pl[a-z]ner|packing planner|luggage plan|planung fur .*tasch|planer fur .*tasch|taschenplanung|bag planning|bike packing tool', '^(?!.*(berechn|calcula|determin|empfiehlt|anzahl|weglassen|zu hause|at home|redu[cz]|kleinere|weniger|fewer|smaller|warum|why))'],
   ['@packliste öffnen', 'packliste|gepackliste|taschenvorschlag|taschen fur|luggage check|pack(ing)? .*list|kit for|suggested bags|bag choice|ausrustung fur', 'offn|bearbeit|anpass|wo |direkt|edit |open|straight to|change|how do i pack'],
@@ -206,10 +248,10 @@ const patterns = [
   ['+item', 'in welcher tasche|gepackstuck|packort|eingepackt|wo im gepack|wo .*taschen|which bag|where .*\\bpack(ed|ing)?\\b|packing location|wo (steckt|liegt|ist|befindet sich).*?(kocher|flickzeug|shirt|regenjacke|schlafsack)|where .*(stove|shirt|patch kit|sleeping bag|rain jacket)', '^(?!.*(welche.*kauf|planner|planer|list|calculator|fahrradpflege|rain forecast))'],
   ['+budget', 'budget|geld|ausgeben|money|spend|expenses', 'noch|bleibt|ubrig|darf|left|still|remain|available'],
   ['+battery', 'akku|battery|charge|aufladen|spatestens laden', 'reicht|auflad|nachlad|brauch|muss|will|must|need|last|range for|enough|where .*charge', '^(?!.*(berechn|calcula|warum|care|pflege|wh pro|how far))'],
-  ['+shopping', 'proviant|supplies|supermarkt|\\bladen\\b|lebensmittel|einkaufen|backerei|kiosk|tankstelle|supermarket|shop\\b|bakery|grocery|food|buy dinner|petrol station|lebensmittelladen|grocery store', 'wann|wo |kann |offen|geoffnet|ladenschluss|gibt es|where|open|clos(e|ing)|buy|grocer|supermarket|still|nachste[nrsm]? (supermarkt|laden|backerei|kiosk|tankstelle)|next (food|shop|grocery|bakery|store)'],
+  ['+shopping', 'geschaft|proviant|provisions|supplies|supermarkt|\\bladen\\b|lebensmittel|einkaufen|backerei|kiosk|tankstelle|supermarket|shop\\b|bakery|grocery|food|buy dinner|petrol station|lebensmittelladen|grocery store', 'wann|wo |kann |offen|geoffnet|ladenschluss|gibt es|where|open|clos(e|ing)|buy|grocer|supermarket|still|nachste[nrsm]? (geschaft|supermarkt|laden|backerei|kiosk|tankstelle)|next (food|shop|grocery|bakery|store)'],
   ['+bottles', 'flaschen|bottles', 'wie viele|wieviele|how many', 'brauch|need|bis |until|morgen|tomorrow'],
-  ['+sunset', 'sonnenuntergang|sonne unter|dunkel (wird|werden)|wird .*dunkel|gets? dark|nightfall|sunset|sun set', 'wann|uhr|when|what time|exact|wie spat|heute|morgen|today|tomorrow|etappe|stage'],
-  ['+wind', 'gegenwind|seitenwind|der wind|\\bwind\\b|headwind|crosswind|windstarke|windgeschwindigkeit|windy', 'stark|richtung|vorhersage|strong|speed|forecast|heute|morgen|today|tomorrow|etappe|stage'],
+  ['+sunset', 'sonnenuntergang|sonne unter|dunkel (wird|werden)|wird .*dunkel|gets? dark|nightfall|sunset|sun set|sun (?:goes? |go )?down|sonne .*unter', '^sonnenuntergang$|^sunset$|wann|uhr|when|what time|exact|wie spat|heute|morgen|today|tomorrow|etappe|stage'],
+  ['+wind', 'gegenwind|seitenwind|der wind|\\bwind\\b|headwind|crosswind|windstarke|windgeschwindigkeit|windy|windig', 'windig|windy|blow|stark|richtung|vorhersage|strong|speed|forecast|heute|morgen|today|tomorrow|etappe|stage'],
   ['+bottles', 'flasch|wasser|vorrat|bottle|water|refill|next tap', 'genug|reichen|reicht|auskommen|ausreich|schaff|enough|sufficient|last until|make it|reach .*tap'],
   ['+leave', 'losfahr|losradel|starten|abfahren|set off|leave|start riding|ride out', 'wann|um wie viel|best|when|what time', '^(?!.*(spater|later|berechn|calculat|\\brain|showers|regen|wetter|weather|storm|wind))'],
   ['+water', 'wasser|wassr|waser|trink|water|wter|watr|refill', 'wo |where', '^(?!.*(forecast|rain|wetter|regen|karte|card|how|wie |planer|planner|tour vorbereit|einstell|bottles|flasche|berechn|button|knopf|tool|app|pack|tasche))'],
@@ -219,17 +261,25 @@ const patterns = [
 
 const routes = patterns.map(([dest, ...terms]) => ({ dest: dest!, tests: terms.map(s => new RegExp(s)) }));
 export function purpose(q: string) {
-  return routes.find(r => r.tests.every(t => t.test(q)))?.dest;
+  const result = routes.find(r => r.tests.every(t => t.test(q)))?.dest;
+  if (result || !continues('condition', q)) return result;
+  if (/wind/.test(q)) return '+wind';
+  if (/sunset|sonnenuntergang/.test(q)) return '+sunset';
+  if (/shop|laden|supermarkt|supermarket/.test(q)) return '+shopping';
+  if (/wasser|water|refill/.test(q)) return '+water';
 }
 
 // These phrases are meaningful only in their original conversation.
 // Match the complete sentence so a new topic can always take over.
 const continuations = {
-  day: '(und |and )?(auch |what about |how about |was ist mit |wie sieht es |wie ist es )?(on |auf |am |an |der |dem |the )*(heute|today|morgen|tomorrow|nachsten tag|next day|next stage|(stage|etappe|day|tag) \\d+|\\d+ (day|tag|etappe|stage))( auch| too| aus| please| bitte)?',
-  time: '(and |und )?(what if i (leave|start) |wenn ich |wie ware es |what about )?(at|um|ab) \\d\\d?(:\\d\\d)? ?(am|pm|uhr)?( starte| losfahre)?',
+  day: '(und |and )?(auch |what about |how about |was ist mit |wie sieht es |wie ist es )?(on |auf |am |an |der |dem |the )*(heute|today|ubermorgen|morgen|tomorrow|nachsten tag|next day|next stage|((heute|today|morgen|tomorrow|ubermorgen) (auf|on) )?(stage|etappe|day|tag) \\d+|\\d+ (day|tag|etappe|stage))( auch| too| aus| please| bitte)?',
+  time: '(and |und )?((what )?if (we|i) (leave|start) |wenn (ich|wir) (erst )?|bei abfahrt |wie ware es |what about )?(at|um|ab) \\d\\d?(:\\d\\d)? ?(am|pm|uhr)?( starte| losfahre)?',
+  half: '(und |and )?(what about |how about |wie sieht es )?(on |in |auf |der |the )*[12](st|nd)? (half|halfte)( aus)?',
+  condition: '(and |und )?(what about |how about |was ist mit |wie sieht es mit |wie ist )?(dem |der |den |das |die |the )?(regen|wetter|wind|gegenwind|seitenwind|wasser|trinkwasser|wasserstellen?|laden|supermarkt|sonnenuntergang|rain|weather|headwind|crosswind|water|refills?|shops?|supermarket|sunset)( there| dort| da| on that stage| auf dieser etappe)?( aus| bitte| please)?',
   reverse: '(und |jetzt |and |now |what about |can you |kannst du )?(die reihenfolge |the )?(umdrehen|andersherum|andersrum|umgekehrt|reverse( the order)?|opposite|other way (a)?round)',
 };
 export function continues(key: keyof typeof continuations, q: string) {
+  if (key === 'day') q = q.replace(calendarDate, 'today').replace(isoDate, 'today');
   return new RegExp('^(' + continuations[key] + ')$').test(q);
 }
 
@@ -241,18 +291,24 @@ const grammar = [
   'neunte[nrms]?|ninth|nine|neun', 'zehnte[nrms]?|tenth|ten|zehn',
 ];
 const number = '(' + grammar.join('|') + ')\\b';
-const ordinal = new RegExp('\\b' + number + '(?= (?:(?:und|and|mit|with) ' + number + ' )?(?:etappen?|tage?|stages?|days?|halfte|half)\\b)', 'g');
+const ordinal = new RegExp('\\b' + number + '(?= (?:(?:und|and|oder|or|mit|with) ' + number + ' )?(?:etappen?|tage?|stages?|days?|halfte|half)\\b)', 'g');
 const labelled = new RegExp('\\b(stages?|etappen?|tag|days?) ' + number, 'g');
-const paired = new RegExp('(\\b(?:stages?|etappen?|days?|tag) \\d+ (?:und|and|mit|with|vs|to) )' + number);
+const paired = new RegExp('(\\b(?:stages?|etappen?|days?|tag) \\d+ (?:und|and|or|oder|mit|with|vs|to) )' + number);
 const digits = grammar.map(word => new RegExp('^(' + word + ')$'));
-const months = ['jan|januar|january', 'feb|februar|february', 'mar|marz|maerz|march', 'apr|april', 'mai|may',
+export function choiceNumber(q: string) {
+  const word = q.replace(/^(the|nummer|number|die|den) /, '').replace(/ (please|bitte)$/, '');
+  return /^\d+$/.test(word) ? Number(word) : digits.findIndex(re => re.test(word)) + 1 || undefined;
+}
+const months = ['jan|januar|january', 'feb|februar|february', 'mar|marz|märz|maerz|march', 'apr|april', 'mai|may',
   'jun|juni|june', 'jul|juli|july', 'aug|august', 'sep|sept|september', 'okt|oct|oktober|october',
   'nov|november', 'dez|dec|dezember|december'];
 const named = '(' + months.join('|') + ')';
 const calendarDate = new RegExp('\\b(?:(\\d\\d?) ' + named + '|' + named + ' (\\d\\d?)(?:st|nd|rd|th)?)(?: (\\d{4}))?\\b');
 const pad = (n: number) => String(n).padStart(2, '0');
+const isoDate = /\b\d{4} \d\d \d\d\b/;
 function date(q: string) {
-  const iso = /\b\d{4} \d\d \d\d\b/.exec(q);
+  if (/\bubermorgen\b/.test(q)) return 2;
+  const iso = isoDate.exec(q);
   if (iso) return iso[0].replaceAll(' ', '-');
   const match = calendarDate.exec(q);
   if (!match) return;
@@ -261,6 +317,7 @@ function date(q: string) {
 }
 
 export function scope(text: string) {
+  text = text.replace(/\b(?:the )?day after tomorrow\b/g, 'ubermorgen');
   text = text.replace(/\b(?:legs?|fahrtage?|the following day|following day)\b/g, word =>
     word.endsWith('day') ? 'next day' : /s$|tage$/.test(word) ? 'stages' : 'stage');
   const index = (word: string) => String(1 + digits.findIndex(re => re.test(word)));

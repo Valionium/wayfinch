@@ -54,7 +54,7 @@ const verdicts={pass:'Bestanden',partial:'Teilweise',fallback:'Allgemeine Rückf
 function add(root,tag,text='',cls=''){const e=document.createElement(tag);e.className=cls;e.textContent=text;root.append(e);return e}
 const pct=(n,total)=> (100*n/total).toLocaleString('de',{maximumFractionDigits:1})+' %';
 const t=overview.total;
-get('desc').textContent=(dataset==='control'?'Kontrollsatz · ':'Haupttest · ')+t.n.toLocaleString('de')+' Fälle auf Deutsch und Englisch. Die Auswertung prüft den sichtbaren Dialog anhand festgelegter Kriterien.';
+get('desc').textContent=(dataset==='sample'?'Freie Formulierungen · ':dataset==='control'?'Kontrollsatz · ':'Haupttest · ')+t.n.toLocaleString('de')+' Fälle auf Deutsch und Englisch. Die Auswertung prüft den sichtbaren Dialog anhand festgelegter Kriterien.';
 get('build').textContent='Chromium '+browser+' · SHA-256 des Build-Manifests '+build;
 for(const [v,k] of [[pct(t.pass,t.n),'Bestanden'],[t.partial,'Teilweise'],[t.fallback,'Allgemeine Rückfrage'],[t.wrong,'Nicht erfüllt'],[t.median+' ms','Median'],[t.p95+' ms','95. Perzentil']]){
  const box=add(get('stats'),'div');add(box,'strong',String(v).replace('.',','));add(box,'small',k)

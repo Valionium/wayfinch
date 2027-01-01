@@ -2,7 +2,8 @@
 .screen[data-screen^='you'] > .app-feedback-link { right: 16px; color: var(--muted); }
 [data-you-loaded] { min-width: 0; overflow-wrap: anywhere; }
 [data-you-loaded] h2 { scroll-margin-top: 16px; }
-[data-you-loaded] .card { padding: 12px; }
+[data-you-loaded] .card { padding: 8px 12px 12px; margin-bottom: 8px; }
+[data-you-loaded] .card[data-folded] { display: block; padding-block: 4px; }
 [data-you-loaded] .card[data-folded] > h2 { display: block; padding: 0; margin: 0; }
 [data-you-loaded] .card[data-folded] > :not(h2) { display: none; }
 [data-you-loaded] .card > h2 button {
@@ -10,9 +11,11 @@
   padding: 0; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; font: inherit;
 }
 [data-you-loaded] .card-with-info > h2 { min-height: 28px; }
-.you-sections { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.you-sections .btn { flex: 1 1 auto; padding: 6px; font-size: 0.9375rem; font-weight: 600; color: var(--blaze); }
-.you-sections .btn:hover, .you-sections .btn:focus-visible { border-color: currentColor; }
+.you-sections { display: flex; flex-wrap: wrap; gap: 0 4px; margin-bottom: 8px; }
+.you-sections .btn { flex: 1 1 auto; padding: 4px; font-size: 0.9375rem; font-weight: 600; color: var(--blaze); }
+.you-sections .btn:not(:last-child) { background: transparent; border-color: transparent; text-decoration: underline; text-underline-offset: .2em; }
+.you-sections .btn:last-child { color: var(--ink); }
+.you-sections .btn:is(:hover, :focus-visible) { border-color: currentColor; }
 .you-bikes { list-style: none; margin: 0 0 12px; padding: 0; }
 .you-bike { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: center; gap: 6px 10px; padding: 10px 0; border-top: 1px solid var(--line); }
 .you-bike:first-child { border-top: 0; }
@@ -37,8 +40,9 @@
 /* Paired inputs share a row only when both will have room. Group labels stay with their fields. */
 [data-rider] { display: flex; flex-wrap: wrap; column-gap: 12px; }
 [data-rider] > * { flex: 1 1 100%; }
-[data-rider] > .field:has(input[type='number']) { flex-basis: 7.5rem; display: flex; flex-direction: column; }
-[data-rider] > .field:has(input[type='number']) > label { flex: 1; }
+[data-rider] > .field:has(> input) { flex-basis: 7.5rem; display: flex; flex-direction: column; min-width: 0; }
+[data-rider] > .field:has(> input) > label { flex: 1; }
+[data-rider] > .field > input { width: 100%; min-width: 0; }
 [data-rider] > .muted:first-child { margin: 0 0 8px; font-size: 0.9375rem; }
 [data-you-stops]:empty { margin: 0; }
 [data-you-loaded] .field { margin-bottom: 8px; }

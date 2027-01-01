@@ -1,19 +1,62 @@
 import { mentions } from './vocabulary.ts';
-import { continues, purpose, scope, spellingOf } from './query.ts';
+import { choiceNumber, continues, purpose, scope, spellingOf } from './query.ts';
 import type { Facts } from './ride.ts';
 import type { experience } from './history.ts';
 import { selection, stageAnswer, type Selection } from './stages.ts';
 
 type Topic = 'help' | 'ride' | 'rain' | 'water' | 'bags' | 'plan' | 'history' | 'unsupported';
 export type Question = { topic: Topic; tomorrow: boolean; today?: boolean; details: boolean; stages?: Selection;
-  less?: number; supermarket?: boolean;
-  stage?: number | null; calendar?: boolean; part?: number | null; start?: string; on?: string; guide?: string; subject?: string; also?: 'water' };
+  less?: number; supermarket?: boolean; pick?: 'dates' | number[]; relative?: boolean;
+  stage?: number | null; calendar?: boolean; part?: number | null; start?: string; on?: string | number; guide?: string; subject?: string; also?: 'water' | 'wind' };
+
+// Only these read-only facts may share a selected time and section. Never
+// copy an edit, personal consent or app navigation into another question.
+function condition(q: Question) {
+  return /^(rain|water|wind|sunset|shopping|bottles|offline|leave)$/.test(q.subject ?? q.topic);
+}
 
 // Like the offline prototype, normalise German compounds and ignore filler.
 // Unknown topics trigger a choice. A follow-up never repeats an action.
 export function intent(input: string, last?: Question): Question {
   const text = spellingOf(input.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9:]+/g, ' ').trim());
-  const { q, ...period } = scope(text);
+  const parsed = scope(text);
+  const { q } = parsed;
+  if (Array.isArray(last?.pick)) {
+    const stage = choiceNumber(q);
+    if (stage != null) return last.pick.includes(stage) || !last.pick.length
+      ? { ...last, pick: undefined, stage } : { ...last };
+  }
+  const result = interpret(input, text, parsed, last);
+  if (!condition(result)) return result;
+  const today = /\b(heute|today)\b/.test(q);
+  if ((result.tomorrow && today) || (result.on === 2 && (today || result.tomorrow))) {
+    result.today = today;
+    result.pick = 'dates';
+  }
+  const labelled = q.replace(/\b(\d+) (?:(?:etappe|stage|tag|day) )?(oder|und|or|and) (?:(?:auf der|am|on the) )?(\d+) (etappen?|stages?|tage?|days?)\b/, '$4 $1 $2 $3');
+  const pair = /\b(etappen?|stages?|tage?|days?) (\d+) (?:oder|und|or|and) (?:(?:etappe|stage|tag|day) )?(\d+)\b(?!:| (?:km|uhr|lit|bottles?|flaschen|hours?))/.exec(labelled);
+  if (pair && pair[2] !== pair[3]) {
+    result.pick = [Number(pair[2]), Number(pair[3])];
+    result.calendar = /^(tag|day)/.test(pair[1]!);
+  }
+  if (/\b(rain|regen|regnet|regnen|schauer|showers|niederschlag)\b/.test(q) && /\b(and|und)\b/.test(q) &&
+      (result.subject === 'wind' || result.topic === 'rain' && /\b(wind|windet|windig|windy|gegenwind|seitenwind|headwind|crosswind)\b/.test(q))) {
+    result.topic = 'rain';
+    result.subject = undefined;
+    result.also = 'wind';
+  }
+  if (last && continues('condition', q)) {
+    if (last.stages) result.relative = true;
+    else if (condition(last) || last.topic === 'ride') {
+      const { stage, calendar, today, tomorrow, start, part, on, pick } = last;
+      return { ...result, stage, calendar, today, tomorrow, start, part, on, pick };
+    }
+  }
+  return result;
+}
+
+function interpret(input: string, text: string, parsed: ReturnType<typeof scope>, last?: Question): Question {
+  const { q, ...period } = parsed;
   const details = /\b(mehr|details?|genauer|warum|more|explain|why)\b/.test(q);
   const tomorrow = /\b(morgen|tomorrow|morgige[nr]?|next stage|next leg|next day|nachsten tag|nachsten etappe|nachsten tagesstrecke)\b/.test(q);
   const route = purpose(text);
@@ -35,13 +78,17 @@ export function intent(input: string, last?: Question): Question {
     subject: route.startsWith('+') ? route.slice(1) : undefined };
   if (last && (['rain', 'water', 'ride'].includes(last.topic) ||
       /^(battery|shopping|sunset|leave|wind|offline|bottles|personal)$/.test(last.subject ?? ''))) {
-    if (continues('day', q)) return { ...period, details, tomorrow, today: /heute|today/.test(q),
+    if (condition(last) && /^(mehr|more|details?|mehr details|more details?|genauer)( bitte| please)?$/.test(q))
+      return { ...last, details: true };
+    if (continues('day', q)) return { ...period, details, tomorrow, today: /\b(heute|today)\b/.test(q),
+      ...(last.pick && { start: last.start, part: last.part }),
       topic: last.topic, subject: last.subject, also: last.also, supermarket: last.supermarket };
     if (period.start && last.subject !== 'personal' && continues('time', q)) return { ...last, start: period.start };
+    if (period.part && condition(last) && continues('half', q)) return { ...last, part: period.part };
   }
   const topic = (): Topic => {
     if (mentions(q, 'history')) return 'history';
-    if (mentions(q, 'weather')) return 'rain';
+    if (mentions(q, 'weather') || /\b((?:bleibt es|bleibe ich|wird es|ist es) .*?trocken|(?:look|be|stay) dry)\b/.test(q)) return 'rain';
     if (mentions(q, 'bags') || /kit\b/.test(q)) return 'bags';
     if (mentions(q, 'water')) return 'water';
     if (/vergleich|anstrengend|compare/.test(q)) return 'history';
@@ -77,10 +124,11 @@ export function unavailable(de: boolean) {
 export function reply(f: Facts, q: Question, de: boolean, previous?: ReturnType<typeof experience>): string {
   const t = (en: string, german: string) => de ? german : en;
   if (q.topic === 'unsupported' || q.subject) return unavailable(de);
-  if (q.also) return [reply(f, { ...q, also: undefined }, de), reply(f, { ...q, topic: q.also, also: undefined }, de)].join('\n');
+  if (q.also) return [reply(f, { ...q, also: undefined }, de), q.also === 'wind'
+    ? t('Wind data missing.', 'Winddaten fehlen.') : reply(f, { ...q, topic: q.also, also: undefined }, de)].join('\n');
   if (q.topic === 'rain' || q.topic === 'water') {
     const target = q.stage != null ? f.stages[q.stage - 1] : undefined;
-    if (q.start || q.part || q.tomorrow || (q.on && !f.today.endsWith(q.on)) || (q.stage != null && target?.date !== f.today)) {
+    if (q.start || q.part || q.tomorrow || (q.on && (typeof q.on === 'number' || !f.today.endsWith(q.on))) || (q.stage != null && target?.date !== f.today)) {
       const missing = q.topic === 'rain' ? t('No forecast available', 'Keine Wetterdaten verfügbar') : t('No refill data available', 'Keine Wasserdaten verfügbar');
       return missing + ' · ' + (q.tomorrow ? t('Tomorrow', 'Morgen') : target?.date ?? t('Requested section', 'Gewünschter Abschnitt'));
     }

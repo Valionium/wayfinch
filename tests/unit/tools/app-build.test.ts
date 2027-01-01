@@ -161,6 +161,21 @@ test('[PERF-JS-LAZY] report counts each precached URL once and separates the she
   expect(panel.gzip).toBe(panel.scripts.reduce((sum, url) => sum + gzipBytes(readFileSync(join(on, url))), 0));
 });
 
+test('[PERF-JS-FIRST] nested startup layouts are embedded once and pinned without adding a startup fetch', () => {
+  const html = text(on, 'index.html');
+  const matches = [...html.matchAll(/<script [^>]*id="(wf-frames-[a-f0-9]+)"[^>]*>([^<]+)<\/script>/g)];
+  expect(matches).toHaveLength(1);
+  const [tag, id, data] = matches[0]!;
+  expect(tag).toContain('type="application/json"');
+  expect(id).toBe('wf-frames-' + sha256(data!).slice(0, 16));
+  const rows = JSON.parse(data!) as string[];
+  expect(rows.some(row => row.includes('|'))).toBe(true);
+  expect(new Set(rows).size).toBe(rows.length);
+  const startup = measure(on).firstFiles.map(file => text(on, file)).join('\n');
+  expect(startup).toContain(id);
+  expect(startup).not.toContain('__initialFrame');
+});
+
 test('[PERF-JS-FIRST] the inline layout catalogue is inert and pinned by the startup script', () => {
   const data = JSON.stringify(layouts).replaceAll('<', '\\u003c');
   const id = 'wf-layouts-' + createHash('sha256').update(data).digest('hex').slice(0, 16);
@@ -186,6 +201,22 @@ test('[PERF-JS-FIRST] follow minified imports and re-exports exactly once, exclu
   // Vite output can be measured before the offline worker and manifest exist.
   const cli = join(REPO, 'tools', 'size-budget.mjs');
   expect(JSON.parse(execFileSync(process.execPath, [cli, dir, '--json'], { encoding: 'utf8' }))).toEqual(measure(dir));
+});
+
+test('[PERF-JS-LAZY] Finch compares rides without loading trip editors and general details avoid the packing editors', () => {
+  const { features } = sizeReport(on);
+  const hints = features.find(f => text(on, f.entry).includes('Finch · Ride hints on'));
+  expect(hints || measure(on).firstFiles.some(f => text(on, f).includes('Finch · Ride hints on'))).toBeTruthy();
+  expect(hints?.scripts.filter(path => path.includes('/trip-route-')) ?? []).toEqual([]);
+  for (const [name, excluded] of [
+    ['advice', /\/(trip-route|tools|tour-records|tour-sharing|tour-supplies|paint)-/],
+    ['details', /\/(tour-sharing|tour-supplies|paint)-/],
+  ] as const) {
+    const feature = features.find(f => f.entry.startsWith('/assets/' + name + '-'));
+    expect(feature, name).toBeDefined();
+    expect(feature!.scripts.filter(url => excluded.test(url)), name).toEqual([]);
+    expect(text(on, 'offline-worker.js')).toContain(feature!.entry);
+  }
 });
 
 test('[PERF-JS-LAZY] opening Bike care or the bike drawing does not import Trip or journal editors for a photo', () => {
@@ -939,6 +970,9 @@ test('[BF-OFFLINE-DATA] the detailed English buying notes are a precached file o
   const phrase = 'A sturdy rack: check its load limit.';
   const all = files(on).filter((f) => f.startsWith('assets/'));
   const words = all.filter((f) => /^assets\/en-finder-details-[\w-]+\.json$/.test(f));
+  const reason = 'Room for a frame bag, a seat pack and a bar bag.';
+  expect(all.some(f => f.endsWith('.json') && text(on, f).includes(reason))).toBe(true);
+  expect(all.some(f => f.endsWith('.js') && text(on, f).includes(reason))).toBe(false);
   expect(words).toHaveLength(1);
   expect(text(on, words[0]!)).toContain(phrase);
   expect(buildJson(on).files).toHaveProperty([`/${words[0]}`]);

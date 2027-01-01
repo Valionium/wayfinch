@@ -160,7 +160,10 @@ function Pack({ snap, de, bike }: Props) {
     {list.manifest && <p>{t('Copied load · check fit on this bike', 'Übernommenes Gepäck · Passform am Rad prüfen')}</p>}
     <PackProgress list={list} items={data.items} load={load} de={de} />
     {missing.length > 0 && <p class="notice">{t('Missing', 'Fehlt')} · {missing.map(p => de && kitNamesDE[p.id] || rows.find(r => r.id === p.id)?.name).join(', ')}</p>}
-    <div>{load.bags.map(b => <div>{label(b.pos)} · {n(b.litres)} l · {n(b.kg)} kg</div>)}</div>
+    {load.bags.length > 0 && <details>
+      <summary>{t('Volume and weight by bag', 'Volumen und Gewicht je Tasche')}</summary>
+      {load.bags.map(b => <div key={b.pos}>{label(b.pos)} · {n(b.litres)} l · {n(b.kg)} kg</div>)}
+    </details>}
     {!!data.open && <small>{t('Still to check', 'Noch ungeklärt')} · {data.open}</small>}
     {rows.some(r => r.pos.includes('out')) && <p class="notice">{t('No space', 'Kein Platz')} · {rows.filter(r => r.pos.includes('out')).map(r => de && kitNamesDE[r.id] || r.name).join(', ')}</p>}
     <div class="trip-next">
@@ -169,7 +172,7 @@ function Pack({ snap, de, bike }: Props) {
       </button>
       <label class="choice-option"><input type="checkbox" checked={filter} onChange={() => hide(!filter)} />{t('Only open', 'Nur offene')}</label>
     </div>
-    {[...new Set(visible.map(key))].map(group => <details key={group} data-load-group={group}>
+    <div class="pack-groups">{[...new Set(visible.map(key))].map(group => <details key={group} data-load-group={group}>
       <summary>{label(group)} · {visible.filter(r => key(r) === group).reduce((a,r) => a + pending(r), 0)}</summary>
       {visible.filter(r => key(r) === group).map(r => {
         const name = de && (kitNamesDE[r.id] || (r.id.startsWith('list_') && german?.tripText(r.name))) || r.name;
@@ -189,7 +192,7 @@ function Pack({ snap, de, bike }: Props) {
           </button>}
         </div>;
       })}
-    </details>)}
+    </details>)}</div>
   </section>;
 }
 

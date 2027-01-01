@@ -39,14 +39,15 @@ covers reuse of the underlying data with attribution and licensing duties.
 
 ### Optional offline streets for one stage
 
-The local trial covers a small area around Oakham in Rutland, England.
+Regional street packs are available for local testing. They are separate
+from the published place packs. Building the app does not publish streets.
 In **Trip → Route map**, choose a day, open **Offline streets** and tap
 **Check availability**. A single-day track already has a stage selected.
-The check requests one index for the pilot, without coordinates. The GPX
-stays on this device. Saving requests files for areas of roughly 2.7 by
-2.2 km, revealing an approximate corridor to the data host. The figure on
-the button counts compressed payload bytes, excluding the small index,
-transport headers and database overhead.
+This fetches a catalogue and small lists of available cells for the areas
+along that day. Both checking and saving can reveal approximate areas to
+the data host. The GPX stays on the device. Only saving or resuming fetches
+the street geometry. The size on the button counts compressed payload bytes,
+excluding indexes, transport headers and database overhead.
 
 The stage downloads only on **Save** or **Resume**. Cancel or close the
 map to interrupt it. Reopen the day to see the remaining bytes or delete
@@ -63,7 +64,74 @@ geometry alone cannot establish that a path is open or suitable for cycling.
 Choosing the online layer temporarily covers the diagram. The existing
 track, markers and profile remain usable independently.
 
-### Build and check the local pilot
+### Build and check regional streets
+
+The local build uses OpenStreetMap ways from [Geofabrik](https://download.geofabrik.de/).
+Keep the attribution and licence in `streets/v1/index.json` with the data.
+The extracts and derived database are © OpenStreetMap contributors,
+[Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
+| Input | Geofabrik extract | Coverage to check |
+| --- | --- | --- |
+| GB | europe/united-kingdom | England, Scotland, Wales, Northern Ireland |
+| IE | europe/ireland-and-northern-ireland | Republic of Ireland and Northern Ireland |
+| PT | europe/portugal | Portugal |
+| ES | europe/spain | Spain |
+| IC | africa/canary-islands | Canary Islands |
+| IT | europe/italy | Italy |
+
+Use a fresh staging directory outside the site. Download the matching
+`.poly` and dated `.osm.pbf` for each input, verify the published file
+checksums and name each pair after its input code. Use matching replication
+dates. For a UK and Ireland build use only `GB IE` in the loop. Run in Bash
+with osmium-tool and Node 24 from the repository root.
+
+```sh
+set -euo pipefail
+stage=/path/to/staging
+parts=()
+for code in GB IE PT ES IC IT; do
+  base="$stage/$code"
+  stamp=$(osmium fileinfo -g header.option.osmosis_replication_timestamp "$base.osm.pbf")
+  osmium tags-filter "$base.osm.pbf" w/highway w/waterway -o "$base-ways.osm.pbf"
+  osmium export -i sparse_mem_array --geometry-types=linestring -f geojsonseq "$base-ways.osm.pbf" |
+    node pipeline/street-regions.ts partition "$base-parts" "$code" "${stamp:0:10}" "$base.poly" -
+  parts+=("$base-parts")
+done
+node pipeline/street-regions.ts pack "$stage/out" "${parts[@]}"
+node pipeline/check-streets.ts "$stage/out"
+node tools/street-pilot.mjs --source="$stage/out"
+```
+
+Discard the affected intermediate directory if either command in its pipe
+fails. The builder keeps only cells fully within an extract outline.
+The first source with roads wins overlaps. A roadless neighbour inside
+the outline may be marked with a fifth entry field of zero. It can only
+serve as a margin beside a track, for example along a coast. Every cell
+on the track itself must have roads or paths. Missing cells, including
+at an extract boundary, still block the download. The app requires the
+whole corridor, at most 128 cells,
+1 MB per compressed cell and 12 MB per stage. The verification command
+checks every block, compressed cell, offset, digest and geometry.
+
+Open the printed localhost address with a GPX. Save one day, stop the
+server and reload to check the map offline. Keep the same origin to retain
+the browser's saved data. Local preview serves the street files separately
+so installing the app cannot prefetch them.
+
+For a future release, serve `/streets/v1/index.json` with revalidation.
+Each block of up to 8 × 8 cells has an immutable `<sha256>.json` index
+and a `<sha256>.bin` archive. The app asks for individual gzip members
+by HTTP byte range. The data host must allow cross-origin GETs, return
+206 and exact bytes, and never apply HTTP content encoding to the binary.
+Upload immutable files before switching the index. Retain older hashes
+for interrupted downloads. The weekly place job does not publish or
+preserve these files. Verify hosting, retention, privacy and real devices
+before any public release.
+
+### Build and check the small Rutland pilot
+
+The original single-file-per-cell format still works without range support.
 
 Use the [Geofabrik Rutland extract](https://download.geofabrik.de/europe/united-kingdom/england/rutland.html)
 and verify its published checksum. Its underlying and derived data are
@@ -94,13 +162,7 @@ use a fresh origin or the same server to retain the browser's saved data.
 The trial on the 31 December 2026 extract uses 12 cells. The 3.3 km
 Stamford Road track needs eight (62,505 bytes). The 0.7 km Alsthorpe Road
 track needs four (47,395 bytes). Coverage stops at the edge of the pilot.
-The client rejects incomplete corridors, more than 128 cells, individual
-files over 1 MB and stages over 12 MB. The regular app expects the index
-at `/streets/v1/index.json` and immutable `<sha256>.bin` files on its
-configured data host. Serve the gzip files as binary without HTTP content
-encoding. The weekly place build does not publish this trial. Verify data
-hosting, preservation during each weekly update and privacy wording before
-public rollout.
+The same stage limits apply to both formats.
 
 ### Local sizing exercise
 

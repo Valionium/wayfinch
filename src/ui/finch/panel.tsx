@@ -4,7 +4,7 @@ import { localIsoDate } from '../../core/answers/time.ts';
 import { deviceZone } from '../../store/rules.ts';
 import { needsTowns, rideProposal } from '../../core/finch/query.ts';
 import { rideRequest } from '../trip/inspect.ts';
-import { rideFacts, type Facts } from '../../core/finch/ride.ts';
+import { rideFacts, selectedStages, type Facts } from '../../core/finch/ride.ts';
 import { outlook, period } from '../../core/finch/outlook.ts';
 import { readInputs } from '../../store/inputs.ts';
 import { intent, reply, unavailable } from '../../core/finch/talk.ts';
@@ -14,6 +14,7 @@ import { delay, stamp, startRequest, type Change } from '../../core/finch/delay.
 import type { Thread } from './split.ts';
 import { confirmStart, previousRide } from '../../store/finch.ts';
 import { access, remember, toggle, topics } from './session.ts';
+import { setWelcome, welcomeEnabled } from './invitation.ts';
 import { Assistant } from './assistant.tsx';
 import './panel.css';
 
@@ -37,9 +38,11 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
   const dialog = useRef<HTMLDialogElement>(null);
   const on = !!access.value;
   const [settings, configure] = useState(on || !!install);
+  const [welcomeError, warn] = useState(false);
   const submit = useRef<((value: string) => void) | null>(null);
   const [date, depart] = useState('');
   const [back, returnBy] = useState('');
+  const [plan, setPlan] = useState<import('../../core/finch/journey.ts').Wishes>();
   const [facts, show] = useState<Facts | null>();
   const [text, edit] = useState('');
   const [busy, wait] = useState(false);
@@ -100,6 +103,7 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
       if (towns) {
         depart(draft.date);
         returnBy(draft.back);
+        setPlan(draft.plan);
         chat([...turns.slice(-2), { text: raw, question, towns, answer: towns.join(' → ') }]);
         return;
       }
@@ -114,7 +118,8 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
         return;
       }
       const start = reset || startRequest(raw);
-      const lookup = !start && !question.stages && !question.subject && (last?.id || needsReference(raw, question.topic));
+      const lookup = !start && !question.stages && !question.subject && !question.relative && !question.pick &&
+        (last?.id || needsReference(raw, question.topic));
       const section = lookup && currentSection();
       const reference = lookup && await import('../../core/finch/help.ts').catch(() => null);
       if (reference === null) {
@@ -161,8 +166,32 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
       const bags = question.topic === 'bags' ? await tryBags(inputs.trip, now).catch(() => null) : null;
       const current = rideFacts(inputs, bags);
       show(current);
+      if (question.relative && last?.question.stages) {
+        if (stamp(inputs.trip) !== last.guard) {
+          chat([...turns.slice(-2), { text: raw, question: { topic: 'help', tomorrow: false, details: false },
+            answer: t('The plan changed. Choose a stage again.', 'Der Plan hat sich geändert. Wähle die Etappe neu.') }]);
+          return;
+        }
+        const numbers = selectedStages(current.stages, last.question.stages);
+        question.relative = false;
+        if (numbers.length === 1) question.stage = numbers[0];
+        else question.pick = numbers;
+      }
+      if (question.pick) {
+        const day = question.calendar || question.pick === 'dates';
+        const label = day ? t('Day ', 'Tag ') : t('Stage ', 'Etappe ');
+        const choices = question.pick === 'dates' ? [
+          ...(question.today ? [t('Today', 'Heute')] : []),
+          ...(question.tomorrow ? [t('Tomorrow', 'Morgen')] : []),
+          ...(question.on === 2 ? [t('Day after tomorrow', 'Übermorgen')] : []),
+        ] :
+          question.pick.length <= 4 ? question.pick.map(n => label + n) : [];
+        const answer = day ? t('Which day do you mean?', 'Welchen Tag meinst du?') : t('Which stage do you mean?', 'Welche Etappe meinst du?');
+        chat([...turns.slice(-2), { text: raw, question, answer, choices }]);
+        return;
+      }
       if (question.subject === 'personal') {
-        const reply = await (await import('./details.ts')).personal(inputs, question, de, loaded, last?.consent);
+        const reply = await (await import('./advice.ts')).personal(inputs, question, de, loaded, last?.consent);
         chat([...turns.slice(-2), { text: raw, question, ...reply }]);
         return;
       }
@@ -237,6 +266,16 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
         onClick={() => { voice.cancel(); configure(!settings); }}>{settings ? '←' : '⚙'}</button>
       <button class="btn" type="button" onClick={() => dialog.current?.close()} aria-label={t('Close', 'Schließen')}>×</button>
     </header>
+    {settings && <label class="finch-opt">
+      <input role="switch" type="checkbox" checked={welcomeEnabled()} onChange={event => {
+        const box = event.currentTarget;
+        const saved = setWelcome(box.checked);
+        if (!saved) box.checked = !box.checked;
+        warn(!saved);
+      }} />
+      {t('Show the speech bubble for 5 seconds at startup', 'Sprechblase beim Start 5 Sekunden zeigen')}
+    </label>}
+    {settings && welcomeError && <p role="alert">{t('Could not save this setting.', 'Einstellung konnte nicht gespeichert werden.')}</p>}
     {settings && !on ? <>
       <h3>{t('Extra features for this tab', 'Zusatzfunktionen für diesen Tab')}</h3>
       <p>{t('Enable suggestions, dictation with review and the optional offline model settings. Finch can use your route, last position, saved weather and packing plan to answer questions locally.',
@@ -257,9 +296,15 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
         </div>)}
       </div>
       {last?.towns && <div class="finch-plan">
+        <label><input type="checkbox" checked={!!plan} onChange={e => setPlan(e.currentTarget.checked ? {} : undefined)} />{' '}
+          {t('Plan stages, nights and supplies', 'Etappen, Nächte und Versorgung planen')}</label>
+        {plan?.month && <strong>{new Intl.DateTimeFormat(lang, { month: 'long' }).format(new Date(2028, plan.month - 1, 1))}</strong>}
         <label>{t('When are you riding? For the forecast', 'Wann fährst du? Für die Wettervorhersage')}
           <input type="date" value={date} onInput={e => depart(e.currentTarget.value)} />
         </label>
+        {plan && <label>{t('Riding days · blank for my pace', 'Fahrtage · leer für mein Tempo')} (1–31)
+          <input type="number" min="1" max="31" placeholder="1–31" value={plan.days ?? ''}
+            onInput={e => setPlan({ ...plan, days: e.currentTarget.value ? +e.currentTarget.value : undefined })} /></label>}
         <label>{t('How will you get back to ', 'Wie kommst du zurück nach ')}{last.towns[0]}?
           <select value={back} onChange={e => returnBy(e.currentTarget.value)}>
             <option value="">{t('Choose return', 'Rückweg wählen')}</option>
@@ -269,10 +314,13 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
             <option value="later">{t('Decide later', 'Später entscheiden')}</option>
           </select>
         </label>
-        <small>{t('Search sends both names to the place services. Pick the matching towns to plan. Without a date we use today.',
+        <small>{plan ? t('Choose a date and return. Only the two town names go to the place search. Review your trip before saving.',
+          'Wähle Datum und Rückweg. Nur die beiden Ortsnamen gehen an die Suche. Vor dem Speichern prüfst du die Reise.') :
+          t('Search sends both names to the place services. Pick the matching towns to plan. Without a date we use today.',
           'Die Ortssuche sendet beide Namen an die Suchdienste. Wähle die passenden Orte aus. Ohne Datum gilt heute.')}</small>
-        <button class="btn btn-primary" type="button" disabled={!back || busy} onClick={() => {
-          rideRequest.value = { towns: last.towns!, date: date || undefined, back };
+        <button class="btn btn-primary" type="button" disabled={!back || busy || !!plan && (!date ||
+          plan.days !== undefined && (!Number.isInteger(plan.days) || plan.days < 1 || plan.days > 31))} onClick={() => {
+          rideRequest.value = { towns: last.towns!, date: date || undefined, back, plan };
           dialog.current?.close();
           location.hash = '#/trip';
         }}>{t('Find places online', 'Orte online suchen')}</button>

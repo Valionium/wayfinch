@@ -6,6 +6,7 @@
 
 /* Dark is the default; the phone's own setting picks light, and data-theme overrides both. */
 :root {
+  --finch-icon: url('/finch.webp');
   color-scheme: dark;
   --ground: #1B2018;
   --panel: #242B20;
@@ -103,7 +104,7 @@ button, a { font: inherit; }
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
 }
-.tab, :where(.tabs button[data-ask-finch]) {
+.tab {
   flex: 1;
   min-height: 56px;
   min-width: 44px;
@@ -118,6 +119,20 @@ button, a { font: inherit; }
   border-top: 3px solid transparent;
 }
 .tab[aria-current='page'] { color: var(--ink); border-top-color: var(--blaze); }
+/* The sticky navigation already accounts for the safe area and wrapped labels. */
+@media (max-width: 839px) {
+  /* The invitation can slide past the right edge without widening the page. */
+  .tabs { overflow-x: clip; }
+  body .tabs .wf-float { position: absolute; bottom: calc(100% + 12px); }
+  .shell > div > .screen { padding-bottom: 88px; }
+}
+body:has(dialog[open]) .tabs .wf-float { visibility: hidden; }
+dialog.info-help-dialog .wf-bird:is(button, a) {
+  position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 1; margin: 0; font-size: 0;
+}
+.info-help-dialog > button:last-child { margin-right: 52px; }
+[data-computer] footer { position: sticky; bottom: 0; background: var(--ground); }
 .tabs[lang='de'] .tab { hyphens: auto; overflow-wrap: anywhere; }
 @media (max-width: 399px) {
   .tabs[lang='de'] .tab { flex: 1 1 auto; padding-inline: 2px; }

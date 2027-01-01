@@ -3,7 +3,7 @@
 .screen[data-screen='ahead'] > .app-feedback-link { color: var(--muted); }
 @media (max-width: 839px) {
   .screen[data-screen='ahead'] { display: flex; flex-wrap: wrap; align-content: flex-start; }
-  .screen[data-screen='ahead'] > h1 { padding-right: 0; margin-right: 8px; max-width: calc(100% - 44px); }
+  .screen[data-screen='ahead'] > h1 { padding-right: 0; margin-right: 8px; max-width: calc(100% - 44px); overflow-wrap: anywhere; hyphens: auto; }
   .screen[data-screen='ahead'] > .app-feedback-link { position: static; margin: -6px 46px 0 auto; align-self: flex-start; }
   .screen[data-screen='ahead'] > :is(.notice, .card, .ahead) { width: 100%; }
 }
@@ -13,10 +13,12 @@
 .ah-position > span { flex: 1 1 9rem; text-wrap: pretty; overflow-wrap: anywhere; }
 .ah-position[data-position-line] { font-size: 1rem; }
 .ah-position .btn { font-size: 1rem; padding-inline: 6px; }
-.ah-position-controls { margin: 0 0 12px; }
+.ah-position[data-position-line] button { color: var(--sage); background: transparent; border-color: transparent; text-decoration: underline; text-underline-offset: .2em; }
+.ah-position-controls { margin: 0 0 8px; }
 .ah-position-controls .row { margin: 0 0 8px; }
 .ah-position-controls > .row:first-child { display: flex; flex-wrap: wrap; gap: 8px; }
-.ah-position-controls > .row:first-child > .btn { flex: 1 1 8rem; padding-inline: 6px; }
+.ah-position-controls > .row:first-child > .btn { flex: 1 1 8rem; padding: 6px 4px; }
+.ah-position-controls > .row:first-child > .btn:not(.btn-primary) { font-size: .9375rem; }
 .ah-notes { margin: 0 0 12px; padding: 8px 12px 8px 1.75rem; font-size: 0.9375rem; text-wrap: pretty; }
 .ah-notes li + li { margin-top: 4px; }
 
@@ -32,11 +34,17 @@
 .ah-water-custom { align-items: flex-end; }
 
 /* The strip: the bike at the left, then the line, with the bands and the icons on it (the owner's device check of 5 November). */
-.ah-strip { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 0 0 12px; }
-.ah-strip-head { display: flex; align-items: center; justify-content: space-between; gap: 0 8px; flex-wrap: wrap; font-family: var(--font-display); font-weight: 600; font-size: 1.125rem; }
-.ah-strip-body { display: flex; align-items: flex-start; gap: 8px; margin-top: 4px; }
-.ah-strip-body .bike-marker { flex: none; height: 44px; align-items: center; }
-.ah-strip-body .bike-marker { height: 64px; }
+.ah-strip { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px 4px; margin: 0 0 8px; }
+.ah-strip-head { display: flex; align-items: center; gap: 4px; }
+.ah-strip-summary { flex: 1; min-width: 0; overflow-wrap: anywhere; display: flex; align-items: center; justify-content: space-between; gap: 2px 8px; flex-wrap: wrap; font: 600 1.125rem/1.3 var(--font-display); }
+.ah-weather-key { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 2px 12px; font: 500 .875rem/1.35 var(--font-body); }
+.ah-weather-key span { display: flex; align-items: center; gap: 4px; }
+@media (max-width: 359px) {
+  .ah-strip-summary { font-size: 1rem; }
+  .ah-strip { padding-inline: 8px; }
+}
+.ah-strip-body { display: flex; align-items: flex-start; gap: 8px; }
+.ah-strip-body .bike-marker { flex: none; height: 64px; align-items: center; }
 /* 22 px each side: an icon centred at either end stays inside, clear of the bike. */
 .ah-strip-track { position: relative; flex: 1 1 auto; min-width: 0; margin: 0 22px 0 14px; }
 .ah-strip-line { position: absolute; left: 0; right: 0; top: 31px; height: 2px; background: var(--muted); }
@@ -49,15 +57,20 @@
   padding: 0 max(0px, calc((44px - var(--band-w)) / 2)); margin-left: min(0px, calc((var(--band-w) - 44px) / 2));
   border: 0; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--ground);
 }
-/* The bar is 40 px, taller than an icon's 30 px disc, so a band under an icon shows above and below it; the button is 64 px, so a
-   finger reaches it there too, above and below the icon's 44 px target. */
-.ah-band-bar { display: block; flex: none; width: 100%; min-width: 12px; height: 40px; box-sizing: border-box; border: 2px solid var(--ice); border-radius: 4px; }
+/* Bracket the stops with two fine marks. Leave the line clear and the entire 64px target tappable. */
+.ah-band-bar { flex: none; width: 100%; min-width: 12px; height: 38px; display: flex; flex-direction: column; justify-content: space-between; }
+.ah-strip [data-kind=likely] { --rain-mark: var(--ice); }
+.ah-strip [data-kind=possible] { --rain-mark: repeating-linear-gradient(125deg, var(--ice) 0 2px, transparent 2px 5px); }
+.ah-strip [data-kind=thunder] { --rain-mark: var(--red); }
+.ah-weather-key span::before, .ah-band-bar::before, .ah-band-bar::after {
+  content: ''; background: var(--rain-mark); height: 6px; border-radius: 3px;
+}
+.ah-weather-key span::before { flex: none; width: 16px; }
+.ah-band-bar::before { height: 5px; opacity: .7; }
+.ah-band-bar::after { height: 3px; opacity: .35; }
 /* The bolt is a badge on the bar's top edge, above the row of icon discs (which start 17 px down), so no icon can cover it at any
    width: the thunder warning never rests on colour alone (review I1 of PR 45). Its own ground keeps it readable on bar and panel. */
 .ah-band > .ah-bolt { position: absolute; left: 50%; top: 0; width: 16px; height: 16px; padding: 2px; box-sizing: border-box; transform: translateX(-50%); border-radius: 50%; border: 1px solid var(--red); background: var(--ground); color: var(--ink); }
-.ah-band-likely .ah-band-bar { background: var(--ice); }
-.ah-band-possible .ah-band-bar { background: repeating-linear-gradient(135deg, var(--ice) 0 3px, transparent 3px 8px); }
-.ah-band-thunder .ah-band-bar { background: var(--red); border-color: var(--red); }
 .ah-strip-icons { position: absolute; left: 0; right: 0; top: 10px; height: 44px; pointer-events: none; }
 /* A 44 px target centred on the line; what shows is a 30 px disc, so a band under it stays in sight. */
 .ah-icon { position: absolute; top: 0; width: 44px; height: 44px; margin-left: -22px; border: 0; background: none; color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; pointer-events: auto; }
@@ -85,7 +98,7 @@
 
 /* The cards. */
 .ah-cards { margin-bottom: 12px; }
-.ah-cards > summary { display: flex; align-items: center; justify-content: space-between; list-style: none; gap: 12px; }
+.ah-cards > summary { display: flex; align-items: center; list-style: none; gap: 12px; }
 .ah-cards > summary::-webkit-details-marker { display: none; }
 #ah-ride-details { margin-top: 8px; }
 .ah-cards:not([open]) > #ah-ride-details { display: none; }
@@ -93,7 +106,11 @@
 .ah-card-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
 .ah-card-head p { margin: 0; }
 .ah-weather-only { grid-area: weather; min-width: 0; }
-.ah-card[data-card='weather'] { padding-block: 8px; }
+.ah-card[data-card='weather'] { padding: 8px 12px; margin-bottom: 8px; }
+.ah-card[data-card='weather'] .ah-card-detail { margin-bottom: 0; }
+.ah-card[data-card='weather'] .ah-toggle { line-height: 1.24; hyphens: auto; }
+.ah-card[data-card='weather'] :is(.ah-meta, .ah-card-head) { column-gap: 6px; }
+.ah-card[data-card='weather'] .ah-stamp { font-size: .875rem; }
 .ah-card .ah-card-title { margin: 0; }
 .ah-status-fine { border-left-color: var(--sage); }
 .ah-status-action { border-left-color: var(--amber); }
@@ -128,12 +145,31 @@
 .ah-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
 /* Up to three even columns. Enlarged text can take a full row. */
 .ah-main .ah-chips:has(:nth-child(2)) {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(clamp((100% - 16px) / 3, 8.5rem, 100%), 1fr));
+  display: grid; gap: 1px; border-radius: 12px; overflow: clip; background: var(--line); padding: 1px;
+  grid-template-columns: repeat(auto-fit, minmax(clamp((100% - 2px) / 3, 6.5rem, 100%), 1fr));
+  margin: 0 0 8px;
 }
-.ah-chip { padding-inline: 8px; overflow-wrap: anywhere; }
+.ah-main .ah-chips .ah-chip {
+  border-radius: 0; padding: 5px 4px; border-color: transparent; line-height: 1.2;
+  overflow-wrap: anywhere; text-wrap: balance; background: var(--panel);
+}
+.ah-main .ah-chips .ah-chip:focus-visible { outline-offset: -4px; }
+/* Leave the end stop and the first row of shortcuts clear of Finch on short phones. */
+@media (max-width: 374px) {
+  .ah-strip-head { gap: 0; }
+  .ah-weather-key { column-gap: 6px; }
+  .ah-weather-key span::before { width: 12px; }
+}
+@media (max-width: 359px) {
+  .ah-strip-track { margin-right: 44px; }
+}
+@media (max-width: 440px) and (max-height: 700px) {
+  .ah-main .ah-chips:has(:nth-child(2)) { margin-right: 68px; }
+}
+.ah-main .ah-chips .ah-chip:hover { text-decoration: underline; }
 .ah-chip[aria-expanded='true'] { border-color: var(--blaze); }
-.ah-chip[aria-expanded='true']:not(.ah-chip-emergency) { background: var(--blaze); color: var(--ground); }
+.ah-main .ah-chip[aria-expanded='true']:not(.ah-chip-emergency) { background: var(--blaze); color: var(--ground); }
+.ah-main .ah-chips .ah-chip-emergency[aria-expanded='true'] { border-color: var(--red); }
 .ah-chip-emergency { border-color: var(--red); color: var(--red); font-weight: 600; }
 .ah-chip-panel ul { list-style: none; padding: 0; margin: 8px 0; }
 .ah-large { font-size: 1.25rem; }
@@ -160,7 +196,7 @@
 .ah-later { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; border-left-color: var(--line); border-style: dashed; border-left-style: solid; padding-block: 8px; }
 .ah-later p { margin: 0; }
 /* The Emergency link at the top (AH-EMERGENCY-LINK) and the bike while no position is kept (AH-FROM-START). */
-.ah-emergency-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 12px; }
+.ah-emergency-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 8px; }
 .ah-emergency-top .tab-sub, .ah-emergency-top .ah-chips { margin: 0; }
 .ah-emergency-top .tab-sub { flex: 1 1 8rem; }
 .ah-emergency-link { display: inline-flex; align-items: center; gap: 8px; padding-inline: 12px; color: var(--red); border-color: currentColor; font-weight: 600; }

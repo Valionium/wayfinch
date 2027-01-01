@@ -64,11 +64,10 @@ type Got = { kind: 'ok'; tile: ManifestTile; content: TileContent; text: string 
 
 const idOf = (t: TileId): TileId => ({ z: t.z, x: t.x, y: t.y });
 
-export async function downloadTiles(route: { points: LatLng[] }, deps: DownloadDeps): Promise<TileReport> {
+function reader(route: { points: LatLng[] }, deps: Omit<DownloadDeps, 'store'>, tries = TRIES) {
   const origin = deps.origin ?? dataOrigin;
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const timeoutMs = deps.timeoutMs ?? TILE_WAIT_MS;
-  const { store } = deps;
 
   /** One try, cut off when no answer comes. The wait covers the body too: a phone can lose its network halfway through it. */
   const asked = async <T>(url: string, init: RequestInit, read: (r: Response) => Promise<T>): Promise<T> => {
@@ -100,7 +99,7 @@ export async function downloadTiles(route: { points: LatLng[] }, deps: DownloadD
   const getTile = async (run: PackRun, tile: ManifestTile): Promise<Got> => {
     const url = `${origin}/packs/${run.buildId}/t/${tile.z}/${tile.x}/${tile.y}.json`;
     let reason = 'network';
-    for (let attempt = 0; attempt < TRIES; attempt++) {
+    for (let attempt = 0; attempt < tries; attempt++) {
       if (attempt > 0) await sleep(FIRST_WAIT_MS * 3 ** (attempt - 1));
       try {
         // After a wrong hash the next try goes past any cache that may hold the bad copy.
@@ -129,6 +128,31 @@ export async function downloadTiles(route: { points: LatLng[] }, deps: DownloadD
     }
   };
 
+  return { fresh, getTile, buildIsGone, textOf, origin, manifestOf };
+}
+
+// A draft is never the active offline run. Reuse its manifest and hash
+// checks, retaining just the place types needed for this preview in memory.
+export async function previewPlaces(route: { points: LatLng[] }, fetch: typeof globalThis.fetch, active: () => boolean) {
+  const { fresh, getTile } = reader(route, { fetch }, 1);
+  const run = await fresh();
+  const places = new Map<string, TileContent['places'][number]>();
+  const tiles = run.manifest.tiles;
+  for (let i = 0; i < tiles.length; i += AT_A_TIME) {
+    if (!active()) throw Error('cancelled');
+    const batch = await Promise.all(tiles.slice(i, i + AT_A_TIME).map(t => getTile(run, t)));
+    for (const tile of batch) {
+      if (tile.kind !== 'ok') throw Error('unavailable');
+      for (const p of tile.content.places)
+        if (['campsite', 'lodging', 'hut', 'water', 'shop'].includes(p.kind)) places.set(p.id, p);
+    }
+  }
+  return [...places.values()];
+}
+
+export async function downloadTiles(route: { points: LatLng[] }, deps: DownloadDeps): Promise<TileReport> {
+  const { store } = deps;
+  const { fresh, getTile, buildIsGone, textOf, origin, manifestOf } = reader(route, deps);
   type Filled = { saved: TileId[]; failed: TileFailure[]; gone: boolean; full: boolean; missing: ManifestTile[] };
 
   /** Fetches what `run` lacks of `have`, batch by batch, handing each verified batch to `keep`. */

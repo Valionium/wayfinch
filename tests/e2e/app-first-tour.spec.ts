@@ -27,6 +27,31 @@ async function start(page: Page, de: boolean, trip = true) {
   return app.origin;
 }
 
+test('[TRIP-LEAVE] the step shortcut, ride and bag breakdown have separate purposes on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 760 });
+  await start(page, true);
+  const resume = page.locator('[data-resume]');
+  await expect(resume).toContainText('Schritt 5');
+  await expect(page.locator('[data-ride-now]')).toHaveText('„Unterwegs“ öffnen');
+  await resume.click();
+  await expect(page.locator('[data-step=go] h2')).toBeFocused();
+  const pack = page.locator('[data-actual-pack]');
+  const weights = pack.getByText('Volumen und Gewicht je Tasche', { exact: true });
+  await expect(weights).toBeVisible();
+  const first = pack.locator('[data-load-group]').first();
+  await expect(first).toBeVisible();
+  const values = weights.locator('..').locator('div').first();
+  await expect(values).toBeHidden();
+  await weights.click();
+  await expect(values).toBeVisible();
+  await expect(values).toContainText('kg');
+  await weights.click();
+  await first.locator('summary').click();
+  await expect(first.locator('[data-load-item]').first()).toBeVisible();
+  await expect(page.locator('[data-inspection] input')).toHaveCount(5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
 async function step(page: Page, name: string) {
   const block = page.locator('[data-step=' + name + ']');
   await block.waitFor();

@@ -1,14 +1,19 @@
 // The shared pieces: a card, a list that folds after a limit, and the notice for a degraded situation (spec section 8).
-import { useState } from 'preact/hooks';
-import type { ComponentChildren } from 'preact';
+import { useContext, useLayoutEffect, useState } from 'preact/hooks';
+import { createContext, type ComponentChildren } from 'preact';
 import { W } from '../core/wording/en.ts';
 import type { Status } from '../core/types.ts';
 import { StatusBadge } from './status.tsx';
 import { useGermanTripText, type LocalizedWords } from './language.ts';
 import { InfoHelp } from './info-help.tsx';
 
+// A group choice applies on entry and when toggled. Individual cards remain independent.
+export const CardsExpanded = createContext(true);
+
 export function Card({ title, help, status, children, lang, fold }: { title: string; fold?: boolean; help?: ComponentChildren; status?: Status; children?: ComponentChildren; lang?: string }) {
-  const [expanded, expand] = useState(true);
+  const all = useContext(CardsExpanded);
+  const [expanded, expand] = useState(all);
+  useLayoutEffect(() => expand(all), [all]);
   return (
     <section data-folded={fold && !expanded || undefined} class={help ? 'card card-with-info' : 'card'} lang={lang}>
       <h2 aria-label={fold ? title : undefined}>{fold ? <button type="button" aria-expanded={expanded}

@@ -311,7 +311,7 @@ export function AddRoute({ services, snap, reload, onAdded, dropped, onDropTaken
             </>
           ) : null}
           <p class="muted trip-route-or" id="ab-meaning">{words.appTripRouteOr}</p>
-          <PlanAB ride={ride} key={`${round} ${old && lineKey(old.route)}`} services={services} ends={ends} under={!!old} words={words} lang={lang}
+          <PlanAB ride={ride} snap={snap} key={`${round} ${old && lineKey(old.route)}`} services={services} ends={ends} under={!!old} words={words} lang={lang}
             beginPlan={() => begin(document.querySelector('[data-plan-ab] .btn-primary'), false)}
             onRoute={async (found) => { const choice = { ...found, ride }; if (old) setPending(choice); else await commit(choice); }} />
           <div class="trip-saved-routes" ref={savedBox}>

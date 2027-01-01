@@ -33,8 +33,11 @@ export function StreetDownload({ day, route, view, say, online, streets }: Props
         return;
       }
       const keys = streetCells(route.points);
+      // Samples are at most a quarter cell apart. Half that step covers
+      // even a short corner crossing between two samples.
+      const track = streetCells(route.points, .125);
       if (action === 'check') {
-        const plan = keys.length ? await checkStreets(keys, signal) : undefined;
+        const plan = keys.length ? await checkStreets(keys, signal, track) : undefined;
         if (plan) setPack({ plan, saved: false, done: 0 });
         else setMessage(say('No offline streets for this stage. Your track and stops still work.'));
         return;
@@ -42,7 +45,7 @@ export function StreetDownload({ day, route, view, say, online, streets }: Props
       if (action === 'save' && pack && !pack.saved) await store.start(pack.plan);
       const saved = await store.read();
       if (!saved) { setPack(undefined); return; }
-      const plan = streetPlan(saved.plan, keys);
+      const plan = streetPlan(saved.plan, keys, track);
       if (!plan || plan.bytes !== saved.plan.bytes) {
         setMessage(say('This map no longer matches the stage. Delete it and check again.'));
         setPack({ plan: saved.plan, saved: true, done: -1 });
@@ -90,7 +93,7 @@ export function StreetDownload({ day, route, view, say, online, streets }: Props
     {!day ? <small>{say('Choose a stage above to save its street map.')}</small> : <>
       {pack && pack.done >= 0 && <small>{pack.plan.date} · {say('%1 bytes', pack.plan.bytes)}</small>}
       <small>{pack?.roads ? say('Orange · main roads. Grey · streets. Brown · paths. Check access locally.')
-        : say('Rutland, UK pilot · Saving shares approximate map areas with Wayfinch. Your GPX stays here.')}</small>
+        : say('Checking and saving share approximate map areas with Wayfinch. Your GPX stays here.')}</small>
       {message && <small role="status">{message}</small>}
       {busy && pack && <progress aria-label={say('Offline streets')} value={pack.done} max={pack.plan.bytes} />}
       {busy ? <button type="button" onClick={() => current.current?.abort()}>{say('Cancel')}</button>

@@ -58,6 +58,8 @@ test('[WIDE-UNDER-600] at 360 x 640 no rule of the wide layout applies: the scre
     if (screen === 'ahead') await expect(page.locator('.ah-cards')).toBeVisible();
     if (screen === 'trip') await expect(page.locator('[data-trip-loaded]')).toBeVisible();
     if (screen === 'tools') await expect(page.locator('main .tool-entry')).toHaveCount(6);
+    // A reload starts the five-second invitation again. Compare every element in the same settled state.
+    await expect(page.locator('.tabs .wf-float span')).toBeHidden({ timeout: 10_000 });
     const withWide = await stable();
     // Delete every rule that sits inside a query of 600 px or more, then look again.
     const removed = await page.evaluate(() => {
@@ -171,10 +173,25 @@ test('[WIDE-ORDER] in each pane the elements are in the DOM in the order they ar
   expect(await inOrder('.trip-main > *')).toBe(true);
   expect(await inOrder('.trip-side > *')).toBe(true);
   await page.goto(`${app!.origin}/#/tools`);
-  expect(await page.evaluate(() => {
-    const rects = [...document.querySelectorAll('main[data-screen="tools"] > .card')].map((e) => e.getBoundingClientRect());
-    return rects.every((r, i) => i === 0 || r.left >= rects[i - 1]!.left);
-  })).toBe(true);
+  // The bag card appears first. Once all six tools are loaded, reading order starts at the left of each new row.
+  const cards = page.locator('main[data-screen="tools"] > .card');
+  await expect(cards).toHaveCount(6);
+  const rects = await cards.evaluateAll(entries => entries.map(el => {
+    const { top, right, bottom, left, width } = el.getBoundingClientRect();
+    return { top, right, bottom, left, width };
+  }));
+  for (let i = 0; i < rects.length; i += 2) {
+    const left = rects[i]!, right = rects[i + 1]!;
+    expect(left.width).toBeGreaterThan(0);
+    expect(right.width).toBeGreaterThan(0);
+    expect(right.left).toBeGreaterThanOrEqual(left.right);
+    expect(Math.abs(left.bottom - right.bottom)).toBeLessThan(2);
+    if (i > 0) {
+      expect(left.left).toBe(rects[0]!.left);
+      expect(right.left).toBe(rects[1]!.left);
+      expect(Math.min(left.top, right.top)).toBeGreaterThanOrEqual(Math.max(rects[i - 2]!.bottom, rects[i - 1]!.bottom));
+    }
+  }
 });
 
 test('[WIDE-FOLD] at 1280 x 720 the weather, position and strip show without scrolling', async ({ page }) => {

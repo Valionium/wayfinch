@@ -17,13 +17,13 @@ import { fillText, useGermanTripText } from '../language.ts';
 import { lazy, lazyValue } from '../lazy.tsx';
 import type { BriefProps } from './day-brief.tsx';
 import { access } from '../finch/session.ts';
+import { RideHelp } from '../finch/ask.tsx';
 import { railSignal } from '../wide/wide.ts';
 import { BikeComputer } from './computer.tsx';
 import './ahead.css';
 
 // The top card's button and progress before Get ready offline: a chunk only a rider without it loads (AH-BEFORE-READY).
 const Pause = lazy(() => import('../tab-top.tsx').then(m => m.Pause));
-const RideHelp = lazy(() => import('../finch/ask.tsx').then(m => m.RideHelp), () => null);
 const NeedReady = lazy(() => import('./need-ready.tsx').then((m) => m.NeedReady));
 const PersonalStops = lazy(() => import('../trip/personal-stops.tsx').then((m) => m.PersonalStops));
 const ProgressShare = lazy(() => import('./progress-share.tsx').then((m) => m.ProgressShare));

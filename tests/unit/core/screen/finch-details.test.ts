@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { flatRoute, testTrip } from '../../../fixtures/build.ts';
 import { inputsOf } from './screen-helpers.ts';
-import { budgetAnswer, batteryAnswer, findGear, whoCarries, todayNights } from '../../../../src/core/finch/details.ts';
+import { budgetAnswer, batteryAnswer, whoCarries, todayNights } from '../../../../src/core/finch/details.ts';
+import { findGear } from '../../../../src/core/finch/gear.ts';
 import { emptyBudget } from '../../../../src/core/route/trip-budget.ts';
 import type { BatteryPlan } from '../../../../src/core/route/ebike.ts';
 import type { CargoRow } from '../../../../src/core/packing/departure.ts';

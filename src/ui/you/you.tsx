@@ -8,7 +8,8 @@ import { keepFreshLabel } from '../../core/wording/en-trip-fields.ts';
 import { TR } from '../../core/wording/en-trip.ts';
 import { keepFreshOffered } from '../../data/refresh.ts';
 import { onChanged } from '../../store/changed.ts';
-import { Card } from '../card.tsx';
+import { Card, CardsExpanded } from '../card.tsx';
+import { displayChoice } from '../display-choice.ts';
 import { useFollowing } from '../follow.ts';
 import { InfoHelp } from '../info-help.tsx';
 import { chooseLanguage, fillText, language, useGermanTripText } from '../language.ts';
@@ -83,7 +84,10 @@ const sections = [
   ['rider', Y.youRiderTitle], ['capacity', Y.youWater], ['you-settings', Y.youSettingsTitle], ['export-import', Y.youData],
 ] as const;
 
+const sectionsExpanded = displayChoice('wf:you:expanded');
+
 export function YouScreen({ services }: { services: YouServices }) {
+  const [expanded, setExpanded] = useState(sectionsExpanded.enabled);
   const german = useGermanTripText();
   const [snap, setSnap] = useState<YouSnapshot | null>(null);
   const reload = useCallback(async (): Promise<void> => { setSnap(await services.load()); }, [services]);
@@ -112,7 +116,7 @@ export function YouScreen({ services }: { services: YouServices }) {
   useEffect(() => {
     const state = (typeof history === 'undefined' ? null : history.state) as { wfAt?: unknown } | null;
     if (!loaded || state?.wfAt !== AT_BIKES) return;
-    document.querySelector('[data-bikes]')?.closest('section')?.scrollIntoView?.({ block: 'start' });
+    focusSection('.card:has([data-bikes]) > h2');
     try { history.replaceState({ ...state, wfAt: null }, ''); } catch { /* the mark stays: the next return lands there too */ }
   }, [loaded]);
 
@@ -127,19 +131,22 @@ export function YouScreen({ services }: { services: YouServices }) {
           <button key={key} type="button" class="btn" onClick={() => focusSection(`.card:has([data-${key}]) > h2`)}>{say(title)}</button>
         ))}
         <button type="button" class="btn" onClick={() => {
-          document.querySelectorAll<HTMLButtonElement>('[data-you-loaded] .card > h2 button[aria-expanded=true]').forEach(button => button.click());
-        }}>{german ? 'Alle einklappen' : 'Collapse all'}</button>
+          sectionsExpanded.set(!expanded);
+          setExpanded(!expanded);
+        }}>{expanded ? (german ? 'Alle einklappen' : 'Collapse all') : (german ? 'Alle ausklappen' : 'Expand all')}</button>
       </nav>
-      <div>
-        <BikesCards key={themeChoice.value} say={say} lang={lang} />
-        <RiderCards services={services} snap={snap} reload={reload} translate={german?.say} lang={lang} />
-        <LearnCard services={services} snap={snap} reload={reload} say={say} lang={lang} />
-      </div>
-      <div>
-        <SettingsCard services={services} snap={snap} reload={reload} say={say} lang={lang} />
-        <DataCard hasTrip={snap.hasTrip} services={services} reload={reload} german={german} pending={services.pendingBagDelete()} />
-        <LegalLinks />
-      </div>
+      <CardsExpanded.Provider value={expanded}>
+        <div>
+          <BikesCards key={themeChoice.value} say={say} lang={lang} />
+          <RiderCards services={services} snap={snap} reload={reload} translate={german?.say} lang={lang} />
+          <LearnCard services={services} snap={snap} reload={reload} say={say} lang={lang} />
+        </div>
+        <div>
+          <SettingsCard services={services} snap={snap} reload={reload} say={say} lang={lang} />
+          <DataCard hasTrip={snap.hasTrip} services={services} reload={reload} german={german} pending={services.pendingBagDelete()} />
+          <LegalLinks />
+        </div>
+      </CardsExpanded.Provider>
     </div>
   );
 }

@@ -1,15 +1,5 @@
-import type { Screen } from '../screen/screen.ts';
 import type { Change, PlannedDay } from '../screen/plan-changes.ts';
-
-export function hint({ ride, cards }: Screen, today: string, topics?: readonly string[]) {
-  if (ride.noRide || ride.pause || ride.phase !== 'riding' || ride.date !== today) return null;
-  for (const topic of ['weather', 'daylight', 'water', 'food'] as const) {
-    if (topics && !topics.includes(topic)) continue;
-    const card = cards[topic];
-    if (card.status === 'warning' && !card.freshness.stale) return topic;
-  }
-  return null;
-}
+export { hint } from './ride-hint.ts';
 
 // Names are local to the packing list. Only a count of explicitly described
 // chargers leaves this function. A plug is no evidence of shared wattage.

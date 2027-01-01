@@ -1,0 +1,92 @@
+import { expect, test } from '@playwright/test';
+import { loadApp, removeBuilds, servePack, withStore } from './helpers.ts';
+import { loadFixtureRoute } from '../fixtures/packs/index.ts';
+import type { StoreInPage } from './fixtures/store-page.ts';
+declare const __store: StoreInPage;
+
+test.afterAll(() => removeBuilds());
+test.setTimeout(135_000);
+
+for (const de of [true, false]) test('[FINCH-PLAN] review a complete journey before any write ' + (de ? 'DE' : 'EN'), async ({ page }) => {
+  const t = (en: string, german: string) => de ? german : en;
+  await page.setViewportSize({ width: 360, height: 720 });
+  if (de) await page.addInitScript(() => localStorage.setItem('copilot:language:v1', 'de'));
+  const line = await loadFixtureRoute('heidelberg-strasbourg');
+  const coordinates = line.points.map(p => [p.lon, p.lat]);
+  const names: string[] = [];
+  await page.route('https://geocoding-api.open-meteo.com/**', async r => {
+    const name = new URL(r.request().url()).searchParams.get('name')!;
+    names.push(name);
+    const [longitude, latitude] = name === 'Heidelberg' ? coordinates[0]! : coordinates.at(-1)!;
+    await r.fulfill({ json: { results: [{ name, country: 'Europe', longitude, latitude }] } });
+  });
+  await page.route('https://routing.openstreetmap.de/**', async r =>
+    r.fulfill({ json: { code: 'Ok', routes: [{ geometry: { coordinates } }] } }));
+  const app = await loadApp(page, { launch: true, path: '/#/trip' });
+  try {
+    await withStore(page);
+    const pack = await servePack(page, 'heidelberg-strasbourg');
+    const stored = () => page.evaluate(() => __store.readTrip());
+    await page.getByRole('button', { name: t('Ask Finch', 'Finch fragen') }).click();
+    const dialog = page.locator('[data-finch]');
+    const entry = dialog.getByRole('textbox');
+    await entry.fill(t('Plan a trip from Heidelberg to Strasbourg in August for three days, camping on a budget, back by train',
+      'Ich möchte im August von Heidelberg nach Strasbourg fahren. Ich habe drei Tage Zeit, möchte möglichst wenig Geld ausgeben und überwiegend zelten.'));
+    await entry.press('Enter');
+    await expect(dialog.getByRole('spinbutton')).toHaveValue('3');
+    const find = dialog.getByRole('button', { name: t('Find places online', 'Orte online suchen') });
+    await expect(find).toBeDisabled();
+    await dialog.locator('[type=date]').fill('2027-08-03');
+    if (de) await dialog.getByRole('combobox').selectOption('rail');
+    else await expect(dialog.getByRole('combobox')).toHaveValue('rail');
+    expect(names).toEqual([]);
+    await find.click();
+    const form = page.locator('[data-plan-ab]');
+    for (const name of ['Heidelberg', 'Strasbourg']) await form.locator('.hit').filter({ hasText: name }).click();
+    expect(names.sort()).toEqual(['Heidelberg', 'Strasbourg']);
+    const plan = form.locator('#trip-ab-form > .btn-primary');
+    await plan.click();
+    const preview = form.locator('[data-journey-preview]');
+    await expect(preview).toContainText('2027-08-05');
+    await expect(preview).toContainText('75 €');
+    await expect(preview).toContainText(t('packed, not a needs estimate', 'eingepackt, kein Bedarfswert'));
+    await expect(preview.locator('details')).toHaveCount(3);
+    expect(pack.requests).toEqual([]);
+    expect(await stored()).toBeNull();
+    await preview.getByRole('button', { name: t('Cancel', 'Abbrechen') }).click();
+    await expect(preview).toHaveCount(0);
+    await expect(plan).toBeFocused();
+    expect(await stored()).toBeNull();
+    await plan.click();
+    await preview.getByRole('spinbutton').fill('32');
+    await expect(preview.getByRole('alert')).toBeVisible();
+    await preview.getByRole('spinbutton').fill('2');
+    await preview.getByRole('checkbox').check();
+    await preview.getByRole('textbox').fill('10,50');
+    await expect(preview.locator('details')).toHaveCount(2);
+    await expect(preview).toContainText(t('1 night', '1 Nacht'));
+    await expect(preview).not.toContainText(t('1 nights', '1 Nächte'));
+    await expect(preview).toContainText(t('55.5 €', '55,5 €'));
+    await preview.getByRole('textbox').fill('10,512');
+    await expect(preview.getByRole('alert')).toBeVisible();
+    await expect(preview.getByRole('button', { name: t('Use this trip', 'Tour übernehmen') })).toBeDisabled();
+    await preview.getByRole('textbox').fill('10,51');
+    await expect(preview).toContainText(t('55.51 €', '55,51 €'));
+    await preview.getByRole('button', { name: t('Find stays and supplies online', 'Übernachtungen und Versorgung online suchen') }).click();
+    await expect(preview).toContainText(t('Nothing booked', 'Nichts gebucht'), { timeout: 35000 });
+    expect(pack.requests.length).toBeGreaterThan(2);
+    await expect(preview).toContainText(t('distance from the route', 'Abstand zur Strecke'));
+    await expect(preview.locator('details').first()).toContainText(/km [\d.,]+ (?:· |\()\d+\u00a0m/);
+    expect(await stored()).toBeNull();
+    expect(await preview.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await preview.getByRole('button', { name: t('Use this trip', 'Tour übernehmen') }).click();
+    await expect.poll(async () => (await stored())?.route.stages.length).toBe(2);
+    const saved = (await stored())!;
+    expect(saved.journey?.days?.[0]?.arriveBy).toBe('train');
+    expect(saved.journey?.days?.[1]?.returnBy).toBe('train');
+    expect(saved.departureDate).toBe('2027-08-03');
+    await page.reload();
+    await withStore(page);
+    expect((await stored())?.journey).toEqual(saved.journey);
+  } finally { await app.close(); }
+});

@@ -1,6 +1,6 @@
 # Finch in Wayfinch
 
-Tap Finch in the lower right to type a question or tap the microphone to speak and send. The microphone uses on-device recognition when available. Stop cancels a recording. In Finch settings, **Enable Finch** adds trip suggestions, model controls and **Dictate** for reviewing text before sending. The help works without a trip. A prepared trip adds the same readings that the planning and riding screens use. Closing Finch clears the conversation. Only the tab preference survives closing the panel.
+Tap Finch in the lower right to type a question or tap the microphone to speak and send. The microphone uses on-device recognition when available. Stop cancels a recording. In Finch settings, **Enable Finch** adds trip suggestions, model controls and **Dictate** for reviewing text before sending. The help works without a trip. A prepared trip adds the same readings that the planning and riding screens use. Closing Finch clears the conversation. The bird stays above the bottom navigation. At launch, the speech bubble slides away after five seconds. Swipe it right to dismiss it sooner. Under **Finch settings**, turn off **Show the speech bubble for 5 seconds at startup** to hide it on this device. The bird stays available, including in dialogs and the bag planner.
 
 ## What happens to a question
 
@@ -11,13 +11,27 @@ Opening Finch loads the panel. A ride question such as “How far?” can use lo
 3. Related questions can refer to the preceding topic. An ambiguous puncture or rubbing brake prompts a choice before any repair instructions. Equipment-specific steps and workshop procedures direct the rider to Bike care. Pressure, battery, arrival, water, stage and cost explanations describe the app’s assumptions. Dynamic bag explanations use the actual packing preview.
 4. Ride questions use current local records. Finch can propose a change to tomorrow’s start, with separate confirmation and a fresh check of the plan. A question, a suggested follow-up or generated text cannot confirm a proposal.
 
+After “How much rain on day three?” a short “And the wind?” keeps the travel day, including rest days. A riding stage counts riding days only. A complete question with a new date or time can change the scope. Relative dates use the route’s local calendar. A comparison followed by “And the weather there?” uses the displayed ranking. A tie or a pair brings up a choice. If the trip has changed since the comparison, Finch asks for a fresh selection. The dialogue never carries over permission to change a plan.
+
+“Download” offers installation, offline trip data and the optional model. “Export” offers a GPX track or a backup. Choosing an answer opens the corresponding instructions. It does not start a download or export.
+
 ## Planning a route
 
-In the main app, try “Bau mir eine Route von Heidelberg nach Mannheim” or “Plan a bike route from York to Leeds”. Choose a departure date for weather preparation and how you will return. An empty date means today. **Find places online** sends the two names to the usual place search. Pick matching towns, then choose **Plan the route** to share the two points with the bicycle router. A cycling return uses a second route in the opposite direction. Train, one-way and undecided returns include only the outward ride. Check your train and bike carriage separately.
+In the main app, try “Bau mir eine Route von Heidelberg nach Mannheim” or “Plan a bike route from York to Leeds”. Choose a departure date for weather preparation and how you will return. For a quick route, an empty date means today. **Find places online** sends the two names to the usual place search. Pick matching towns, then choose **Plan the route** to share the two points with the bicycle router. A cycling return uses a second route in the opposite direction. Train, one-way and undecided returns include only the outward ride. Check your train and bike carriage separately.
 
 You can include the day and return in the question. For example, “Ich möchte morgen von Heidelberg nach Mannheim und zurück fahren” suggests tomorrow and a cycling return. “Plan a ride from York to Leeds tomorrow, back by train” suggests a train return. Check or change both choices before searching. A new question starts with fresh choices. For an intermediate stop, start with the two endpoints.
 
 If a route already exists, confirm the replacement in Trip. The Bags step shows the suggested kit and water included in that plan. Check water needs and refill opportunities separately. Open **Weather & offline data** to get to the normal preparation step. The date alone does not download a forecast.
+
+### Planning a multi-day trip
+
+Try “Plan a trip from York to Edinburgh in August for two weeks, camping on a budget, back by train” or “Ich möchte im August von Heidelberg nach Barcelona fahren. Ich habe zwei Wochen Zeit, möchte möglichst wenig Geld ausgeben und überwiegend zelten.” You can also select **Plan stages, nights and supplies** on a simple route request.
+
+Choose an exact departure date and a return option. Leave riding days blank for a suggestion based on your pace, or choose 1–31 consecutive riding days. The preview lets you change the days, accommodation and train arrival. Compare the daily distances with Finch’s recommended duration, especially if the router supplied no heights.
+
+**Find stays and supplies online** requests the place catalogue and map tiles along the route. Tile identifiers can reveal the approximate corridor. Coverage varies by region. The preview can move stage ends to suggested overnight stops and shows an alternative when available. It also looks for a mapped drinking water point and a shop near the middle of each stage. The distances in metres are offsets from the route. Check access, opening times, water availability and reservations separately.
+
+The example budget uses €15 per riding day for food on a budget or €25 otherwise. Overnight allowances are €15 for camping, €35 for mixed stays and €55 for rooms. Add travel costs separately. These are planning assumptions. **Use this trip** saves the itinerary and budget together. You can edit the amounts in the trip budget. Prepare the saved route for offline place data and weather. Cancelling leaves the active trip unchanged.
 
 Ask “Can I leave a bag at home?” to try a smaller set with the same gear. The suggestion leaves the plan unchanged. Use the packing list follow-up to review that trip. Ask “Where is the Bag Planner?” to open the standalone tool directly.
 

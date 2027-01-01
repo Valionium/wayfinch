@@ -9,9 +9,7 @@ import { names } from './pack-names.ts';
 import type { Translate } from '../language.ts';
 import './kit.css';
 
-const positions = ['bar', 'frame', 'seat', 'top', 'rack', 'fork', 'pack'];
-const en = ['Handlebar bag', 'Frame bag', 'Seat pack', 'Top tube bag', 'Pannier', 'Fork bag', 'Backpack'];
-const de = ['Lenkertasche', 'Rahmentasche', 'Satteltasche', 'Oberrohrtasche', 'Gepäckträgertasche', 'Gabeltasche', 'Rucksack'];
+import { bagLabel } from './bag-label.ts';
 
 export function Kit({ trip, now, german, say, revision, onPreview }: {
   trip: Trip; now: Date; german: boolean; say: Translate; revision: number; onPreview: (p?: Preview) => void;
@@ -95,7 +93,7 @@ export function Kit({ trip, now, german, say, revision, onPreview }: {
       <figcaption>{bike?.name || t('Example bike', 'Beispielrad')}</figcaption>
     </figure>
     <ul>{r.view.items.map(b => <li key={b.pos + (b.slot ?? '')}>
-      {(german ? de : en)[positions.indexOf(b.pos)]} <b>{b.pair && '2 × '}{litres(b.L)}</b></li>)}</ul>
+      {bagLabel(b.pos, german)} <b>{b.pair && '2 × '}{litres(b.L)}</b></li>)}</ul>
     <small>{litres(r.ratedL)} {t('rated', 'Nennvolumen')} · {r.bottles.length} {r.bottles.length === 1 ? t('bottle in a cage', 'Flasche im Halter') : t('bottles in cages', 'Flaschen in Haltern')} · {litres(r.waterL)}</small>
     <div class="kit-meter" data-over={String(over)} aria-hidden="true"><i style={{ width: Math.min(100, r.kitL / (mountedL || 1) * 100) + '%' }} /></div>
     <div>{litres(mountedL)} {t('usable', 'nutzbar')} · {litres(r.kitL)} {t('kit', 'Gepäck')}</div>

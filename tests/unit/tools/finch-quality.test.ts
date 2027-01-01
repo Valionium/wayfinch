@@ -1,11 +1,27 @@
 import { expect, test } from 'vitest';
 import { cases, type Prompt } from '../../finch/questions.ts';
 import { control } from '../../finch/control.ts';
+import { sample } from '../../finch/sample.ts';
 import { grade, rules, summary } from '../../finch/grade.ts';
 import { labels } from '../../finch/labels.ts';
 
 const targets = { app: 500, route: 500, weather: 300, supplies: 300, bike: 500, gear: 400,
   personal: 300, conversation: 300, informal: 400, unknown: 500 };
+
+test('[FINCH-KNOW] the additional free-form sample is separate and balanced across languages and tasks', () => {
+  const all = [...cases, ...control, ...sample];
+  expect(sample).toHaveLength(120);
+  expect(new Set(all.map(q => q.id)).size).toBe(all.length);
+  const key = (q: Prompt) => [q.previous, q.question].map(s => s?.normalize('NFKC').toLowerCase().replace(/[^\p{L}\d]/gu, '')).join('/');
+  expect(new Set(all.map(key)).size).toBe(all.length);
+  for (const category of Object.keys(targets)) for (const lang of ['de', 'en'])
+    expect(sample.filter(q => q.category === category && q.lang === lang)).toHaveLength(6);
+  for (const q of sample) {
+    expect(rules[q.goal], q.id).toBeDefined();
+    expect(Boolean(q.previous)).toBe(q.category === 'conversation');
+    if (q.previous) expect(rules[q.lead!], q.id).toBeDefined();
+  }
+});
 
 test('[FINCH-KNOW] 4,000 independent case IDs, balanced languages, separate unseen wording', () => {
   expect(cases).toHaveLength(4000);

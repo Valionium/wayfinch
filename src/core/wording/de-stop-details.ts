@@ -20,6 +20,7 @@ export function germanStopDetails(say: Translate, patterns: readonly StopDetailP
   const detail = (text: string) => text.split(' · ').map(detailPart).join(' · ');
 
   const localize = (answer: Answer): Answer | undefined => {
+    if (answer.topic === 'weather' && answer.detail) return { ...answer, detail: detail(answer.detail) };
     if (answer.topic !== 'food' && answer.topic !== 'sleep' && answer.topic !== 'daylight' && answer.topic !== 'help') return undefined;
     return {
       ...answer,

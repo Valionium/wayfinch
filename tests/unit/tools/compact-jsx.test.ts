@@ -5,6 +5,17 @@ import { runInNewContext } from 'node:vm';
 import { compactElements } from '../../../tools/compact-jsx.ts';
 import { element, layouts } from '../../../src/ui/element.ts';
 
+test('[PERF-JS-FIRST] initial nested layouts reuse the element reader without fetching a lazy catalogue', () => {
+  const source = 'wfH("div",{class:"ride-row"},wfH("button",{type:"button",onClick:tap},label))';
+  const code = compactElements(source, 'initial');
+  expect(code).toContain('__initialFrame(');
+  expect(code).not.toContain('__screenFrame');
+  const tap = () => null;
+  const row = runInNewContext(code, { wfElement: element, __initialFrame: (s: string) => s, tap, label: '<ride>' });
+  expect(row.props.class).toBe('ride-row');
+  expect(row.props.children.props).toEqual({ type: 'button', onClick: tap, children: '<ride>' });
+});
+
 test('[PERF-JS-LAZY] only authored layout strings go to an integrity-checked screen catalogue, never field values or handlers', () => {
   const source = 'wfH("input",{type:"text",class:"budget price",inputMode:"decimal",name:"amount",value:amount,onInput:changed})';
   const code = compactElements(source, true);

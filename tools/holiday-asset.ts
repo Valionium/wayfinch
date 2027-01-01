@@ -20,7 +20,7 @@ function literal(node: ESTree.Node | null): unknown {
 // Group spellings with identical ordered readings. Only the pinned data is packed,
 // never a rider's input. Each token gets its own objects, just as in the source.
 type Dictionary = (rows: string) => string;
-function packSpellings(code: string, dictionary?: Dictionary, hydrate = ''): string {
+function packSpellings(code: string, dictionary?: (rows: string, meanings: [string, string][]) => string, hydrate = ''): string {
   const start = code.indexOf('var crossLocale =');
   const end = code.indexOf('var regionLangs =');
   if (start < 0 || end <= start) throw new Error('Missing opening_hours spellings');
@@ -44,15 +44,15 @@ function packSpellings(code: string, dictionary?: Dictionary, hydrate = ''): str
   const unpack = `Object.fromEntries(${dictionary ? 'rows' : JSON.stringify(rows)}.split('~').flatMap(row => {
     const [key,...words]=row.split('|');
     return words.map(word => [word,key.split(',').map(code => {
-      const [meaning,type]=${JSON.stringify(meanings)}[parseInt(code.slice(-1),36)];
+      const [meaning,type]=${dictionary ? 'meanings' : JSON.stringify(meanings)}[parseInt(code.slice(-1),36)];
       return { lang:code.slice(0,-1), meaning, type };
     })]);
   }))`;
   // The parser keeps a reference to this table. Fill it in place once the
   // data loader has the dictionary. No network work during module evaluation.
   const data = dictionary
-    ? `var crossLocale = {}; index.spellings = {url:${JSON.stringify(dictionary(rows))},fill:text=>{
-        const [rows,dates,columns,names,extra]=JSON.parse(text);
+    ? `var crossLocale = {}; index.spellings = {url:${JSON.stringify(dictionary(rows, meanings))},fill:text=>{
+        const [rows,dates,columns,names,extra,meanings]=JSON.parse(text);
         const tokens=${unpack};
         ${hydrate}
         Object.assign(crossLocale,tokens);
@@ -62,7 +62,9 @@ function packSpellings(code: string, dictionary?: Dictionary, hydrate = ''): str
 }
 
 type Messages = Record<string, Record<string, string>>;
-export function packCalendar(code: string, dictionary?: Dictionary, extra?: { messages: unknown; corrections: unknown; regions: unknown }): string {
+export function packCalendar(code: string, dictionary?: Dictionary, extra?: {
+  messages: unknown; corrections: unknown; regions: unknown; presets: string[]; canonical: unknown; universal: unknown;
+}): string {
   const end = code.indexOf('var holiday_definitions =');
   if (end < 0) throw new Error('Missing opening_hours calendar');
   const entries = parseAst(code.slice(0, end)).body.filter((s) => s.type !== 'ImportDeclaration');
@@ -119,7 +121,10 @@ export function packCalendar(code: string, dictionary?: Dictionary, extra?: { me
     // Keep the country references held by the frozen table. Both datasets are
     // ready before hoursCode() exposes the parser, including on an offline retry.
     const countries = Object.keys(calendars).map((id) => id + '={}').join(',');
-    const restoreMessages = extra ? `Object.assign(data$1,extra.corrections);
+    const restoreMessages = extra ? `index.presets=extra.presets;
+    Object.assign(canonical,extra.canonical);
+    Object.assign(universal,extra.universal);
+    Object.assign(data$1,extra.corrections);
     Object.assign(regionLangs,extra.regions);
     for (const [section,rows] of Object.entries(extra.messages)) {
       for (const [i,lang] of ['en','de'].entries())
@@ -129,7 +134,7 @@ export function packCalendar(code: string, dictionary?: Dictionary, extra?: { me
       ${restoreMessages}
       for (const id of Object.keys(holiday_definitions)) Object.assign(holiday_definitions[id],calendar[id]);`;
     return code.slice(0, entries[0]!.start) + 'const ' + countries + ';\n' +
-      packSpellings(code.slice(end), (tokens) => dictionary(JSON.stringify([tokens, rows, columns, [...names.keys()], extra])), hydrate);
+      packSpellings(code.slice(end), (tokens, meanings) => dictionary(JSON.stringify([tokens, rows, columns, [...names.keys()], extra, meanings])), hydrate);
   }
   const data = `const columns=${JSON.stringify(columns)},names=${JSON.stringify([...names.keys()])};
     const {${Object.keys(calendars).join(',')}}=JSON.parse(${JSON.stringify(rows)},${revive});`;
@@ -169,7 +174,7 @@ export function packHours(code: string, dictionary: Dictionary): string {
   // These two static vocabulary tables are consulted only when parsing.
   // Keep the objects held by resolver_layers, filling them with the dictionary.
   let script = replace({});
-  function extract(name: string, next: string) {
+  function extract(name: string, next: string, declaration = 'var ' + name + ' = {};') {
     const start = script.indexOf('var ' + name + ' =');
     const end = script.indexOf('var ' + next + ' =', start);
     if (start < 0 || end <= start) throw new Error('Missing opening_hours ' + name);
@@ -178,12 +183,31 @@ export function packHours(code: string, dictionary: Dictionary): string {
     if (block.length !== 1 || statement?.type !== 'VariableDeclaration' || statement.declarations.length !== 1)
       throw new Error('Unexpected opening_hours ' + name);
     const table = literal(statement.declarations[0]!.init);
-    script = script.slice(0, start) + 'var ' + name + ' = {};\n' + script.slice(start + statement.end);
+    script = script.slice(0, start) + declaration + '\n' + script.slice(start + statement.end);
     return table;
   }
   const corrections = extract('data$1', 'data');
-  const regions = extract('regionLangs', 'resolver_layers');
-  return packCalendar(script, dictionary, { messages: tables, corrections, regions });
+  // Declare the three resolver tables together. The resolver holds these
+  // same objects across a failed dictionary fetch and an offline retry.
+  const universal = extract('universal', 'crossLocale', '');
+  const canonical = extract('canonical', 'crossLocale', '');
+  const regions = extract('regionLangs', 'resolver_layers', 'var regionLangs = {}, canonical = {}, universal = {};');
+  // These constructor tables are literal data. Preserve private copies for
+  // each parser and keep the existing dictionary's single offline request.
+  const names = ['months', 'weekdays', 'string_to_token_map', 'default_prettify_conf', 'osm_tag_defaults', 'weekday_name_to_num'];
+  const ctor = parseAst(script).body.find(n => n.type === 'FunctionDeclaration' && n.id?.name === 'index');
+  if (ctor?.type !== 'FunctionDeclaration' || !ctor.body) throw Error('Missing opening_hours constructor');
+  const presets: string[] = [];
+  for (const statement of [...ctor.body.body].reverse()) {
+    if (statement.type !== 'VariableDeclaration') continue;
+    for (const { id, init } of [...statement.declarations].reverse()) {
+      if (id.type !== 'Identifier' || !names.includes(id.name) || !init) continue;
+      const i = presets.push(JSON.stringify(literal(init))) - 1;
+      script = script.slice(0, init.start) + 'JSON.parse(index.presets[' + i + '])' + script.slice(init.end);
+    }
+  }
+  if (presets.length !== names.length) throw Error('Unexpected opening_hours presets');
+  return packCalendar(script, dictionary, { messages: tables, corrections, regions, presets, canonical, universal });
 }
 
 // Keep the full parser, including the warning pass that orders selectors for

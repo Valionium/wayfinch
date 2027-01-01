@@ -6,7 +6,7 @@ import { labels } from './labels.ts';
 import type { Fixture } from './rules.ts';
 
 type Run = {
-  dataset: 'main' | 'control';
+  dataset: 'main' | 'control' | 'sample';
   browser: string;
   build: string;
   fixtures: Record<string, Fixture>;
