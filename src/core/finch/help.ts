@@ -185,6 +185,9 @@ const guides: Guide[] = [
   ['#/ahead', 'navigation|abbiegehinweise|zurück zur route|zurück zur strecke|von der route abgekommen|turn directions|turn by turn|back on route|back to the route|off route|navigate offline',
     'Open En route → Bike computer → Navigation → Start GPS. Turns follow the saved track offline. If you stray, the distance to the track is a straight line. The dashed line shows your recent trail. Check the paths available. Leaving the view stops GPS.',
     'Öffne Unterwegs → Fahrradcomputer → Navigation → GPS starten. Die Abbiegehinweise folgen der gespeicherten Strecke offline. Bei Abweichungen siehst du die Entfernung zur Route als Luftlinie. Die gestrichelte Linie zeigt deine letzte Spur. Prüfe die Wege vor Ort. Beim Verlassen stoppt GPS.'],
+  ['#/you', 'reiseprofil|travel profile|learn from past trips|aus meinen touren lernen|aus bisherigen touren lernen|preferred daily distance|bevorzugte tagesdistanz',
+    'Open You → Travel profile. Set your daily distance, climbing, overnight preference and EUR limit. Learning from past trips is optional and stays on this device. Choose Travel profile in my trip preview to compare the suggestion before saving.',
+    'Öffne Du → Reiseprofil. Dort kannst du Tagesstrecke, Höhenmeter, Übernachtung und Euro-Limit festlegen. Das Lernen aus früheren Touren ist freiwillig und bleibt auf diesem Gerät. In meiner Reisevorschau kannst du den Vorschlag über Reiseprofil prüfen und übernehmen.'],
 ];
 
 // Use inverse document frequency so rare fragments count more than shared

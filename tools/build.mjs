@@ -220,6 +220,12 @@ export async function buildDist({ out = join(ROOT, 'dist'), launch, emergency = 
     writeImprint(target);
     // The one top bar of the bag planner and the legal pages (src/ui/back-bar/): /back-bar.js and /back-bar.css, precached with the rest.
     writeBackBar(target);
+    // Same device-local profile editor for You and the two planning views.
+    await esbuild({
+      entryPoints: [join(ROOT, 'src/tools/travel-profile/profile.ts')],
+      outdir: join(target, 'tools/travel-profile'), bundle: true, minify: true,
+      target: 'es2022', format: 'esm', legalComments: 'inline',
+    });
     // The GPS view is a foreground tool, opened by the computer. Its track,
     // position fixes and return trace never leave the active window.
     await esbuild({

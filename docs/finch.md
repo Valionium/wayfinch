@@ -47,6 +47,21 @@ Open **All stages** in Finch or ask “Which stage takes the longest?” or “V
 
 Finch ranks distance, planned riding time and ascent separately. For “hardest” it shows the longest planned riding time. Weather, surface and personal fatigue can change how a ride feels. Tied stages share a result at the displayed precision. If any stage lacks elevation data, Finch avoids ranking ascent. Comparisons run offline from the current plan without an AI model and do not write to the trip.
 
+## Travel profile
+
+Open **You → Travel profile** or **Du → Reiseprofil**. Set a distance and climbing target per riding day, a preference for overnight stays and a daily spending limit in euros. Leave any of them blank. A zero-euro limit is a real choice. On a loaded trip, open **Trip details → Travel profile** to compare targets with the route. Saving the profile leaves the trip as it was.
+
+**Learn from past trips** starts off. Switching it on reads local records for the comparison. Saving the profile remembers the switch and your own entries in this browser. The app recalculates the observations when you reopen the profile. It keeps them out of the language model and personal backups. Deleting the profile leaves the original riding times, library, budgets and gear reviews intact. Deleting app data also clears the profile.
+
+- Use **Trip → Personal riding time** to log finished days. The last twelve days before today with the same luggage choice count. Average speed uses total distance divided by total moving time. The typical distance and ascent are medians. A proposed day count needs at least three matching days unless you specify a target.
+- The suggestion divides route effort by the median effort per day and rounds up. Each 100 m of ascent adds the equivalent of 4 km. An explicit distance replaces that estimate. An explicit climbing target can add days. These are averages across the ride. Actual stages can differ. Missing elevations leave only distance and suppress the personal time estimate.
+- For overnight stays and budgets, the profile uses up to twelve past dated multi-day plans. It excludes shared copies and proposals and counts a departure only once. A preference needs a majority across at least two plans. The median of at least two recorded EUR limits can suggest a daily limit. Per-day spending is shown separately only for EUR plans with entries on every day.
+- An item needs two explicit leave-behind reviews on different days after its last recorded use or missing report. Check the suggestion against the new trip. The packing list stays unchanged.
+
+In Finch's trip preview, open **Travel profile** to try these choices for this journey. You can adjust them temporarily. Days and overnight choices already specified in the request or edited in the preview take priority. You can remove the profile from the preview before accepting. Only **Use this trip** saves the proposed trip with its budget. The limit is compared with the example total across all days.
+
+The independent profile editor is precached at `/tools/travel-profile/profile.js`. The current size report groups all tools under the Bag planner. Include this file when assessing the cost of the feature.
+
 ## Personal ride advice
 
 Open a planned trip and ask “Can I manage the whole ride?” or “Schaffe ich die ganze Tour?” For one day, try “Is stage 2 realistic for me?” or follow up with “Und morgen?”. A numbered **day** includes rest days. A numbered **stage** counts only riding days.

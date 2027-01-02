@@ -309,6 +309,12 @@ describe('the legal pages on a phone: only markup and style changed', () => {
         ['de', 'Deine persönlichen Fahrzeiten bleiben in diesem Browser und in deiner unverschlüsselten Sicherung. Sie gelten für alle Touren. Du kannst sie in der Fahrzeitprognose löschen. Beim Teilen einer Tour bleiben sie privat.'],
       ] : []);
       pace.forEach((p) => p.remove());
+      const profile = [...doc.querySelectorAll('p[data-travel-disclosure]')];
+      expect(profile.map(p => [p.closest('section')?.lang, p.textContent])).toEqual(name === 'privacy' ? [
+        ['en', 'Your travel profile stores your targets and learning choice in this browser only, outside backups. If you opt in, it uses your riding times, saved plans, budgets and gear reviews locally. You can turn learning off or delete the profile under You. This leaves the original records intact.'],
+        ['de', 'Dein Reiseprofil speichert Ziele und Lernfreigabe nur in diesem Browser, außerhalb von Sicherungen. Mit deiner Zustimmung wertet es Fahrzeiten, gespeicherte Reisepläne, Budgets und Gepäckbewertungen lokal aus. Unter Du kannst du das Lernen ausschalten oder das Profil löschen. Die ursprünglichen Einträge bleiben erhalten.'],
+      ] : []);
+      profile.forEach(p => p.remove());
       const groups = [...doc.querySelectorAll('p[data-group-disclosure]')];
       expect(groups.map((p) => [p.closest('section')?.lang, p.textContent])).toEqual(name === 'privacy' ? [
         ['en', 'Group planning stores names, bikes, speeds, free capacity, shared items, meeting notes and payments in this browser and in your backup. Only a group proposal includes this list with the GPS track. Review it before you share the unencrypted file.'],

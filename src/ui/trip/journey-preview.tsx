@@ -8,6 +8,8 @@ import { previewPlaces } from '../../data/packs/download.ts';
 import { readBike } from '../../store/loadcheck-read.ts';
 import { sameLine } from '../../store/trip.ts';
 import { reveal } from '../section-focus.ts';
+import { TravelButton } from '../travel.tsx';
+import type { Suggestion } from '../../core/route/travel-profile.ts';
 import { bagLabel } from './bag-label.ts';
 import { OsmCredit } from './credit.tsx';
 import type { RideRequest } from './inspect.ts';
@@ -22,8 +24,11 @@ export function JourneyPreview({ route, ride, snap, de, services, accept, cancel
   const n = (v: number, maximumFractionDigits = 1) => v.toLocaleString(de ? 'de' : 'en', { maximumFractionDigits });
   const { flatKph, startTime, campWaterL } = snap.trip ?? snap.settings;
   const pace = snap.trip?.pace ?? snap.settings.pace;
-  const [days, count] = useState(ride.plan?.days ?? ridingDaysFor(route, flatKph, pace));
-  const [stay, sleep] = useState(ride.plan?.stay ?? snap.trip?.stay ?? snap.settings.stay);
+  const [profile, useProfile] = useState<Suggestion>();
+  const [chosenDays, count] = useState(ride.plan?.days);
+  const [chosenStay, sleep] = useState(ride.plan?.stay);
+  const days = chosenDays ?? profile?.days ?? ridingDaysFor(route, flatKph, pace);
+  const stay = chosenStay ?? profile?.stay ?? snap.trip?.stay ?? snap.settings.stay;
   const [arrive, rail] = useState(!!ride.plan?.arrive);
   const [places, found] = useState<Place[]>([]);
   const [status, report] = useState('idle');
@@ -60,11 +65,15 @@ export function JourneyPreview({ route, ride, snap, de, services, accept, cancel
     } catch { if (alive.current) report('failed'); }
   };
   const money = travel ? cents(travel) : null;
-  const budget = draft && { ...draft.budget, plan: { ...draft.budget.plan, travel: money } };
+  const limit = profile?.limit;
+  const budget = draft && { ...draft.budget, plan: { ...draft.budget.plan, travel: money, limit: limit ?? null } };
   const same = snap.trip && sameLine(route, snap.trip.route);
   return <section class="journey-preview" data-journey-preview>
     <h3 ref={head} tabIndex={-1}>{t('Trip preview', 'Reisevorschau')}</h3>
     <strong>{route.name} · {n(route.lengthKm)} km</strong>
+    {profile ? <button class="btn" type="button" onClick={() => useProfile(undefined)}>
+      {t('Remove profile from preview', 'Profil aus Vorschau entfernen')}</button> :
+      <TravelButton de={de} route={route} apply={useProfile} />}
     <div class="row">
       <label>{t('Riding days', 'Fahrtage')}<input type="number" min="1" max="31" value={days || ''} onInput={e => count(+e.currentTarget.value)} /></label>
       <label>{t('Overnight stays', 'Übernachtungen')}<select value={stay} onChange={e => sleep(e.currentTarget.value as Stay)}>
@@ -76,7 +85,7 @@ export function JourneyPreview({ route, ride, snap, de, services, accept, cancel
     <label><input type="checkbox" checked={arrive} onChange={e => rail(e.currentTarget.checked)} /> {t('Train to the start', 'Anreise mit der Bahn')}</label>
     {draft && budget ? <>
       <small>{ride.date} – {draft.days.at(-1)!.date} · {days - 1} {days === 2 ? t('night', 'Nacht') : t('nights', 'Nächte')}</small>
-      {days !== draft.recommended && <p class="notice">{t('At your pace, allow this many riding days', 'Bei deinem Tempo empfohlene Fahrtage')} · <b>{draft.recommended}</b></p>}
+      {days !== (profile?.days ?? draft.recommended) && <p class="notice">{t('At your pace, allow this many riding days', 'Bei deinem Tempo empfohlene Fahrtage')} · <b>{profile?.days ?? draft.recommended}</b></p>}
       {route.ascentM === null && <small>{t('Heights missing. Hills may add riding time.', 'Höhendaten fehlen. Anstiege können die Fahrzeit verlängern.')}</small>}
       <div>
         <strong>{t('Bags & water', 'Taschen und Wasser')}</strong>
@@ -89,6 +98,8 @@ export function JourneyPreview({ route, ride, snap, de, services, accept, cancel
       </div>
       <div>
         <strong>{t('Example budget', 'Beispielbudget')} · {n(costsOf(budget, days).planned! / 100, 2)} €</strong>
+        {limit !== undefined && <b>{t('Daily limit', 'Tageslimit')} · {n(limit / 100, 2)} €
+          {costsOf(budget, days).planned! > days * limit && t(' · Over budget', ' · Budget überschritten')}</b>}
         <small>{budget.plan.food! / 100} € {t('food per day', 'Essen pro Tag')} · {budget.plan.night! / 100} € {t('per night', 'pro Nacht')}</small>
         <label>{t('Travel cost in € (optional)', 'Fahrtkosten in € (optional)')}
           <input inputMode="decimal" value={travel} onInput={e => fare(e.currentTarget.value)} /></label>

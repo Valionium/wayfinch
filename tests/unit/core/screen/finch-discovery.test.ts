@@ -15,6 +15,19 @@ test('[FINCH-KNOW] [AH-GUIDANCE] show how to open offline guidance without claim
   }
 });
 
+test('[TRIP-TRAVEL-PROFILE] [FINCH-KNOW] find the optional travel profile without opening any private records', () => {
+  for (const q of ['Wo finde ich mein Reiseprofil?', 'Wie kann Wayfinch aus meinen Touren lernen?']) {
+    const answer = appHelp(q, true, '#/trip');
+    expect(answer?.href, q).toBe('#/you');
+    expect(answer?.answer, q).toMatch(/Reiseprofil.*Gerät/);
+  }
+  for (const q of ['Where is my travel profile?', 'Learn from past trips']) {
+    const answer = appHelp(q, false, '#/trip');
+    expect(answer?.href, q).toBe('#/you');
+    expect(answer?.answer, q).toMatch(/Travel profile.*device/);
+  }
+});
+
 test('[FINCH-KNOW] distinguish the riding display from exporting a stage to a separate device', () => {
   for (const q of ['Wie komme ich in den Fahrradcomputer?', 'Wie lasse ich das Display an?', 'Ich brauche eine größere Anzeige für die Fahrt.',
     'Kann der Bildschirm unterwegs anbleiben?']) {
