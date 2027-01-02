@@ -3,6 +3,24 @@ import { needsTowns, rideProposal, routeRequest } from '../../../../src/core/fin
 import { intent } from '../../../../src/core/finch/talk.ts';
 import { appHelp } from '../../../../src/core/finch/help.ts';
 
+test('[FINCH-KNOW] a spoken German bike question and its world tour follow-up work on an English screen without a trip', () => {
+  const first = appHelp('Hallo wünsch Assistent von meinem Freund etwas fragen und zwar irgendwas mit Fahrrad sag mir was zum Fahrrad zu meinem Fahrrad', false, '#/trip');
+  expect(first?.answer).toContain('deinem Fahrrad');
+  expect(first?.href).toBe('#/you');
+  const next = appHelp('Ich meine ich möchte eine weltreise mit meinem Fahrrad machen geht das?', false, '#/trip', undefined, first?.id);
+  expect(next?.answer).toMatch(/Weltreise.*Probefahrt/s);
+  expect(next?.href).toBe('/tools/bags/#ride');
+  expect(next?.choices?.length).toBe(2);
+  for (const choice of next!.choices!) {
+    const reply = appHelp(choice, false, '#/trip', undefined, next?.id);
+    expect(reply?.answer).toBeTruthy();
+    expect(reply?.answer).not.toBe(next?.answer);
+  }
+  expect(appHelp('Can I cycle around the world on my bike?', false, '#/trip')?.answer).toContain('world');
+  expect(appHelp('Wie ändere ich mein Fahrrad?', true, '#/you')?.answer).toContain('Speichern');
+  expect(appHelp('Mit kaputten Bremsen um die Welt fahren?', true, '#/trip')?.href).not.toBe('/tools/bags/#ride');
+});
+
 test('[FINCH-PLAN] only two named endpoints become a proposal, in either app language', () => {
   expect(routeRequest('bau mir eine route von heidelberg nach mannheim')).toEqual(['heidelberg', 'mannheim']);
   expect(routeRequest('Kannst du mir bitte eine Route von Frankfurt am Main nach Bad Nauheim planen?')).toEqual(['Frankfurt am Main', 'Bad Nauheim']);

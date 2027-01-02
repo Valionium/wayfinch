@@ -3,6 +3,7 @@
 // carry the route's prefix, so replacing the route removes them.
 import type { Baseline, Place, PlaceHours, RescuePoint, Roof, RouteMatch, StoredForecast, ZoneSpan } from '../core/types.ts';
 import { markChanged, tracked } from './changed.ts';
+import { currentPlace } from '../core/places/retired.ts';
 import { CURRENT, inExistingTx, inTx, ROUTE_META_PREFIX } from './db.ts';
 import type { Tx } from './db.ts';
 import { HOLIDAYS_META, ZONES_META } from './inputs.ts';
@@ -44,7 +45,7 @@ export type TileData = { places: Place[]; roofs: Roof[]; rescuePoints: RescuePoi
 /** Everything the saved tiles hold, for matching to the route. */
 export function readTileData(): Promise<TileData> {
   return inTx(['places', 'roofs', 'rescuePoints'], 'readonly', async (tx) => ({
-    places: (await tx.objectStore('places').getAll()) as Place[],
+    places: ((await tx.objectStore('places').getAll()) as Place[]).filter(currentPlace),
     roofs: (await tx.objectStore('roofs').getAll()) as Roof[],
     rescuePoints: (await tx.objectStore('rescuePoints').getAll()) as RescuePoint[],
   }));

@@ -23,6 +23,7 @@ export type PositionState =
 export type Town = { name: string; km: Km };
 
 export type AheadTrip = {
+  navigation?: { route: Route; recent: import('../../core/types.ts').Position | null };
   stopRoute?: { route: Route; fromKm: number };
   kind: 'trip';
   screen: Screen;

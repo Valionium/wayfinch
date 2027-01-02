@@ -5,6 +5,7 @@
 import { dataOrigin } from '../../../build.config.json';
 import type { LatLng } from '../../core/geo/haversine.ts';
 import { CORRIDOR_KM, corridorTiles, tileKey } from '../../core/places/tiles.ts';
+import { currentPlace } from '../../core/places/retired.ts';
 import type { ManifestTile, PackManifest, TileContent, TileId } from '../../core/places/types.ts';
 import { PackError, readEntry, readManifest, readTile } from './reader.ts';
 
@@ -110,7 +111,11 @@ function reader(route: { points: LatLng[] }, deps: Omit<DownloadDeps, 'store'>, 
           return new Uint8Array(await r.arrayBuffer());
         });
         if (got === 'absent') return { kind: 'absent', tile };
-        return { kind: 'ok', tile, content: await readTile(got, tile, run.manifest), text: new TextDecoder().decode(got) };
+        // Verify the exact published bytes first. The route preview and
+        // active dataset can then exclude closures reported since that build.
+        const content = await readTile(got, tile, run.manifest);
+        content.places = content.places.filter(currentPlace);
+        return { kind: 'ok', tile, content, text: new TextDecoder().decode(got) };
       } catch (e) {
         reason = e instanceof PackError ? e.code : e instanceof Error && /^(timeout|http-\d+)$/.test(e.message) ? e.message : 'network';
       }

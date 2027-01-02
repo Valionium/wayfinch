@@ -4,6 +4,98 @@ import { loadApp, removeBuilds } from './helpers.ts';
 test.afterAll(() => removeBuilds());
 test.setTimeout(90_000);
 
+test('[FINCH-VOICE] [FINCH-KNOW] on a phone, enable a German speech pack and follow up on a bike without a route', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 720 });
+  const app = await loadApp(page, { launch: true });
+  try {
+    await page.evaluate(() => {
+      if (!('chrome' in window)) Object.defineProperty(window, 'chrome', { value: {} });
+      class Local {
+        static async available() { return document.body.dataset.pack ? 'available' : 'downloadable'; }
+        static async install(o: { langs: string[]; processLocally: boolean }) {
+          if (!o.processLocally) throw Error();
+          document.body.dataset.pack = o.langs[0]!;
+          return true;
+        }
+        local = false;
+        get processLocally() { return this.local; }
+        set processLocally(value: boolean) { this.local = value; }
+        lang = '';
+        onresult!: (event: unknown) => void;
+        start() {
+          if (!this.local || this.lang !== 'de-DE') throw Error();
+          this.onresult({ results: [{ isFinal: true, 0: { transcript: 'Sag mir was zu meinem Fahrrad' } }] });
+        }
+        abort() {}
+      }
+      Object.defineProperty(window, 'SpeechRecognition', { value: Local });
+    });
+    await page.getByRole('button', { name: 'Ask Finch' }).click();
+    const panel = page.locator('dialog[data-finch]');
+    const mic = panel.getByRole('button', { name: 'Speak and send' });
+    await mic.click();
+    await panel.getByLabel('Dictation language').selectOption('de');
+    await expect(page.locator('body')).not.toHaveAttribute('data-pack');
+    await panel.getByRole('button', { name: 'Install offline dictation' }).click();
+    await expect(page.locator('body')).toHaveAttribute('data-pack', 'de-DE');
+    await expect(panel.getByRole('log').locator('small')).toHaveCount(0);
+    await mic.click();
+    await expect(panel.getByRole('log')).toContainText('deinem Fahrrad');
+    const input = panel.getByRole('textbox');
+    await input.fill('Ich meine ich möchte eine weltreise mit meinem Fahrrad machen geht das?');
+    await input.press('Enter');
+    await expect(panel.getByRole('log')).toContainText('Probefahrt');
+    await expect(panel.getByRole('link', { name: /Bag Planner/ })).toHaveAttribute('href', '/tools/bags/#ride');
+    await panel.getByRole('button', { name: 'Fahrraddaten' }).click();
+    await expect(panel.getByRole('log')).toContainText('Speichern');
+    expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  } finally { await app.close(); }
+});
+
+test('[FINCH-VOICE] opt-in speech works independently of the browser and rejects a corrupt download without opening the mic', async ({ page }) => {
+  const app = await loadApp(page);
+  try {
+    const requests: string[] = [];
+    await page.context().route(/^https:\/\/(cdn\.jsdelivr\.net|huggingface\.co)\//, async route => {
+      requests.push(route.request().url());
+      await route.fulfill({ body: 'corrupt', headers: { 'Access-Control-Allow-Origin': '*' } });
+    });
+    await page.evaluate(() => {
+      for (const key of ['SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, key, { value: undefined });
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: () => { document.body.dataset.mic = 'yes'; } });
+    });
+    await page.getByRole('button', { name: 'Ask Finch' }).click();
+    const panel = page.locator('dialog[data-finch]');
+    await panel.getByRole('button', { name: 'Speak and send' }).click();
+    const download = panel.getByRole('button', { name: /Download offline voice/ });
+    await expect(download).toBeVisible({ timeout: 5000 });
+    await expect(panel).toContainText('55 MB');
+    expect(requests).toEqual([]);
+    await download.click();
+    await expect(panel).toContainText('Verification failed');
+    expect(requests).toHaveLength(1);
+    await expect(page.locator('body')).not.toHaveAttribute('data-mic');
+    await expect(download).toBeEnabled();
+    await expect(panel.getByRole('textbox')).toBeEditable();
+  } finally { await app.close(); }
+});
+
+test('[FINCH-VOICE] without local speech, a tap focuses the field and never starts cloud recognition', async ({ page }) => {
+  const app = await loadApp(page, { launch: true });
+  try {
+    await page.evaluate(() => {
+      class Cloud { start() { document.body.dataset.cloud = 'yes'; } }
+      for (const name of ['SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, name, { value: Cloud });
+    });
+    await page.getByRole('button', { name: 'Ask Finch' }).click();
+    const panel = page.locator('dialog[data-finch]');
+    await panel.getByRole('button', { name: 'Speak and send' }).click();
+    await expect(panel.getByRole('textbox')).toBeFocused();
+    await expect(panel).toContainText('keyboard mic');
+    await expect(page.locator('body')).not.toHaveAttribute('data-cloud');
+  } finally { await app.close(); }
+});
+
 test('[FINCH-PLAN] speak, pick towns, route both directions, pack and prepare with the chosen date', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 720 });
   const requests: string[] = [];

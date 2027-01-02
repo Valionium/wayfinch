@@ -1,8 +1,111 @@
 import AxeBuilder from '@axe-core/playwright';
+import { flatRoute, pointAtKm } from '../fixtures/build.ts';
+import type { StoreInPage } from './fixtures/store-page.ts';
 import { expect, test } from '@playwright/test';
 import { goOffline, loadApp, preparedTrip, removeBuilds, serveRainyWeather } from './helpers.ts';
 
 test.afterAll(() => removeBuilds());
+
+declare const __store: StoreInPage;
+
+for (const de of [true, false]) test('[AH-GUIDANCE] [AH-NO-AUTO-POS] navigate offline, leave and rejoin without writing or sending a trace ' + (de ? 'DE' : 'EN'), async ({ page }) => {
+  const t = (en: string, german: string) => de ? german : en;
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.clock.setFixedTime(new Date('2026-11-02T06:30:00Z'));
+  await page.addInitScript(lang => {
+    localStorage.setItem('copilot:language:v1', lang);
+    let active = 0;
+    Object.assign(navigator.geolocation, {
+      watchPosition(ok: PositionCallback, error: PositionErrorCallback, options: PositionOptions) {
+        Object.assign(window, { locate: ok, deny: error });
+        document.body.dataset.started = String(++active);
+        document.body.dataset.high = String(options.enableHighAccuracy);
+        return active;
+      },
+      clearWatch(id: number) { document.body.dataset.cleared = String(id); },
+    });
+  }, t('en', 'de'));
+  const app = await loadApp(page, { launch: true, path: '/#/trip' });
+  try {
+    await preparedTrip(page, 'heidelberg-strasbourg', { departureDate: de ? '2026-11-02' : null });
+    const route = flatRoute(2);
+    route.points[2] = { ...route.points[2]!, ...pointAtKm(1, 1000) };
+    await page.evaluate(async route => {
+      const trip = (await __store.readTrip())!;
+      await __store.saveTrip({ ...trip, route });
+      await navigator.serviceWorker.ready;
+    }, route);
+    await goOffline(page);
+    await page.goto(app.origin + '/#/ahead');
+    const sent: string[] = [];
+    page.on('request', r => { if (!r.url().startsWith(app.origin + '/')) sent.push(r.url()); });
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const body = page.locator('body');
+    const fix = (metres: number, accuracy = 5, age = 0) => page.evaluate(({ p, accuracy, age }) => {
+      (window as unknown as { locate: (value: unknown) => void }).locate({
+        timestamp: Date.now() - age, coords: { latitude: p.lat, longitude: p.lon, accuracy },
+      });
+    }, { p: pointAtKm(.77, metres, 'west'), accuracy, age });
+    const computer = t('Bike computer', 'Fahrradcomputer');
+    await button(computer).click();
+    const panel = page.getByRole('dialog', { name: computer });
+    const guide = panel.locator('[data-guidance]');
+    await button('Navigation').click();
+    await expect(guide).toContainText(t('GPS stays on', 'GPS läuft'));
+    await expect(body).not.toHaveAttribute('data-started');
+    const start = button(t('Start GPS', 'GPS starten'));
+    await start.click();
+    await expect(body).toHaveAttribute('data-high', 'true');
+    await fix(0, 5, 60000);
+    await expect(guide).not.toContainText('230 m');
+    await fix(0);
+    await expect(guide).toContainText('230 m');
+    await expect(guide).toContainText(t('Right', 'Rechts'));
+    await fix(0, 300);
+    await expect(guide).toContainText(t('Weak GPS', 'GPS ungenau'));
+    await expect(guide).not.toContainText('230 m');
+    await fix(0);
+    await fix(78);
+    await expect(guide).toContainText(t('Check course', 'Kurs prüfen'));
+    await expect(guide).toContainText(t('Your trail', 'Deine Rückspur'));
+    await expect(guide).toContainText('80 m');
+    await expect(guide.locator('[data-trail]')).toBeVisible();
+    await fix(400);
+    await expect(guide).toContainText(t('Off route', 'Abseits der Route'));
+    await expect(guide).toContainText(t('400 m east', '400 m östlich'));
+    await expect(guide).toContainText(t('straight line', 'Luftlinie'));
+    await expect(guide.locator('[data-trail]')).toHaveCount(0);
+    expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect((await new AxeBuilder({ page }).include('[data-computer]').analyze()).violations.map(v => v.id)).toEqual([]);
+    await fix(5);
+    await expect(guide).toContainText(t('Back on route', 'Wieder auf der Route'));
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Reflect.deleteProperty(document, 'hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(body).toHaveAttribute('data-cleared', '1');
+    await fix(400);
+    await expect(guide).not.toContainText('400 m');
+    await expect(body).toHaveAttribute('data-started', '1');
+    await start.click();
+    await page.evaluate(() => (window as unknown as { deny: (e: unknown) => void }).deny({ code: 1 }));
+    await expect(guide).toContainText(t('Location denied', 'Standortzugriff verweigert'));
+    await expect(guide).toContainText(t('browser', 'Browser'));
+    await expect(body).toHaveAttribute('data-cleared', '2');
+    await start.click();
+    await button(t('Stop GPS', 'GPS stoppen')).click();
+    await expect(body).toHaveAttribute('data-cleared', '3');
+    await start.click();
+    await page.keyboard.press('Escape');
+    await expect(body).toHaveAttribute('data-cleared', '4');
+    await button(computer).click();
+    await expect(panel).toContainText(t('From stage start', 'Ab Etappenstart'));
+    expect(await page.evaluate(async () => (await __store.readInputs(new Date(), 'readonly'))?.positions)).toEqual([]);
+    expect(sent).toEqual([]);
+  } finally { await app.close(); }
+});
 
 for (const de of [true, false]) test('[AH-DAY-BRIEF] offline computer, position, Finch, emergency and opt-in wake lock ' + (de ? 'DE' : 'EN'), async ({ page }) => {
   const t = (en: string, german: string) => de ? german : en;

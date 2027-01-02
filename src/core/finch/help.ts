@@ -72,7 +72,7 @@ const guides: Guide[] = [
   ['#/trip', 'installieren|iphone installation|app installieren|app aufs handy bekommen|app aufs handy|app herunterladen|download app|install app|install this pc|install|homescreen|startbildschirm|iphone|android|laptop|desktop',
     'Tap the install button at the top of Trip. On iPhone open Wayfinch in Safari, tap Share, then Add to Home Screen.',
     'Tippe oben unter Tour auf „App installieren“. Auf dem iPhone öffnest du Wayfinch in Safari und wählst „Teilen“ und „Zum Home-Bildschirm“.'],
-  ['#/ahead', 'unterwegs|en route|position|gps|standort|standort erlauben|location|enable gps|navigation',
+  ['#/ahead', 'unterwegs|en route|position|gps|standort|standort erlauben|location|enable gps',
     'Open En route with a trip ready. Request your position and allow location access in the browser. Check the time of the last fix.',
     'Öffne mit vorbereiteter Tour „Unterwegs“. Frage deine Position ab und erlaube dem Browser den Standortzugriff. Achte auf die Uhrzeit der letzten Ortung.'],
   ['#/ahead', 'wasserkarte|wasser anzeigen|wasserstellen anzeigen|trinkwasser karte|water card|show water stops|food card|essenskarte',
@@ -176,6 +176,18 @@ const guides: Guide[] = [
     'Das britische Paket umfasst England, Schottland, Wales und Nordirland. Für Irland, Spanien, Portugal und Italien gibt es eigene Pakete. Lade mit Internet eine Strecke unter Tour und wähle „Strecke für offline vorbereiten“. Prüfe unter „Orte je Etappe“, welche Abschnitte gespeichert sind. Die Abdeckung hängt von den veröffentlichten Daten je Land ab. Die Strecke und gespeicherte Orte funktionieren offline. Die Straßenkarte braucht ohne eigenen Download Internet. Wähle auf der Streckenkarte eine Etappe und prüfe „Offline-Straßen“ (UK-Test).'],
   ['', 'ask-download', 'What would you like to download?', 'Was möchtest du herunterladen?'],
   ['', 'ask-export', 'What would you like to export?', 'Was möchtest du exportieren?'],
+  ['#/you', 'ask-my-bike',
+    'What would you like to know about your bike? You can add its details in You. Are you thinking about a long trip or packing it?',
+    'Was möchtest du zu deinem Fahrrad wissen? Unter „Du“ kannst du die Fahrraddaten eintragen. Geht es um eine längere Reise oder ums Packen?'],
+  ['/tools/bags/#ride', 'ask-world-tour',
+    'Yes, you can cycle around the world. I can’t judge your specific bike from this alone. Check its load limit, luggage mounts and condition. Try a short ride with all your bags first. Want to start with your bike or your bags?',
+    'Ja, eine Weltreise mit dem Rad ist möglich. Ob dein Rad dafür passt, kann ich so noch nicht beurteilen. Prüfe Zustand, zulässiges Gesamtgewicht und Taschenhalterungen. Mach zuerst eine Probefahrt mit vollem Gepäck. Womit möchtest du anfangen?'],
+  ['#/ahead', 'navigation|abbiegehinweise|zurück zur route|zurück zur strecke|von der route abgekommen|turn directions|turn by turn|back on route|back to the route|off route|navigate offline',
+    'Open En route → Bike computer → Navigation → Start GPS. Turns follow the saved track offline. If you stray, the distance to the track is a straight line. The dashed line shows your recent trail. Check the paths available. Leaving the view stops GPS.',
+    'Öffne Unterwegs → Fahrradcomputer → Navigation → GPS starten. Die Abbiegehinweise folgen der gespeicherten Strecke offline. Bei Abweichungen siehst du die Entfernung zur Route als Luftlinie. Die gestrichelte Linie zeigt deine letzte Spur. Prüfe die Wege vor Ort. Beim Verlassen stoppt GPS.'],
+  ['#/you', 'reiseprofil|travel profile|learn from past trips|aus meinen touren lernen|aus bisherigen touren lernen|preferred daily distance|bevorzugte tagesdistanz',
+    'Open You → Travel profile. Set your daily distance, climbing, overnight preference and EUR limit. Learning from past trips is optional and stays on this device. Choose Travel profile in my trip preview to compare the suggestion before saving.',
+    'Öffne Du → Reiseprofil. Dort kannst du Tagesstrecke, Höhenmeter, Übernachtung und Euro-Limit festlegen. Das Lernen aus früheren Touren ist freiwillig und bleibt auf diesem Gerät. In meiner Reisevorschau kannst du den Vorschlag über Reiseprofil prüfen und übernehmen.'],
 ];
 
 // Use inverse document frequency so rare fragments count more than shared
@@ -196,6 +208,8 @@ const help: Entry[] = guides.map(([href, terms, en, de], i) => ({ id: 'help-' + 
 // Stable first search terms identify navigation guides. Explicit follow-ups
 // point only at known documents and never replay a command or change a trip.
 const related: Record<string, [string, string, string][]> = {
+  'ask-my-bike': [['ask-world-tour', 'Long-distance touring', 'Eine Radweltreise'], ['bag planner', 'Pack my bike', 'Rad bepacken']],
+  'ask-world-tour': [['bike', 'Bike details', 'Fahrraddaten'], ['bag planner', 'Plan bags', 'Taschen planen']],
   'ask-download': [['installieren', 'Wayfinch app', 'Wayfinch-App'], ['tour vorbereiten', 'Offline trip data', 'Offline-Tourdaten'], ['info-ai', 'Finch model', 'Finch-Modell']],
   'ask-export': [['export gpx', 'GPX track', 'GPX-Strecke'], ['backup', 'Full backup', 'Datensicherung']],
   'ask-flat': [['care-puncture-tube', 'Inner tube', 'Schlauch'], ['care-puncture-tubeless', 'Tubeless', 'Tubeless']],
@@ -290,6 +304,10 @@ export function appHelp(input: string, de: boolean, screen: string, question = i
     if (!needsReference(input, question.topic)) return;
     if (/^(mehr|more|details?|genauer|mehr details|more detail)$/i.test(input)) return;
     doc = (question.guide && entries.find(d => keyOf(d) === question.guide)) || nearest(input, screen);
+  }
+  if ([doc, last].some(d => d && /^ask-(world-tour|my-bike)$/.test(keyOf(d)))) {
+    if (/welt|fahrrad|mein(em)? rad|taschen|bepacken/i.test(input)) de = true;
+    else if (/world|my bike|bike details|plan bags/i.test(input)) de = false;
   }
   const section = doc?.href === '#/trip' ? guides[help.indexOf(doc)]?.[4] : undefined;
   const stage = (section === 'nav-export' || section === 'route-map') && question.stage ? (de ? 'Etappe ' : 'Stage ') + question.stage + '\n' : '';

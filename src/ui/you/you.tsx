@@ -25,6 +25,7 @@ import { AT_BIKES, BikesCards } from './bikes.tsx';
 import { DataCard } from './data.tsx';
 import { LearnCard } from './learn.tsx';
 import { RiderCards } from './rider.tsx';
+import { TravelButton } from '../travel.tsx';
 import type { YouServices, YouSnapshot } from './services.ts';
 import './you.css';
 
@@ -130,6 +131,7 @@ export function YouScreen({ services }: { services: YouServices }) {
         {sections.map(([key, title]) => (
           <button key={key} type="button" class="btn" onClick={() => focusSection(`.card:has([data-${key}]) > h2`)}>{say(title)}</button>
         ))}
+        <TravelButton de={!!german} />
         <button type="button" class="btn" onClick={() => {
           sectionsExpanded.set(!expanded);
           setExpanded(!expanded);

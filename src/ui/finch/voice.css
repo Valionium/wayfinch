@@ -1,0 +1,5 @@
+.finch-voice[data-compact="true"] section,
+.finch-voice:has(section:empty):has(small:empty),
+.finch-voice small:empty { display: none; }
+.finch-voice section { display: grid; gap: .55rem; }
+.finch-voice small { display: block; font-size: .94rem; overflow-wrap: anywhere; }

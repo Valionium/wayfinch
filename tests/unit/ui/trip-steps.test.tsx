@@ -620,6 +620,7 @@ describe('The stops on the height profile (guided Trip design §6)', () => {
     const lines = [...summary().querySelectorAll('.trip-days li')].map((li) => li.querySelector('[data-day-bed]')?.textContent ?? null);
     expect(lines[0]).toBe(BD.appTripBedNear('Hotel Krone', showKm(days[0]!.endKm + 2.4), 'Mainz'));
     expect(summary().querySelector('.trip-days a')?.getAttribute('href')).toBe('https://krone.example/');
+    expect(summary().querySelector('.trip-days a')?.getAttribute('aria-label')).toBe('Website · krone.example · Hotel Krone');
     expect(lines.at(-1)).toBeNull(); // the last day ends at the route's end
     if (days.length > 2) expect(lines[1]).toContain('Nearest town Bingen');
   });

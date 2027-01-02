@@ -177,7 +177,7 @@ function TripAhead({ v, actions }: { v: AheadTrip; actions: AheadActions }) {
   return (
     <div class="ahead" data-ahead="answers" onKeyDown={onKeyDown}>
       <RideHeader emergency={say(W.appAheadChipEmergency)} onOpen={() => { actions.freshen(); setChip('emergency'); }}
-        computer={v.computer && !s.ride.pause && !s.ride.noRide && ['before-ride', 'riding'].includes(s.ride.phase) ?
+        computer={v.computer && !s.ride.pause && !s.ride.noRide && ['before-trip', 'before-ride', 'riding'].includes(s.ride.phase) ?
           <button type="button" class="btn" aria-haspopup="dialog" onClick={() => { actions.freshen(); ride(true); }}>{say('Bike computer')}</button> : undefined} />
       {riding && <BikeComputer v={v} close={() => ride(false)} open={name => name === 'emergency' ? openChip(name) : openCard(name)}>{controls}</BikeComputer>}
       {s.ride.pause ? <Pause ride={s.ride} /> : v.brief

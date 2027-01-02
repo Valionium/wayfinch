@@ -1,5 +1,6 @@
 // The one place `screen()`'s inputs are put together, and what the store keeps from each screen (spec sections 4.4 and 6.2a).
 import { addDaysIso } from '../core/answers/time.ts';
+import { currentPlace, retired } from '../core/places/retired.ts';
 import { sunFromSuncalc } from '../core/engines/daylight.ts';
 import { positionOrder } from '../core/engines/locate.ts';
 import { ridingDate, zoneLookupOf } from '../core/engines/tripday.ts';
@@ -76,7 +77,8 @@ export async function readInputs(now: Date, mode: 'normal' | 'readonly' = 'norma
   const profile = usableProfile(read.profile);
   const loadSummary = readLoadSummary();
   return {
-    trip, matches: read.matches, places: read.places, roofs: read.roofs, hours: read.hours.filter(readableHours), rescuePoints: read.rescuePoints,
+    trip, matches: read.matches.filter(m => !retired(m?.placeId)), places: read.places.filter(currentPlace),
+    roofs: read.roofs, hours: read.hours.filter(readableHours), rescuePoints: read.rescuePoints,
     savedKm: usableSavedKm(read.savedKm), forecast: readableForecast(read.forecast) ? read.forecast : null, baseline: read.baseline ?? null,
     positions, dayStarts, routeEndDate: goodDate(read.routeEndDate) ? read.routeEndDate : null, planTomorrow: readPlanTomorrow(),
     profile, loadSummary, reachableL: carryState(loadSummary, profile.capacityL, read.carry).capacity, waterLeft: waterOver ? null : water,

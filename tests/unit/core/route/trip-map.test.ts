@@ -11,6 +11,13 @@ const places = [
 const matches = [['a', 70], ['b', 55], ['a', 16], ['c', 40], ['a', 40], ['d', 65]].map(([placeId, km]) =>
   ({ placeId: String(placeId), km: Number(km), offRouteM: 25 }));
 
+test('[TRIP-MAP] [FB-PAGE] keep each map reference even at the same kilometre and leave private GPX stops out', () => {
+  const { stops } = sectionStops({ route }, 30, 80, { places, matches, savedKm: [] });
+  expect(stops.filter(s => s.kind === 'water').map(s => s.placeId)).toEqual(['a', 'a']);
+  expect(stops.find(s => s.kind === 'food')?.placeId).toBe('c');
+  expect(stops.find(s => s.kind === 'gpx')).not.toHaveProperty('placeId');
+});
+
 test('[TRIP-MAP] a saved day counts each pass and both edges, keeping GPX labels and uncertain water out of supply gaps', () => {
   const { stops, gaps } = sectionStops({ route }, 30, 80, { places, matches, savedKm: [{ fromKm: 30, toKm: 80 }] });
   expect(stops.map((s) => Math.round(s.km))).toEqual([40, 40, 60, 70]);

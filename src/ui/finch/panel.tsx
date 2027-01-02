@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { localSpeech, speechAvailable } from './local-speech.ts';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { microphone } from '../../tools/dictation/voice.ts';
 import { localIsoDate } from '../../core/answers/time.ts';
 import { deviceZone } from '../../store/rules.ts';
 import { needsTowns, rideProposal } from '../../core/finch/query.ts';
@@ -50,31 +50,51 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
   const page = window.frameElement?.getAttribute('data-finch-frame');
   const last = turns.at(-1);
   const [change, propose] = useState<Change | null>(null);
-  const [mic, available] = useState(false);
+  const [mic, available] = useState<'available' | 'unavailable' | 'downloadable' | 'installing'>();
+  const [language, choose] = useState<'de' | 'en'>(de || /^de/i.test(navigator.language) ? 'de' : 'en');
   const [listening, listen] = useState(false);
   const [reading, read] = useState(false);
   const [error, fail] = useState(false);
   const lang = de ? 'de' : 'en';
-  const voice = useMemo(() => localSpeech(window, {
-    listening: listen, reading: read, error: () => fail(true), transcript: value => {
-      if (submit.current) return submit.current(value);
-      edit(value);
-      dialog.current?.querySelector<HTMLInputElement>('form input')?.focus();
-    },
-  }), []);
+  const control = useRef<HTMLDivElement>(null);
+  const voice = useRef<ReturnType<typeof microphone> | undefined>(undefined);
   useEffect(() => {
     let active = true;
-    void speechAvailable(window, lang).then(ok => { if (active) available(ok); });
-    const stop = () => { if (document.hidden) voice.cancel(); };
+    available(undefined);
+    const url = '/tools/dictation/voice.js';
+    void import(/* @vite-ignore */ url).then(module => {
+      if (!active || !control.current) return;
+      const mount: typeof microphone = module.microphone;
+      voice.current = mount(control.current, de, language, {
+        available: state => { available(state); if (state === 'available') fail(false); },
+        listening: listen, reading: read, error: () => fail(true), transcript: value => {
+          if (submit.current) return submit.current(value);
+          edit(value);
+          dialog.current?.querySelector<HTMLInputElement>('form input')?.focus();
+        },
+      });
+    }).catch(() => { if (active) available('unavailable'); });
+    const stop = () => { if (document.hidden) voice.current?.cancel(); };
     document.addEventListener('visibilitychange', stop);
+    window.addEventListener('pagehide', cancel);
     return () => {
       active = false;
       document.removeEventListener('visibilitychange', stop);
-      voice.cancel();
+      window.removeEventListener('pagehide', cancel);
+      voice.current?.dispose();
+      voice.current = undefined;
     };
-  }, [on, lang, voice]);
+  }, [language, de, settings && !on]);
+  function cancel() { voice.current?.cancel(); }
+  function speak(send: boolean) {
+    if (listening) return cancel();
+    fail(mic !== 'available');
+    submit.current = send ? value => void ask(value) : null;
+    if (mic === 'available') voice.current?.listen();
+    else if (mic !== 'downloadable') dialog.current?.querySelector<HTMLInputElement>('form input')?.focus();
+  }
   async function apply(proposal: Change) {
-    voice.cancel();
+    cancel();
     propose(null);
     wait(true);
     const success = await confirmStart(proposal, () => new Date()).catch(() => false);
@@ -86,7 +106,7 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
   }
   async function ask(raw: string, reset = false, loaded?: boolean) {
     if (!raw.trim() || busy) return;
-    voice.cancel();
+    cancel();
     fail(false);
     wait(true);
     edit('');
@@ -263,7 +283,7 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
     <header>
       <div><h2 id="finch-name">Finch</h2><small>{t('AI assistant', 'KI-Assistent')}</small></div>
       <button class="btn" type="button" aria-label={t('Finch settings', 'Finch-Einstellungen')} aria-pressed={settings}
-        onClick={() => { voice.cancel(); configure(!settings); }}>{settings ? '←' : '⚙'}</button>
+        onClick={() => { cancel(); configure(!settings); }}>{settings ? '←' : '⚙'}</button>
       <button class="btn" type="button" onClick={() => dialog.current?.close()} aria-label={t('Close', 'Schließen')}>×</button>
     </header>
     {settings && <label class="finch-opt">
@@ -356,28 +376,36 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
       <form class={settings ? '' : 'finch-quick'} onSubmit={e => { e.preventDefault(); void ask(text); }}>
         <input aria-label={t('Question', 'Frage')} readOnly={listening} placeholder={t('How can I help?', 'Wie kann ich helfen?')} maxLength={240}
           autoComplete="off" value={text} onInput={e => edit(e.currentTarget.value)} />
-        {!settings && <button type="button" class="btn" disabled={busy || !!text.trim()} aria-pressed={listening}
+        {!settings && <button type="button" class="btn" disabled={busy || !mic || mic === 'installing' || !!text.trim()} aria-pressed={listening}
           aria-label={listening ? t('Stop', 'Stopp') : t('Speak and send', 'Sprechen und senden')}
-          onClick={() => {
-            if (listening) return voice.cancel();
-            fail(!mic);
-            submit.current = value => void ask(value);
-            if (mic) voice.listen(lang);
-          }}>{listening ? '■' : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          onClick={() => speak(true)}>{listening ? '■' : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg>}</button>}
         <button type="submit" class="btn btn-primary" aria-label={t('Ask', 'Fragen')} disabled={busy || listening || !text.trim()}>{busy ? '…' : settings ? t('Ask', 'Fragen') : '↑'}</button>
       </form>
       {settings && <div class="finch-options">
-        {listening || reading ? <button class="btn" type="button" onClick={voice.cancel}>{t('Stop', 'Stopp')}</button> : <>
-          {mic && <button class="btn" type="button" disabled={busy} onClick={() => { submit.current = null; fail(false); voice.listen(lang); }}>
+        {listening || reading ? <button class="btn" type="button" onClick={cancel}>{t('Stop', 'Stopp')}</button> : <>
+          {mic === 'available' && <button class="btn" type="button" disabled={busy} onClick={() => speak(false)}>
             {t('Dictate', 'Diktieren')}</button>}
-          {last && <button type="button" class="btn" disabled={busy} onClick={() => { fail(false); voice.speak(last.answer, lang); }}>
+          {last && <button type="button" class="btn" disabled={busy} onClick={() => { fail(false); voice.current?.speak(last.answer, lang); }}>
             {t('Read aloud', 'Vorlesen')}</button>}
         </>}
       </div>}
-      <small role="status">{listening ? t('Listening on device…', 'Ich höre lokal zu…') : error
-        ? t('Device speech unavailable. Use your keyboard microphone or type.', 'Lokale Sprache nicht verfügbar. Nutze das Mikrofon der Tastatur oder tippe.')
-        : settings && !mic ? t('No offline dictation on this device.', 'Offline-Diktat hier nicht verfügbar.') : ''}</small>
+      {(settings || error) && !listening && <div class="finch-options">
+        <select aria-label={t('Dictation language', 'Diktiersprache')} value={language} disabled={mic === 'installing'}
+          onChange={e => choose(e.currentTarget.value === 'de' ? 'de' : 'en')}>
+          <option value="de">Deutsch</option><option value="en">English</option>
+        </select>
+        {mic === 'downloadable' && <button type="button" class="btn" onClick={async () => {
+          available('installing');
+          await voice.current?.install();
+        }}>{t('Install offline dictation', 'Offline-Diktat installieren')}</button>}
+      </div>}
+      <div ref={control} class="finch-voice" data-compact={!settings && !error && !listening && mic !== 'installing'} />
+      <small role="status">{listening ? t('On-device dictation…', 'Lokales Diktat…') :
+        mic === 'installing' ? t('Installing speech pack…', 'Sprachpaket wird installiert…') :
+        error && mic === 'available' ? t('Check microphone access and try again.', 'Prüfe den Mikrofonzugriff und versuche es erneut.') :
+        (settings || error) && mic === 'unavailable' ? t('The browser has no built-in offline dictation. You can also use the keyboard mic. Its privacy settings apply.',
+          'Der Browser hat kein eigenes Offline-Diktat. Du kannst auch das Tastaturmikrofon nutzen. Dafür gelten die Einstellungen der Tastatur.') : ''}</small>
       {settings && <><Assistant de={de} source={last} />
       {facts && <label class="finch-opt"><input type="checkbox" checked={access.value === 'hints'}
         onChange={e => remember(e.currentTarget.checked ? 'hints' : 'on')} />

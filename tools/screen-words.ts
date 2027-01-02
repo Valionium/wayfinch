@@ -9,6 +9,7 @@ import { book } from '../src/core/finch/book.ts';
 import { FN_FIT } from '../src/core/wording/en-finder.ts';
 import { POINTS } from '../src/core/finder/rank.ts';
 import { CARE_TASK_INDEX } from '../src/core/wording/en-care.ts';
+import { PATTERN_LIST } from '../src/core/bike/paint.ts';
 import { readFileSync } from 'node:fs';
 import { encode } from '../src/core/finch/catalogue.ts';
 
@@ -32,6 +33,7 @@ function literal(node: ts.Node): unknown {
 // are resolved once, when their owning screen is first loaded.
 // Share progress and the position picker open with one ride-forms request.
 // The day brief may still be mounting then. Keep its short labels in its script.
+const patternNames = new Set(PATTERN_LIST.map(pattern => pattern.name));
 const pages = ['care-link', 'tyre-warn', 'advisor',
   'you', 'care', 'tyre', 'tyre-calc', 'tyre-notes', 'trip', 'trip-fields', 'prep', 'climb', 'import', 'import-refuse', 'ride-refuse',
   'tyre-screen', 'tyre-fields', 'tyre-labels', 'finder', 'learn', 'paint', 'climb-gear', 'trip-summary', 'track',
@@ -91,10 +93,11 @@ export function screenWords(): Plugin {
       }
       const match = /\/src\/core\/wording\/en-([a-z-]+)\.ts$/.exec(path);
       const panel = /\/src\/ui\/trip\/(summary|plan-changes|tour-check|stage-packing|personal-stops|add-route|stops|getready|offline-status|climb-check|settings|stage-supply-estimate|route-map|street-download)\.tsx$/.test(path)
+        || path.endsWith('/src/ui/trip/gpx-words.ts')
         || /\/src\/tools\/(care\/service|tyre\/ui)\.tsx$/.test(path)
         || path.endsWith('/src/ui/carry-check.tsx');
       // The backup panel and its preview already load alongside the profile's offline text.
-      const choices = /\/src\/ui\/(tab-top|you\/data|trip\/(?:trip-budget|review|replan|stage-packing|stage-supply-estimate|route-map))\.tsx$/.test(path);
+      const choices = /\/src\/ui\/(tab-top|legal\/links|you\/(?:data|services)|trip\/(?:summary|trip-budget|review|replan|stage-packing|stage-supply-estimate|route-map))\.tsx?$/.test(path);
       if (panel || /\/src\/ui\/you\/(data\.tsx|services\.ts)$/.test(path) ||
         /\/src\/core\/wording\/de-(weather-refresh|weather-headline|climbing-card)\.ts$/.test(path)) {
         for (const { start, end, text } of tripPhrases(id, code))
@@ -113,11 +116,11 @@ export function screenWords(): Plugin {
         path.endsWith('/src/core/route/meals.ts') ? ['groceries'] :
         path.endsWith('/src/core/prep/items.ts') ? ['EVERY_TRIP', 'LONGER_TRIP'] :
         path.endsWith('/src/core/parts/view.ts') ? ['TYPICAL'] :
-        path.endsWith('/src/core/bike/part-points.ts') ? ['NEEDS'] :
+        path.endsWith('/src/core/bike/part-points.ts') ? ['NEEDS', 'PART_PLACES'] :
         path.endsWith('/src/core/care/type-order.ts') ? ['TYPE_USUAL', 'KEYS'] :
         path.endsWith('/src/core/finder/rank.ts') ? ['QUESTIONS', 'ORDER', 'TYPES'] :
         path.endsWith('/src/ui/trip/bag-label.ts') ? ['positions', 'en', 'de'] :
-        path.endsWith('/src/ui/finch/model.ts') ? ['files', 'prompts', 'connectors'] :
+        path.endsWith('/src/ui/finch/model.ts') ? ['files', 'prompts', 'connectors', 'blocks'] :
         path.endsWith('/src/core/finch/help.ts') ? ['guides', 'filler', 'related'] :
         path.endsWith('/src/core/finch/vocabulary.ts') ? ['words'] :
         path.endsWith('/src/core/finch/query.ts') ? ['patterns', 'grammar', 'months', 'continuations', 'nouns'] :
@@ -136,16 +139,16 @@ export function screenWords(): Plugin {
         path.endsWith('/src/ui/trip/pack-names.ts') ? ['names'] :
         path.endsWith('/src/ui/trip/packing-list.tsx') ? ['stays', 'missing'] :
         path.endsWith('/src/ui/trip/departure.tsx') ? ['words'] :
-        path.endsWith('/src/core/parts/learn.ts') ? ['EDGES', 'CLASS_STEP', 'TAGS', 'STEP_GROUPS', 'STEPS', 'GROUPS', 'NEW_PARTS', 'FILLED', 'BUILD_SKIP'] :
-        path.endsWith('/src/tools/learn/ui.tsx') ? ['PART_LESSON', 'MODES'] :
+        path.endsWith('/src/core/parts/learn.ts') ? ['EDGES', 'CLASS_STEP', 'TAGS', 'STEP_GROUPS', 'STEPS', 'GROUPS', 'NEW_PARTS', 'FILLED', 'BUILD_SKIP', 'KINDS'] :
+        path.endsWith('/src/tools/learn/ui.tsx') ? ['PART_LESSON', 'MODES', 'MAIN'] :
         path.endsWith('/src/core/parts/works.ts') ? ['WORK_STEPS', 'TOPICS'] :
         path.endsWith('/src/ui/trip/alternatives.tsx') ? ['names', 'advice', 'weatherText'] :
         path.endsWith('/src/core/wording/en-part-names.ts') ? ['PART_SHORT'] : match ? dictionaries[match[1]!] : undefined;
-      const tripText = /\/src\/ui\/trip\/(gpx-words|handoff)\.ts$/.test(path);
+      const tripText = path.endsWith('/src/ui/trip/handoff.ts');
       const notes = /\/src\/(data\/routing|tools\/tyre\/storage)\.ts$/.test(path);
       if (!choices && !notes && !table && !bilingual && !tables && !tripText && (!match || !pages.includes(match[1]!))) return;
       const file = ts.createSourceFile(id, code, ts.ScriptTarget.Latest, false, path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-      const language = /\/src\/(?:core\/finch\/(?:help|query|talk|delay|stages|vocabulary)|data\/routing)\.ts$/.test(path);
+      const language = /\/src\/(?:core\/finch\/(?:help|query|talk|delay|stages|vocabulary|gear|ride|outlook)|ui\/finch\/(?:model|panel|details)|data\/routing)\.tsx?$/.test(path);
       const uses: { start: number; end: number; text: string; pattern?: boolean; other?: string; template?: boolean; table?: boolean; spread?: boolean; titles?: string }[] = [];
       const templateText = (part: ts.TemplateLiteralLikeNode) => {
         if (part.text.length < 14 || !part.text.includes(' ')) return;
@@ -156,19 +159,21 @@ export function screenWords(): Plugin {
       const visit = (node: ts.Node) => {
         // Only static language vocabulary. A reusable matcher must have no
         // per-call lastIndex state. Leave global and sticky patterns inline.
-        if (language && ts.isRegularExpressionLiteral(node) && node.text.length >= 26 &&
+        if (language && ts.isRegularExpressionLiteral(node) && node.text.length >= 14 &&
           /^[iu]*$/.test(node.text.slice(node.text.lastIndexOf('/') + 1))) {
           uses.push({ start: node.getStart(file), end: node.end, text: node.text, pattern: true });
           return;
         }
-        // Keep task titles and warnings with the workshop. Its filter data
-        // shares the same offline catalogue as the roadside index.
+        // Keep all warnings, critical tasks and the before/after-ride
+        // checklists in the workshop module. Scheduled maintenance names
+        // share the offline index with their filters.
         if (match?.[1] === 'care' && ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) &&
           node.name.text === 'CARE_TASK_INDEX' && node.initializer) {
           const names: unknown[] = [];
           const filters = CARE_TASK_INDEX.map(({ name, why, ...fields }) => {
-            names.push({ name, why });
-            return fields;
+            const immediate = fields.critical || fields.section === 'ride' || fields.section === 'wet' || fields.alsoWet;
+            names.push(immediate ? { name, why } : { why });
+            return immediate ? fields : { ...fields, name };
           });
           uses.push({ start: node.initializer.getStart(file), end: node.initializer.end,
             text: JSON.stringify(filters), table: true, titles: JSON.stringify(names) });
@@ -182,7 +187,7 @@ export function screenWords(): Plugin {
         // labels like a dictionary, preserving property order and leaving the
         // formatters and standalone installation instructions in the module.
         if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer &&
-          ['you:Y', 'care:C', 'trip-fields:TF', 'tyre-calc:TC', 'advisor:GA', 'tyre-fields:TQ',
+          ['you:Y', 'care:C', 'trip-fields:TF', 'tyre-calc:TC', 'advisor:GA', 'tyre-fields:TQ', 'paint:PT', 'parts:PG', 'care-link:CL',
             'learn:LN', 'finder:FN', 'prep:PR', 'climb:CC', 'remove:RT', 'beds:BD'].includes(match?.[1] + ':' + node.name.text)) {
           const fields = ts.isAsExpression(node.initializer) ? node.initializer.expression : node.initializer;
           if (!ts.isObjectLiteralExpression(fields)) throw Error('Expected a screen dictionary');
@@ -195,7 +200,8 @@ export function screenWords(): Plugin {
           };
           for (const p of fields.properties) {
             if (ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && ts.isStringLiteral(p.initializer)
-              && !p.name.text.startsWith('youInstall') && p.name.text !== 'intro') labels.push(p);
+              && !p.name.text.startsWith('youInstall') && p.name.text !== 'intro'
+              && !(match?.[1] === 'paint' && patternNames.has(p.initializer.text))) labels.push(p);
             else { flush(); visit(p); }
           }
           flush();
@@ -226,6 +232,8 @@ export function screenWords(): Plugin {
         }
         if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && ts.isStringLiteral(node.initializer)) {
           const key = node.name.text, { text } = node.initializer;
+          // Frame pattern names belong with their drawing code in the lazy paint module.
+          if (match?.[1] === 'paint' && patternNames.has(text)) return;
           // Installation help remains available without the data sheet.
           // Care task titles and critical warnings also stay in the module.
           if ((match?.[1] === 'trip-summary' || text.length >= 15) && text.includes(' ') && !key.startsWith('youInstall') && key !== 'name' && key !== 'why' && key !== 'intro') {
@@ -298,9 +306,10 @@ export function screenWords(): Plugin {
       if (/__screen(Text|Pair|Frame|Pattern)/.test(resolved)) throw Error('Unresolved screen text in ' + chunk.name);
       // Pattern text stays verbatim, including escaped slashes. The final
       // delimiter separates the flags. Compile once per lazy module.
-      const grammar = language.length ? 'const __wfGrammar=__wording.slice(-' + language.length +
-        ').map(s=>{const i=s.lastIndexOf("/");return new RegExp(s.slice(1,i),s.slice(i+1))});' : '';
-      words.push(...language);
+      const grammar = language.length ? 'const __wfGrammar=JSON.parse(__wording[' + offset(JSON.stringify(language.map(s => {
+        const i = s.lastIndexOf('/');
+        return [s.slice(1, i), s.slice(i + 1)];
+      }))) + ']).map(p=>new RegExp(...p));' : '';
       const source = JSON.stringify(words);
       // Templates describe intrinsic attributes. Bind those bytes to the
       // consumer even if a stale cache returns valid JSON of the same size.

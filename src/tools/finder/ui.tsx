@@ -58,6 +58,7 @@ export function FinderScreen({ back }: { back: boolean }) {
   useEffect(() => {
     const type = back ? followed : null;
     followed = null;
+    if (document.activeElement?.hasAttribute('data-ask-finch')) return;
     const link = type ? root.current?.querySelector<HTMLAnchorElement>(`a[data-finder-learn="${type}"]`) : null;
     if (link) link.focus(); else title.current?.focus();
   }, []);

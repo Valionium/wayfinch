@@ -1,3 +1,4 @@
+@import './voice.css';
 [data-finch] > header::before {
   content: ''; width: 53px; height: 53px; flex: none; background: url('/finch.webp') center / contain no-repeat;
 }
@@ -44,6 +45,7 @@ dialog[data-finch] {
 .finch-log p { white-space: pre-line; margin: 4px 0; padding: 10px; background: var(--ground); border-radius: 12px; }
 .finch-options, [data-finch] form { display: flex; gap: 6px; margin-top: 10px; }
 .finch-options { flex-wrap: wrap; }
+.finch-options select { min-height: 44px; max-width: 100%; padding: 6px 10px; color: var(--ink); background: var(--panel); border: 1px solid var(--muted); border-radius: 8px; font: inherit; }
 .finch-options:empty { display: none; }
 [data-finch-topics] [aria-pressed=true] { border-color: var(--sage); color: var(--sage); font-weight: 600; }
 [data-finch-topics] .btn { min-width: 44px; }

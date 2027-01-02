@@ -2,6 +2,12 @@
 
 Tap Finch in the lower right to type a question or tap the microphone to speak and send. The microphone uses on-device recognition when available. Stop cancels a recording. In Finch settings, **Enable Finch** adds trip suggestions, model controls and **Dictate** for reviewing text before sending. The help works without a trip. A prepared trip adds the same readings that the planning and riding screens use. Closing Finch clears the conversation. The bird stays above the bottom navigation. At launch, the speech bubble slides away after five seconds. Swipe it right to dismiss it sooner. Under **Finch settings**, turn off **Show the speech bubble for 5 seconds at startup** to hide it on this device. The bird stays available, including in dialogs and the bag planner.
 
+Choose **Dictation language** in Finch settings to speak German or English independently of the app language. If offered, choose **Install offline dictation** for a browser-managed language pack. On devices without built-in offline dictation, tap the microphone and choose **Download offline voice**. Both routes work independently of the optional 501 MB text model. Installing a pack never starts recording. The keyboard microphone can also enter a draft under the keyboard provider's privacy and network settings.
+
+The optional voice pack is about 55 MB for both languages. It uses [Whisper Tiny](https://huggingface.co/Xenova/whisper-tiny) and [Transformers.js 2.17.2](https://www.npmjs.com/package/@xenova/transformers/v/2.17.2) with the single-threaded ONNX WebAssembly runtime. Only a download or resume contacts Hugging Face and jsDelivr. Completed files are verified individually and stored in Cache Storage. **Remove offline voice** removes the entire package, including partial downloads. Browser storage cleanup may remove it too.
+
+Tap the microphone after installation and allow microphone access. Ask one question of up to 20 seconds. Pause briefly or tap **Finish speaking**. **Stop** cancels the recording or transcription. The microphone turns off before transcription starts. A worker reads only pinned files from the local cache, verifies them again and stops after the utterance. Recognition may take several seconds or fail on low-memory devices. Check names and numbers using **Dictate** before sending when accuracy matters.
+
 ## What happens to a question
 
 Opening Finch loads the panel. A ride question such as “How far?” can use local trip facts immediately. An app question loads the reference on demand, a packing simulation loads the packing tools and a question about earlier rides loads the tour library. These files are part of the [offline precache](performance.md). The reference reuses the app’s translation file and checks its release fingerprint before resolving entries. If that check fails, Finch explains the problem and can still answer ride questions.
@@ -41,6 +47,21 @@ Open **All stages** in Finch or ask “Which stage takes the longest?” or “V
 
 Finch ranks distance, planned riding time and ascent separately. For “hardest” it shows the longest planned riding time. Weather, surface and personal fatigue can change how a ride feels. Tied stages share a result at the displayed precision. If any stage lacks elevation data, Finch avoids ranking ascent. Comparisons run offline from the current plan without an AI model and do not write to the trip.
 
+## Travel profile
+
+Open **You → Travel profile** or **Du → Reiseprofil**. Set a distance and climbing target per riding day, a preference for overnight stays and a daily spending limit in euros. Leave any of them blank. A zero-euro limit is a real choice. On a loaded trip, open **Trip details → Travel profile** to compare targets with the route. Saving the profile leaves the trip as it was.
+
+**Learn from past trips** starts off. Switching it on reads local records for the comparison. Saving the profile remembers the switch and your own entries in this browser. The app recalculates the observations when you reopen the profile. It keeps them out of the language model and personal backups. Deleting the profile leaves the original riding times, library, budgets and gear reviews intact. Deleting app data also clears the profile.
+
+- Use **Trip → Personal riding time** to log finished days. The last twelve days before today with the same luggage choice count. Average speed uses total distance divided by total moving time. The typical distance and ascent are medians. A proposed day count needs at least three matching days unless you specify a target.
+- The suggestion divides route effort by the median effort per day and rounds up. Each 100 m of ascent adds the equivalent of 4 km. An explicit distance replaces that estimate. An explicit climbing target can add days. These are averages across the ride. Actual stages can differ. Missing elevations leave only distance and suppress the personal time estimate.
+- For overnight stays and budgets, the profile uses up to twelve past dated multi-day plans. It excludes shared copies and proposals and counts a departure only once. A preference needs a majority across at least two plans. The median of at least two recorded EUR limits can suggest a daily limit. Per-day spending is shown separately only for EUR plans with entries on every day.
+- An item needs two explicit leave-behind reviews on different days after its last recorded use or missing report. Check the suggestion against the new trip. The packing list stays unchanged.
+
+In Finch's trip preview, open **Travel profile** to try these choices for this journey. You can adjust them temporarily. Days and overnight choices already specified in the request or edited in the preview take priority. You can remove the profile from the preview before accepting. Only **Use this trip** saves the proposed trip with its budget. The limit is compared with the example total across all days.
+
+The independent profile editor is precached at `/tools/travel-profile/profile.js`. The current size report groups all tools under the Bag planner. Include this file when assessing the cost of the feature.
+
 ## Personal ride advice
 
 Open a planned trip and ask “Can I manage the whole ride?” or “Schaffe ich die ganze Tour?” For one day, try “Is stage 2 realistic for me?” or follow up with “Und morgen?”. A numbered **day** includes rest days. A numbered **stage** counts only riding days.
@@ -65,7 +86,9 @@ Hints reuse the open view and local plan review. They leave the ride cards, pack
 
 In Finch settings enable the extra features, open **Offline AI** and choose **Download model**. On a device with enough memory and browser storage this installs [Qwen2.5 0.5B Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) and the [wllama](https://github.com/ngxson/wllama) WebAssembly runtime. The two downloads total about 501 MB. They use fixed versions, SHA-256 integrity checks, omitted credentials and no referrer. Only installation contacts the file providers. There is no AI service key or per-question API charge.
 
-For eligible app and component answers, **Explain with local AI** uses the question and its public reference text in a local worker. This can take time and use substantially more RAM than the file size. The original remains visible. A vocabulary and control-name check rejects some unsupported wording. It cannot verify meaning. The optional generator has no tools or access to app actions. Calculations, live trip records, repair instructions and diagnostic decisions stay out of its input.
+If a download stops, **Resume download** reuses the verified parts. **Remove partial download** clears them. The progress counter includes the runtime and 30 parts of the text model. The model is ready only when every part is present. Older verified whole-file installations still work.
+
+For eligible app and component answers, **Explain with local AI** uses a generic question and the public reference text in a local worker. This can take time and use substantially more RAM than the file size. The original remains visible. A vocabulary and control-name check rejects some unsupported wording. It cannot verify meaning. The optional generator has no tools or access to app actions. Calculations, live trip records, repair instructions and diagnostic decisions stay out of its input.
 
 **Remove model** deletes the dedicated model cache. Browser eviction, a storage limit, missing WebAssembly support or a failed download can leave the model unavailable. The local help remains usable. Offline use assumes the app has finished its initial installation. Fresh forecasts and map services still have their normal online requirements.
 

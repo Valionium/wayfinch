@@ -12,12 +12,26 @@ export function BikeComputer({ v, close, open, children }: {
   v: AheadTrip; close: () => void; open: (card: CardName | 'emergency') => void; children: ComponentChildren;
 }) {
   const box = useRef<HTMLDialogElement>(null);
+  const guide = useRef<HTMLDivElement>(null);
+  const [following, follow] = useState(false);
   const german = useGermanTripText();
   const say = german?.say ?? fillText;
   const [hold, keep] = useState(false);
   const [status, report] = useState<Awake>('off');
   const data = useMemo(() => v.computer?.(), [v.computer]);
   useLayoutEffect(() => { box.current?.showModal(); }, []);
+  const nav = v.navigation;
+  useLayoutEffect(() => {
+    const root = guide.current;
+    if (!following || !root || !nav) return;
+    const url = '/tools/navigation/guide.js';
+    let active = true;
+    let dispose: (() => void) | undefined;
+    void import(/* @vite-ignore */ url).then((tool: typeof import('../../tools/navigation/guide.ts')) => {
+      if (active) dispose = tool.mount(root, nav, !!german);
+    }).catch(() => { if (active) root.textContent = german ? 'Navigation nicht verfügbar' : 'Navigation unavailable'; });
+    return () => { active = false; dispose?.(); };
+  }, [following, nav?.route.id, nav?.route.hash, !!german]);
 
   useAwake(hold, state => {
     report(state);
@@ -35,9 +49,11 @@ export function BikeComputer({ v, close, open, children }: {
   return <dialog data-computer ref={box} onClose={close} aria-label={say('Bike computer')} lang={german ? 'de' : 'en'}>
     <header>
       <button class="btn ah-emergency-link" type="button" onClick={() => jump('emergency')}>{say(W.appAheadChipEmergency)}</button>
+      {nav && <button class="btn bc-guide" type="button" disabled={v.position.kind === 'watching'}
+        onClick={() => follow(!following)}>{following ? german ? 'Tacho' : 'Overview' : 'Navigation'}</button>}
       <button class="btn" type="button" onClick={() => box.current?.close()}>{say('Close')}</button>
     </header>
-    {data ? <>
+    {following ? <div data-guidance ref={guide} /> : data ? <>
       <div class="bc-main">
         <b>{data.stage && say('Stage %1', data.stage) + ' / ' + data.total} · {data.time}</b>
         <strong data-remaining>{distance(data.km)}</strong>
@@ -57,7 +73,7 @@ export function BikeComputer({ v, close, open, children }: {
         {weather.freshness.stale && say(W.weatherStale) + ' · '}{german?.headline('weather', v) ?? weather.title}
       </button>
     </> : <p>{say('No active stage.')}</p>}
-    {children}
+    {!following && children}
     <footer><FinchButton />
       {navigator.wakeLock && <button class="btn" type="button" aria-pressed={status === 'on'} aria-busy={hold && status !== 'on'}
         onClick={() => { report('off'); keep(!hold); }}>{say('Keep screen on')}</button>}

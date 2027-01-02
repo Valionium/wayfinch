@@ -5,7 +5,8 @@ import { timeline } from '../../core/route/alternatives.ts';
 import type { ScreenInputs, Trip } from '../../core/types.ts';
 import { weatherText } from './alternatives.tsx';
 import { readInputs } from '../../store/inputs.ts';
-import type { Translate } from '../language.ts';
+import { language, type Translate } from '../language.ts';
+import { reportPlace } from '../place-website.tsx';
 import { OSM_COPYRIGHT } from './credit.tsx';
 import { gradeColour, makeView, type RouteView } from './map-view.ts';
 import { StreetDownload } from './street-download.tsx';
@@ -76,7 +77,7 @@ function MapSection({ trip, now, say, km, day, from, to, saved, pending, onEdit,
   const visible = useMemo(() => kind ? stops.filter((s) => s.kind === kind) : stops, [kind, stops]);
   const gap = highlight ? gaps?.[highlight] : undefined;
   const selected = cursor.selected?.kind === 'alternative' ? cursor.selected : visible.find((s) => s.kind === cursor.selected?.kind && s.km === cursor.selected.km
-    && s.lat === cursor.selected.lat && s.lon === cursor.selected.lon && s.name === cursor.selected.name);
+    && s.lat === cursor.selected.lat && s.lon === cursor.selected.lon && s.name === cursor.selected.name && s.placeId === cursor.selected.placeId);
   const { distance } = cursor;
   const night = selected?.kind === 'night' ? trip.route.stages.find(s => s.endKm === selected.km)?.day : day;
   const here = Math.round(distance * 10) / 10;
@@ -148,6 +149,7 @@ function MapSection({ trip, now, say, km, day, from, to, saved, pending, onEdit,
     {selected && <div class="wf-map-stop" role="status"><strong>{selected.name || label[selected.kind]}</strong>
       {selected.kind === 'alternative' && <span>{selected.lat.toFixed(5)}, {selected.lon.toFixed(5)}</span>}
       <span>{selected.closed ? say('Closed that night') : selected.kind === 'gpx' ? say('GPX stop') : label[selected.kind]} · {selected.offM > 0 ? say('%1 m off route', Math.ceil(selected.offM)) : say('On the route')}</span>
+      {selected.placeId && reportPlace(selected.placeId, selected.name, saved?.places.find(p => p.id === selected.placeId)?.contact?.website, language.value === 'de')}
     </div>}
     {gap && highlight && <strong class="wf-map-gap" role="status">{gapLabel[highlight]} · km {km(gap.from)} – {km(gap.to)}</strong>}
     <div class="wf-map-readout"><strong>{position}</strong><span>{profile ? say('Drag on profile') : say('From start')}</span>

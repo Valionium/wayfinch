@@ -32,7 +32,7 @@ body .wf-float span.invite { display: block; }
 .wf-float span:active { cursor: grabbing; }
 @media (prefers-reduced-motion: no-preference) {
   body .wf-float span.leaving { display: block; pointer-events: none; animation: wf-fly 260ms ease-in forwards; }
-  @keyframes wf-fly { to { transform: translateX(calc(100% + 60px + env(safe-area-inset-right))); opacity: 0; } }
+  @keyframes wf-fly { to { transform: translateX(calc(100% + 60px + env(safe-area-inset-right))); } }
 }
 .wf-float span::after {
   content: ''; position: absolute; right: calc(var(--diameter) / 2 - 7px); bottom: -7px;

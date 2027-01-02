@@ -1,0 +1,36 @@
+[data-travel-editor] {
+  margin: auto; width: min(100%, 30rem); max-width: 100%; max-height: 100dvh;
+  padding: max(10px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+  background: var(--ground); color: var(--ink); border: 0; overflow-wrap: anywhere;
+}
+[data-travel-editor][open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .6rem; }
+[data-travel-editor]::backdrop { background: #10150fd9; }
+[data-travel-editor] :is(header, footer) { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+[data-travel-editor] :is(h2, p) { margin: 0; }
+[data-travel-editor] h2 { margin-right: auto; }
+[data-travel-editor] .btn { min-height: 46px; min-width: 46px; padding: 6px 10px; white-space: normal; }
+[data-travel-editor] header button { font: 1.6rem/1 sans-serif; }
+[data-travel-editor] footer .btn-primary { flex: 1; }
+[data-travel-editor] [role=alert] { flex-basis: 100%; color: var(--red); }
+[data-travel-editor] form {
+  display: grid; gap: .6rem; margin: 0; overflow-y: auto; overscroll-behavior: contain;
+  align-content: start; padding: 4px; min-width: 0;
+}
+[data-travel-editor] form > div { background: var(--panel); padding: .7rem; border-radius: .6rem; display: grid; gap: .45rem; }
+[data-travel-editor] form > [role=status] { color: var(--ground); background: var(--sage); font-size: 1.15rem; }
+[data-travel-editor] :is([hidden], small:empty, form > div:empty) { display: none; }
+[data-travel-editor] fieldset { min-inline-size: 0; border: 1px solid var(--line); padding: .6rem; margin: 0; }
+[data-travel-editor] legend { font-weight: 700; }
+[data-travel-editor] fieldset div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); gap: .6rem; margin-bottom: .5rem; }
+[data-travel-editor] label { display: flex; flex-direction: column; justify-content: end; gap: 4px; min-width: 0; }
+[data-travel-editor] form > label:has(select) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+[data-travel-editor] form > label:has(input) + small { margin-top: -.5rem; }
+[data-travel-editor] label:has([type=checkbox]) { flex-direction: row; align-items: center; justify-content: start; gap: .6rem; font-weight: 600; min-height: 44px; }
+[data-travel-editor] :is(select, input:not([type=checkbox])) {
+  background: var(--panel); color: var(--ink); padding: .5rem; min-width: 0; width: 100%;
+  min-height: 44px; font: inherit; border: 1px solid var(--muted);
+}
+[data-travel-editor] small { display: block; font-size: .96rem; line-height: 1.3; }
+[data-travel-editor] summary { cursor: pointer; min-height: 44px; padding: .5rem 0; text-decoration: underline; }
+[data-travel-editor] input[type=checkbox] { width: 20px; height: 20px; margin: 0; flex-shrink: 0; accent-color: var(--sage); }
+@media (max-width: 480px) { [data-travel-editor] { height: 100dvh; } }

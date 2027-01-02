@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { askedBy, FinchButton } from './finch/button.tsx';
 import { W } from '../core/wording/en.ts';
 import { AheadScreen } from './ahead/ahead.tsx';
+import { loadReport } from './place-website.tsx';
 import { trackHeight } from './bar-h.ts';
 import { browserAhead, browserDeps } from './shell-actions.ts';
 import { browserServices } from '../tools/tyre/services.ts';
@@ -58,7 +59,8 @@ const TABS: Record<TabName, Record<AppLanguage, string>> = {
   you: { en: W.appTabYou, de: 'Du' },
 };
 const TAB_ORDER = Object.keys(TABS) as TabName[];
-export const Finch = lazy(() => import('./finch/panel.tsx').then(m => m.Panel));
+const loadFinch = () => import('./finch/panel.tsx').then(m => m.Panel);
+export const Finch = lazy(loadFinch);
 
 // En route puts its subtitle beside Emergency. Trip reserves its own line until the words arrive.
 const loadTabTop = () => import('./tab-top.tsx');
@@ -71,7 +73,14 @@ const MovedCardSlot = lazy(() => loadTabTop().then((m) => m.MovedCardSlot), () =
 
 /** Ahead reads the store only while it is shown; another window's change re-reads it. */
 function AheadHost() {
-  useEffect(() => aheadShell.start(), []);
+  useEffect(() => {
+    // On the first visit a connection can drop before the offline worker
+    // controls this page. Warm both local dialogs while the ride is being
+    // read, without holding up directions or asking for the optional model.
+    if (navigator.onLine && !navigator.serviceWorker?.controller)
+      void Promise.all([loadReport(), loadFinch()]).catch(() => {});
+    return aheadShell.start();
+  }, []);
   return <AheadScreen view={aheadShell.view.value} actions={aheadShell.actions} />;
 }
 

@@ -2,6 +2,7 @@
 import { guideFor, saveGuide, steps, type StepName } from '../../store/trip-guide.ts';
 import { rideRequest } from './inspect.ts';
 import { askedBy } from '../finch/button.tsx';
+import { TravelButton } from '../travel.tsx';
 import type { ComponentChildren } from 'preact';
 import type { Review } from '../../core/screen/plan-changes.ts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -321,6 +322,7 @@ export function TripScreen({ services }: { services: TripServices }) {
                 {trip && <TripSettings services={services} snap={snap} reload={reload} part="calendar" focusField={trip.journey?.days && details?.date} />}
                 {details && trip && !trip.journey?.days ? <TripSettings services={services} snap={snap} reload={reload} part="when" focusField={details.date} /> : null}
                 {details ? <TripSettings services={services} snap={snap} reload={reload} part="details" focusField={details.start} /> : null}
+                {details && trip && <TravelButton de={!!german} route={trip.route} />}
                 {action('route')}
               </div>
             )}

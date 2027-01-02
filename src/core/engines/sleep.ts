@@ -321,7 +321,7 @@ export function sleepAnswer(f: SleepFacts): Answer {
       ...(locked ? [W.sleepLocked(locked)] : []),
       ...callParts, ...lines,
     ].join(' · ');
-    const item: AnswerItem = { label, stamp: timed ? { km: m.km, at: c.arrival! } : { km: m.km }, status: r.status, detail };
+    const item: AnswerItem = { placeId: p.id, label, stamp: timed ? { km: m.km, at: c.arrival! } : { km: m.km }, status: r.status, detail };
     if (hasData) {
       item.contact = { phones: r.calls.calls.map((x) => x.text), website: r.calls.website?.url ?? null };
       const links = linksOf(r.calls);

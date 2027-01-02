@@ -13,7 +13,8 @@ import { TripCheck, type EditPlan } from './tour-check.tsx';
 import { CarryCheck } from '../carry-check.tsx';
 import { windowKm } from '../../core/engines/day-beds.ts';
 import type { BedChoice, DayBed } from '../../core/engines/day-beds.ts';
-import { websiteLink } from '../../core/places/contact.ts';
+import { retired } from '../../core/places/retired.ts';
+import { PlaceWebsite, reportPlace } from '../place-website.tsx';
 import type { TripBeds } from './stops.ts';
 import { travel } from '../../core/route/travel.ts';
 import { dayStopOf } from '../../core/route/day-stops.ts';
@@ -79,8 +80,18 @@ export function MyTrips({ snap, opened, review, pack, visit, clock }: {
   const [note, setNote] = useState('');
   const [transfer, select] = useState<boolean | 'receive'>(false);
   const receiving = transfer === 'receive';
+  const [together, ask] = useState(0);
+  function planTogether() {
+    setOpen(true); setNote(''); ask(n => n + 1);
+  }
   useEffect(() => {
     function receive() {
+      if (location.hash === '#/trip?plan') {
+        history.replaceState(history.state, '', '#/trip');
+        button.current?.closest('li')?.querySelector<HTMLButtonElement>('.trip-fold[aria-expanded=false]')?.click();
+        planTogether();
+        return;
+      }
       if (location.hash !== '#/trip?receive') return;
       history.replaceState(history.state, '', '#/trip');
       select('receive');
@@ -90,22 +101,21 @@ export function MyTrips({ snap, opened, review, pack, visit, clock }: {
     addEventListener('hashchange', receive);
     return () => removeEventListener('hashchange', receive);
   }, []);
-  const [together, ask] = useState(0);
   const diary = jump.value?.section === 'diary';
   useEffect(() => { if (diary) setOpen(true); }, [diary]);
   const button = useRef<HTMLButtonElement>(null);
+  const invite = <button class="btn" type="button" data-together onClick={planTogether}>{say('Plan together')}</button>;
   const library = <section class="trip-library" data-library>
     <button ref={button} class="btn trip-ab-toggle" type="button" aria-expanded={open}
       onClick={() => { setOpen(!open); setNote(''); ask(0); }}>{say('Saved trips')}</button>
-    {snap.trip && <button class="btn" type="button" data-together onClick={() => {
-      setOpen(true); setNote(''); ask(n => n + 1);
-    }}>{say('Plan together')}</button>}
+    {snap.trip && invite}
     {snap.trip && <RecapPanel source={snap.trip} say={say} de={!!german} nights={snap.settings.nights}
       finish={() => { opened(true); announceHere('all'); }} />}
     <details data-private-trip class={!snap.trip && !open && !transfer ? 'receive-trip' : ''} onToggle={e => e.currentTarget.open ? select(v => v || true) : select(false)}>
       <summary class="btn linky">{say(snap.trip && !receiving ? 'Copy a trip to your phone' : 'Receive trip')}</summary>
       {transfer && <Transfer key={String(receiving) + (snap.trip?.journey?.id ?? snap.trip?.route.id)} receiving={receiving} snap={snap} de={!!german} added={() => setOpen(false)} />}
     </details>
+    {!snap.trip && invite}
     {note && <p role="status">{note}</p>}
     {open && typeof location !== 'undefined' && location.hostname === 'app.wayfinch.app' &&
       <a class="btn" href="#/you?transfer">{say('Get trips from the old address')}</a>}
@@ -499,7 +509,8 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
             const suggested = trip.journey?.days && held?.by === 'auto' && !held.placeId && near?.bed;
             const bed = (!stop || suggested) && day ? bedLine(near, day.endKm - day.startKm, say, km) : null;
             const site = stop && !suggested ? held : near?.bed;
-            const href = websiteLink(bedsFound?.websites.get(site?.placeId ?? '') ?? '');
+            const href = bedsFound?.websites.get(site?.placeId ?? '');
+            const closed = retired(held?.placeId) || retired(night?.placeId);
             const n = i + 1;
             return (
               <li key={i}>
@@ -509,7 +520,11 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
                 {night?.name && night.name !== held?.name && <span class="muted trip-day-detail">{say('Overnight stay')} · {night.name}</span>}
                 {stop?.below && !suggested && (!night?.name || held?.closed || held?.was) ? <span class="muted trip-day-detail" data-day-stop>{stop.below}</span> : null}
                 {bed && !night?.name ? <span class="muted trip-day-detail" data-day-bed>{bed}</span> : null}
-                {href && site?.name && (!night?.name || night.placeId === site.placeId) ? <a class="btn linky" href={href} target="_blank" rel="noopener noreferrer" aria-label={`${say(BD.appTripBedWebsite)} · ${site.name}`}>{say(BD.appTripBedWebsite)}</a> : null}
+                {closed ? <strong>{german ? 'Als geschlossen gemeldet. Bitte prüfe deine Übernachtung.' : 'Reported closed. Please check your overnight stay.'}</strong>
+                  : href && site?.name && (!night?.name || night.placeId === site.placeId) ? <PlaceWebsite url={href} de={!!german} label={site.name} shown={say(BD.appTripBedWebsite)} /> : null}
+                {!closed && (night?.name
+                  ? reportPlace(night.placeId, night.name, night.contact?.website ?? (night.placeId === site?.placeId ? href : null), !!german)
+                  : reportPlace(site?.placeId, site?.name, href, !!german))}
                 {stop && night?.status !== 'booked' && n >= (trip.stops?.fixedThrough ?? 1) ? (
                   <span class="trip-stop-actions">
                     <button type="button" class="btn linky" data-stop-change={n} aria-expanded={open?.day === n} aria-controls={open?.day === n ? `trip-stop-choices-${n}` : undefined}

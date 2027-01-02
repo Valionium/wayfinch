@@ -1,5 +1,6 @@
 // Kinds of spec section 6.0: one kind per object, first match wins.
 import { readPhones, readWebsite } from './contact.ts';
+import { currentPlace } from './retired.ts';
 import type { CountryCode } from './countries.ts';
 import { NearIndex as NearIndexClass } from './near.ts';
 import type { NearIndex } from './near.ts';
@@ -58,9 +59,12 @@ const round5 = (n: number): number => Math.round(n * 1e5) / 1e5;
 /** A place for the pack, or null when the object is none (section 6.0, 5a steps 5-7 and 12). */
 export function classifyObject(o: OsmObject, ctx: PlaceContext, opts: ClassifyOptions): Place | null {
   const tags = o.tags;
-  if (v(tags, 'disused') === 'yes' || v(tags, 'abandoned') === 'yes') return null;
+  if (!currentPlace(o) || v(tags, 'disused') === 'yes' || v(tags, 'abandoned') === 'yes'
+    || v(tags, 'demolished') === 'yes' || v(tags, 'closed') === 'yes') return null;
   const kind = kindOf(tags, opts);
   if (kind === null) return null;
+  if ((kind === 'lodging' || kind === 'campsite' || kind === 'hut')
+    && /^(?:24\/7\s+)?(?:off|closed)$/.test(v(tags, 'opening_hours') ?? '')) return null;
 
   const water = waterClass(tags, { inCemetery: ctx.inCemetery });
   if (kind === 'water' && (water === null || water === 'D')) return null;

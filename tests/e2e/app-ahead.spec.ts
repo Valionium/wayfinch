@@ -111,6 +111,47 @@ test('En route shows which headings expand, and the arrows change direction', as
   }
 });
 
+test.describe('First visit before the offline cache takes control', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('[FB-PAGE] the report form survives losing the connection before opening the stop cards', async ({ page }) => {
+    await ahead(page);
+    await page.context().setOffline(true);
+    await openCards(page);
+    await page.locator('.ah-items .place-report').first().click();
+    const form = page.getByRole('dialog', { name: 'Report place' });
+    await expect(form).toContainText(/OpenStreetMap · [nwr]\d+/);
+    await form.getByLabel('Permanently closed').check();
+    await form.getByRole('button', { name: 'Ask Finch' }).click();
+    const finch = page.getByRole('dialog', { name: 'Finch', exact: true });
+    await expect(finch).toBeVisible();
+    await finch.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(form.getByLabel('Permanently closed')).toBeChecked();
+  });
+});
+
+test('[FB-PAGE] [AH-CALL] inspect a mapped stop offline, ask Finch and leave without sending anything', async ({ page }) => {
+  await ahead(page);
+  const outside: string[] = [];
+  page.on('request', request => {
+    if (new URL(request.url()).origin !== app!.origin) outside.push(request.url());
+  });
+  await page.context().setOffline(true);
+  await openCards(page);
+  const trigger = page.locator('.ah-items').getByRole('button', { name: /Report place/ }).first();
+  await expect(trigger).toBeVisible({ timeout: 5000 });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Report place' });
+  await expect(dialog).toContainText(/OpenStreetMap · [nwr]\d+/);
+  await dialog.getByLabel('Permanently closed').check();
+  await dialog.getByRole('button', { name: 'Ask Finch' }).click();
+  const finch = page.getByRole('dialog', { name: 'Finch', exact: true });
+  await finch.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dialog.getByLabel('Permanently closed')).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  expect(outside).toEqual([]);
+});
+
 test('[AH-CALL] [AH-SHARE] showing the cards, the chips, Call and Website and the share step sends nothing; links are tel: and http(s): only', async ({ page }) => {
   await ahead(page);
   const log = sent(page);

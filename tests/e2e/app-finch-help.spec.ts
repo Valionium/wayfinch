@@ -31,6 +31,34 @@ test.describe('A stale translation file on first visit', () => {
   });
 });
 
+test.describe('Finch while a tool is loading', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('[FINCH-UI] a tool finishing after Finch closes leaves focus on the bird', async ({ page }) => {
+    const app = await loadApp(page);
+    try {
+      const bird = page.getByRole('button', { name: 'Ask Finch' });
+      for (const [screen, heading] of [['tools/care', '.care-title'], ['tools?learn', '.bl-title'], ['tools?finder', '.bf-title']] as const) {
+        let release!: () => void;
+        const delay = new Promise<void>(resolve => { release = resolve; });
+        const pending = page.waitForRequest('**/assets/ui-*.js');
+        await page.route('**/assets/ui-*.js', async route => { await delay; await route.continue(); }, { times: 1 });
+        await page.goto(app.origin + '/#/' + screen);
+        await pending;
+        try {
+          await bird.click();
+          await expect(page.getByRole('dialog', { name: 'Finch' })).toBeVisible();
+          await page.keyboard.press('Escape');
+          await expect(bird).toBeFocused();
+        } finally { release(); }
+        await expect(page.locator(heading)).toBeVisible();
+        // Preact runs the tool's initial focus effect after paint.
+        await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+        await expect(bird).toBeFocused();
+      }
+    } finally { await app.close(); }
+  });
+});
+
 test('[FINCH-UI] opening Finch offline keeps reference data and trip editors on demand', async ({ page }) => {
   const app = await loadApp(page);
   try {

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { screenWords } from '../../../tools/screen-words.ts';
+import { PATTERN_LIST } from '../../../src/core/bike/paint.ts';
 import { createHash } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
 import { readFileSync } from 'node:fs';
@@ -20,6 +21,8 @@ test('[PERF-JS-LAZY] Bike passport setup uses the same offline bilingual catalog
   const file = 'src/tools/care/passport.tsx';
   const { built, output } = compile(readFileSync(file, 'utf8'), '/' + file);
   expect(built).toHaveLength(1);
+  expect(built[0]!.source).toContain('break-after:avoid');
+  expect(output).not.toContain('break-after:avoid');
   for (const label of ['Your bike passport', 'Pässe ohne Fahrradprofil', 'Keep your frame number', 'Sichere Rahmennummer']) {
     expect(built[0]!.source.includes(label), label).toBe(true);
     expect(output.includes(label), label).toBe(false);
@@ -82,6 +85,20 @@ test('[PERF-JS-LAZY] drawing dimensions remain numbers in the offline catalogue 
   expect(() => compile('const TYPICAL = { road: { rim: getRim() } };', file)).toThrow();
 });
 
+test('[BK-PAINT-LAZY] every pattern keeps its name with the renderer while the descriptions use the offline catalogue', () => {
+  const file = 'src/core/wording/en-paint.ts';
+  const { output, built } = compile(readFileSync(file, 'utf8'), '/' + file);
+  expect(built).toHaveLength(1);
+  // Consecutive labels can occupy a single dictionary entry in the catalogue.
+  const entries: string[] = JSON.parse(built[0]!.source);
+  const labels = entries.flatMap(line => line.startsWith('{') ? Object.values(JSON.parse(line)) : [line]);
+  for (const { name, note } of PATTERN_LIST) {
+    expect(output).toContain("'" + name + "'");
+    expect(output).not.toContain(note);
+    expect(labels).toContain(note);
+  }
+});
+
 test('[PERF-JS-LAZY] private wording for tools shares its existing offline screen asset', () => {
   for (const [page, text] of [
     ['finder', 'Wide tyres smooth the bumps.'],
@@ -100,6 +117,8 @@ test('[PERF-JS-LAZY] private wording for tools shares its existing offline scree
     }
     if (page === 'care') {
       expect(output).toContain('Test both brakes');
+      expect(output).toContain('Rinse the bike and dry it');
+      expect(output).toContain('Lube the chain, after every wash');
       expect(output).toContain('brakes are critical; a mistake can cause a crash');
     }
   }

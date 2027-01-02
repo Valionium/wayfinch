@@ -1,4 +1,4 @@
-import { websiteLink } from '../places/contact.ts';
+import { storedWebsite, websiteLink } from '../places/contact.ts';
 import { addDaysIso, goodDate } from '../answers/time.ts';
 import type { JourneyDay } from './journey.ts';
 
@@ -34,7 +34,7 @@ export function validJourney(t: Stored, rides: number): boolean {
       || (n.note !== undefined && (typeof n.note !== 'string' || n.note.length > 300))
       || (n.contact !== undefined && (!n.contact || typeof n.contact !== 'object' || Array.isArray(n.contact)
         || (n.contact.phone !== undefined && (typeof n.contact.phone !== 'string' || !/^\+\d{7,15}$/.test(n.contact.phone)))
-        || (n.contact.website !== undefined && (typeof n.contact.website !== 'string' || !websiteLink(n.contact.website)))))
+        || (n.contact.website !== undefined && (typeof n.contact.website !== 'string' || !storedWebsite(n.contact.website)))))
       || (n.bookedFor !== undefined && !goodDate(n.bookedFor))
       || (n.placeId != null && (typeof n.placeId !== 'string' || !n.placeId.trim() || n.placeId.length > 256))) return false;
   }
@@ -64,7 +64,7 @@ export function journeyFields({ journey }: Pick<Stored, 'journey'>): Pick<Stored
         const { phone, website } = night.contact;
         day.night.contact = {};
         if (phone) day.night.contact.phone = phone;
-        if (website) day.night.contact.website = website;
+        if (website && websiteLink(website)) day.night.contact.website = website;
       }
       for (const k of ['name', 'note', 'bookedFor'] as const) {
         if (night[k]) day.night[k] = night[k];
