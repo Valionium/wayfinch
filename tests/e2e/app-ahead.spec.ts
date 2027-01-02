@@ -111,6 +111,17 @@ test('En route shows which headings expand, and the arrows change direction', as
   }
 });
 
+test.describe('First visit before the offline cache takes control', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('[FB-PAGE] the report form survives losing the connection before opening the stop cards', async ({ page }) => {
+    await ahead(page);
+    await page.context().setOffline(true);
+    await openCards(page);
+    await page.locator('.ah-items .place-report').first().click();
+    await expect(page.getByRole('dialog', { name: 'Report place' })).toContainText(/OpenStreetMap · [nwr]\d+/);
+  });
+});
+
 test('[FB-PAGE] [AH-CALL] inspect a mapped stop offline, ask Finch and leave without sending anything', async ({ page }) => {
   await ahead(page);
   const outside: string[] = [];

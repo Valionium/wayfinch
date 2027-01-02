@@ -521,7 +521,7 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
                 {stop?.below && !suggested && (!night?.name || held?.closed || held?.was) ? <span class="muted trip-day-detail" data-day-stop>{stop.below}</span> : null}
                 {bed && !night?.name ? <span class="muted trip-day-detail" data-day-bed>{bed}</span> : null}
                 {closed ? <strong>{german ? 'Als geschlossen gemeldet. Bitte prüfe deine Übernachtung.' : 'Reported closed. Please check your overnight stay.'}</strong>
-                  : href && site?.name && (!night?.name || night.placeId === site.placeId) ? <PlaceWebsite url={href} de={!!german} label={say(BD.appTripBedWebsite) + ' · ' + site.name} shown={say(BD.appTripBedWebsite)} /> : null}
+                  : href && site?.name && (!night?.name || night.placeId === site.placeId) ? <PlaceWebsite url={href} de={!!german} label={site.name} shown={say(BD.appTripBedWebsite)} /> : null}
                 {!closed && (night?.name
                   ? reportPlace(night.placeId, night.name, night.contact?.website ?? (night.placeId === site?.placeId ? href : null), !!german)
                   : reportPlace(site?.placeId, site?.name, href, !!german))}

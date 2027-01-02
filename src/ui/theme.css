@@ -186,7 +186,7 @@ dialog.info-help-dialog .wf-bird:is(button, a) {
 .btn-primary { background: var(--blaze); border-color: var(--blaze); color: var(--ground); font-weight: 600; }
 .btn.place-report { background: transparent; border: 0; color: var(--muted); text-decoration: underline; text-underline-offset: .2em; font-size: .94rem; padding: 6px; }
 .place-review { width: min(94vw, 26rem); padding: 16px; max-height: 90dvh; overflow-wrap: anywhere; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
-.place-review::backdrop { background: #0009; }
+.place-review::backdrop { background: var(--ground); opacity: .8; }
 .place-review h2 { margin: 0 0 6px; }
 .place-review fieldset { margin: 16px 0; padding: 0; min-width: 0; border: none; }
 .place-review label { display: flex; padding: 8px; min-height: 48px; align-items: center; gap: .6em; border-bottom: 1px solid var(--line); cursor: pointer; }

@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { askedBy, FinchButton } from './finch/button.tsx';
 import { W } from '../core/wording/en.ts';
 import { AheadScreen } from './ahead/ahead.tsx';
+import { loadReport } from './place-website.tsx';
 import { trackHeight } from './bar-h.ts';
 import { browserAhead, browserDeps } from './shell-actions.ts';
 import { browserServices } from '../tools/tyre/services.ts';
@@ -71,7 +72,12 @@ const MovedCardSlot = lazy(() => loadTabTop().then((m) => m.MovedCardSlot), () =
 
 /** Ahead reads the store only while it is shown; another window's change re-reads it. */
 function AheadHost() {
-  useEffect(() => aheadShell.start(), []);
+  useEffect(() => {
+    // On the first visit a connection can drop before the offline worker
+    // controls this page. Load the local form while the ride is being read.
+    if (navigator.onLine && !navigator.serviceWorker?.controller) void loadReport().catch(() => {});
+    return aheadShell.start();
+  }, []);
   return <AheadScreen view={aheadShell.view.value} actions={aheadShell.actions} />;
 }
 
