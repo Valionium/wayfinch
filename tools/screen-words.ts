@@ -9,6 +9,7 @@ import { book } from '../src/core/finch/book.ts';
 import { FN_FIT } from '../src/core/wording/en-finder.ts';
 import { POINTS } from '../src/core/finder/rank.ts';
 import { CARE_TASK_INDEX } from '../src/core/wording/en-care.ts';
+import { PATTERN_LIST } from '../src/core/bike/paint.ts';
 import { readFileSync } from 'node:fs';
 import { encode } from '../src/core/finch/catalogue.ts';
 
@@ -32,6 +33,7 @@ function literal(node: ts.Node): unknown {
 // are resolved once, when their owning screen is first loaded.
 // Share progress and the position picker open with one ride-forms request.
 // The day brief may still be mounting then. Keep its short labels in its script.
+const patternNames = new Set(PATTERN_LIST.map(pattern => pattern.name));
 const pages = ['care-link', 'tyre-warn', 'advisor',
   'you', 'care', 'tyre', 'tyre-calc', 'tyre-notes', 'trip', 'trip-fields', 'prep', 'climb', 'import', 'import-refuse', 'ride-refuse',
   'tyre-screen', 'tyre-fields', 'tyre-labels', 'finder', 'learn', 'paint', 'climb-gear', 'trip-summary', 'track',
@@ -91,6 +93,7 @@ export function screenWords(): Plugin {
       }
       const match = /\/src\/core\/wording\/en-([a-z-]+)\.ts$/.exec(path);
       const panel = /\/src\/ui\/trip\/(summary|plan-changes|tour-check|stage-packing|personal-stops|add-route|stops|getready|offline-status|climb-check|settings|stage-supply-estimate|route-map|street-download)\.tsx$/.test(path)
+        || path.endsWith('/src/ui/trip/gpx-words.ts')
         || /\/src\/tools\/(care\/service|tyre\/ui)\.tsx$/.test(path)
         || path.endsWith('/src/ui/carry-check.tsx');
       // The backup panel and its preview already load alongside the profile's offline text.
@@ -113,7 +116,7 @@ export function screenWords(): Plugin {
         path.endsWith('/src/core/route/meals.ts') ? ['groceries'] :
         path.endsWith('/src/core/prep/items.ts') ? ['EVERY_TRIP', 'LONGER_TRIP'] :
         path.endsWith('/src/core/parts/view.ts') ? ['TYPICAL'] :
-        path.endsWith('/src/core/bike/part-points.ts') ? ['NEEDS'] :
+        path.endsWith('/src/core/bike/part-points.ts') ? ['NEEDS', 'PART_PLACES'] :
         path.endsWith('/src/core/care/type-order.ts') ? ['TYPE_USUAL', 'KEYS'] :
         path.endsWith('/src/core/finder/rank.ts') ? ['QUESTIONS', 'ORDER', 'TYPES'] :
         path.endsWith('/src/ui/trip/bag-label.ts') ? ['positions', 'en', 'de'] :
@@ -136,12 +139,12 @@ export function screenWords(): Plugin {
         path.endsWith('/src/ui/trip/pack-names.ts') ? ['names'] :
         path.endsWith('/src/ui/trip/packing-list.tsx') ? ['stays', 'missing'] :
         path.endsWith('/src/ui/trip/departure.tsx') ? ['words'] :
-        path.endsWith('/src/core/parts/learn.ts') ? ['EDGES', 'CLASS_STEP', 'TAGS', 'STEP_GROUPS', 'STEPS', 'GROUPS', 'NEW_PARTS', 'FILLED', 'BUILD_SKIP'] :
-        path.endsWith('/src/tools/learn/ui.tsx') ? ['PART_LESSON', 'MODES'] :
+        path.endsWith('/src/core/parts/learn.ts') ? ['EDGES', 'CLASS_STEP', 'TAGS', 'STEP_GROUPS', 'STEPS', 'GROUPS', 'NEW_PARTS', 'FILLED', 'BUILD_SKIP', 'KINDS'] :
+        path.endsWith('/src/tools/learn/ui.tsx') ? ['PART_LESSON', 'MODES', 'MAIN'] :
         path.endsWith('/src/core/parts/works.ts') ? ['WORK_STEPS', 'TOPICS'] :
         path.endsWith('/src/ui/trip/alternatives.tsx') ? ['names', 'advice', 'weatherText'] :
         path.endsWith('/src/core/wording/en-part-names.ts') ? ['PART_SHORT'] : match ? dictionaries[match[1]!] : undefined;
-      const tripText = /\/src\/ui\/trip\/(gpx-words|handoff)\.ts$/.test(path);
+      const tripText = path.endsWith('/src/ui/trip/handoff.ts');
       const notes = /\/src\/(data\/routing|tools\/tyre\/storage)\.ts$/.test(path);
       if (!choices && !notes && !table && !bilingual && !tables && !tripText && (!match || !pages.includes(match[1]!))) return;
       const file = ts.createSourceFile(id, code, ts.ScriptTarget.Latest, false, path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
@@ -184,7 +187,7 @@ export function screenWords(): Plugin {
         // labels like a dictionary, preserving property order and leaving the
         // formatters and standalone installation instructions in the module.
         if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer &&
-          ['you:Y', 'care:C', 'trip-fields:TF', 'tyre-calc:TC', 'advisor:GA', 'tyre-fields:TQ', 'paint:PT', 'parts:PG',
+          ['you:Y', 'care:C', 'trip-fields:TF', 'tyre-calc:TC', 'advisor:GA', 'tyre-fields:TQ', 'paint:PT', 'parts:PG', 'care-link:CL',
             'learn:LN', 'finder:FN', 'prep:PR', 'climb:CC', 'remove:RT', 'beds:BD'].includes(match?.[1] + ':' + node.name.text)) {
           const fields = ts.isAsExpression(node.initializer) ? node.initializer.expression : node.initializer;
           if (!ts.isObjectLiteralExpression(fields)) throw Error('Expected a screen dictionary');
@@ -197,7 +200,8 @@ export function screenWords(): Plugin {
           };
           for (const p of fields.properties) {
             if (ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && ts.isStringLiteral(p.initializer)
-              && !p.name.text.startsWith('youInstall') && p.name.text !== 'intro') labels.push(p);
+              && !p.name.text.startsWith('youInstall') && p.name.text !== 'intro'
+              && !(match?.[1] === 'paint' && patternNames.has(p.initializer.text))) labels.push(p);
             else { flush(); visit(p); }
           }
           flush();
@@ -228,6 +232,8 @@ export function screenWords(): Plugin {
         }
         if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && ts.isStringLiteral(node.initializer)) {
           const key = node.name.text, { text } = node.initializer;
+          // Frame pattern names belong with their drawing code in the lazy paint module.
+          if (match?.[1] === 'paint' && patternNames.has(text)) return;
           // Installation help remains available without the data sheet.
           // Care task titles and critical warnings also stay in the module.
           if ((match?.[1] === 'trip-summary' || text.length >= 15) && text.includes(' ') && !key.startsWith('youInstall') && key !== 'name' && key !== 'why' && key !== 'intro') {

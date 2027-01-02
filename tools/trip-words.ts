@@ -24,7 +24,7 @@ export function phrases(name: string, code: string) {
   }
   function visit(node: ts.Node) {
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) &&
-      (node.expression.text === 'say' || node.expression.text === 'translate') && node.arguments[0])
+      (node.expression.text === 'say' || node.expression.text === 'translate' || node.expression.text === 'tripText') && node.arguments[0])
       argument(node.arguments[0]);
     ts.forEachChild(node, visit);
   }

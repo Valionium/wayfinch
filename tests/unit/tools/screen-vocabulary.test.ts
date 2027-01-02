@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { screenWords } from '../../../tools/screen-words.ts';
+import { PATTERN_LIST } from '../../../src/core/bike/paint.ts';
 import { createHash } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
 import { readFileSync } from 'node:fs';
@@ -82,6 +83,20 @@ test('[PERF-JS-LAZY] drawing dimensions remain numbers in the offline catalogue 
   expect(JSON.parse(JSON.parse(built[0]!.source)[0])).toEqual({ road: { rim: 622, mm: 28, bars: 'drop' } });
   expect(output).not.toContain('622');
   expect(() => compile('const TYPICAL = { road: { rim: getRim() } };', file)).toThrow();
+});
+
+test('[BK-PAINT-LAZY] every pattern keeps its name with the renderer while the descriptions use the offline catalogue', () => {
+  const file = 'src/core/wording/en-paint.ts';
+  const { output, built } = compile(readFileSync(file, 'utf8'), '/' + file);
+  expect(built).toHaveLength(1);
+  // Consecutive labels can occupy a single dictionary entry in the catalogue.
+  const entries: string[] = JSON.parse(built[0]!.source);
+  const labels = entries.flatMap(line => line.startsWith('{') ? Object.values(JSON.parse(line)) : [line]);
+  for (const { name, note } of PATTERN_LIST) {
+    expect(output).toContain("'" + name + "'");
+    expect(output).not.toContain(note);
+    expect(labels).toContain(note);
+  }
 });
 
 test('[PERF-JS-LAZY] private wording for tools shares its existing offline screen asset', () => {
