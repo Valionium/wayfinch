@@ -59,7 +59,8 @@ const TABS: Record<TabName, Record<AppLanguage, string>> = {
   you: { en: W.appTabYou, de: 'Du' },
 };
 const TAB_ORDER = Object.keys(TABS) as TabName[];
-export const Finch = lazy(() => import('./finch/panel.tsx').then(m => m.Panel));
+const loadFinch = () => import('./finch/panel.tsx').then(m => m.Panel);
+export const Finch = lazy(loadFinch);
 
 // En route puts its subtitle beside Emergency. Trip reserves its own line until the words arrive.
 const loadTabTop = () => import('./tab-top.tsx');
@@ -74,8 +75,10 @@ const MovedCardSlot = lazy(() => loadTabTop().then((m) => m.MovedCardSlot), () =
 function AheadHost() {
   useEffect(() => {
     // On the first visit a connection can drop before the offline worker
-    // controls this page. Load the local form while the ride is being read.
-    if (navigator.onLine && !navigator.serviceWorker?.controller) void loadReport().catch(() => {});
+    // controls this page. Warm both local dialogs while the ride is being
+    // read, without holding up directions or asking for the optional model.
+    if (navigator.onLine && !navigator.serviceWorker?.controller)
+      void Promise.all([loadReport(), loadFinch()]).catch(() => {});
     return aheadShell.start();
   }, []);
   return <AheadScreen view={aheadShell.view.value} actions={aheadShell.actions} />;

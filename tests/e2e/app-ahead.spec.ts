@@ -118,7 +118,14 @@ test.describe('First visit before the offline cache takes control', () => {
     await page.context().setOffline(true);
     await openCards(page);
     await page.locator('.ah-items .place-report').first().click();
-    await expect(page.getByRole('dialog', { name: 'Report place' })).toContainText(/OpenStreetMap · [nwr]\d+/);
+    const form = page.getByRole('dialog', { name: 'Report place' });
+    await expect(form).toContainText(/OpenStreetMap · [nwr]\d+/);
+    await form.getByLabel('Permanently closed').check();
+    await form.getByRole('button', { name: 'Ask Finch' }).click();
+    const finch = page.getByRole('dialog', { name: 'Finch', exact: true });
+    await expect(finch).toBeVisible();
+    await finch.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(form.getByLabel('Permanently closed')).toBeChecked();
   });
 });
 
