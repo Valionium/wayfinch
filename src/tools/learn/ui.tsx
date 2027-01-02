@@ -157,7 +157,9 @@ export function LearnScreen({ services, kind: asked }: { services: TyreServices;
     return () => { window.removeEventListener('storage', onStorage); window.removeEventListener('pageshow', onShow); };
   }, []);
   const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { title.current?.focus(); }, []);
+  useEffect(() => {
+    if (!document.activeElement?.hasAttribute('data-ask-finch')) title.current?.focus();
+  }, []);
 
   const record = chosenBike(services);
   const [shown, setShown] = useState<Shown>(() => (KINDS as readonly string[]).includes(asked ?? '') ? asked as LearnKind : record ? 'own' : 'gravel');

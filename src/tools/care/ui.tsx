@@ -195,7 +195,10 @@ export function CareScreen({ services }: { services: TyreServices }) {
   const title = useRef<HTMLHeadingElement>(null);
   const carryTitle = useRef<HTMLHeadingElement>(null);
   // Opening the screen puts the focus on its title (no Back button above it any more); asked for What to carry, on that heading.
-  useEffect(() => { (carryAsked ? carryTitle : title).current?.focus(); }, []);
+  useEffect(() => {
+    // A slow tool can mount after the rider has already closed Finch.
+    if (!document.activeElement?.hasAttribute('data-ask-finch')) (carryAsked ? carryTitle : title).current?.focus();
+  }, []);
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ care: null, road: null, passport: null });
 
   const bike = chosenBike(services);
