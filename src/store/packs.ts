@@ -2,6 +2,7 @@
 // stored places never mix two builds and the old ones stay usable until the new are in hand. Places of a refreshed stretch
 // are the rider's newer data: they stay through a new build, with their stretch's kilometres.
 import { decodeTile } from '../core/places/pack-format.ts';
+import { currentPlace } from '../core/places/retired.ts';
 import { tileKey } from '../core/places/tiles.ts';
 import type { TileId } from '../core/places/types.ts';
 import { matchRoofs } from '../core/route/matches.ts';
@@ -152,6 +153,7 @@ export function swapIn(buildId: string, routeId?: string): Promise<void> {
       if (row.buildId !== buildId) continue;
       const content = decodeTile(row.text, { manifest: stage.manifest });
       for (const p of content.places) {
+        if (!currentPlace(p)) continue;
         const held = (await tx.objectStore('places').get(p.id)) as Place | undefined;
         if (held?.source !== 'overpass') await tx.objectStore('places').put(p);
       }

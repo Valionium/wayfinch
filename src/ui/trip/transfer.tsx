@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { websiteLink } from '../../core/places/contact.ts';
 import { NewerDataError } from '../../store/changed.ts';
 import { readFood, readBattery, listTours, saveCopy } from '../../store/trip-library.ts';
 import { readChecklist } from '../../store/packing-list.ts';
@@ -78,7 +79,7 @@ export function Transfer({ snap, de, added, receiving }: { snap: TripSnapshot; d
         {p.meals && t(' · Shopping', ' · Einkauf')}{p.battery && t(' · Charging', ' · Ladeplan')}</p>
       {p.personal && <details open>
         <summary>{t('Personal details included', 'Enthaltene persönliche Angaben')}</summary>
-        {p.trip.journey?.days?.map(({ night }) => night && <p>{[night.name, night.note, night.contact?.phone, night.contact?.website].filter(Boolean).join(' · ')}</p>)}
+        {p.trip.journey?.days?.map(({ night }) => night && <p>{[night.name, night.note, night.contact?.phone, websiteLink(night.contact?.website ?? '')].filter(Boolean).join(' · ')}</p>)}
         <p>{p.trip.stops?.days.map(x => x.name || x.town).filter(Boolean).join(', ')}</p>
         <p>{p.trip.route.gpxStops?.map(s => s.name).join(', ')}</p>
         <p>{p.checklist.manifest?.rows.map(r => r.name).join(', ')}</p>

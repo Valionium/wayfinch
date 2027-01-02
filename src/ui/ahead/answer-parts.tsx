@@ -4,6 +4,7 @@ import type { ComponentChildren } from 'preact';
 import { useId } from 'preact/hooks';
 import type { AnswerItem, ItemLink } from '../../core/types.ts';
 import { CallButton } from '../call.tsx';
+import { PlaceWebsite } from '../place-website.tsx';
 import { StatusBadge } from '../status.tsx';
 import type { LocalizedWords } from '../language.ts';
 
@@ -16,7 +17,7 @@ const SEPARATOR = ' · ';
  */
 function LinkButton({ link, describedBy, de }: { de: boolean; link: ItemLink; describedBy?: string | undefined }) {
   return link.kind === 'web'
-    ? <a class="btn ah-link" href={link.href} target="_blank" rel="noopener noreferrer" aria-describedby={describedBy}>{link.shown}</a>
+    ? <PlaceWebsite url={link.href} de={de} shown={link.shown} description={describedBy} />
     : <CallButton de={de} cls={`btn ah-link${link.secondary ? ' ah-link-secondary' : ''}`} href={link.href} shown={link.shown} who={link.label} describedBy={describedBy} />;
 }
 

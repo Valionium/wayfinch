@@ -58,7 +58,7 @@ export function readPhones(tags: Record<string, string>, country: CountryCode): 
 }
 
 /** An http or https address without credentials and of at most 255 characters, or null. */
-export function websiteLink(value: string): string | null {
+export function storedWebsite(value: string): string | null {
   const v = value.trim();
   if (v === '' || /[\s\u0000-\u001f\u007f]/.test(v)) return null;
   const candidate = /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `http://${v}`;
@@ -72,7 +72,14 @@ export function websiteLink(value: string): string | null {
   }
 }
 
-/** `website`, else `contact:website`; one per place. */
+// A valid URL can outlive its business. Keep old journeys readable, but
+// never offer this reassigned host, including subdomains and DNS root dots.
+export function websiteLink(value: string): string | null {
+  const url = storedWebsite(value);
+  return url && !/(^|\.)abbeyguest\.uk\.*$/.test(new URL(url).hostname) ? url : null;
+}
+
+/** One website per place, preferring the website tag. */
 export function readWebsite(tags: Record<string, string>): string | null {
   const raw = tags['website'] ?? tags['contact:website'];
   return raw === undefined ? null : websiteLink(raw);

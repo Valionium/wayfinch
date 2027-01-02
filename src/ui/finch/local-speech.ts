@@ -9,6 +9,7 @@ type Recognition = {
 type Constructor = {
   new(): Recognition;
   available(options: { langs: string[]; processLocally: true }): Promise<string>;
+  install?(options: { langs: string[]; processLocally: true }): Promise<boolean>;
 };
 type Host = Window & { SpeechRecognition?: Constructor; webkitSpeechRecognition?: Constructor };
 type Events = {
@@ -22,11 +23,17 @@ function recognition(host: Host) {
   return [host.SpeechRecognition, host.webkitSpeechRecognition].find(R => R && typeof R.available === 'function'
     && 'processLocally' in R.prototype);
 }
-export async function speechAvailable(host: Host, lang: Lang) {
+export async function dictation(host: Host, lang: Lang, install = false) {
   try {
-    return await recognition(host)?.available({ langs: [tag[lang]], processLocally: true }) === 'available';
-  } catch { return false; }
+    const R = recognition(host);
+    const options = { langs: [tag[lang]], processLocally: true as const };
+    if (!R || (install && !await R.install?.(options))) return 'unavailable';
+    const state = await R.available(options);
+    return state === 'available' ? state : R.install && (state === 'downloadable' || state === 'downloading')
+      ? 'downloadable' : 'unavailable';
+  } catch { return 'unavailable'; }
 }
+export const speechAvailable = async (host: Host, lang: Lang) => await dictation(host, lang) === 'available';
 
 export function localSpeech(host: Host, events: Events) {
   let mic: Recognition | undefined;

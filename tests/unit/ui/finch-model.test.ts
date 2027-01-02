@@ -1,6 +1,48 @@
 import { expect, test, vi } from 'vitest';
 import { install, generate, installed, remove, grounded } from '../../../src/ui/finch/model.ts';
 
+test('[FINCH-MODEL] mobile downloads reject wrong ranges and corrupt bytes, then resume only verified parts', async () => {
+  const saved = new Map<string, Response>();
+  const cache = {
+    keys: async () => [...saved.keys()].map(url => new Request(url)),
+    match: async (url: string) => saved.get(url)?.clone(),
+    put: async (key: string, value: Response) => { saved.set(key, value); },
+    addAll: async (requests: Request[]) => {
+      expect(requests).toHaveLength(1);
+      expect(requests[0]!.integrity).toMatch(/^sha256-/);
+      saved.set(requests[0]!.url, new Response('wasm'));
+    },
+  };
+  vi.stubGlobal('caches', { open: async () => cache, has: async () => true, delete: async () => saved.clear() });
+  const network = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => new Response('wrong file'));
+  vi.stubGlobal('fetch', network);
+  const ctrl = new AbortController();
+  try {
+    await expect(install(ctrl.signal)).rejects.toThrow('range');
+    expect(await installed()).toBe(false);
+    network.mockImplementation(async () => new Response('bad', { status: 206 }));
+    await expect(install(ctrl.signal)).rejects.toThrow('integrity');
+    expect(saved.size).toBe(1);
+    const options = network.mock.calls[0]![1];
+    expect(options).toMatchObject({ credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctrl.signal });
+    expect(new Headers(options.headers).get('Range')).toBe('bytes=0-16777215');
+    const part = new Uint8Array(16 * 1024 * 1024);
+    network.mockImplementation(async () => new Response(part, { status: 206 }));
+    await expect(install(ctrl.signal)).rejects.toThrow('integrity');
+    expect(saved.size).toBe(1);
+    const hash = Uint8Array.from(atob('KLITaWh5j92RXGSmP38eCkGDk0RzWfzXOniqXWfd3Uc='), c => c.charCodeAt(0));
+    vi.spyOn(crypto.subtle, 'digest').mockResolvedValueOnce(hash.buffer);
+    await expect(install(ctrl.signal)).rejects.toThrow('integrity');
+    expect(saved.size).toBe(2);
+    expect(await installed()).toBe(false);
+    network.mockClear();
+    await expect(install(ctrl.signal)).rejects.toThrow('integrity');
+    expect(new Headers(network.mock.calls[0]![1].headers).get('Range')).toBe('bytes=16777216-33554431');
+    await remove();
+    expect(saved.size).toBe(0);
+  } finally { vi.restoreAllMocks(); vi.unstubAllGlobals(); }
+});
+
 test('[FINCH-MODEL] reject newly invented short actions and figures even when surrounded by matching text', () => {
   const ref = 'Open Trip. Choose a GPX file. Up to 20 MB.';
   for (const answer of ['Open Trip. Choose a GPX file via SMS.', 'Open Trip. Choose a GPX file. Up to 2 MB.',

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { localSpeech, speechAvailable } from './local-speech.ts';
+import { dictation, localSpeech } from './local-speech.ts';
 import { localIsoDate } from '../../core/answers/time.ts';
 import { deviceZone } from '../../store/rules.ts';
 import { needsTowns, rideProposal } from '../../core/finch/query.ts';
@@ -50,7 +50,8 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
   const page = window.frameElement?.getAttribute('data-finch-frame');
   const last = turns.at(-1);
   const [change, propose] = useState<Change | null>(null);
-  const [mic, available] = useState(false);
+  const [mic, available] = useState<'available' | 'unavailable' | 'downloadable' | 'installing'>();
+  const [language, choose] = useState<'de' | 'en'>(de || /^de/i.test(navigator.language) ? 'de' : 'en');
   const [listening, listen] = useState(false);
   const [reading, read] = useState(false);
   const [error, fail] = useState(false);
@@ -64,7 +65,8 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
   }), []);
   useEffect(() => {
     let active = true;
-    void speechAvailable(window, lang).then(ok => { if (active) available(ok); });
+    available(undefined);
+    void dictation(window, language).then(ok => { if (active) available(ok); });
     const stop = () => { if (document.hidden) voice.cancel(); };
     document.addEventListener('visibilitychange', stop);
     return () => {
@@ -72,7 +74,14 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
       document.removeEventListener('visibilitychange', stop);
       voice.cancel();
     };
-  }, [on, lang, voice]);
+  }, [language, voice]);
+  function speak(send: boolean) {
+    if (listening) return voice.cancel();
+    fail(mic !== 'available');
+    submit.current = send ? value => void ask(value) : null;
+    if (mic === 'available') voice.listen(language);
+    else if (mic !== 'downloadable') dialog.current?.querySelector<HTMLInputElement>('form input')?.focus();
+  }
   async function apply(proposal: Change) {
     voice.cancel();
     propose(null);
@@ -356,28 +365,37 @@ export function Panel({ de, close, install }: { de: boolean; close: () => void; 
       <form class={settings ? '' : 'finch-quick'} onSubmit={e => { e.preventDefault(); void ask(text); }}>
         <input aria-label={t('Question', 'Frage')} readOnly={listening} placeholder={t('How can I help?', 'Wie kann ich helfen?')} maxLength={240}
           autoComplete="off" value={text} onInput={e => edit(e.currentTarget.value)} />
-        {!settings && <button type="button" class="btn" disabled={busy || !!text.trim()} aria-pressed={listening}
+        {!settings && <button type="button" class="btn" disabled={busy || !mic || mic === 'installing' || !!text.trim()} aria-pressed={listening}
           aria-label={listening ? t('Stop', 'Stopp') : t('Speak and send', 'Sprechen und senden')}
-          onClick={() => {
-            if (listening) return voice.cancel();
-            fail(!mic);
-            submit.current = value => void ask(value);
-            if (mic) voice.listen(lang);
-          }}>{listening ? '■' : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          onClick={() => speak(true)}>{listening ? '■' : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg>}</button>}
         <button type="submit" class="btn btn-primary" aria-label={t('Ask', 'Fragen')} disabled={busy || listening || !text.trim()}>{busy ? '…' : settings ? t('Ask', 'Fragen') : '↑'}</button>
       </form>
       {settings && <div class="finch-options">
         {listening || reading ? <button class="btn" type="button" onClick={voice.cancel}>{t('Stop', 'Stopp')}</button> : <>
-          {mic && <button class="btn" type="button" disabled={busy} onClick={() => { submit.current = null; fail(false); voice.listen(lang); }}>
+          {mic === 'available' && <button class="btn" type="button" disabled={busy} onClick={() => speak(false)}>
             {t('Dictate', 'Diktieren')}</button>}
           {last && <button type="button" class="btn" disabled={busy} onClick={() => { fail(false); voice.speak(last.answer, lang); }}>
             {t('Read aloud', 'Vorlesen')}</button>}
         </>}
       </div>}
-      <small role="status">{listening ? t('Listening on device…', 'Ich höre lokal zu…') : error
-        ? t('Device speech unavailable. Use your keyboard microphone or type.', 'Lokale Sprache nicht verfügbar. Nutze das Mikrofon der Tastatur oder tippe.')
-        : settings && !mic ? t('No offline dictation on this device.', 'Offline-Diktat hier nicht verfügbar.') : ''}</small>
+      {(settings || error) && !listening && <div class="finch-options">
+        <select aria-label={t('Dictation language', 'Diktiersprache')} value={language} disabled={mic === 'installing'}
+          onChange={e => choose(e.currentTarget.value === 'de' ? 'de' : 'en')}>
+          <option value="de">Deutsch</option><option value="en">English</option>
+        </select>
+        {mic === 'downloadable' && <button type="button" class="btn" onClick={async () => {
+          available('installing');
+          const result = await dictation(window, language, true);
+          available(result);
+          fail(result !== 'available');
+        }}>{t('Install offline dictation', 'Offline-Diktat installieren')}</button>}
+      </div>}
+      <small role="status">{listening ? t('Listening on device…', 'Ich höre lokal zu…') :
+        mic === 'installing' ? t('Installing speech pack…', 'Sprachpaket wird installiert…') :
+        error && mic === 'available' ? t('Check microphone access and try again.', 'Prüfe den Mikrofonzugriff und versuche es erneut.') :
+        (settings || error) && mic === 'unavailable' ? t('No local dictation in this browser. You can use the keyboard mic. Its privacy settings apply.',
+          'Kein lokales Diktat im Browser. Du kannst das Tastaturmikrofon nutzen. Dafür gelten die Einstellungen der Tastatur.') : ''}</small>
       {settings && <><Assistant de={de} source={last} />
       {facts && <label class="finch-opt"><input type="checkbox" checked={access.value === 'hints'}
         onChange={e => remember(e.currentTarget.checked ? 'hints' : 'on')} />

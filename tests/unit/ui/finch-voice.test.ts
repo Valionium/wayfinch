@@ -1,5 +1,25 @@
 import { expect, test, vi } from 'vitest';
 import { localSpeech, speechAvailable } from '../../../src/ui/finch/local-speech.ts';
+import { dictation } from '../../../src/ui/finch/local-speech.ts';
+
+test('[FINCH-VOICE] offer a local language pack only on request, and verify it after installation', async () => {
+  let state = 'downloadable';
+  const install = vi.fn(async () => { state = 'available'; return true; });
+  class Device {
+    static available = async () => state;
+    static install = install;
+    get processLocally() { return true; }
+  }
+  const host = { isSecureContext: true, SpeechRecognition: Device } as unknown as Window;
+  expect(await dictation(host, 'de')).toBe('downloadable');
+  expect(install).not.toHaveBeenCalled();
+  expect(await dictation(host, 'de', true)).toBe('available');
+  expect(install).toHaveBeenCalledExactlyOnceWith({ langs: ['de-DE'], processLocally: true });
+  state = 'downloadable';
+  install.mockResolvedValueOnce(false);
+  expect(await dictation(host, 'en', true)).not.toBe('available');
+  expect(await dictation({ isSecureContext: false } as Window, 'en', true)).toBe('unavailable');
+});
 
 test('[FINCH-VOICE] interim, cancelled and repeated results cannot submit a second question', () => {
   const transcript = vi.fn();

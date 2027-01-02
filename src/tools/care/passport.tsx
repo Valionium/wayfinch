@@ -11,6 +11,8 @@ import './passport.css';
 type Props = { bike: BikeRecord | null; ids: string[]; de: boolean; mileage: () => void; now: () => Date };
 type Text = (en: string, de: string) => string;
 
+const printHead = '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Wayfinch</title><style>body{font:16px/1.5 system-ui;max-width:45rem;margin:auto;padding:1rem;overflow-wrap:anywhere;white-space:pre-line}img{max-width:100%;max-height:70vh;display:block;margin:1rem 0}h2{break-after:avoid}</style>';
+
 type Spare = { name: string; spec: string; tyre?: boolean };
 function spares(b: BikeRecord | null, t: Text): Spare[] {
   return b ? [
@@ -148,8 +150,7 @@ function RecordView({ bike, id, now, de, mileage, refresh }: Props & { id: strin
   }
   function download() {
     if (!sheet.current) return;
-    const html = '<!doctype html><html lang="' + (de ? 'de' : 'en') + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
-      '<title>Wayfinch</title><style>body{font:16px/1.5 system-ui;max-width:45rem;margin:auto;padding:1rem;overflow-wrap:anywhere;white-space:pre-line}img{max-width:100%;max-height:70vh;display:block;margin:1rem 0}h2{break-after:avoid}</style>' +
+    const html = '<!doctype html><html lang="' + (de ? 'de' : 'en') + printHead +
       '<body>' + sheet.current.outerHTML + '</body></html>';
     const link = document.createElement('a');
     link.download = 'Wayfinch-' + t('bike-passport', 'Fahrradpass') + '.html';

@@ -74,6 +74,26 @@ test('[TRIP-CALENDAR-USE] the same offline plan in the shop, budget, navigation,
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 
+test('[TRIP-NIGHT] an old booking for a closed place stays readable offline, with a warning and no link', async ({ page }) => {
+  const panel = await open(page);
+  await page.evaluate(async () => {
+    const trip = (await __store.readTrip())!;
+    const night = { placeId: 'w111600409', name: 'Abbey Guest House', note: 'Keep my note',
+      contact: { website: 'http://www.abbeyguest.uk/' }, status: 'booked' as const, by: 'rider' as const };
+    await __store.saveTrip({ ...trip, journey: { id: 'travel', days: trip.route.stages.map((s, i) => ({
+      id: 'stage-' + s.day, ride: true, ...(i ? {} : { night }),
+    })) } });
+  });
+  await page.reload();
+  await expect(page.getByText(/Reported closed/)).toHaveCount(1);
+  await panel.locator(':scope > summary').click();
+  const first = panel.locator('[data-travel-day="1"]');
+  await first.locator('summary').click();
+  await first.locator('[data-night]').click();
+  await expect(first.getByLabel('Note (optional)')).toHaveValue('Keep my note');
+  await expect(page.locator('a[href*="abbeyguest"]')).toHaveCount(0);
+});
+
 test('[TRIP-NIGHT] choose a saved place offline, preview both stages and keep the booking without the map data', async ({ page }) => {
   const panel = await open(page);
   const km = await page.evaluate(async place => {
@@ -129,6 +149,15 @@ test('[TRIP-NIGHT] choose a saved place offline, preview both stages and keep th
   await expect(first.locator('summary')).toContainText('River Inn · Booked');
   await expect(first.getByLabel('Note (optional)')).toHaveValue('Side door');
   await expect(first.getByRole('link', { name: /Website/ })).toHaveAttribute('href', 'https://inn.example/');
+  const prompt = page.waitForEvent('dialog');
+  const visit = first.getByRole('link', { name: /Website/ }).click();
+  const check = await prompt;
+  const message = check.message();
+  await check.dismiss();
+  await visit;
+  expect(message).toContain('inn.example');
+  expect(message).toMatch(/unverified/i);
+  expect(page.context().pages()).toHaveLength(1);
   const dial = first.locator('a[href^="tel:"]');
   await expect(dial).toHaveCount(0);
   await first.locator('[data-call]').click();

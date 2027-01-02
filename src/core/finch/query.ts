@@ -126,6 +126,8 @@ const patterns = [
   ['@problem-weather', 'vorhersage|wetter|forecast|weather', 'cannot get|won t (update|refresh)|no longer|not (showing|available)|out of date|disappear|verschwund|veraltet|ausgefallen|nicht verfugbar|geht nicht|ladefehler'],
   ['@ask-flat', 'tyre|tire|wheel|reifen|vorderrad|hinterrad', '\\bflat\\b|gone down|lost (all )?(its |the )?(pressure|air)|keeps deflating|luft (raus|weg)|keine luft|verliert luft|luft entweicht', '^(?!.*(tube|schlauch|sealant|torn|sidewall|mantel))'],
   ['@ask-brake', 'brake|brems', 'scrap(e|ing)|grinding|streift|schleif|reibt|rub', '^(?!.*(disc|rim|felgen|scheiben))'],
+  ['@ask-world-tour', 'weltreise|weltumrad|um die welt|(around|round) the world|world (bike |cycling )?tour', '^(?!.*(brems|brake|defekt|kaputt|broken|repair|repar|panne|platt|puncture))'],
+  ['@ask-my-bike', '(sag|erzahl|etwas|was|infos?).*(zu|uber) mein(em)? (fahr)?rad|(tell me|what do you know) about my (bike|bicycle)', '^(?!.*(brems|brake|defekt|kaputt|broken|repair|repar|panne|platt|puncture))'],
   ['@info-ai', 'are you (really )?(an? )?(ai|bot|language model)|bist du (eine? )?(ki|bot|sprachmodell)|who are you|wer bist du|wie arbeitest du|how do you work$'],
   ['@info-ai', 'offline|ohne (internet|verbindung|netz)|connection|internet|mobile data|online', 'antwortest du|beantwort|ask (you|finch)|does finch|finch .*work|to answer|fragen stellen|your answers|finch.*fragen'],
   ['@datenschutz', 'questions?|\\bchats?\\b|messages?|daten|data\\b|eingaben|fragen|standort|location', 'server|leave (the|my|this)|sent (to|out)|share(d)? with|privacy|cloud|verlass|weitergegeben|hochgeladen|gesendet|schickst|sendest|weitergeleitet', '^(?!.*(send my|share my|schick meine|weather|wetter))'],

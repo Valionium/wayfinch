@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { canRewrite, generate, install, installed, remove } from './model.ts';
+import { canRewrite, generate, install, parts, remove, savedParts } from './model.ts';
 
 type Source = { text: string; answer: string; id?: string };
 
@@ -7,7 +7,8 @@ type Source = { text: string; answer: string; id?: string };
 // or replace the original. Never send live trip facts or repairs to the model.
 export function Assistant({ source, de }: { source?: Source; de: boolean }) {
   const t = (en: string, german: string) => de ? german : en;
-  const [ready, set] = useState(false);
+  const [done, set] = useState(0);
+  const ready = done === parts;
   const [pending, wait] = useState(false);
   const [result, say] = useState('');
   const active = useRef<AbortController | null>(null);
@@ -20,12 +21,12 @@ export function Assistant({ source, de }: { source?: Source; de: boolean }) {
   }
   useEffect(() => {
     let open = true;
-    void installed().then(value => { if (open) set(value); }).catch(() => {});
+    void savedParts().then(value => { if (open && !active.current) set(value); }).catch(() => {});
     return () => { open = false; active.current?.abort(); };
   }, []);
   // A new question invalidates a paraphrase, not the requested download.
   useEffect(() => { if (ready) stop(); }, [source]);
-  async function run(explain: boolean) {
+  async function run(explain: boolean, discard = false) {
     stop();
     wait(true);
     const ctrl = active.current = new AbortController();
@@ -35,12 +36,12 @@ export function Assistant({ source, de }: { source?: Source; de: boolean }) {
         if (!ctrl.signal.aborted) say(reply ?? t('I couldn’t verify the wording. Please use the original answer above.',
           'Diese Formulierung konnte ich nicht prüfen. Nutze bitte die Originalantwort oben.'));
       } else {
-        if (ready) await remove();
-        else await install(ctrl.signal);
+        if (ready || discard) await remove();
+        else await install(ctrl.signal, n => { if (!ctrl.signal.aborted) set(n); });
         if (!ctrl.signal.aborted) {
-          const saved = await installed();
-          if (!ready && !saved) throw Error('storage');
-          set(saved);
+          const saved = await savedParts();
+          if (!ready && !discard && saved !== parts) throw Error('storage');
+          if (!ctrl.signal.aborted) set(saved);
         }
       }
     } catch (e) {
@@ -53,9 +54,11 @@ export function Assistant({ source, de }: { source?: Source; de: boolean }) {
           cause === 'storage' || e instanceof DOMException && e.name === 'SecurityError' ?
             t('Allow site storage in a regular browser tab.', 'Erlaube Websitedaten in einem normalen Browser-Tab.') :
           explain ? t('Close other apps to free memory.', 'Schließe andere Apps, um Arbeitsspeicher freizugeben.') :
-            t('Download or verification failed. Retry on Wi-Fi with this window open. Basic still works.',
-              'Download oder Prüfung fehlgeschlagen. Versuche es im WLAN erneut und lass dieses Fenster offen. Basic funktioniert weiter.')));
-        set(await installed().catch(() => false));
+          cause === 'integrity' ? t('Verification failed. The invalid part was discarded.', 'Prüfung fehlgeschlagen. Der fehlerhafte Teil wurde verworfen.') :
+          cause === 'range' ? t('This connection does not support partial downloads. Try another network.', 'Diese Verbindung unterstützt keine Teildownloads. Versuche ein anderes Netz.') :
+            t('Download interrupted. Try again on Wi-Fi. Verified parts are saved.', 'Download unterbrochen. Versuche es im WLAN erneut. Geprüfte Teile bleiben gespeichert.')));
+        const saved = await savedParts().catch(() => 0);
+        if (!ctrl.signal.aborted) set(saved);
       }
     } finally { if (!ctrl.signal.aborted) wait(false); }
   }
@@ -63,7 +66,7 @@ export function Assistant({ source, de }: { source?: Source; de: boolean }) {
     {pending ? <button class="btn" type="button" onClick={stop}>{ready ? t('Stop AI', 'KI stoppen') : t('Cancel download', 'Download abbrechen')}</button>
       : ready && allowed && <button class="btn" type="button" onClick={() => void run(true)}>{t('Explain with local AI', 'Mit lokaler KI erklären')}</button>}
     <div role="status">{pending ? (ready ? t('Thinking on this device…', 'Ich formuliere auf diesem Gerät…') :
-      t('Downloading and checking 501 MB…', '501 MB werden geladen und geprüft…')) : result}</div>
+      t('Downloading and checking… ', 'Laden und prüfen… ') + done + '/' + parts) : result}</div>
     <details>
       <summary>{t('Offline AI', 'Offline-KI')} · {ready ? t('Installed', 'Installiert') : '501 MB'}</summary>
       <p>{t('Finch Basic answers questions and calculates your trip offline without a model download.',
@@ -76,7 +79,10 @@ export function Assistant({ source, de }: { source?: Source; de: boolean }) {
       <p><a href="/vendor/wllama-4.1.0/LICENCE.txt" target="_blank" rel="noreferrer">wllama 4.1.0 · MIT</a> · <a
         href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF" target="_blank" rel="noreferrer">{t('Qwen licence (online)', 'Qwen-Lizenz (online)')}</a></p>
       <button class="btn" type="button" disabled={pending} onClick={() => void run(false)}>{ready ? t('Remove model', 'Modell entfernen') :
+        done ? t('Resume download · ', 'Weiterladen · ') + done + '/' + parts :
         t('Download model · 501 MB', 'Modell laden · 501 MB')}</button>
+      {!pending && !ready && done > 0 && <button class="btn" type="button" onClick={() => void run(false, true)}>
+        {t('Remove partial download', 'Teildownload löschen')}</button>}
     </details>
   </section>;
 }

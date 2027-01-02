@@ -94,7 +94,7 @@ export function screenWords(): Plugin {
         || /\/src\/tools\/(care\/service|tyre\/ui)\.tsx$/.test(path)
         || path.endsWith('/src/ui/carry-check.tsx');
       // The backup panel and its preview already load alongside the profile's offline text.
-      const choices = /\/src\/ui\/(tab-top|you\/data|trip\/(?:trip-budget|review|replan|stage-packing|stage-supply-estimate|route-map))\.tsx$/.test(path);
+      const choices = /\/src\/ui\/(tab-top|legal\/links|you\/(?:data|services)|trip\/(?:summary|trip-budget|review|replan|stage-packing|stage-supply-estimate|route-map))\.tsx?$/.test(path);
       if (panel || /\/src\/ui\/you\/(data\.tsx|services\.ts)$/.test(path) ||
         /\/src\/core\/wording\/de-(weather-refresh|weather-headline|climbing-card)\.ts$/.test(path)) {
         for (const { start, end, text } of tripPhrases(id, code))
@@ -117,7 +117,7 @@ export function screenWords(): Plugin {
         path.endsWith('/src/core/care/type-order.ts') ? ['TYPE_USUAL', 'KEYS'] :
         path.endsWith('/src/core/finder/rank.ts') ? ['QUESTIONS', 'ORDER', 'TYPES'] :
         path.endsWith('/src/ui/trip/bag-label.ts') ? ['positions', 'en', 'de'] :
-        path.endsWith('/src/ui/finch/model.ts') ? ['files', 'prompts', 'connectors'] :
+        path.endsWith('/src/ui/finch/model.ts') ? ['files', 'prompts', 'connectors', 'blocks'] :
         path.endsWith('/src/core/finch/help.ts') ? ['guides', 'filler', 'related'] :
         path.endsWith('/src/core/finch/vocabulary.ts') ? ['words'] :
         path.endsWith('/src/core/finch/query.ts') ? ['patterns', 'grammar', 'months', 'continuations', 'nouns'] :
@@ -145,7 +145,7 @@ export function screenWords(): Plugin {
       const notes = /\/src\/(data\/routing|tools\/tyre\/storage)\.ts$/.test(path);
       if (!choices && !notes && !table && !bilingual && !tables && !tripText && (!match || !pages.includes(match[1]!))) return;
       const file = ts.createSourceFile(id, code, ts.ScriptTarget.Latest, false, path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-      const language = /\/src\/(?:core\/finch\/(?:help|query|talk|delay|stages|vocabulary)|data\/routing)\.ts$/.test(path);
+      const language = /\/src\/(?:core\/finch\/(?:help|query|talk|delay|stages|vocabulary|gear|ride|outlook)|ui\/finch\/(?:model|panel|details)|data\/routing)\.tsx?$/.test(path);
       const uses: { start: number; end: number; text: string; pattern?: boolean; other?: string; template?: boolean; table?: boolean; spread?: boolean; titles?: string }[] = [];
       const templateText = (part: ts.TemplateLiteralLikeNode) => {
         if (part.text.length < 14 || !part.text.includes(' ')) return;
@@ -156,19 +156,21 @@ export function screenWords(): Plugin {
       const visit = (node: ts.Node) => {
         // Only static language vocabulary. A reusable matcher must have no
         // per-call lastIndex state. Leave global and sticky patterns inline.
-        if (language && ts.isRegularExpressionLiteral(node) && node.text.length >= 26 &&
+        if (language && ts.isRegularExpressionLiteral(node) && node.text.length >= 14 &&
           /^[iu]*$/.test(node.text.slice(node.text.lastIndexOf('/') + 1))) {
           uses.push({ start: node.getStart(file), end: node.end, text: node.text, pattern: true });
           return;
         }
-        // Keep task titles and warnings with the workshop. Its filter data
-        // shares the same offline catalogue as the roadside index.
+        // Keep all warnings, critical tasks and the before/after-ride
+        // checklists in the workshop module. Scheduled maintenance names
+        // share the offline index with their filters.
         if (match?.[1] === 'care' && ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) &&
           node.name.text === 'CARE_TASK_INDEX' && node.initializer) {
           const names: unknown[] = [];
           const filters = CARE_TASK_INDEX.map(({ name, why, ...fields }) => {
-            names.push({ name, why });
-            return fields;
+            const immediate = fields.critical || fields.section === 'ride' || fields.section === 'wet' || fields.alsoWet;
+            names.push(immediate ? { name, why } : { why });
+            return immediate ? fields : { ...fields, name };
           });
           uses.push({ start: node.initializer.getStart(file), end: node.initializer.end,
             text: JSON.stringify(filters), table: true, titles: JSON.stringify(names) });
@@ -298,9 +300,10 @@ export function screenWords(): Plugin {
       if (/__screen(Text|Pair|Frame|Pattern)/.test(resolved)) throw Error('Unresolved screen text in ' + chunk.name);
       // Pattern text stays verbatim, including escaped slashes. The final
       // delimiter separates the flags. Compile once per lazy module.
-      const grammar = language.length ? 'const __wfGrammar=__wording.slice(-' + language.length +
-        ').map(s=>{const i=s.lastIndexOf("/");return new RegExp(s.slice(1,i),s.slice(i+1))});' : '';
-      words.push(...language);
+      const grammar = language.length ? 'const __wfGrammar=JSON.parse(__wording[' + offset(JSON.stringify(language.map(s => {
+        const i = s.lastIndexOf('/');
+        return [s.slice(1, i), s.slice(i + 1)];
+      }))) + ']).map(p=>new RegExp(...p));' : '';
       const source = JSON.stringify(words);
       // Templates describe intrinsic attributes. Bind those bytes to the
       // consumer even if a stale cache returns valid JSON of the same size.

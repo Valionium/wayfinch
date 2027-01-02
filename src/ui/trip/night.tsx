@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
 import { candidatesNear } from '../../core/engines/day-beds.ts';
 import { callAhead } from '../../core/engines/sleep.ts';
-import { websiteLink } from '../../core/places/contact.ts';
+import { retired } from '../../core/places/retired.ts';
+import { PlaceWebsite } from '../place-website.tsx';
 import { MIN_DAY_KM } from '../../core/route/day-stops.ts';
 import type { JourneyDay } from '../../core/route/journey.ts';
 import type { ScreenInputs, Trip } from '../../core/types.ts';
@@ -31,7 +32,7 @@ export function NightPlace({ day, after, data, trip, edit, say, de }: Props) {
   const held = n?.placeId && trip.stops?.days.find(s => s.placeId === n.placeId);
   const name = n?.name ?? (held && held.name) ?? '';
   const contact = n?.contact ?? contactAt(data, n?.placeId);
-  const website = websiteLink(contact?.website ?? '');
+  const website = contact?.website;
   const phone = contact?.phone;
   const beds = open && data ? candidatesNear({ day: 1, startKm: stage?.startKm ?? 0, endKm },
     data.places, data.matches, n?.kind === 'camping' || n?.kind === 'accommodation' ? n.kind : trip.stay,
@@ -43,8 +44,8 @@ export function NightPlace({ day, after, data, trip, edit, say, de }: Props) {
         night: { ...n, name: e.currentTarget.value, contact: undefined, placeId: null, bookedFor: undefined, by: 'rider', status: 'planned' } })} /></label>
       <label>{say('Note (optional)')}<input type="text" maxLength={300} value={n?.note ?? ''}
         onInput={e => edit({ night: { ...n, note: e.currentTarget.value } })} /></label>
-      {website && <a class="btn linky" href={website} target="_blank" rel="noopener noreferrer">{say('Website')} · {new URL(website).hostname}</a>}
-      {phone && <CallButton key={phone + name} href={telOf(phone)} who={name} shown={say('Call %1', phone)} cls="btn" de={de} />}
+      {!retired(n?.placeId) && website && <PlaceWebsite url={website} shown={say('Website')} de={de} />}
+      {!retired(n?.placeId) && phone && <CallButton key={phone + name} href={telOf(phone)} who={name} shown={say('Call %1', phone)} cls="btn" de={de} />}
       {!booked && (beds.length ? beds.map(b => {
         const shift = Math.round((b.km - endKm) * 10) / 10;
         const choose = (move: boolean) => edit({
