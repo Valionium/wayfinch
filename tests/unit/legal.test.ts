@@ -277,6 +277,12 @@ describe('the legal pages on a phone: only markup and style changed', () => {
         ['Offline-Sprache (Hugging Face und jsDelivr)', 'IP-Adresse und Dateianfragen. Aufnahme und erkannter Text bleiben auf deinem Gerät.', 'Nur beim angeforderten Download', 'Sprachdateien in den Finch-Einstellungen oder über die Websitedaten löschen.'],
       ] : []);
       dictation.forEach(row => row.remove());
+      const navigation = [...doc.querySelectorAll('span[data-navigation-disclosure]')];
+      expect(navigation.map(span => span.textContent)).toEqual(name === 'privacy' ? [
+        ' or start GPS in Navigation. Live fixes and the short return trail stay in memory and are discarded when navigation stops or the app is hidden.',
+        ' oder beim Start von GPS in der Navigation. Live-Positionen und die kurze Rückspur bleiben im Arbeitsspeicher. Beim Beenden der Navigation oder beim Wechsel in den Hintergrund werden sie verworfen.',
+      ] : []);
+      navigation.forEach(span => span.remove());
       // Check every added map notice before comparing the entire pre-map wording
       // with its unchanged fingerprint. No existing text belongs in these entries.
       const maintenance = [...doc.querySelectorAll('p[data-maintenance-disclosure]')];

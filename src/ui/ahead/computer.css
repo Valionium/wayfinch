@@ -26,4 +26,37 @@
 [data-computer] .btn[aria-pressed=true] { background: var(--sage); color: var(--ground); }
 [data-computer] .ah-position-controls .row { margin-bottom: 0; }
 [data-computer] .ah-position-controls [data-update-position] { flex: 1 1 auto; }
+[data-computer] header { flex-wrap: wrap; }
+[data-computer] .bc-guide { color: var(--sage); border-color: var(--sage); font-weight: 600; }
+[data-guidance] { display: grid; min-width: 0; gap: 10px; align-content: start; }
+[data-guidance] > * { min-width: 0; }
+[data-guidance] :is(p, small) { margin: 0; line-height: 1.25; }
+[data-guidance] small { text-align: center; color: var(--muted); font-size: .94rem; }
+[data-guidance] > :empty { display: none; }
+[data-guidance] > div:nth-child(2) { flex-wrap: wrap; gap: 8px; justify-content: center; }
+[data-guidance] > div:nth-child(2):not(:empty) { display: flex; }
+[data-guidance] > .btn { font-weight: 700; }
+[data-guidance] .gn-card {
+  display: grid; grid-template-columns: 3.8rem minmax(0, 1fr); align-items: center; padding: 14px 10px;
+  background: var(--sage); color: var(--ground); border-radius: 12px; line-height: 1.05;
+}
+[data-guidance] .gn-warning { background: var(--amber); }
+.gn-card span { font: 700 3rem/1 system-ui, sans-serif; text-align: center; }
+.gn-card strong { display: block; font-size: clamp(1.45rem, 6vw, 2rem); }
+[data-computer] .gn-card b:not(:empty) { font-size: 1.32rem; margin-top: 5px; }
+[data-guidance] svg {
+  background: var(--panel); width: 100%; max-height: 31dvh; display: block; border-radius: 12px;
+  border: 1px solid var(--line); stroke-linecap: round; stroke-linejoin: round;
+}
+[data-guidance] path { fill: none; stroke-width: 5px; }
+[data-guidance] text { fill: var(--ink); font-size: 14px; font-weight: 700; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
+[data-guidance] .gn-ahead { stroke: var(--sage); }
+[data-guidance] .gn-tip { stroke: var(--ink); stroke-width: 3px; }
+[data-guidance] .gn-start { stroke: var(--blaze); fill: var(--panel); }
+[data-guidance] .gn-past { stroke: var(--muted); stroke-width: 3px; }
+[data-guidance] .gn-trail { stroke: var(--blaze); stroke-dasharray: 4 7; stroke-width: 3px; }
+[data-guidance] .gn-scale { stroke: var(--ink); stroke-width: 2px; }
+[data-guidance] circle { stroke: var(--panel); stroke-width: 2.5px; }
+[data-guidance] .gn-fix { fill: var(--blaze); }
+[data-guidance] .gn-target { fill: var(--sage); }
 @media (max-width: 480px) { [data-computer] { min-height: 100dvh; align-content: start; } }

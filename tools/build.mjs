@@ -220,6 +220,13 @@ export async function buildDist({ out = join(ROOT, 'dist'), launch, emergency = 
     writeImprint(target);
     // The one top bar of the bag planner and the legal pages (src/ui/back-bar/): /back-bar.js and /back-bar.css, precached with the rest.
     writeBackBar(target);
+    // The GPS view is a foreground tool, opened by the computer. Its track,
+    // position fixes and return trace never leave the active window.
+    await esbuild({
+      entryPoints: [join(ROOT, 'src/tools/navigation/guide.ts')],
+      outdir: join(target, 'tools/navigation'), bundle: true, minify: true,
+      target: 'es2022', format: 'esm', legalComments: 'inline',
+    });
     // The microphone tool runs independently of the optional text model.
     // Its worker and controls are offline assets. No model ships in the app.
     await esbuild({

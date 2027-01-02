@@ -3,6 +3,18 @@ import { appHelp } from '../../../../src/core/finch/help.ts';
 import { intent } from '../../../../src/core/finch/talk.ts';
 import { startRequest } from '../../../../src/core/finch/delay.ts';
 
+test('[FINCH-KNOW] [AH-GUIDANCE] show how to open offline guidance without claiming to route across a gap', () => {
+  for (const q of ['Wie starte ich die Navigation?', 'Gibt es Abbiegehinweise?', 'Wie komme ich zurück zur Route?']) {
+    const answer = appHelp(q, true, '#/trip');
+    expect(answer?.href, q).toBe('#/ahead');
+    expect(answer?.answer, q).toMatch(/Fahrradcomputer.*Navigation.*GPS starten.*Luftlinie/);
+  }
+  for (const q of ['How do I get turn directions?', 'How can I get back on route?', 'Can I navigate offline?']) {
+    const answer = appHelp(q, false, '#/trip');
+    expect(answer?.answer, q).toMatch(/Bike computer.*Navigation.*Start GPS.*straight line/);
+  }
+});
+
 test('[FINCH-KNOW] distinguish the riding display from exporting a stage to a separate device', () => {
   for (const q of ['Wie komme ich in den Fahrradcomputer?', 'Wie lasse ich das Display an?', 'Ich brauche eine größere Anzeige für die Fahrt.',
     'Kann der Bildschirm unterwegs anbleiben?']) {

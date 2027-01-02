@@ -172,6 +172,7 @@ export function browserAhead(deps: AheadDeps = browserDeps()): AheadShell {
     const departureChecklist = !beforeReady && p === null && pendingFix === null
       && s.ride.phase === 'before-ride' && s.ride.date === i.trip.departureDate;
     const next: AheadTrip = {
+      navigation: { route: i.trip.route, recent: p },
       rideDate: !pendingFix && !shareOld && p && !i.demo ? localIsoDate(now, zoneLookupOf(i.routeZones)(0).timeZone) : undefined,
       brief: !beforeReady && !pendingFix && s.ride.phase === 'before-ride' && !s.ride.pause ? built.parts : undefined,
       computer: () => {

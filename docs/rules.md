@@ -815,6 +815,7 @@ One line per rule, in short words, ending in its ID. `npm run rules` reads this 
 
 ## App: Position
 
+- Live navigation starts only on request and stops when hidden or closed. Keep GPS fixes and the short return trail in memory only. Match actual track sections, ask about ambiguous passes, distinguish uncertain fixes, early deviation and off-route, and never describe a straight-line bearing as a rideable path. [AH-GUIDANCE]
 - no geolocation call without a tap, at start-up or on tab changes (spy in an init script) [AH-NO-AUTO-POS]
 - stops at ≤ 50 m; at 45 s keeps the best; accuracy is always on the position line [AH-ROUTINE]
 - the position line displays the same route distance, nearest town, accuracy and fix age in English or German, with the selected language’s number and age format offline [AH-POSITION-LANGUAGE]
