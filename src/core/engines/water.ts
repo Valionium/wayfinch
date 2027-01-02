@@ -545,10 +545,10 @@ function insideFix(f: WaterFacts, km: Km): boolean {
 
 function itemFor(f: WaterFacts, t: Target & { kind: 'place' }): AnswerItem {
   // The litres still go to the least favourable point; the words say where it may be: no distance, no arrival.
-  if (insideFix(f, t.km)) return { label: nameOf(t), stamp: { km: t.km }, status: 'fine', detail: [W.waterNearYou, ...labelsOf(t.place, t.km, f)].join(' · ') };
+  if (insideFix(f, t.km)) return { placeId: t.place.id, label: nameOf(t), stamp: { km: t.km }, status: 'fine', detail: [W.waterNearYou, ...labelsOf(t.place, t.km, f)].join(' · ') };
   const stamp = dated(f) ? { km: t.km, at: t.arrival } : { km: t.km };
   const detail = [whereOf(f, t), ...labelsOf(t.place, t.km, f)].join(' · ');
-  return { label: nameOf(t), stamp, status: 'fine', detail };
+  return { placeId: t.place.id, label: nameOf(t), stamp, status: 'fine', detail };
 }
 
 const UNCERTAIN_SHOWN = 5;
@@ -561,7 +561,7 @@ function otherItems(f: WaterFacts, toKm: Km, targets: Target[], strict: boolean)
   for (const c of candidatesOf(f)) {
     if (used.has(`${c.place.id}@${c.match.km}`)) continue;
     if (insideRadius(f.ride, c.match.km)) {
-      near.push({ label: c.place.name ?? W.waterAtKm(showKm(c.match.km)), stamp: { km: c.match.km }, status: 'unknown', detail: W.waterNearYou });
+      near.push({ placeId: c.place.id, label: c.place.name ?? W.waterAtKm(showKm(c.match.km)), stamp: { km: c.match.km }, status: 'unknown', detail: W.waterNearYou });
       continue;
     }
     const backAtEnd = atRouteEnd(f) && c.match.km < f.ride.startKm && c.match.km >= f.ride.startKm - TONIGHT_KM;
@@ -570,7 +570,7 @@ function otherItems(f: WaterFacts, toKm: Km, targets: Target[], strict: boolean)
     const v = sourceAt(c.place, c.match, arrival, f);
     if (v.reliable) continue;
     const stamp = dated(f) && validDate(arrival) ? { km: c.match.km, at: arrival } : { km: c.match.km };
-    unsure.push({ label: c.place.name ?? W.waterAtKm(showKm(c.match.km)), stamp, status: 'unknown', detail: [v.reason ?? '', ...labelsOf(c.place, c.match.km, f)].filter(Boolean).join(' · ') });
+    unsure.push({ placeId: c.place.id, label: c.place.name ?? W.waterAtKm(showKm(c.match.km)), stamp, status: 'unknown', detail: [v.reason ?? '', ...labelsOf(c.place, c.match.km, f)].filter(Boolean).join(' · ') });
   }
   return [...near, ...unsure];
 }

@@ -269,7 +269,14 @@ describe('the legal pages on a phone: only markup and style changed', () => {
       feedback.forEach((button) => button.remove());
       const disclosure = doc.querySelectorAll('tr[data-feedback-disclosure]');
       expect(disclosure.length).toBe(name === 'privacy' ? 2 : 0);
+      for (const row of disclosure) expect(row.textContent).toMatch(/OpenStreetMap.ID.*domain/i);
       disclosure.forEach((row) => row.remove());
+      const dictation = [...doc.querySelectorAll('tr[data-dictation]')];
+      expect(dictation.map(row => [...row.children].map(c => c.textContent))).toEqual(name === 'privacy' ? [
+        ['Offline voice (Hugging Face and jsDelivr)', 'IP address and file requests. Audio and transcripts stay on your device.', 'Only when you request the download', 'Remove voice files in Finch settings or clear site data.'],
+        ['Offline-Sprache (Hugging Face und jsDelivr)', 'IP-Adresse und Dateianfragen. Aufnahme und erkannter Text bleiben auf deinem Gerät.', 'Nur beim angeforderten Download', 'Sprachdateien in den Finch-Einstellungen oder über die Websitedaten löschen.'],
+      ] : []);
+      dictation.forEach(row => row.remove());
       // Check every added map notice before comparing the entire pre-map wording
       // with its unchanged fingerprint. No existing text belongs in these entries.
       const maintenance = [...doc.querySelectorAll('p[data-maintenance-disclosure]')];

@@ -10,6 +10,7 @@ export { trackParts } from './sections.ts';
 
 export type Supplies = 'food' | 'water';
 export type MapStop = LatLng & {
+  placeId?: string;
   km: number; kind: Supplies | 'gpx' | 'night' | 'alternative'; name: string | null; offM: number; closed?: true;
 };
 export type Town = LatLng & { name: string };
@@ -114,7 +115,7 @@ export function sectionStops(trip: Pick<Trip, 'route' | 'stops'>, from: number, 
     if (!p || !inRange(km) || ['private', 'no'].includes(p.tags['access'] ?? '')) continue;
     if (p.kind === 'settlement' && p.name) towns.set(placeId, { name: p.name, lat: p.lat, lon: p.lon });
     const kind = p.kind === 'water' && p.waterClass === 'A' ? 'water' : isFoodPlace(p) ? 'food' : null;
-    if (kind) stops.push({ kind, km, offM: offRouteM, lat: p.lat, lon: p.lon, name: p.name });
+    if (kind) stops.push({ placeId, kind, km, offM: offRouteM, lat: p.lat, lon: p.lon, name: p.name });
   }
   route.stages.forEach((stage, i) => {
     const bed = dayStopOf(trip, i);
@@ -122,7 +123,7 @@ export function sectionStops(trip: Pick<Trip, 'route' | 'stops'>, from: number, 
     const p = places.get(bed.placeId);
     const match = saved?.matches.find((m) => m.placeId === bed.placeId && Math.abs(m.km - bed.km) < 0.001);
     const { lat, lon } = p && match ? p : atKm(route, stage.endKm);
-    stops.push({ kind: 'night', km: stage.endKm, offM: match?.offRouteM ?? 0, lat, lon, name: bed.name ?? bed.town, closed: bed.closed });
+    stops.push({ placeId: bed.placeId, kind: 'night', km: stage.endKm, offM: match?.offRouteM ?? 0, lat, lon, name: bed.name ?? bed.town, closed: bed.closed });
   });
   stops.sort((a, b) => a.km - b.km);
   return { stops, ...supplyGaps(route, stops, from, to, saved), towns: [...towns.values()] };

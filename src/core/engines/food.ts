@@ -15,7 +15,7 @@ const AT_STOP_KM = 1;
 const validDate = (d: Date): boolean => Number.isFinite(d.getTime());
 
 const itemOf = (x: StopIdea): AnswerItem => ({
-  label: x.reason, stamp: x.km === null ? null : { km: x.km, ...(x.arrival ? { at: x.arrival } : {}) }, status: x.status, detail: x.lines.join(' '),
+  placeId: x.placeId, label: x.reason, stamp: x.km === null ? null : { km: x.km, ...(x.arrival ? { at: x.arrival } : {}) }, status: x.status, detail: x.lines.join(' '),
 });
 
 /** The next places open at arrival (section 6.4). Shopping before camp
@@ -38,7 +38,7 @@ function nextOpenItems(f: FoodFacts): AnswerItem[] {
   const { onRide, open, hoursOf } = foodStops(f);
   // Inside an approximate position's radius it may already be behind: no distance, no arrival (section 8).
   const near: AnswerItem[] = onRide.filter((x) => insideRadius(f.ride, x.match.km)).sort((a, b) => a.match.km - b.match.km || compareFinal(a.place, b.place)).map((x) => ({
-    label: spotName({ place: x.place, roof: null, match: x.match }), stamp: { km: x.match.km }, status: 'unknown', detail: W.waterNearYou,
+    placeId: x.place.id, label: spotName({ place: x.place, roof: null, match: x.match }), stamp: { km: x.match.km }, status: 'unknown', detail: W.waterNearYou,
   }));
   const named = new Set<string>();
   const next = open
@@ -52,7 +52,7 @@ function nextOpenItems(f: FoodFacts): AnswerItem[] {
       const tz = zoneOfPass(x, f);
       const until = stateAt(hoursOf(x.place.id), arrival).until;
       return {
-        label: spotName({ place: x.place, roof: null, match: x.match }), stamp: { km: x.match.km, at: arrival }, status: 'fine' as const,
+        placeId: x.place.id, label: spotName({ place: x.place, roof: null, match: x.match }), stamp: { km: x.match.km, at: arrival }, status: 'fine' as const,
         detail: `${W.waterAhead(showKm(Math.abs(x.match.km - startKm)))} · ${formatAbout(arrival, tz)} · ${until ? W.stopOpenAtArrivalCloses(formatHm(until, tz)) : open247(x.place) ? W.stopOpen247 : W.stopOpenOnArrival}`,
       };
     });

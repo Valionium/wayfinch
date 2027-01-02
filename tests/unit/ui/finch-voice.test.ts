@@ -1,6 +1,43 @@
 import { expect, test, vi } from 'vitest';
+import { record } from '../../../src/tools/dictation/record.ts';
+import { localFile, download } from '../../../src/tools/dictation/pack.ts';
 import { localSpeech, speechAvailable } from '../../../src/ui/finch/local-speech.ts';
 import { dictation } from '../../../src/ui/finch/local-speech.ts';
+
+test('[FINCH-VOICE] a late microphone grant after cancellation stops every track and never starts recognition', async () => {
+  const stop = vi.fn(), close = vi.fn(async () => {});
+  let grant!: (stream: MediaStream) => void;
+  const pending = new Promise<MediaStream>(resolve => { grant = resolve; });
+  const events = { recording: vi.fn(), thinking: vi.fn(), final: vi.fn(), fail: vi.fn() };
+  vi.stubGlobal('AudioContext', class { resume = async () => {}; close = close; });
+  vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: () => pending } });
+  try {
+    const cancel = record('de', events);
+    cancel();
+    grant({ getTracks: () => [{ stop }, { stop }] } as unknown as MediaStream);
+    await pending;
+    expect(close).toHaveBeenCalledOnce();
+    expect(stop).toHaveBeenCalledTimes(2);
+    for (const call of Object.values(events)) expect(call).not.toHaveBeenCalled();
+  } finally { vi.unstubAllGlobals(); }
+});
+
+test('[FINCH-VOICE] recheck cached speech code before execution and never fetch to repair a missing file during recognition', async () => {
+  const cache = { match: vi.fn(async () => new Response(new Uint8Array(897938))), delete: vi.fn(), put: vi.fn() };
+  const remote = vi.fn();
+  vi.stubGlobal('caches', { open: async () => cache });
+  vi.stubGlobal('fetch', remote);
+  try {
+    await expect(localFile('transformers.min.js')).rejects.toThrow('integrity');
+    expect(cache.delete).toHaveBeenCalledOnce();
+    await expect(localFile('unknown.js')).rejects.toThrow('missing');
+    const ctrl = new AbortController();
+    ctrl.abort();
+    await expect(download(ctrl.signal, vi.fn())).rejects.toThrow();
+    expect(remote).not.toHaveBeenCalled();
+    expect(cache.put).not.toHaveBeenCalled();
+  } finally { vi.unstubAllGlobals(); }
+});
 
 test('[FINCH-VOICE] offer a local language pack only on request, and verify it after installation', async () => {
   let state = 'downloadable';

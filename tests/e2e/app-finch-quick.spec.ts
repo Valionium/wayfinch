@@ -52,6 +52,34 @@ test('[FINCH-VOICE] [FINCH-KNOW] on a phone, enable a German speech pack and fol
   } finally { await app.close(); }
 });
 
+test('[FINCH-VOICE] opt-in speech works independently of the browser and rejects a corrupt download without opening the mic', async ({ page }) => {
+  const app = await loadApp(page);
+  try {
+    const requests: string[] = [];
+    await page.context().route(/^https:\/\/(cdn\.jsdelivr\.net|huggingface\.co)\//, async route => {
+      requests.push(route.request().url());
+      await route.fulfill({ body: 'corrupt', headers: { 'Access-Control-Allow-Origin': '*' } });
+    });
+    await page.evaluate(() => {
+      for (const key of ['SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, key, { value: undefined });
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: () => { document.body.dataset.mic = 'yes'; } });
+    });
+    await page.getByRole('button', { name: 'Ask Finch' }).click();
+    const panel = page.locator('dialog[data-finch]');
+    await panel.getByRole('button', { name: 'Speak and send' }).click();
+    const download = panel.getByRole('button', { name: /Download offline voice/ });
+    await expect(download).toBeVisible({ timeout: 5000 });
+    await expect(panel).toContainText('55 MB');
+    expect(requests).toEqual([]);
+    await download.click();
+    await expect(panel).toContainText('Verification failed');
+    expect(requests).toHaveLength(1);
+    await expect(page.locator('body')).not.toHaveAttribute('data-mic');
+    await expect(download).toBeEnabled();
+    await expect(panel.getByRole('textbox')).toBeEditable();
+  } finally { await app.close(); }
+});
+
 test('[FINCH-VOICE] without local speech, a tap focuses the field and never starts cloud recognition', async ({ page }) => {
   const app = await loadApp(page, { launch: true });
   try {

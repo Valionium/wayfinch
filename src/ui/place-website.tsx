@@ -1,4 +1,23 @@
 import { websiteLink } from '../core/places/contact.ts';
+import { askedBy } from './finch/button.tsx';
+
+const form = '/tools/feedback/report.js';
+
+export function reportPlace(id: string | null | undefined, name: string | null | undefined, website: string | null | undefined, de: boolean) {
+  if (!id || !/^[nwr][1-9]\d{0,14}$/.test(id)) return null;
+  const label = de ? 'Ort melden' : 'Report place';
+  return <button type="button" class="btn place-report" aria-haspopup="dialog" aria-label={label + ' · ' + (name || id)}
+    onClick={async e => {
+      const button = e.currentTarget;
+      try {
+        const { report } = await import(/* @vite-ignore */ form);
+        const href = website && websiteLink(website);
+        if (button.isConnected) report(button, de, id, name, href && new URL(href).hostname, askedBy);
+      } catch {
+        alert(de ? 'Formular nicht verfügbar.' : 'Form unavailable.');
+      }
+    }}>{label}</button>;
+}
 
 // Check even links from earlier answer snapshots. Display the parsed host
 // before the rider decides, and never contact it to test its availability.

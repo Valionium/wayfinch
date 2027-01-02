@@ -191,7 +191,7 @@ export async function buildDist({ out = join(ROOT, 'dist'), launch, emergency = 
     // These standalone pages bypass Vite. Compact only their own scripts
     // and styles, leaving the frozen planner engine and vendor files intact.
     for (const file of ['legal/theme.js', 'tools/bags/de-ui.js', 'tools/bags/gear.css',
-      'tools/feedback/feedback.css', 'tools/feedback/feedback.js']) {
+      'tools/feedback/feedback.css', 'tools/feedback/feedback.js', 'tools/feedback/report.js']) {
       const path = join(target, file);
       const { code } = await transform(readFileSync(path, 'utf8'), {
         loader: file.endsWith('.css') ? 'css' : 'js', minify: true, target: 'es2022', charset: 'utf8', sourcefile: file,
@@ -220,6 +220,13 @@ export async function buildDist({ out = join(ROOT, 'dist'), launch, emergency = 
     writeImprint(target);
     // The one top bar of the bag planner and the legal pages (src/ui/back-bar/): /back-bar.js and /back-bar.css, precached with the rest.
     writeBackBar(target);
+    // The microphone tool runs independently of the optional text model.
+    // Its worker and controls are offline assets. No model ships in the app.
+    await esbuild({
+      entryPoints: ['voice', 'worker'].map(name => join(ROOT, 'src/tools/dictation', name + '.ts')),
+      outdir: join(target, 'tools/dictation'), bundle: true, minify: true,
+      target: 'es2022', format: 'esm', legalComments: 'inline',
+    });
     // The pinned third-party loader is precached like Leaflet. The model
     // and WASM binary are separate, user-initiated downloads.
     const wllama = join(ROOT, 'node_modules', '@wllama', 'wllama');

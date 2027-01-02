@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { candidatesNear } from '../../core/engines/day-beds.ts';
 import { callAhead } from '../../core/engines/sleep.ts';
 import { retired } from '../../core/places/retired.ts';
-import { PlaceWebsite } from '../place-website.tsx';
+import { PlaceWebsite, reportPlace } from '../place-website.tsx';
 import { MIN_DAY_KM } from '../../core/route/day-stops.ts';
 import type { JourneyDay } from '../../core/route/journey.ts';
 import type { ScreenInputs, Trip } from '../../core/types.ts';
@@ -46,6 +46,7 @@ export function NightPlace({ day, after, data, trip, edit, say, de }: Props) {
         onInput={e => edit({ night: { ...n, note: e.currentTarget.value } })} /></label>
       {!retired(n?.placeId) && website && <PlaceWebsite url={website} shown={say('Website')} de={de} />}
       {!retired(n?.placeId) && phone && <CallButton key={phone + name} href={telOf(phone)} who={name} shown={say('Call %1', phone)} cls="btn" de={de} />}
+      {!retired(n?.placeId) && reportPlace(n?.placeId, name, website, de)}
       {!booked && (beds.length ? beds.map(b => {
         const shift = Math.round((b.km - endKm) * 10) / 10;
         const choose = (move: boolean) => edit({
@@ -60,6 +61,7 @@ export function NightPlace({ day, after, data, trip, edit, say, de }: Props) {
           {day.ride && stage && next && after > (trip.stops?.fixedThrough ?? 0) && b.km !== endKm &&
             b.km > stage.startKm + MIN_DAY_KM && b.km < next.endKm - MIN_DAY_KM &&
             <button type="button" class="btn" onClick={() => choose(true)}>{say('End stage here')}</button>}
+          {reportPlace(b.placeId, b.name, contactAt(data, b.placeId)?.website, de)}
         </div>;
       }) : <small>{say('No saved suggestions nearby. Enter a place above.')}</small>)}
     </div>}

@@ -4,7 +4,7 @@ import type { ComponentChildren } from 'preact';
 import { useId } from 'preact/hooks';
 import type { AnswerItem, ItemLink } from '../../core/types.ts';
 import { CallButton } from '../call.tsx';
-import { PlaceWebsite } from '../place-website.tsx';
+import { PlaceWebsite, reportPlace } from '../place-website.tsx';
 import { StatusBadge } from '../status.tsx';
 import type { LocalizedWords } from '../language.ts';
 
@@ -43,6 +43,7 @@ export function Item({ item, children, plain = false, copy }: { item: AnswerItem
       {item.status !== 'fine' && !plain ? <> <StatusBadge status={item.status} copy={copy} /></> : null}
       {item.detail ? <> <Detail de={copy?.lang === 'de'} text={item.detail} links={item.links} describedBy={id} /></> : null}
       {children}
+      {reportPlace(item.placeId, item.label, item.contact?.website, copy?.lang === 'de')}
     </>
   );
 }

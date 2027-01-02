@@ -184,6 +184,16 @@ dialog.info-help-dialog .wf-bird:is(button, a) {
   cursor: pointer;
 }
 .btn-primary { background: var(--blaze); border-color: var(--blaze); color: var(--ground); font-weight: 600; }
+.btn.place-report { background: transparent; border: 0; color: var(--muted); text-decoration: underline; text-underline-offset: .2em; font-size: .94rem; padding: 6px; }
+.place-review { width: min(94vw, 26rem); padding: 16px; max-height: 90dvh; overflow-wrap: anywhere; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.place-review::backdrop { background: #0009; }
+.place-review h2 { margin: 0 0 6px; }
+.place-review fieldset { margin: 16px 0; padding: 0; min-width: 0; border: none; }
+.place-review label { display: flex; padding: 8px; min-height: 48px; align-items: center; gap: .6em; border-bottom: 1px solid var(--line); cursor: pointer; }
+.place-review input { flex: none; width: 20px; height: 20px; accent-color: var(--blaze); }
+.place-review p { font-size: .96rem; margin-block: 10px; }
+.place-review > div { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.place-review .wf-bird { margin-left: auto; }
 
 /* Sticky, above the screen's own sticky back bar (which sits just below it, back-bar.css), so the button is never scrolled away or covered. */
 .update-bar { position: sticky; top: 0; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: var(--panel); border-bottom: 1px solid var(--line); }

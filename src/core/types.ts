@@ -54,7 +54,7 @@ export type Missing = 'date' | 'places' | 'hours' | 'weather' | 'heights' | 'cap
  * text the item's detail carries ("Call +49 7221 123456"), `href` a `tel:` or an http(s) address, `label` names the place.
  */
 export type ItemLink = { kind: 'tel' | 'web'; shown: string; href: string; label: string; secondary: boolean };
-export type AnswerItem = { label: string; stamp: { km?: Km; at?: Date } | null; status: Status; detail?: string; contact?: Contact; links?: ItemLink[] };
+export type AnswerItem = { placeId?: string | null; label: string; stamp: { km?: Km; at?: Date } | null; status: Status; detail?: string; contact?: Contact; links?: ItemLink[] };
 export type Freshness = { dataDates: Record<string, string>; stale: boolean };
 export type Answer = {
   topic: Topic; status: Status; title: string; stamp: { km?: Km; at?: Date } | null;

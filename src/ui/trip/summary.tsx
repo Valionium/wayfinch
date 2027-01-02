@@ -14,7 +14,7 @@ import { CarryCheck } from '../carry-check.tsx';
 import { windowKm } from '../../core/engines/day-beds.ts';
 import type { BedChoice, DayBed } from '../../core/engines/day-beds.ts';
 import { retired } from '../../core/places/retired.ts';
-import { PlaceWebsite } from '../place-website.tsx';
+import { PlaceWebsite, reportPlace } from '../place-website.tsx';
 import type { TripBeds } from './stops.ts';
 import { travel } from '../../core/route/travel.ts';
 import { dayStopOf } from '../../core/route/day-stops.ts';
@@ -513,6 +513,9 @@ export function RouteSummary({ snap, stops, beds, onEdit, publish, settle = sett
                 {bed && !night?.name ? <span class="muted trip-day-detail" data-day-bed>{bed}</span> : null}
                 {closed ? <strong>{german ? 'Als geschlossen gemeldet. Bitte prüfe deine Übernachtung.' : 'Reported closed. Please check your overnight stay.'}</strong>
                   : href && site?.name && (!night?.name || night.placeId === site.placeId) ? <PlaceWebsite url={href} de={!!german} label={say(BD.appTripBedWebsite) + ' · ' + site.name} shown={say(BD.appTripBedWebsite)} /> : null}
+                {!closed && (night?.name
+                  ? reportPlace(night.placeId, night.name, night.contact?.website ?? (night.placeId === site?.placeId ? href : null), !!german)
+                  : reportPlace(site?.placeId, site?.name, href, !!german))}
                 {stop && night?.status !== 'booked' && n >= (trip.stops?.fixedThrough ?? 1) ? (
                   <span class="trip-stop-actions">
                     <button type="button" class="btn linky" data-stop-change={n} aria-expanded={open?.day === n} aria-controls={open?.day === n ? `trip-stop-choices-${n}` : undefined}

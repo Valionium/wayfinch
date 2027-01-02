@@ -214,7 +214,7 @@ export function helpChip(kind: HelpKind, f: HelpFacts): Answer {
       ...where, ...(sun?.line ?? []), ...(hours ? [hours.line] : []), ...(g.lines?.(s.place) ?? []), ...(isTrain ? [W.helpStationOnly] : []), ...callPartsOf(calls),
     ].join(' · ');
     return {
-      item: { label, stamp, status, detail, ...contact, ...(links.length > 0 ? { links } : {}) }, pass: s, unworked: hours?.unworked ?? false, called: hasCallData(calls),
+      item: { placeId: s.place.id, label, stamp, status, detail, ...contact, ...(links.length > 0 ? { links } : {}) }, pass: s, unworked: hours?.unworked ?? false, called: hasCallData(calls),
       reach: side === 'near' ? rejoinKm(s.match.offRouteM) : reach(s, side === 'behind' ? start.behindKm : start.aheadKm),
     };
   };

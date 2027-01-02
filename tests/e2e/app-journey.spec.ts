@@ -74,6 +74,58 @@ test('[TRIP-CALENDAR-USE] the same offline plan in the shop, budget, navigation,
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 
+test('[FB-PAGE] report a mapped night offline, retry explicitly and send only its reference and relevant host', async ({ page }) => {
+  const panel = await open(page);
+  const sent: unknown[] = [];
+  await page.context().route('https://formspree.io/**', async route => {
+    if (route.request().method() === 'POST') sent.push(route.request().postDataJSON());
+    await route.fulfill({ status: sent.length === 1 ? 503 : 200, json: { ok: true } });
+  });
+  await page.evaluate(async () => {
+    const trip = (await __store.readTrip())!;
+    const night = { placeId: 'w123456', name: 'Private booking', note: 'Private note',
+      contact: { website: 'https://guest.example/reserve?secret=42' }, status: 'booked' as const, by: 'rider' as const };
+    await __store.saveTrip({ ...trip, journey: { id: 'travel', days: trip.route.stages.map((s, i) => ({
+      id: 'stage-' + s.day, ride: true, ...(i ? {} : { night }),
+    })) } });
+  });
+  await page.reload();
+  await panel.locator(':scope > summary').click();
+  const first = panel.locator('[data-travel-day="1"]');
+  await first.locator('summary').click();
+  await first.locator('[data-night]').click();
+  const report = first.getByRole('button', { name: /Report place/ });
+  await expect(report).toBeVisible({ timeout: 5000 });
+  await report.click();
+  const dialog = page.getByRole('dialog', { name: 'Report place' });
+  await expect(dialog).toContainText('w123456');
+  await dialog.getByLabel(/Wrong or unsafe website/).check();
+  await expect(dialog).toContainText('guest.example');
+  const send = dialog.getByRole('button', { name: 'Send report' });
+  // Chromium CDP can expose onLine=true after a reload even in a disconnected
+  // context. Mock the signal independently of the intercepted POSTs.
+  await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
+  await send.click();
+  await expect(dialog.getByRole('status')).toContainText('offline');
+  expect(sent).toEqual([]);
+  await page.context().setOffline(false);
+  await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: true }));
+  await send.click();
+  await expect(dialog.getByRole('status')).toContainText('try again');
+  await send.click();
+  await expect(dialog.getByRole('status')).toContainText('Thank you');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(report).toBeFocused();
+  await report.click();
+  await expect(send).toBeDisabled();
+  await dialog.getByLabel('Permanently closed').check();
+  await send.click();
+  await expect(dialog.getByRole('status')).toContainText('Thank you');
+  const body = { _subject: 'Wayfinch — place report', kind: 'place', place: 'w123456' };
+  expect(sent).toEqual([{ ...body, issue: 'website', host: 'guest.example' },
+    { ...body, issue: 'website', host: 'guest.example' }, { ...body, issue: 'closed' }]);
+});
+
 test('[TRIP-NIGHT] an old booking for a closed place stays readable offline, with a warning and no link', async ({ page }) => {
   const panel = await open(page);
   await page.evaluate(async () => {

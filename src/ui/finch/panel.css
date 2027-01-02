@@ -1,3 +1,4 @@
+@import './voice.css';
 [data-finch] > header::before {
   content: ''; width: 53px; height: 53px; flex: none; background: url('/finch.webp') center / contain no-repeat;
 }
