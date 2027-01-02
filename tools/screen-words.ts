@@ -184,7 +184,7 @@ export function screenWords(): Plugin {
         // labels like a dictionary, preserving property order and leaving the
         // formatters and standalone installation instructions in the module.
         if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer &&
-          ['you:Y', 'care:C', 'trip-fields:TF', 'tyre-calc:TC', 'advisor:GA', 'tyre-fields:TQ',
+          ['you:Y', 'care:C', 'trip-fields:TF', 'tyre-calc:TC', 'advisor:GA', 'tyre-fields:TQ', 'paint:PT', 'parts:PG',
             'learn:LN', 'finder:FN', 'prep:PR', 'climb:CC', 'remove:RT', 'beds:BD'].includes(match?.[1] + ':' + node.name.text)) {
           const fields = ts.isAsExpression(node.initializer) ? node.initializer.expression : node.initializer;
           if (!ts.isObjectLiteralExpression(fields)) throw Error('Expected a screen dictionary');

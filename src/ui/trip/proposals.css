@@ -5,6 +5,9 @@
 .proposals blockquote { border-inline-start: 3px solid var(--sage); padding-inline: 8px; white-space: pre-wrap; }
 .proposal-preview { padding: 12px; background: var(--ground); border: 1px solid var(--line); border-radius: 12px; }
 .proposal-legs { font-variant-numeric: tabular-nums; color: var(--sage); }
+.proposal-changes { border-inline-start: 3px solid var(--sage); padding-inline: 10px; font-variant-numeric: tabular-nums; }
+.proposal-invite { border-block: 1px solid var(--line); padding-block: 4px; }
+.proposal-invite textarea { resize: vertical; margin-block: 6px; }
 .proposal-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap: 6px; }
 .proposals :is(input,textarea,select) { width: 100%; min-width: 0; min-height: 44px; padding: 6px; background: var(--ground); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); font: inherit; }
 .proposal-upload { position: relative; overflow: hidden; min-height: 44px; white-space: normal; }

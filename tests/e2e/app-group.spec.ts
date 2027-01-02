@@ -95,6 +95,11 @@ test('[TRIP-GROUP] two offline riders distribute gear, mark it packed and exchan
     await expect(a.panel).toContainText('Zahlungen');
     await a.field('Name des Vorschlags', 'River');
     await a.press('Fahrtage auf 2 setzen');
+    await a.panel.getByText('Per Nachricht einladen', { exact: true }).click();
+    const invitation = await a.panel.getByLabel('Einladungstext').inputValue();
+    expect(invitation).toContain('River');
+    expect(invitation).toContain('Bist du dabei?');
+    expect(invitation).not.toMatch(/Lea|Jo\b|Station|€|Zelt|Private note/);
     const offer = await a.file('Vorschlagsdatei speichern');
     expect(offer.text.includes('Private note')).toBe(false);
     expect(JSON.parse(offer.text).flatKph).toBe(16);

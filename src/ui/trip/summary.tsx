@@ -80,8 +80,18 @@ export function MyTrips({ snap, opened, review, pack, visit, clock }: {
   const [note, setNote] = useState('');
   const [transfer, select] = useState<boolean | 'receive'>(false);
   const receiving = transfer === 'receive';
+  const [together, ask] = useState(0);
+  function planTogether() {
+    setOpen(true); setNote(''); ask(n => n + 1);
+  }
   useEffect(() => {
     function receive() {
+      if (location.hash === '#/trip?plan') {
+        history.replaceState(history.state, '', '#/trip');
+        button.current?.closest('li')?.querySelector<HTMLButtonElement>('.trip-fold[aria-expanded=false]')?.click();
+        planTogether();
+        return;
+      }
       if (location.hash !== '#/trip?receive') return;
       history.replaceState(history.state, '', '#/trip');
       select('receive');
@@ -91,22 +101,21 @@ export function MyTrips({ snap, opened, review, pack, visit, clock }: {
     addEventListener('hashchange', receive);
     return () => removeEventListener('hashchange', receive);
   }, []);
-  const [together, ask] = useState(0);
   const diary = jump.value?.section === 'diary';
   useEffect(() => { if (diary) setOpen(true); }, [diary]);
   const button = useRef<HTMLButtonElement>(null);
+  const invite = <button class="btn" type="button" data-together onClick={planTogether}>{say('Plan together')}</button>;
   const library = <section class="trip-library" data-library>
     <button ref={button} class="btn trip-ab-toggle" type="button" aria-expanded={open}
       onClick={() => { setOpen(!open); setNote(''); ask(0); }}>{say('Saved trips')}</button>
-    {snap.trip && <button class="btn" type="button" data-together onClick={() => {
-      setOpen(true); setNote(''); ask(n => n + 1);
-    }}>{say('Plan together')}</button>}
+    {snap.trip && invite}
     {snap.trip && <RecapPanel source={snap.trip} say={say} de={!!german} nights={snap.settings.nights}
       finish={() => { opened(true); announceHere('all'); }} />}
     <details data-private-trip class={!snap.trip && !open && !transfer ? 'receive-trip' : ''} onToggle={e => e.currentTarget.open ? select(v => v || true) : select(false)}>
       <summary class="btn linky">{say(snap.trip && !receiving ? 'Copy a trip to your phone' : 'Receive trip')}</summary>
       {transfer && <Transfer key={String(receiving) + (snap.trip?.journey?.id ?? snap.trip?.route.id)} receiving={receiving} snap={snap} de={!!german} added={() => setOpen(false)} />}
     </details>
+    {!snap.trip && invite}
     {note && <p role="status">{note}</p>}
     {open && typeof location !== 'undefined' && location.hostname === 'app.wayfinch.app' &&
       <a class="btn" href="#/you?transfer">{say('Get trips from the old address')}</a>}
